@@ -111,7 +111,7 @@ try {
         ) ?></textarea>
         <p>Enter this code under Track your repair. The Portal PIN is the last four digits of the phone number recorded when this code was created. Keep both private.</p>
         <?php if ($trackingUrl): ?>
-            <div class="tracking-qr-panel no-print" data-tracking-qr data-tracking-url="<?= h($trackingUrl) ?>">
+            <div class="tracking-qr-panel" data-tracking-qr data-tracking-url="<?= h($trackingUrl) ?>">
                 <h3>Scan to open private tracking</h3>
                 <div class="tracking-qr-output" id="tracking-qr" aria-live="polite">
                     <p>Preparing QR code…</p>
