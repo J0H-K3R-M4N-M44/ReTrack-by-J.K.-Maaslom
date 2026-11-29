@@ -183,7 +183,7 @@ codAssert($remittance['remittance_status'] === 'RECEIVED' && $remittance['counte
     $remittance['variance_reason'] === 'PHP 1.00 short on physical count.',
     'Cashier remittance or variance evidence was not retained.');
 deliveryReviewRemittance($pdo, $manager['user_id'], $run, 'Reviewed shortage against the courier handover.');
-$remittance = $pdo->query('SELECT remittance_status,received_by_user_id,reviewed_by_user_id
+$remittance = $pdo->query('SELECT remittance_id,remittance_status,received_by_user_id,reviewed_by_user_id
     FROM delivery_cash_remittances WHERE delivery_run_id=' . $run)->fetch();
 codAssert($remittance['remittance_status'] === 'REVIEWED' &&
     (int) $remittance['received_by_user_id'] === $cashier['user_id'] &&
