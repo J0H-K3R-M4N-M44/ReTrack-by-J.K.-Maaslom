@@ -934,3 +934,31 @@
   font-size: 0.78rem;
   line-height: 1.5;
 }
+
+
+/* Legacy admin shell follows the shared warm dashboard system. */
+.dashboard-body { color: #1c0d02; background: #fffbeb; }
+.dashboard-sidebar { background: #fef3c7; border-color: #78350f; color: #1c0d02; }
+.dashboard-brand, .dashboard-brand strong, .nav-icon { color: #451a03; }
+.nav-item { color: #3f2612; }
+.nav-item:hover, .nav-item.is-active { color: #451a03; background: #fde68a; border-color: #a16207; }
+.dashboard-topbar { color: #1c0d02; background: #fef3c7; border-color: #78350f; }
+.dashboard-topbar h1, .dashboard-user strong, .status-list dd { color: #1c0d02; }
+.dashboard-topbar time, .dashboard-user small, .metric-card .card-heading, .metric-card small, .status-list dt { color: #5b3215; }
+.eyebrow, .card-heading > i, .empty-state i { color: #854d0e; }
+.dashboard-content { color: #1c0d02; }
+.dashboard-card, .welcome-panel { color: #1c0d02; background: #fef3c7; border: 1px solid #b7791f; box-shadow: 0 4px 14px rgb(69 26 3 / .08); border-radius: 8px; }
+.dashboard-card p, .welcome-panel p, .action-card p, .empty-state { color: #5b3215; }
+.metric-value, .empty-state strong { color: #1c0d02; }
+.status-list div, .dashboard-nav { border-color: #d6b77a; }
+.secondary-btn { color: #854d0e; border-color: #a16207; }
+.logout-btn { color: #fff; background: #a16207; }
+.intake-note { color: #3f2612; background: #fde68a; border-color: #a16207; }
+.intake-form label, .intake-search label { color: #3f2612; }
+.intake-form :is(input, select, textarea), .intake-search input { color: #1c0d02; background: #fffdf5; border-color: #78350f; border-radius: 4px; }
+.intake-form input::placeholder, .intake-form textarea::placeholder, .intake-search input::placeholder { color: #6b4b32; }
+.intake-form select option { color: #1c0d02; }
+.intake-errors { color: #7f1d1d; background: #fee2e2; border-color: #dc2626; }
+.intake-success { color: #14532d; background: #dcfce7; border-color: #16a34a; }
+.dashboard-body :is(a, button, input, select, textarea, summary):focus-visible { outline: 3px solid #a16207; outline-offset: 3px; }
+@media (max-width: 720px) { .dashboard-sidebar { background: #fef3c7; } }
