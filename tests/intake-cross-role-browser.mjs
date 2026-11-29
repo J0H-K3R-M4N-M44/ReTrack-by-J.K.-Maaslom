@@ -124,6 +124,9 @@ try {
   );
   assert((await customerBefore.locator('.public-estimate-status').innerText()).includes('Awaiting your response'));
   assert((await customerBefore.locator('.public-estimate-total').innerText()).includes('375.00'));
+  assert((await customerBefore.locator('.public-estimate-items').innerText()).includes(
+    'Diagnosis and charging-circuit repair',
+  ), 'Customer cannot see the estimate description before approving.');
   const estimateActions = customerBefore.locator('.public-estimate-actions');
   assert.equal(await estimateActions.count(), 1, 'The customer could not respond to the current shared estimate.');
   await customerBefore.locator('.public-estimate').screenshot({

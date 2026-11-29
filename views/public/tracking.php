@@ -61,6 +61,18 @@
                 <div class="public-estimate">
                     <h4>Current shared estimate</h4>
                     <p class="public-estimate-status"><?= h(publicEstimateLabel($device['estimate'])) ?> · Revision <?= (int) $device['estimate']['revision'] ?></p>
+                    <dl class="public-estimate-items">
+                        <?php foreach ($device['estimate']['items'] as $item): ?>
+                        <div>
+                            <dt>
+                                <?= h($item['description']) ?>
+                                <small><?= h($item['item_type']) ?> · Qty <?= h($item['quantity']) ?> ×
+                                    <?= h($device['estimate']['currency']) ?> <?= h(number_format((float) $item['unit_price'], 2)) ?></small>
+                            </dt>
+                            <dd><?= h($device['estimate']['currency']) ?> <?= h(number_format((float) $item['line_total'], 2)) ?></dd>
+                        </div>
+                        <?php endforeach; ?>
+                    </dl>
                     <p class="public-estimate-total"><span>Estimated total</span><strong><?= h($device['estimate']['currency']) ?> <?= h(number_format((float) $device['estimate']['total'], 2)) ?></strong></p>
                     <p class="public-estimate-note">This is an estimate, not a bill or payment request. Payment is handled separately at the branch.</p>
                     <?php if (

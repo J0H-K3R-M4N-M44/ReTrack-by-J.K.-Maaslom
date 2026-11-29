@@ -43,7 +43,7 @@ function publicRepair(PDO $pdo, string $token, string $pin = '', string $history
     // Resolve the newest revision only after private ticket access is validated.
     // Drafts, superseded prices and staff conversation evidence stay private.
     $quoteQuery = $pdo->prepare(
-        'SELECT q.version_no, q.quote_status, q.currency, q.total_amount,
+        'SELECT q.quote_id, q.version_no, q.quote_status, q.currency, q.total_amount,
                 q.sent_at, q.expires_at, d.decision_source
          FROM repair_quotes q
          LEFT JOIN repair_quote_decisions d ON d.quote_id = q.quote_id
@@ -59,8 +59,18 @@ function publicRepair(PDO $pdo, string $token, string $pin = '', string $history
             $quote['sent_at'] !== null &&
             in_array($quote['quote_status'], ['AWAITING_CUSTOMER', 'APPROVED', 'DECLINED'], true)
         ) {
+            $quoteItemsQuery = $pdo->prepare(
+                'SELECT item_type, description, quantity, unit_price, line_total
+                 FROM repair_quote_items
+                 WHERE quote_id = ?
+                 ORDER BY quote_item_id',
+            );
+            $quoteItemsQuery->execute([(int) $quote['quote_id']]);
+            $estimateItems = $quoteItemsQuery->fetchAll();
+
             $device['estimate'] = [
                 'revision' => (int) $quote['version_no'],
+                'items' => $estimateItems,
                 'status' => $quote['quote_status'],
                 'currency' => $quote['currency'],
                 'total' => $quote['total_amount'],

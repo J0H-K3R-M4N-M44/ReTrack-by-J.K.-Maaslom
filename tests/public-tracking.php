@@ -127,6 +127,11 @@ $pdo->prepare(
     VALUES (?, ?, 'DRAFT', 325.35, 0, 0, 325.35, ?)",
 )->execute([$fixture['device'], $firstVersion, $manager['user_id']]);
 $firstQuoteId = (int) $pdo->lastInsertId();
+$pdo->prepare(
+    "INSERT INTO repair_quote_items
+    (quote_id, item_type, description, quantity, unit_price, line_total)
+    VALUES (?, 'LABOR', 'Diagnosis and repair labor', 1, 325.35, 325.35)",
+)->execute([$firstQuoteId]);
 $draftView = publicRepair($pdo, $newCode);
 checkPublic($draftView['devices'][0]['estimate'] === null, 'Draft estimate leaked');
 
@@ -141,6 +146,16 @@ $pdo->prepare(
 $sharedView = publicRepair($pdo, $newCode);
 checkPublic($sharedView['devices'][0]['estimate']['total'] === '325.35', 'Shared total absent');
 checkPublic($sharedView['devices'][0]['estimate']['revision'] === $firstVersion, 'Wrong shared version');
+checkPublic(
+    count($sharedView['devices'][0]['estimate']['items']) === 1 &&
+    $sharedView['devices'][0]['estimate']['items'][0]['description'] === 'Diagnosis and repair labor',
+    'Customer estimate line item missing',
+);
+checkPublic(
+    !isset($sharedView['devices'][0]['estimate']['items'][0]['part_id']) &&
+    !isset($sharedView['devices'][0]['estimate']['items'][0]['tracks_branch_stock']),
+    'Internal inventory fields leaked into the customer estimate',
+);
 checkPublic(!$sharedView['devices'][0]['estimate']['expired'], 'Future estimate treated as expired');
 checkPublic(str_contains(publicNextStep($sharedView['devices'][0]), 'decision'), 'No response instruction');
 
