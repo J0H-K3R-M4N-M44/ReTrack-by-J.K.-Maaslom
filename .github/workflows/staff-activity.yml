@@ -95,6 +95,12 @@ jobs:
           export REPAIRTRACK_TEST_SITE="$GITHUB_WORKSPACE"
           export REPAIRTRACK_PRIVATE_DIR="$RUNNER_TEMP/intake"
           export REPAIRTRACK_SESSION_DIR="$RUNNER_TEMP/php-sessions"
+          export CHROME_PATH="$(command -v google-chrome)"
+          test -x "$CHROME_PATH"
+          php -l tests/ticket-issuance.php
+          node --check tests/ticket-issuance-browser.mjs
+          node --check tests/intake-receipt-browser.mjs
+          node --check tests/intake-search-browser.mjs
           php tests/ticket-issuance.php
           php -d session.save_path="$REPAIRTRACK_SESSION_DIR" -S 127.0.0.1:8742 > "$RUNNER_TEMP/receipt-server.log" 2>&1 &
           server_pid=$!
