@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
 import { chromium } from 'playwright-core';
 const url = process.env.REPAIRTRACK_TEST_URL;
 const site = process.env.REPAIRTRACK_TEST_SITE;
 assert(url && ['localhost', '127.0.0.1'].includes(new URL(url).hostname));
 assert(site);
 const id = fs.readFileSync(site + '/tests/browser-issue-id.txt', 'utf8').trim();
-const browser = await chromium.launch({
-  executablePath: process.env.CHROME_PATH || process.cwd() + '/qa/chromium',
-  args: ['--no-sandbox'],
-  env: { ...process.env, LD_LIBRARY_PATH: process.cwd() + '/qa' },
-});
+const screenshots = path.join(process.env.RUNNER_TEMP || site, 'repairtrack-intake-screens');
+fs.mkdirSync(screenshots, { recursive: true });
+const browser = await chromium.launch(process.env.CHROME_PATH
+  ? { executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] }
+  : { channel: 'chrome' });
 const pixel = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5FoAAAAASUVORK5CYII=',
   'base64'
@@ -42,7 +43,7 @@ try {
   assert(await page.getByRole('heading', { name: 'Complete intake checks' }).isVisible());
   await page.setViewportSize({ width: 1440, height: 1000 });
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  await page.screenshot({ path: site + '/issue-entry-desktop.png', fullPage: true });
+  await page.screenshot({ path: screenshots + '/issue-entry-desktop.png', fullPage: true });
   const csrf = await page.locator('[name=csrf_token]').inputValue();
   const formKey = await page.locator('[name=form_key]').inputValue();
   assert.equal(
@@ -100,7 +101,7 @@ try {
   await anonymous.close();
   await page.setViewportSize({ width: 390, height: 844 });
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  await page.screenshot({ path: site + '/issue-review-mobile.png', fullPage: true });
+  await page.screenshot({ path: screenshots + '/issue-review-mobile.png', fullPage: true });
   const body = await page
     .locator('form')
     .evaluate((form) => Object.fromEntries(new FormData(form)));
