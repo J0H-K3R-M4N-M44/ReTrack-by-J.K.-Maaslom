@@ -767,3 +767,13 @@ body.rt-layout { min-height:100vh; color:var(--rt-text); background:linear-gradi
 .rt-layout .payments-table-wrap { border-color:#b7791f; }
 .rt-layout .staff-notice { color:#14532d; background:#dcfce7; border:1px solid #16a34a; }
 .rt-layout .field-error { color:#7f1d1d; background:#fee2e2; border-color:#dc2626; }
+
+
+/* Keep form controls visibly distinct from their warm card surfaces. */
+.rt-layout .rt-content :is(input,select,textarea),
+.rt-layout .rt-menu-body :is(input,select,textarea) {
+  color:#1c0d02;
+  background-color:#fffdf5;
+  border-color:#78350f;
+}
+.rt-layout .rt-content :is(input,select,textarea)::placeholder { color:#6b4b32; opacity:1; }
