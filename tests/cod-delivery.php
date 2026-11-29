@@ -315,4 +315,45 @@ codAssert($stillAtBranch['custody_state'] === 'AT_LOCATION' &&
     (int) $stillAtBranch['physical_location_id'] === $location,
     'Financial correction/refund changed physical device custody.');
 
+// An overage is a separate physical discrepancy: only an independent manager may accept it.
+$overTicket = codInsert($pdo,
+    "INSERT INTO repair_tickets (ticket_code,record_stage,case_state,customer_id,intake_branch_id,
+        accountable_branch_id,accepted_by_user_id,arrival_method,intake_date,issued_at,
+        terms_accepted,terms_signature_path,terms_signed_at)
+     VALUES (?,'ISSUED','OPEN',?,?,?,?,'WALK_IN',UTC_DATE(),UTC_TIMESTAMP(),1,'fixture',UTC_TIMESTAMP())",
+    [$token . 'O', $customer, $branch, $branch, $manager['user_id']]);
+$overDevice = codInsert($pdo,
+    "INSERT INTO ticket_devices (ticket_id,child_sequence,item_code,device_type_snapshot,reported_symptoms,
+        condition_notes,serial_number_snapshot,accessory_checklist_completed,repair_status,custody_state,physical_location_id)
+     VALUES (?,1,?,'Laptop','Power fault','Checked',?,1,'READY_FOR_PICKUP','AT_LOCATION',?)",
+    [$overTicket, $token . '-O1', $token . '-serial-o', $location]);
+$overBill = codInsert($pdo,
+    "INSERT INTO repair_bills (ticket_id,version_no,bill_number,bill_status,subtotal,total_amount,
+        prepared_by_user_id,issued_at)
+     VALUES (?,1,?,'ISSUED',125.00,125.00,?,UTC_TIMESTAMP())",
+    [$overTicket, 'COD-O-' . strtoupper($token), $manager['user_id']]);
+$overRun = deliveryAssignRun($pdo, $manager['user_id'], $overTicket, $courier['user_id'],
+    'Third private address', 'Overage Recipient', '09172222222', 'Overage review');
+deliveryDispatchRun($pdo, $courier['user_id'], $overRun);
+deliveryRecordAttempt($pdo, $courier['user_id'], $overRun, 'DELIVERED',
+    '', 'Your repaired device was delivered.', 'Overage Recipient', 'CUSTOMER', 'yes', '125.00');
+deliveryReceiveRemittance($pdo, $cashier['user_id'], $overRun, '126.00',
+    'PHP 1.00 excess physically counted and recorded.');
+deliveryReviewRemittance($pdo, $manager['user_id'], $overRun,
+    'Independently checked the counted cash against the courier handover.');
+codRefuse(fn() => deliveryResolveRemittance($pdo, $manager['user_id'], $overRun,
+    'REPAYMENT_CONFIRMED', 'No shortage exists.'), 'only valid for a cash shortage');
+codRefuse(fn() => deliveryResolveRemittance($pdo, $cashier['user_id'], $overRun,
+    'VARIANCE_ACCEPTED', 'Cashier cannot approve own cash count.'), 'only an administrator or manager');
+deliveryResolveRemittance($pdo, $manager['user_id'], $overRun,
+    'VARIANCE_ACCEPTED', 'Manager physically verified the PHP 1.00 overage.');
+$overResolution = $pdo->query('SELECT decision, decision_note FROM delivery_remittance_resolutions
+    WHERE remittance_id = (SELECT remittance_id FROM delivery_cash_remittances
+        WHERE delivery_run_id = ' . (int) $overRun . ')')->fetch();
+codAssert($overResolution['decision'] === 'VARIANCE_ACCEPTED' &&
+    $overResolution['decision_note'] === 'Manager physically verified the PHP 1.00 overage.',
+    'Overage acceptance evidence was not retained.');
+codRefuse(fn() => deliveryResolveRemittance($pdo, $manager['user_id'], $overRun,
+    'VARIANCE_ACCEPTED', 'Duplicate overage decision.'), 'already been recorded');
+
 echo "PASS: COD delivery, failed physical return, post-return correction/refund, stale-write and custody safeguards.\n";
