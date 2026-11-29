@@ -1,15 +1,15 @@
 :root {
-  --steel-900: #111b22;
-  --steel-800: #1b2c34;
-  --steel-700: #2d4048;
-  --steel-600: #405963;
-  --copper-500: #b7703a;
-  --copper-400: #c8844d;
-  --gold-400: #d4af66;
-  --gold-300: #e7cd8b;
-  --mist: #dfe7ea;
-  --soft-white: #f7f5f0;
-  --shadow: rgba(14, 23, 28, 0.42);
+  --steel-900: #451a03;
+  --steel-800: #fef3c7;
+  --steel-700: #78350f;
+  --steel-600: #78350f;
+  --copper-500: #a16207;
+  --copper-400: #a16207;
+  --gold-400: #d97706;
+  --gold-300: #fde68a;
+  --mist: #78350f;
+  --soft-white: #1c0d02;
+  --shadow: rgba(69, 26, 3, 0.14);
 }
 
 * {
@@ -20,7 +20,7 @@ html,
 body {
   margin: 0;
   min-height: 100%;
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: Georgia, 'Times New Roman', serif;
 }
 
 body {
@@ -56,4 +56,41 @@ body.page-fade.page-fade-in {
     animation: none !important;
     transition: none !important;
   }
+}
+
+
+/* Shared RepairTrack design foundations. Keep behavior and page structure local. */
+:root {
+  --rt-primary: #a16207;
+  --rt-primary-strong: #451a03;
+  --rt-primary-soft: #fde68a;
+  --rt-accent: #a16207;
+  --rt-surface: #fef3c7;
+  --rt-surface-muted: #fde68a;
+  --rt-text: #1c0d02;
+  --rt-border: #78350f;
+  --rt-success: #16a34a;
+  --rt-warning: #d97706;
+  --rt-danger: #dc2626;
+  --rt-font: Georgia, 'Times New Roman', serif;
+  --rt-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --rt-space-1: 4px;
+  --rt-space-2: 8px;
+  --rt-space-3: 12px;
+  --rt-space-4: 16px;
+  --rt-space-6: 24px;
+  --rt-space-8: 32px;
+  --rt-space-12: 48px;
+  --rt-radius-sm: 4px;
+  --rt-radius-md: 8px;
+  --rt-radius-lg: 12px;
+}
+
+html { font-family: var(--rt-font); }
+body { font-family: var(--rt-font); }
+button, input, select, textarea { font: inherit; }
+:focus-visible { outline: 3px solid var(--rt-primary); outline-offset: 3px; }
+::selection { background: #fde68a; color: #1c0d02; text-shadow: none; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
 }
