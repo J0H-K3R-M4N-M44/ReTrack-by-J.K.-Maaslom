@@ -113,6 +113,24 @@ try {
   await manager.goto(base + '/admin/deliveries.php');
   await checkWidth(manager);
   await manager.screenshot({ path: screenshots + '/10-manager-mobile-360.png', fullPage: false });
+
+  const customer = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  customer.setDefaultTimeout(12000);
+  customer.on('pageerror', error => errors.push('customer: ' + error.message));
+  await customer.route('**/*', route => route.request().url().startsWith(base + '/')
+    ? route.continue() : route.abort());
+  await customer.goto(base + '/track.php');
+  await customer.locator('#tracking-code').fill(fixture.ticket_code);
+  await customer.locator('#portal-pin').fill(fixture.portal_pin);
+  await customer.getByRole('button', { name: 'View repair' }).click();
+  await customer.getByRole('heading', { name: 'Your repair update' }).waitFor();
+  await customer.getByRole('heading', { name: 'Delivery progress' }).waitFor();
+  await customer.getByText('Delivered', { exact: true }).waitFor();
+  const customerText = await customer.locator('main').innerText();
+  assert.equal(customerText.includes('Private delivery address'), false, 'Customer portal exposed delivery address.');
+  assert.equal(customerText.includes('09170000000'), false, 'Customer portal exposed recipient phone.');
+  await screenshot(customer, '11-customer-delivery-tracking-390.png');
+
   assert.deepEqual(errors, [], 'Browser JavaScript errors: ' + errors.join('; '));
   console.log('PASS: manager assignment, courier dispatch/COD, cashier receipt, manager review and 360px layout.');
 } finally {
