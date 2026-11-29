@@ -123,48 +123,6 @@ checkPublic(
     'Customer timeline update was attributed to the wrong device',
 );
 
-// Add enough fictional public events to exercise both timeline pages.
-$insertHistory = $pdo->prepare(
-    "INSERT INTO ticket_status_events
-     (ticket_device_id, from_status, to_status, actor_type, actor_user_id,
-      public_summary, is_customer_visible, created_at)
-     VALUES (?, ?, ?, 'USER', ?, ?, 1, DATE_ADD(UTC_TIMESTAMP(), INTERVAL ? SECOND))",
-);
-for ($sequence = 1; $sequence <= 11; $sequence++) {
-    $insertHistory->execute([
-        $fixture['device'],
-        $device['repair_status'],
-        $device['repair_status'],
-        $tech['user_id'],
-        'PAGINATION_SENTINEL_' . $sequence,
-        $sequence,
-    ]);
-}
-$firstHistoryPage = publicRepair($pdo, $newCode, '', '1')['history_page'];
-$secondHistoryPage = publicRepair($pdo, $newCode, '', '2')['history_page'];
-checkPublic($firstHistoryPage['pages'] >= 2, 'Customer timeline did not create a second page');
-checkPublic(count($firstHistoryPage['rows']) === 10, 'Customer timeline page size is not ten');
-checkPublic(count($secondHistoryPage['rows']) > 0, 'Customer timeline second page is empty');
-checkPublic(
-    $firstHistoryPage['rows'][0]['public_summary'] === 'PAGINATION_SENTINEL_11',
-    'Customer timeline newest update is not first',
-);
-$combinedHistory = array_merge($firstHistoryPage['rows'], $secondHistoryPage['rows']);
-$historyIds = array_column($combinedHistory, 'status_event_id');
-checkPublic(
-    count($historyIds) === count(array_unique($historyIds)),
-    'Customer timeline pages contain duplicate events',
-);
-for ($index = 1; $index < count($combinedHistory); $index++) {
-    $previous = $combinedHistory[$index - 1];
-    $current = $combinedHistory[$index];
-    checkPublic(
-        $previous['created_at'] > $current['created_at'] ||
-            ($previous['created_at'] === $current['created_at'] &&
-                (int) $previous['status_event_id'] > (int) $current['status_event_id']),
-        'Customer timeline is not consistently newest-first across pages',
-    );
-}
 checkPublic(!isset($repair['devices'][0]['serial_number_snapshot']), 'Serial number leaked');
 $filtered = consoleDevices($pdo, $manager, ['status' => 'DIAGNOSING']);
 foreach ($filtered['page']['rows'] as $row) {
@@ -511,6 +469,50 @@ checkPublic(
     ($multiDeviceView['events'][0]['item_code'] ?? '') === $secondItemCode,
     'Newest customer-visible event is not associated with its device',
 );
+
+// Add enough fictional public events to exercise both timeline pages.
+$insertHistory = $pdo->prepare(
+    "INSERT INTO ticket_status_events
+     (ticket_device_id, from_status, to_status, actor_type, actor_user_id,
+      public_summary, is_customer_visible, created_at)
+     VALUES (?, ?, ?, 'USER', ?, ?, 1, DATE_ADD(UTC_TIMESTAMP(), INTERVAL ? SECOND))",
+);
+for ($sequence = 1; $sequence <= 11; $sequence++) {
+    $insertHistory->execute([
+        $fixture['device'],
+        $device['repair_status'],
+        $device['repair_status'],
+        $tech['user_id'],
+        'PAGINATION_SENTINEL_' . $sequence,
+        $sequence,
+    ]);
+}
+$firstHistoryPage = publicRepair($pdo, $newCode, '', '1')['history_page'];
+$secondHistoryPage = publicRepair($pdo, $newCode, '', '2')['history_page'];
+checkPublic($firstHistoryPage['pages'] >= 2, 'Customer timeline did not create a second page');
+checkPublic(count($firstHistoryPage['rows']) === 10, 'Customer timeline page size is not ten');
+checkPublic(count($secondHistoryPage['rows']) > 0, 'Customer timeline second page is empty');
+checkPublic(
+    $firstHistoryPage['rows'][0]['public_summary'] === 'PAGINATION_SENTINEL_11',
+    'Customer timeline newest update is not first',
+);
+$combinedHistory = array_merge($firstHistoryPage['rows'], $secondHistoryPage['rows']);
+$historyIds = array_column($combinedHistory, 'status_event_id');
+checkPublic(
+    count($historyIds) === count(array_unique($historyIds)),
+    'Customer timeline pages contain duplicate events',
+);
+for ($index = 1; $index < count($combinedHistory); $index++) {
+    $previous = $combinedHistory[$index - 1];
+    $current = $combinedHistory[$index];
+    checkPublic(
+        $previous['created_at'] > $current['created_at'] ||
+            ($previous['created_at'] === $current['created_at'] &&
+                (int) $previous['status_event_id'] > (int) $current['status_event_id']),
+        'Customer timeline is not consistently newest-first across pages',
+    );
+}
+
 $historyView = consoleDevices($pdo, $manager, ['view' => 'history', 'q' => $historyItemCode]);
 checkPublic(
     $historyView['page']['total'] === 1 &&
