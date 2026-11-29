@@ -161,13 +161,19 @@ try {
     journeyCheck(quoteLatest($pdo, $deviceId)['quote_status'] === 'APPROVED',
         'Quote decision missing.');
 
-    // 5. Repair progress and QA cannot be skipped, but do reach READY_FOR_PICKUP.
-    foreach (['IN_PROGRESS', 'TESTING', 'READY_FOR_PICKUP'] as $status) {
+    // 5. Technician submits to Testing; a separate manager records the QA pass.
+    foreach (['IN_PROGRESS', 'TESTING'] as $status) {
         $current = consoleDevice($pdo, $technician, $deviceId);
         consoleSave($pdo, $technician['user_id'], $deviceId, consoleVersion($current),
             ['action' => 'progress', 'status' => $status,
              'public_message' => 'Repair update: ' . $status]);
     }
+    $current = consoleDevice($pdo, $manager, $deviceId);
+    consoleSave($pdo, $manager['user_id'], $deviceId, consoleVersion($current), [
+        'action' => 'qa_review',
+        'qa_result' => 'PASS',
+        'qa_note' => 'Final inspection passed in the journey fixture.',
+    ]);
     $update = publicRepair($pdo, $portalCode, '4567');
     journeyCheck($update['devices'][0]['repair_status'] === 'READY_FOR_PICKUP',
         'Customer portal did not show pickup readiness.');
