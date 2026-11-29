@@ -125,6 +125,10 @@ codRefuse(fn() => deliveryRecordAttempt($pdo, $courier['user_id'], $run, 'DELIVE
 deliveryRecordAttempt($pdo, $courier['user_id'], $run, 'DELIVERED',
     '', 'Your repaired device was delivered.', 'COD Recipient', 'CUSTOMER', 'yes', '125.00');
 $payment = $pdo->query('SELECT payment_method,amount,delivery_attempt_id FROM repair_bill_payments WHERE bill_id=' . $bill)->fetch();
+$attempt = $pdo->query('SELECT public_summary FROM delivery_attempts WHERE delivery_run_id=' . $run .
+    " AND outcome='DELIVERED'")->fetch();
+codAssert($attempt['public_summary'] === 'Your repaired device was delivered.',
+    'Freeform courier text replaced the fixed customer-safe delivery update.');
 codAssert($payment['payment_method'] === 'CASH_ON_DELIVERY' && $payment['amount'] === '125.00' &&
     (int) $payment['delivery_attempt_id'] > 0, 'COD payment was not uniquely linked to its successful attempt.');
 $closed = $pdo->query('SELECT case_state,closure_outcome FROM repair_tickets WHERE ticket_id=' . $ticket)->fetch();
