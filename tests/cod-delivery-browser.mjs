@@ -1,0 +1,113 @@
+import assert from 'node:assert/strict';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { chromium } from 'playwright-core';
+
+const base = process.env.COD_BASE || 'http://127.0.0.1:8742';
+const fixture = JSON.parse(readFileSync(process.env.COD_FIXTURE, 'utf8'));
+const screenshots = process.env.RUNNER_TEMP + '/cod-screens';
+mkdirSync(screenshots, { recursive: true });
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH,
+  channel: process.env.CHROME_PATH ? undefined : 'chrome',
+});
+const errors = [];
+
+async function login(role, width = 1440) {
+  const page = await browser.newPage({ viewport: { width, height: 900 } });
+  page.setDefaultTimeout(12000);
+  page.on('pageerror', error => errors.push(role + ': ' + error.message));
+  await page.route('**/*', route => route.request().url().startsWith(base + '/')
+    ? route.continue() : route.abort());
+  await page.goto(base + '/admin/login.php');
+  await page.locator('#email').fill(fixture[role]);
+  await page.locator('#password').fill(fixture.password);
+  await page.getByRole('button', { name: 'Login', exact: true }).click();
+  await page.waitForURL(role === 'manager' ? '**/staff_home.php' : '**/staff_home.php');
+  return page;
+}
+
+async function checkWidth(page) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+  assert.equal(overflow, false, 'Horizontal overflow at ' + page.url());
+}
+
+async function screenshot(page, name) {
+  await checkWidth(page);
+  await page.screenshot({ path: screenshots + '/' + name, fullPage: false });
+}
+
+try {
+  const manager = await login('manager');
+  await manager.goto(base + '/admin/deliveries.php');
+  await manager.getByRole('heading', { name: 'Assign a customer delivery' }).waitFor();
+  await manager.locator('[name=ticket_id]').fill(String(fixture.ticket_id));
+  await manager.locator('[name=courier_id]').selectOption(String(fixture.courier_id));
+  await manager.locator('[name=address]').fill('12 Test Road, Sogod');
+  await manager.locator('[name=recipient]').fill('Browser Test Recipient');
+  await manager.locator('[name=phone]').fill('09171234567');
+  await manager.locator('[name=delivery_note]').fill('Call on arrival. Keep device upright.');
+  await manager.locator('input[type=checkbox]').first().check();
+  await screenshot(manager, '01-manager-assignment-review-1440.png');
+  await manager.getByRole('button', { name: 'Assign delivery run' }).click();
+  await manager.getByRole('status').getByText('Delivery run assigned', { exact: false }).waitFor();
+  const openLink = manager.getByRole('link', { name: 'Open manifest' }).first();
+  const href = await openLink.getAttribute('href');
+  const runId = Number(new URL(href, base).searchParams.get('run_id'));
+  assert(runId > 0, 'Manager assignment did not create a delivery run.');
+  await openLink.click();
+  await manager.getByText('12 Test Road, Sogod').waitFor();
+  await screenshot(manager, '02-manager-private-manifest-1440.png');
+
+  const courier = await login('courier', 360);
+  await courier.goto(base + '/admin/deliveries.php');
+  await courier.getByRole('heading', { name: 'My assigned delivery runs' }).waitFor();
+  await courier.getByRole('link', { name: 'Open manifest' }).click();
+  await courier.getByText('12 Test Road, Sogod').waitFor();
+  await screenshot(courier, '03-courier-manifest-360.png');
+  await courier.getByRole('button', { name: 'Dispatch run' }).click();
+  await courier.getByRole('status').getByText('Delivery run dispatched', { exact: false }).waitFor();
+  await courier.getByRole('link', { name: 'Open manifest' }).click();
+  const attempt = courier.locator('form').filter({ has: courier.locator('input[name=action][value=attempt]') });
+  await attempt.locator('[name=outcome]').selectOption('DELIVERED');
+  await attempt.locator('[name=recipient]').fill('Browser Test Recipient');
+  await attempt.locator('[name=relationship]').selectOption('CUSTOMER');
+  await attempt.locator('[name=condition_confirmed]').check();
+  await attempt.locator('[name=cash_received]').fill(fixture.amount);
+  await attempt.locator('[name=public_summary]').fill('Your repaired device was delivered.');
+  await screenshot(courier, '04-courier-cod-confirmation-360.png');
+  await attempt.getByRole('button', { name: 'Save delivery attempt' }).click();
+  await courier.getByRole('status').getByText('COD collected', { exact: false }).waitFor();
+  await screenshot(courier, '05-courier-delivered-360.png');
+  await courier.context().close();
+
+  const cashier = await login('cashier', 360);
+  await cashier.goto(base + '/admin/deliveries.php');
+  await cashier.getByRole('heading', { name: 'Courier cash remittances' }).waitFor();
+  const receive = cashier.locator('form').filter({ has: cashier.locator('input[name=action][value=remit]') });
+  await receive.locator('[name=counted_amount]').fill(fixture.amount);
+  await receive.locator('[name=variance_reason]').fill('');
+  await screenshot(cashier, '06-cashier-remittance-count-360.png');
+  await receive.getByRole('button', { name: 'Receive cash' }).click();
+  await cashier.getByRole('status').getByText('Courier cash counted', { exact: false }).waitFor();
+  await screenshot(cashier, '07-cashier-remittance-received-360.png');
+  await cashier.context().close();
+
+  await manager.goto(base + '/admin/deliveries.php');
+  const review = manager.locator('form').filter({
+    has: manager.locator('input[name=action][value=review-remittance]')
+  });
+  await review.locator('[name=review_note]').fill('Counted cash matches the courier collection and receipt.');
+  await screenshot(manager, '08-manager-remittance-review-1440.png');
+  await review.getByRole('button', { name: 'Review remittance' }).click();
+  await manager.getByRole('status').getByText('remittance review recorded', { exact: false }).waitFor();
+  await screenshot(manager, '09-manager-remittance-reviewed-1440.png');
+
+  await manager.setViewportSize({ width: 360, height: 780 });
+  await manager.goto(base + '/admin/deliveries.php');
+  await checkWidth(manager);
+  await manager.screenshot({ path: screenshots + '/10-manager-mobile-360.png', fullPage: false });
+  assert.deepEqual(errors, [], 'Browser JavaScript errors: ' + errors.join('; '));
+  console.log('PASS: manager assignment, courier dispatch/COD, cashier receipt, manager review and 360px layout.');
+} finally {
+  await browser.close();
+}
