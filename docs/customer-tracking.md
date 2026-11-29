@@ -49,4 +49,4 @@ For browser tests, install `playwright-core`, set `CHROME_PATH`, `REPAIRTRACK_TE
 
 ## Next work
 
-Customer consultation/chat, upgrades, cancellations, COD handling, QR scanning, automatic alerts and more complete operational trends still need their real workflows. Public approval and decline of a current estimate are now supported. Google Maps on the separate demo branch has not been copied into this PHP increment. Custody represents staff records, not live GPS. See `system-gaps.md`.
+Customer estimate approval/decline, parts operations, counter-cash pickup and transfer dispatch/receipt are implemented and tested. Remaining customer-facing work includes QR generation/scanning, persistent technician/customer conversations, upgrade/customization and cancellation requests, COD delivery, and automated alerts. More complete operational trends and branch setup also remain. Google Maps on the separate demo branch has not been copied into this PHP increment. Custody represents staff records, not live GPS. See `system-gaps.md`.
