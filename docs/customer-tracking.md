@@ -9,7 +9,8 @@ This increment is based on Simplified-System. It brings the prototype's customer
 3. The customer opens the public home page, chooses **Track your repair**, and enters the code and the last four digits of their recorded phone number as PIN (legacy long codes do not require a PIN). An RT receipt number alone does not grant access.
 4. The customer sees model, current stage, branch-level custody, customer-visible history and branch phone when recorded. Contacts, serial numbers, shelf locations, private notes, signatures, photos and staff account details stay private.
 5. The assigned technician adds a **Private work note**, a **Customer-visible update**, or a permitted stage change. The review screen separates the two messages. Customer messages and stage changes appear in tracking; private notes never do. When a current estimate is shared, the customer can approve or decline that exact revision from the portal.
-6. Customers refresh for new updates and choose **Close tracking** when finished. Tracking access lasts 30 minutes; replacing the code invalidates an existing customer session on its next request.
+6. Customers can start one continuing conversation per device and submit upgrade, customization or cancellation requests. Staff responses and request states appear in the same thread. Customers may withdraw a pending request. Approval records the request decision only; it does not silently change the repair status, bill or refund.
+7. Customers refresh for new updates and choose **Close tracking** when finished. Tracking access lasts 30 minutes; replacing the code invalidates an existing customer session on its next request.
 
 ## Access and limits
 
@@ -36,6 +37,8 @@ Security design reference: [OWASP token and referrer guidance](https://cheatshee
 | `index.php`, `css/landing.css`, `js/landing.js` | Customer entry, services, stationary header and mobile menu |
 | `track.php` | Customer requests, session expiry and safe errors |
 | `app/public/tracking.php` | Explicit safe queries, custody text and scoped code replacement |
+| `app/customer/interactions.php` | Customer token/PIN checks, conversations, service requests and staff replies |
+| `admin/customer-interactions.php`, `views/console/customer-interactions.php` | Branch/assignment-scoped staff response workspace |
 | `views/public/tracking.php`, `css/public.css` | Responsive customer console |
 | `js/public-tracking.js` | Optional private-link form filling |
 | `admin/ticket.php` | Staff code creation and one-time display |
@@ -43,10 +46,10 @@ Security design reference: [OWASP token and referrer guidance](https://cheatshee
 
 ## Tests
 
-Use a disposable database named `repairtrack_test_*` with the original demo schema/data and an untracked local config. Never run fixture tests against real customer data. Run `php tests/staff-consoles.php`, then `php tests/public-tracking.php`. They modify sample rows, so recreate the disposable database before rerunning.
+Use a disposable database named `repairtrack_test_*` with the original demo schema/data and an untracked local config. Never run fixture tests against real customer data. Run `php tests/staff-consoles.php`, then `php tests/public-tracking.php` and `php tests/customer-interactions.php`. They modify sample rows, so recreate the disposable database before rerunning.
 
-For browser tests, install `playwright-core`, set `CHROME_PATH`, `REPAIRTRACK_TEST_URL` (localhost), and `REPAIRTRACK_TEST_SITE` (absolute project directory), then serve the project with PHP. Run `node tests/consoles-browser.mjs`, `node tests/public-browser.mjs`, and `node tests/home-browser.mjs`. Tests cover five staff roles, intake, private-note isolation, code replacement/revocation, branch and role checks, CSRF, escaped customer text, no-JavaScript forms, reduced motion and responsive layouts. Screenshots and generated JSON fixtures are local test output; do not commit or deploy them.
+For browser tests, install `playwright-core`, set `CHROME_PATH`, `REPAIRTRACK_TEST_URL` (localhost), and `REPAIRTRACK_TEST_SITE` (absolute project directory), then serve the project with PHP. Run `node tests/consoles-browser.mjs`, `node tests/public-browser.mjs`, and `node tests/home-browser.mjs`. Tests cover five staff roles, intake, private-note isolation, code replacement/revocation, customer conversations and request decisions, staff replies, branch and role checks, CSRF, escaped customer text, no-JavaScript forms, reduced motion and responsive layouts. The interaction browser test records separate customer and staff screenshots. Screenshots and generated JSON fixtures are local test output; do not commit or deploy them.
 
 ## Next work
 
-Customer estimate approval/decline, parts operations, counter-cash pickup and transfer dispatch/receipt are implemented and tested. Remaining customer-facing work includes QR generation/scanning, persistent technician/customer conversations, upgrade/customization and cancellation requests, COD delivery, and automated alerts. More complete operational trends and branch setup also remain. Google Maps on the separate demo branch has not been copied into this PHP increment. Custody represents staff records, not live GPS. See `system-gaps.md`.
+Customer estimate approval/decline, parts operations, counter-cash pickup, transfer dispatch/receipt, persistent customer conversations, and upgrade/customization/cancellation request threads with staff responses are implemented and tested. Remaining customer-facing work includes QR generation/scanning, COD delivery and automated alerts. More complete operational trends and branch setup also remain. Google Maps on the separate demo branch has not been copied into this PHP increment. Custody represents staff records, not live GPS. See `system-gaps.md`.
