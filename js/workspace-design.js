@@ -7,7 +7,7 @@
     Object.assign(settings, JSON.parse(localStorage.getItem('repairtrack.appearance') || '{}'));
   } catch {}
   function apply() {
-    root.dataset.theme = settings.theme === 'system' ? (system.matches ? 'linen' : 'ember') : settings.theme;
+    root.dataset.theme = settings.theme === 'system' ? 'ember' : settings.theme;
     root.dataset.surface = settings.surface;
     root.dataset.density = settings.density;
     root.dataset.rail = settings.rail;
