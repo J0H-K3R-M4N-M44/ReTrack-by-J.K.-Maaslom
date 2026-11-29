@@ -58,6 +58,12 @@ try {
   await card.getByText(customerMessage, { exact: true }).waitFor();
   assert.equal(await customerPage.locator('script:not([src])').count(), 0,
     'Customer message was interpreted as executable markup');
+  await customerPage.setViewportSize({ width: 390, height: 900 });
+  await card.evaluate(element => window.scrollBy(0, element.getBoundingClientRect().top - 100));
+  await customerPage.screenshot({
+    path: site + '/customer-interaction-conversation-mobile.png',
+    fullPage: false
+  });
 
   // Create a cancellation request. This is a request for review, not an automatic ticket cancellation.
   await createForm.locator('[name=interaction_type]').selectOption('CANCELLATION');
@@ -74,6 +80,11 @@ try {
   assert((await cancellation.innerText()).includes(
     'I may need to cancel this repair.'
   ));
+  await cancellation.evaluate(element => window.scrollBy(0, element.getBoundingClientRect().top - 100));
+  await customerPage.screenshot({
+    path: site + '/customer-interaction-request-mobile.png',
+    fullPage: false
+  });
 
   // The standard responsive portal remains usable at narrow widths.
   for (const width of [1440, 768, 390, 320]) {
@@ -99,6 +110,11 @@ try {
     'We can review the request with you. This message does not cancel the repair or reverse a bill.'
   );
   await staffCancellation.locator('select[name=status]').selectOption('IN_REVIEW');
+  await staffCancellation.evaluate(element => window.scrollBy(0, element.getBoundingClientRect().top - 100));
+  await staffPage.screenshot({
+    path: site + '/customer-interaction-staff-review.png',
+    fullPage: false
+  });
   await staffCancellation.getByRole('button', { name: 'Send reply and save status' }).click();
   await staffPage.waitForURL(/saved=1/);
   const savedCancellation = staffPage.locator('.customer-thread-card').filter({
@@ -108,6 +124,10 @@ try {
   assert((await savedCancellation.innerText()).includes(
     'This message does not cancel the repair'
   ));
+  await staffPage.screenshot({
+    path: site + '/customer-interaction-staff-reply.png',
+    fullPage: false
+  });
 
   for (const width of [1440, 768, 390, 320]) {
     await staffPage.setViewportSize({ width, height: 900 });
@@ -128,6 +148,11 @@ try {
   assert((await updatedCustomerThread.innerText()).includes(
     'This message does not cancel the repair'
   ));
+  await updatedCustomerThread.evaluate(element => window.scrollBy(0, element.getBoundingClientRect().top - 100));
+  await customerPage.screenshot({
+    path: site + '/customer-interaction-customer-reply.png',
+    fullPage: false
+  });
   await updatedCustomerThread.locator('textarea[name=message]').fill(
     'Thank you. I understand this is a request only.'
   );
