@@ -26,8 +26,10 @@ async function captureReview(page, fileName) {
     has: page.locator('button[name="intent"][value="save"]'),
   });
   assert.equal(await reviewForm.count(), 1, 'Expected one active review dialogue: ' + fileName);
-  await reviewForm.scrollIntoViewIfNeeded();
-  await reviewForm.screenshot({ path: shot(fileName) });
+  const dialogue = reviewForm.locator('xpath=ancestor::section[1]');
+  assert.equal(await dialogue.count(), 1, 'Review dialogue panel not found: ' + fileName);
+  await dialogue.scrollIntoViewIfNeeded();
+  await dialogue.screenshot({ path: shot(fileName) });
 }
 async function checkWidth(page) {
   const width = await page.evaluate(() => ({
