@@ -184,6 +184,8 @@ function deliveryRunDetails(PDO $pdo, array $user, int $runId): array
     if (!$run) {
         throw new DomainException('Delivery run unavailable or outside your assignment.');
     }
+    cashRefreshPaymentTotals($pdo, $run);
+    cashLoadBillChanges($pdo, $run);
     $items = $pdo->prepare(
         "SELECT i.delivery_run_item_id, i.item_status, d.item_code, d.device_type_snapshot,
             d.model_snapshot, d.repair_status, d.custody_state
