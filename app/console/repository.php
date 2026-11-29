@@ -269,8 +269,8 @@ function consoleSave(PDO $pdo, int $actorId, int $id, string $version, array $in
                 'INSERT INTO repair_qa_reviews (ticket_device_id, reviewer_user_id, result, review_note, created_at)
                  VALUES (?, ?, ?, ?, UTC_TIMESTAMP())',
             )->execute([$id, $actorId, $result, $note ?: null]);
-            $pdo->prepare('UPDATE ticket_devices SET repair_status = ? WHERE ticket_device_id = ?')
-                ->execute([$nextStatus, $id]);
+            $pdo->prepare('UPDATE ticket_devices SET repair_status = ?, public_summary = ? WHERE ticket_device_id = ?')
+                ->execute([$nextStatus, $publicSummary, $id]);
             $pdo->prepare(
                 "INSERT INTO ticket_status_events
                 (ticket_device_id, from_status, to_status, actor_type, actor_user_id, internal_note, public_summary, is_customer_visible, created_at)
