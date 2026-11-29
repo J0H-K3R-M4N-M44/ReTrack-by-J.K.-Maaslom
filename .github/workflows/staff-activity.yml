@@ -86,15 +86,21 @@ jobs:
               'intake_storage_path' => getenv('RUNNER_TEMP') . '/intake',
               'intake_hmac_key' => str_repeat('ab', 32)];
           PHP
-          mkdir -p "$RUNNER_TEMP/intake"
+          mkdir -p "$RUNNER_TEMP/intake" "$RUNNER_TEMP/php-sessions"
+          chmod 700 "$RUNNER_TEMP/intake" "$RUNNER_TEMP/php-sessions"
           sed 's/^CREATE DATABASE IF NOT EXISTS repairtrack$/CREATE DATABASE IF NOT EXISTS repairtrack_test_intake/;s/^USE repairtrack;$/USE repairtrack_test_intake;/' database/schema.sql | mysql -h 127.0.0.1 -u root
           sed 's/repairtrack_demo/repairtrack_test_intake/g' tests/fixtures/demo/seed_demo.sql | mysql -h 127.0.0.1 -u root
           export INTAKE_RECEIPT_FIXTURE="$RUNNER_TEMP/receipt-fixture.json"
+          export REPAIRTRACK_TEST_URL="http://127.0.0.1:8742"
+          export REPAIRTRACK_TEST_SITE="$GITHUB_WORKSPACE"
+          export REPAIRTRACK_PRIVATE_DIR="$RUNNER_TEMP/intake"
+          export REPAIRTRACK_SESSION_DIR="$RUNNER_TEMP/php-sessions"
           php tests/ticket-issuance.php
-          php -S 127.0.0.1:8742 > "$RUNNER_TEMP/receipt-server.log" 2>&1 &
+          php -d session.save_path="$REPAIRTRACK_SESSION_DIR" -S 127.0.0.1:8742 > "$RUNNER_TEMP/receipt-server.log" 2>&1 &
           server_pid=$!
-          trap 'kill "$server_pid"' EXIT
-          curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null http://127.0.0.1:8742/admin/login.php
+          trap 'kill "$server_pid" 2>/dev/null || true; rm -f tests/browser-issue-id.txt' EXIT
+          curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null "$REPAIRTRACK_TEST_URL/admin/login.php"
+          node tests/ticket-issuance-browser.mjs
           node tests/intake-receipt-browser.mjs
           node tests/intake-search-browser.mjs
       - name: Upload intake dialogue screenshots
