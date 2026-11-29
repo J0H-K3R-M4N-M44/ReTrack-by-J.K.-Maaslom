@@ -43,7 +43,7 @@ if (activityGroups($rtWorkspaceRole)) {
     }
     $rtNavigation['activity'] = ['Staff activity', 'activity.php', 'activity'];
 }
-if (in_array($rtWorkspaceRole, ['ADMIN', 'MANAGER', 'COURIER'], true)) {
+if (in_array($rtWorkspaceRole, ['ADMIN', 'MANAGER', 'COURIER', 'CASHIER'], true)) {
     $rtNavigation['deliveries'] = ['Customer deliveries', 'deliveries.php', 'deliveries'];
     $rtNavigation['handovers'] = ['Device handovers', 'transfers.php', 'handovers'];
 }
