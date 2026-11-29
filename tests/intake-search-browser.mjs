@@ -32,7 +32,7 @@ try {
     await page.locator('#email').fill('admin@example.test');
     await page.locator('#password').fill('DemoRepair2026!');
     await page.getByRole('button', { name: 'Login', exact: true }).click();
-    await page.waitForURL('**/dashboard.php');
+    await page.waitForURL('**/dashboard.php', { waitUntil: 'domcontentloaded' });
     await page.goto(base + '/admin/intake_create.php');
     const search = page.locator('#customer-search');
     const customer = page.locator('#customer-id');
