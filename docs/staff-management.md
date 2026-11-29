@@ -5,7 +5,7 @@ Administrators open **Staff management** from the dashboard. Search, role and ac
 ## Add a person
 
 1. Enter their name and email.
-2. Choose Manager, Intake agent, Technician, Courier or Viewer.
+2. Choose Manager, Intake agent, Technician, Courier, Cashier or Viewer.
 3. Select their assigned branches and one home branch.
 4. Review the details, then create the account.
 5. Privately share the activation link shown once. The staff member chooses their own password, activates the account and signs in through the normal login page.
@@ -26,7 +26,7 @@ Only active administrators can manage staff, and they must have access to every 
 
 ## What staff can use today
 
-Active staff sign in to their role-specific console. Managers and intake agents can prepare and issue intake; technicians can update assigned repairs and save private notes. Couriers have a branch manifest and viewers have read-only status access. See [staff consoles](staff-consoles.md) for exact permissions and remaining features. There is no Cashier role in the existing schema.
+Active staff sign in to their role-specific console. Managers and intake agents can prepare and issue intake; technicians can update assigned repairs and save private notes; couriers use assigned delivery/transfer workflows; cashiers search bills, record counter cash and handle collection/remittance workflows; viewers have read-only status access. The schema and staff-role selector both include CASHIER. See [staff consoles](staff-consoles.md) for exact permissions and remaining features.
 
 ## Database and implementation
 
