@@ -203,7 +203,7 @@ codAssert($resolution['decision'] === 'REPAYMENT_CONFIRMED' &&
     $resolution['decision_note'] === 'Courier returned the missing PHP 1.00; receipt verified.',
     'Manager discrepancy decision was not retained.');
 codRefuse(fn() => deliveryResolveRemittance($pdo, $manager['user_id'], $run,
-    'REPAYMENT_CONFIRMED', 'Duplicate decision.'), 'different assigned manager');
+    'REPAYMENT_CONFIRMED', 'Duplicate decision.'), 'already been recorded');
 
 
 // Preserve the original COD receipt and reviewed courier remittance during a later refund.
