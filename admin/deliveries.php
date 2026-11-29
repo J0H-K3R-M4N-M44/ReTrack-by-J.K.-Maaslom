@@ -1,0 +1,197 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__ . '/../app/auth.php';
+require_once __DIR__ . '/../app/delivery/repository.php';
+require_once __DIR__ . '/../app/intake/repository.php';
+startAppSession();
+$user = requireRoles(['ADMIN', 'MANAGER', 'COURIER']);
+header('Cache-Control: no-store, private');
+
+$pdo = getPDO();
+$error = '';
+$notice = $_SESSION['delivery_notice'] ?? '';
+unset($_SESSION['delivery_notice']);
+
+try {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        if (!csrfIsValid(requestText($_POST, 'csrf_token'))) {
+            unavailablePage('The delivery form expired. Reopen the page and try again.', 403);
+        }
+        $action = requestText($_POST, 'action');
+        if ($action === 'assign') {
+            deliveryAssignRun(
+                $pdo, (int) $user['user_id'], (int) requestText($_POST, 'ticket_id'),
+                (int) requestText($_POST, 'courier_id'), requestText($_POST, 'address'),
+                requestText($_POST, 'recipient'), requestText($_POST, 'phone'),
+                requestText($_POST, 'delivery_note'),
+            );
+            $_SESSION['delivery_notice'] = 'Delivery run assigned. The courier can now review the private manifest.';
+        } elseif ($action === 'dispatch') {
+            deliveryDispatchRun($pdo, (int) $user['user_id'], (int) requestText($_POST, 'run_id'));
+            $_SESSION['delivery_notice'] = 'Delivery run dispatched.';
+        } elseif ($action === 'attempt') {
+            deliveryRecordAttempt(
+                $pdo, (int) $user['user_id'], (int) requestText($_POST, 'run_id'),
+                requestText($_POST, 'outcome'), requestText($_POST, 'note'),
+                requestText($_POST, 'public_summary'), requestText($_POST, 'recipient'),
+                requestText($_POST, 'relationship'), requestText($_POST, 'condition_confirmed'),
+                requestText($_POST, 'cash_received'),
+            );
+            $_SESSION['delivery_notice'] = requestText($_POST, 'outcome') === 'DELIVERED'
+                ? 'COD collected, recipient confirmed and device handover recorded.'
+                : 'Failed attempt saved. The bill remains unpaid and custody stays unchanged.';
+        } else {
+            throw new DomainException('Choose a valid delivery action.');
+        }
+        header('Location: deliveries.php', true, 303);
+        exit();
+    }
+    $runs = deliveryRunList($pdo, $user);
+    $couriers = [];
+    if (deliveryCanManage($user)) {
+        $courierQuery = $pdo->prepare(
+            "SELECT DISTINCT u.user_id, u.full_name, b.branch_name
+            FROM users u
+            JOIN user_branch_assignments a ON a.user_id = u.user_id
+            JOIN branches b ON b.branch_id = a.branch_id
+            JOIN user_branch_assignments mine ON mine.branch_id = a.branch_id AND mine.user_id = ?
+            WHERE u.role = 'COURIER' AND u.is_active = 1 AND b.is_active = 1
+            ORDER BY b.branch_name, u.full_name"
+        );
+        $courierQuery->execute([(int) $user['user_id']]);
+        $couriers = $courierQuery->fetchAll();
+    }
+    $selectedRun = null;
+    $runId = (int) requestText($_GET, 'run_id');
+    if ($runId > 0) {
+        $selectedRun = deliveryRunDetails($pdo, $user, $runId);
+    }
+} catch (DomainException $problem) {
+    $error = $problem->getMessage();
+} catch (Throwable $problem) {
+    error_log('RepairTrack delivery page: ' . $problem->getMessage());
+    $error = 'Customer delivery is unavailable. Check the COD database migration and ask a manager for help.';
+}
+
+$workspaceUser = $user;
+$currentSection = 'deliveries';
+?>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Customer deliveries | RepairTrack</title>
+<link rel="stylesheet" href="../css/base.css"><link rel="stylesheet" href="../css/dashboard.css">
+<link rel="stylesheet" href="../css/staff.css"><link rel="stylesheet" href="../css/console.css">
+<link rel="stylesheet" href="../css/workspace.css"><link rel="stylesheet" href="../css/workspace-design.css">
+<script src="../js/workspace-design.js" defer></script>
+</head>
+<body class="dashboard-body rt-layout">
+<?php require __DIR__ . '/../views/workspace/navigation.php'; ?>
+<main id="rt-main" class="staff-page workspace rt-content" tabindex="-1">
+<header class="staff-heading rt-page-head">
+<div><p class="eyebrow">RepairTrack · Cash-on-delivery</p><h1>Customer deliveries</h1>
+<p>Branch-assigned delivery runs, courier attempts and cash-on-delivery handover.</p></div>
+<a class="secondary-btn" href="cash.php">Cash desk</a>
+</header>
+<?php if ($notice !== ''): ?><p class="staff-notice" role="status"><?= h($notice) ?></p><?php endif; ?>
+<?php if ($error !== ''): ?><p role="alert"><?= h($error) ?></p><?php endif; ?>
+
+<?php if (deliveryCanManage($user)): ?>
+<section class="dashboard-card rt-card">
+<h2>Assign a customer delivery</h2>
+<p>Every device on the ticket must be ready and physically present at its accountable branch. The final bill must have a positive remaining balance. Destination details are staff-only.</p>
+<form method="post" class="console-form">
+<input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
+<input type="hidden" name="action" value="assign">
+<label>Ticket ID<input type="number" name="ticket_id" min="1" required></label>
+<label>Assigned courier<select name="courier_id" required>
+<option value="">Choose an active courier</option>
+<?php foreach ($couriers as $courier): ?>
+<option value="<?= (int) $courier['user_id'] ?>"><?= h($courier['full_name'] . ' · ' . $courier['branch_name']) ?></option>
+<?php endforeach; ?>
+</select></label>
+<label>Delivery address<textarea name="address" maxlength="500" required rows="2"></textarea></label>
+<label>Recipient name<input name="recipient" maxlength="160" required></label>
+<label>Contact number<input name="phone" maxlength="40" required></label>
+<label>Private delivery note<textarea name="delivery_note" maxlength="500" rows="2"></textarea></label>
+<label class="check-row"><input type="checkbox" required> I verified the destination and delivery contact with the customer.</label>
+<button class="primary-btn">Assign delivery run</button>
+</form>
+</section>
+<?php endif; ?>
+
+<section class="dashboard-card rt-card">
+<h2><?= $user['role'] === 'COURIER' ? 'My assigned delivery runs' : 'Branch delivery runs' ?></h2>
+<?php if (!$runs): ?><p>No customer delivery runs are assigned yet.</p><?php else: ?>
+<div class="table-wrap"><table>
+<thead><tr><th>Run</th><th>Ticket</th><th>Courier</th><th>Status</th><th>Devices</th><th>Destination</th><th>Action</th></tr></thead>
+<tbody>
+<?php foreach ($runs as $run): ?>
+<tr>
+<td><?= h($run['run_code']) ?></td><td><?= h($run['ticket_code']) ?></td>
+<td><?= h($run['courier_name']) ?></td><td><?= h(str_replace('_',' ', $run['run_status'])) ?></td>
+<td><?= (int) $run['device_count'] ?></td><td><?= h($run['destination_address']) ?></td>
+<td><a href="deliveries.php?run_id=<?= (int) $run['delivery_run_id'] ?>">Open manifest</a></td>
+</tr>
+<?php endforeach; ?>
+</tbody></table></div>
+<?php endif; ?>
+</section>
+
+<?php if ($selectedRun): ?>
+<section class="dashboard-card rt-card">
+<h2>Delivery manifest <?= h($selectedRun['run_code']) ?></h2>
+<dl class="detail-list">
+<div><dt>Ticket</dt><dd><?= h($selectedRun['ticket_code']) ?></dd></div>
+<div><dt>Bill</dt><dd><?= h($selectedRun['bill_number']) ?></dd></div>
+<div><dt>Courier</dt><dd><?= h($selectedRun['courier_name']) ?></dd></div>
+<div><dt>Recipient</dt><dd><?= h($selectedRun['recipient_name']) ?> · <?= h($selectedRun['recipient_phone']) ?></dd></div>
+<div><dt>Destination</dt><dd><?= h($selectedRun['destination_address']) ?></dd></div>
+<div><dt>Outstanding before delivery</dt><dd>₱<?= h(number_format((float) $selectedRun['total_amount'] - (float) $selectedRun['amount_paid'], 2)) ?></dd></div>
+</dl>
+<?php if ($user['role'] === 'COURIER' && $selectedRun['run_status'] === 'ASSIGNED'): ?>
+<form method="post"><input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
+<input type="hidden" name="action" value="dispatch"><input type="hidden" name="run_id" value="<?= (int) $selectedRun['delivery_run_id'] ?>">
+<button class="primary-btn">Dispatch run</button></form>
+<?php endif; ?>
+<h3>Devices on this run</h3>
+<ul><?php foreach ($selectedRun['items'] as $item): ?>
+<li><?= h($item['item_code'] . ' · ' . $item['device_type_snapshot'] . ' ' . $item['model_snapshot']) ?>
+— <?= h($item['repair_status'] . ' / ' . $item['custody_state'] . ' / ' . $item['item_status']) ?></li>
+<?php endforeach; ?></ul>
+<h3>Attempt history</h3>
+<?php if (!$selectedRun['attempts']): ?><p>No attempts recorded.</p><?php else: ?>
+<ul><?php foreach ($selectedRun['attempts'] as $attempt): ?>
+<li><?= h($attempt['attempted_at'] . ' · ' . $attempt['outcome'] . ' · ' . $attempt['recorded_by']) ?>
+<?php if ($attempt['note']): ?> — <?= h($attempt['note']) ?><?php endif; ?></li>
+<?php endforeach; ?></ul>
+<?php endif; ?>
+<?php if ($user['role'] === 'COURIER' && in_array($selectedRun['run_status'], ['DISPATCHED','IN_PROGRESS'], true)): ?>
+<h3>Record delivery attempt</h3>
+<form method="post" class="console-form">
+<input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
+<input type="hidden" name="action" value="attempt">
+<input type="hidden" name="run_id" value="<?= (int) $selectedRun['delivery_run_id'] ?>">
+<label>Outcome<select name="outcome" required>
+<option value="CUSTOMER_UNAVAILABLE">Customer unavailable</option>
+<option value="ADDRESS_ISSUE">Address issue</option>
+<option value="CUSTOMER_DECLINED">Customer declined</option>
+<option value="OTHER_EXCEPTION">Other exception</option>
+<option value="DELIVERED">Delivered — collect COD and hand over</option>
+</select></label>
+<label>Attempt note<textarea name="note" maxlength="500" rows="2"></textarea></label>
+<label>Safe customer update (optional)<input name="public_summary" maxlength="240"></label>
+<p>For a successful delivery, complete every field below. Failed outcomes must leave these fields blank.</p>
+<label>Recipient name<input name="recipient" maxlength="160"></label>
+<label>Relationship<select name="relationship"><option value="">Choose</option>
+<option value="CUSTOMER">Customer</option><option value="AUTHORIZED_REPRESENTATIVE">Authorized representative</option></select></label>
+<label class="check-row"><input type="checkbox" name="condition_confirmed" value="yes"> Recipient confirmed device and accessories were checked.</label>
+<label>Exact cash received (PHP)<input name="cash_received" inputmode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" placeholder="0.00"></label>
+<button class="primary-btn">Save delivery attempt</button>
+</form>
+<?php endif; ?>
+</section>
+<?php endif; ?>
+</main>
+</body></html>
