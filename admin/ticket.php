@@ -8,6 +8,7 @@ $admin = requireRoles(['ADMIN', 'MANAGER', 'INTAKE_AGENT']);
 header('Cache-Control: no-store, private');
 header('Referrer-Policy: no-referrer');
 $trackingCode = '';
+$trackingUrl = '';
 $trackingError = '';
 $id = requestText($_GET, 'id');
 if (!ctype_digit($id)) {
@@ -64,6 +65,16 @@ try {
         $trackingCode = $shared['token'];
         unset($_SESSION['tracking_receipt']);
     }
+    if ($trackingCode !== '') {
+        $configuredUrl = (string) (databaseConfig()['app_url'] ?? '');
+        $urlScheme = strtolower((string) parse_url($configuredUrl, PHP_URL_SCHEME));
+        if (
+            filter_var($configuredUrl, FILTER_VALIDATE_URL) &&
+            in_array($urlScheme, ['http', 'https'], true)
+        ) {
+            $trackingUrl = rtrim($configuredUrl, '/') . '/track.php#code=' . rawurlencode($trackingCode);
+        }
+    }
 
     $accessoryQuery = getPDO()->prepare(
         'SELECT a.accessory_name, a.received, a.notes, d.item_code FROM ticket_accessory_items a JOIN ticket_devices d ON d.ticket_device_id = a.ticket_device_id WHERE d.ticket_id = ? ORDER BY d.child_sequence, a.accessory_item_id',
@@ -99,6 +110,17 @@ try {
             $trackingCode,
         ) ?></textarea>
         <p>Enter this code under Track your repair. The Portal PIN is the last four digits of the phone number recorded when this code was created. Keep both private.</p>
+        <?php if ($trackingUrl): ?>
+            <div class="tracking-qr-panel no-print" data-tracking-qr data-tracking-url="<?= h($trackingUrl) ?>">
+                <h3>Scan to open private tracking</h3>
+                <div class="tracking-qr-output" id="tracking-qr" aria-live="polite">
+                    <p>Preparing QR code…</p>
+                </div>
+                <p>The QR code contains the tracking link only. The customer must still enter the separate four-digit PIN.</p>
+            </div>
+        <?php else: ?>
+            <p role="status">QR code unavailable: set a valid full site URL in config/config.php. The tracking code and PIN still work manually.</p>
+        <?php endif; ?>
         <a href="../track.php#code=<?= h(
             $trackingCode,
         ) ?>" class="secondary-btn no-print">Preview customer tracking</a>
@@ -154,5 +176,10 @@ try {
 <a class="secondary-btn" href="intake_evidence.php?ticket=<?= (int) $id ?>&amp;kind=signed_form">View signed intake form</a>
 <?php else: ?><p>Signed intake form unavailable for this ticket.</p><?php endif; ?>
 </div></section>
-</main></body></html>
+</main>
+<?php if ($trackingCode && $trackingUrl): ?>
+<script src="../js/vendor/qrcode.js"></script>
+<script src="../js/tracking-qr.js"></script>
+<?php endif; ?>
+</body></html>
 
