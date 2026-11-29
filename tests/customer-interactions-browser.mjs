@@ -102,7 +102,10 @@ try {
   // Branch manager replies through the role-scoped staff workspace.
   await staffPage.goto(base + '/admin/device.php?id=' + fixture.device_id);
   await staffPage.getByRole('link', { name: 'Open customer interactions' }).click();
-  await staffPage.waitForURL('**/admin/customer-interactions.php?id=' + fixture.device_id);
+  await staffPage.waitForURL(url =>
+    url.pathname.endsWith('/admin/customer-interactions.php') &&
+    url.searchParams.get('id') === String(fixture.device_id)
+  );
   await staffPage.getByRole('heading', { name: 'Customer conversations and requests' }).waitFor();
   const staffCancellation = staffPage.locator('.customer-thread-card').filter({
     hasText: 'Please explain the cancellation process'
