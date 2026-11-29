@@ -4,7 +4,7 @@
 
 Add a controlled delivery option after a repair has passed testing and the customer has received an issued final bill. COD means the courier collects the remaining bill balance in physical cash at the customer's address, then records the handover. It is not an online payment method and does not bypass the existing cashier/bill workflow.
 
-This document is a design checkpoint only. It does not change the schema, enable COD, or authorize deployment.
+Implementation checkpoint: approval was received for the additive COD schema. The migration and schema regression checks are being staged on the development branch only. No live database has been migrated, and COD is not enabled in the application until the role-scoped service and browser workflows pass.
 
 ## Current baseline
 
@@ -13,7 +13,7 @@ This document is a design checkpoint only. It does not change the schema, enable
 - Partial payments are supported; overpayment is rejected.
 - Pickup closes a ticket only when the bill is fully paid and all devices are ready and physically present at the accountable branch.
 - Courier currently handles branch-transfer manifests. The courier workspace is not a customer-delivery route or COD collection screen.
-- `repair_bill_payments.payment_method` currently permits only `COUNTER_CASH`.
+- The development migration extends `repair_bill_payments.payment_method` with `CASH_ON_DELIVERY` and links each COD payment to one successful delivery attempt. It does not change any existing counter-cash rows.
 - `ticket_operational_events` already records delivery-related event types, but it is not a complete delivery assignment, custody or COD reconciliation workflow.
 
 ## Proposed user journey
@@ -31,15 +31,15 @@ This document is a design checkpoint only. It does not change the schema, enable
 
 The implementation should reuse the existing bill, payment, custody, status and operational-event history. Avoid a second bill ledger.
 
-A narrowly additive migration is expected to:
+The additive migration `database/migrations/cod_delivery.sql` now stages:
 - Extend `repair_bill_payments.payment_method` with `CASH_ON_DELIVERY`.
-- Add a nullable link from a COD payment to its successful delivery-attempt event, with a foreign key and uniqueness rule so one attempt cannot collect twice.
-- Add a delivery-run/manifest record with branch, assigned courier, destination snapshot, delivery status, assignment/dispatch/return timestamps and audit actor fields.
-- Add delivery-run items linking the run to each ticket device, with per-device attempt outcome and handover confirmation.
-- Add a cash-remittance record linking courier, delivery run and cashier/manager receipt, including expected amount, counted amount, variance reason and independent receiver.
+- Add a nullable link from a COD payment to its successful delivery-attempt record, with a foreign key and uniqueness rule so one attempt cannot collect twice.
+- Add a delivery-run/manifest record with branch, assigned courier, private destination/contact snapshot, delivery status and assignment/dispatch/return timestamps.
+- Add delivery-run items linking the run to each ticket device and bill, plus append-only per-attempt outcome, recipient confirmation and cash-collected snapshots.
+- Add a cash-remittance record linking courier, delivery run and independent cashier/manager receipt, including expected amount, counted amount, variance reason and reviewer.
 - Keep customer addresses and phone numbers out of QR codes, public URLs, public timeline payloads and logs.
 
-If the final schema review finds that existing operational events can represent an attempt without a separate attempt table, prefer reuse; however, the event must still be uniquely linked to the COD payment and delivery manifest. Do not add duplicate status columns if the existing run/item state can express the lifecycle safely.
+The migration uses a dedicated attempt table because the COD payment needs a stable, unique foreign-key target; existing status, custody and audit histories remain the source of truth for repair state and handover. Failed attempts remain attempt records on the same open run item, not a terminal item state.
 
 ## Permission rules
 
@@ -83,4 +83,4 @@ If the final schema review finds that existing operational events can represent 
 
 ## Approval boundary
 
-Before coding, review and approve the proposed additive migration and the explicit rules above. Until then, the existing counter-cash and in-person pickup flow remains the only supported payment/handover path.
+Approval received for the additive migration and safeguards. The migration is development-branch code only. Until the service layer, role checks, cashier remittance flow and browser regression suite are complete, counter-cash and in-person pickup remain the only supported live application payment/handover path.
