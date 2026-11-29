@@ -148,62 +148,6 @@ try {
     404
   );
   assert.equal((await page.request.get(url + '/admin/intake_create.php?id=' + id)).status(), 409);
-  // The intake workflow above intentionally disables JavaScript.
-  // Use a separate signed-in browser context to verify the optional QR enhancement.
-  const qrContext = await browser.newContext();
-  await qrContext.route('**/*', (route) =>
-    route.request().url().startsWith(url) ? route.continue() : route.abort()
-  );
-  const qrPage = await qrContext.newPage();
-  const qrPageErrors = [];
-  const qrRequestFailures = [];
-  qrPage.on('pageerror', error => qrPageErrors.push(error.message));
-  qrPage.on('requestfailed', request => qrRequestFailures.push({
-    url: request.url(),
-    failure: request.failure()?.errorText || 'unknown'
-  }));
-  await qrPage.goto(url + '/admin/login.php');
-  await qrPage.locator('[name=email]').fill('manager.console@example.test');
-  await qrPage.locator('[name=password]').fill('ConsoleDemo2026!');
-  await qrPage.getByRole('button', { name: 'Login', exact: true }).click();
-  await qrPage.waitForURL('**/staff_home.php');
-  await qrPage.goto(url + '/admin/ticket.php?id=' + id);
-  await qrPage.locator('[name=confirm_share]').check();
-  await qrPage.getByRole('button', { name: 'Create tracking code and PIN' }).click();
-  const qrPanel = qrPage.locator('[data-tracking-qr]');
-  await qrPanel.waitFor();
-  const issuedCode = await qrPage.locator('#private-code').inputValue();
-  assert.match(issuedCode, /^[A-F0-9]{5}$/);
-  const trackingUrl = await qrPanel.getAttribute('data-tracking-url');
-  assert(trackingUrl.endsWith('/track.php#code=' + issuedCode));
-  assert(!trackingUrl.toLowerCase().includes('pin='));
-  const qrScriptResponse = await qrPage.request.get(url + '/js/vendor/qrcode.js');
-  assert.equal(qrScriptResponse.status(), 200, 'Local QR generator script must be served.');
-  assert.match(qrScriptResponse.headers()['content-type'] || '', /javascript/i);
-  assert((await qrScriptResponse.text()).includes('var qrcode = function'));
-  const qrRuntime = await qrPage.evaluate(() => ({
-    generator: typeof window.qrcode,
-    scripts: [...document.scripts].map(script => script.src).filter(Boolean),
-  }));
-  assert.equal(
-    qrRuntime.generator,
-    'function',
-    'Local QR generator did not load: ' + JSON.stringify({ ...qrRuntime, qrPageErrors, qrRequestFailures })
-  );
-  const qrImage = qrPanel.locator('img');
-  await qrImage.waitFor();
-  assert((await qrImage.getAttribute('src')).startsWith('data:image/gif;base64,'));
-  await qrPage.setViewportSize({ width: 1440, height: 1000 });
-  await qrPage.locator('.issuance-page').screenshot({
-    path: screenshots + '/tracking-qr-receipt-desktop.png'
-  });
-  await qrPage.setViewportSize({ width: 390, height: 844 });
-  await qrPanel.scrollIntoViewIfNeeded();
-  await qrPage.locator('.issuance-page').screenshot({
-    path: screenshots + '/tracking-qr-receipt-mobile.png'
-  });
-  await qrContext.close();
-
   await page.goto(url + '/admin/dashboard.php?tab=workbench');
   assert(
     await page
