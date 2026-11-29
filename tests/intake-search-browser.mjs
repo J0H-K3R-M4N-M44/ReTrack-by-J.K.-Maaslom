@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
+import { mkdirSync } from 'node:fs';
 
 const base = 'http://127.0.0.1:8742';
 const browser = await chromium.launch({ channel: 'chrome' });
+const screenshots = process.env.RUNNER_TEMP + '/repairtrack-intake-screens';
+mkdirSync(screenshots, { recursive: true });
 
 async function checkIntakeFieldSizing(page, label) {
   const sizes = await page.locator(
@@ -34,9 +37,11 @@ try {
     const search = page.locator('#customer-search');
     const customer = page.locator('#customer-id');
     const formKey = await page.locator('[name=form_key]').inputValue();
+    await page.screenshot({ path: screenshots + '/intake-customer-search-' + (javaScriptEnabled ? 'js' : 'no-js') + '-1280.png', fullPage: true });
     for (const width of [390, 320]) {
       await page.setViewportSize({ width, height: 850 });
       await checkIntakeFieldSizing(page, 'Customer step at ' + width + 'px');
+      await page.screenshot({ path: screenshots + '/intake-customer-step-' + width + '-' + (javaScriptEnabled ? 'js' : 'no-js') + '.png', fullPage: true });
     }
     await page.setViewportSize({ width: 1280, height: 850 });
     await search.fill('Demo Customer 01');
@@ -47,10 +52,12 @@ try {
       for (const width of [390, 320]) {
         await page.setViewportSize({ width, height: 850 });
         await checkIntakeFieldSizing(page, 'Device step at ' + width + 'px');
+        await page.screenshot({ path: screenshots + '/intake-device-step-' + width + '-js.png', fullPage: true });
       }
       await page.setViewportSize({ width: 1280, height: 850 });
     }
     await page.locator('[name=model]').fill('Customer laptop');
+    await page.screenshot({ path: screenshots + '/intake-device-details-' + (javaScriptEnabled ? 'js' : 'no-js') + '-1280.png', fullPage: true });
     await page.locator('[value=add-device]').click();
     await page.locator('[name="extra_devices[0][model]"]').fill('Second laptop');
     if (javaScriptEnabled) await page.locator('[data-step-back]').click();
