@@ -88,6 +88,7 @@ consoleSave($pdo, $tech['user_id'], $fixture['device'], consoleVersion($device),
     'note' => 'PRIVATE_SENTINEL_NEVER_PUBLIC',
     'public_message' => 'Your device is being assessed. <script>alert(1)</script>',
 ]);
+$visibleEventCount = count(publicRepair($pdo, $newCode)['events']);
 // A newer internal-only staff event must not enter the customer timeline.
 $pdo->prepare(
     "INSERT INTO ticket_status_events
@@ -105,12 +106,16 @@ $repair = publicRepair($pdo, $newCode);
 $json = json_encode($repair);
 checkPublic(!str_contains($json, 'PRIVATE_SENTINEL'), 'Private note leaked');
 checkPublic(!str_contains($json, 'PRIVATE_TIMELINE_SENTINEL'), 'Internal-only timeline event leaked');
-checkPublic(count($repair['events']) === 1, 'Internal-only event changed customer timeline count');
+checkPublic(count($repair['events']) === $visibleEventCount, 'Internal-only event changed customer timeline count');
 checkPublic(!str_contains($json, 'internal_note'), 'Private field returned');
 checkPublic(str_contains($json, 'Your device is being assessed.'), 'Customer update missing');
+$technicianUpdate = array_values(array_filter(
+    $repair['events'],
+    static fn(array $event): bool =>
+        $event['public_summary'] === 'Your device is being assessed. <script>alert(1)</script>',
+));
 checkPublic(
-    count($repair['events']) === 1 &&
-    $repair['events'][0]['public_summary'] === 'Your device is being assessed. <script>alert(1)</script>',
+    count($technicianUpdate) === 1,
     'Technician update was not attached to the customer timeline',
 );
 checkPublic(
