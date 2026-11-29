@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../payments/repository.php';
+require_once __DIR__ . '/../inventory/transfers.php';
 
 function deliveryCanManage(array $user): bool
 {
@@ -16,7 +17,7 @@ function deliveryMoneyCents(string $value): int
 function deliveryRunList(PDO $pdo, array $user): array
 {
     $role = $user['role'] ?? '';
-    if (!in_array($role, ['ADMIN', 'MANAGER', 'COURIER', 'CASHIER'], true)) {
+    if (!in_array($role, ['ADMIN', 'MANAGER', 'COURIER'], true)) {
         throw new DomainException('Your role cannot view delivery runs.');
     }
     $query = $pdo->prepare(
@@ -161,7 +162,7 @@ function deliveryAssignRun(
 function deliveryRunDetails(PDO $pdo, array $user, int $runId): array
 {
     $role = $user['role'] ?? '';
-    if (!in_array($role, ['ADMIN', 'MANAGER', 'COURIER', 'CASHIER'], true)) {
+    if (!in_array($role, ['ADMIN', 'MANAGER', 'COURIER'], true)) {
         throw new DomainException('Your role cannot open delivery details.');
     }
     $query = $pdo->prepare(
@@ -229,6 +230,40 @@ function deliveryDispatchRun(PDO $pdo, int $actorId, int $runId): void
     }
 }
 
+function deliveryBillForUpdate(PDO $pdo, array $actor, int $billId): array
+{
+    if (!in_array($actor['role'] ?? '', ['ADMIN', 'MANAGER', 'COURIER'], true)) {
+        throw new DomainException('Your role cannot collect a delivery payment.');
+    }
+    $query = $pdo->prepare(
+        "SELECT rb.bill_id, rb.ticket_id, rb.bill_number, rb.bill_status, rb.total_amount,
+            rb.currency, rb.updated_at, t.ticket_code, t.case_state, t.closure_outcome,
+            t.accountable_branch_id, b.branch_name,
+            COALESCE(payments.amount_paid, 0) AS amount_paid,
+            COALESCE(payments.latest_payment_id, 0) AS latest_payment_id
+        FROM repair_bills rb
+        JOIN repair_tickets t ON t.ticket_id = rb.ticket_id
+        JOIN branches b ON b.branch_id = t.accountable_branch_id
+        LEFT JOIN (
+            SELECT bill_id, SUM(amount) AS amount_paid, MAX(payment_id) AS latest_payment_id
+            FROM repair_bill_payments GROUP BY bill_id
+        ) payments ON payments.bill_id = rb.bill_id
+        WHERE rb.bill_id = ? AND t.record_stage = 'ISSUED'
+        AND EXISTS (
+            SELECT 1 FROM user_branch_assignments a
+            JOIN branches active ON active.branch_id = a.branch_id
+            WHERE a.user_id = ? AND active.is_active = 1
+                AND a.branch_id = t.accountable_branch_id
+        ) FOR UPDATE"
+    );
+    $query->execute([$billId, (int) $actor['user_id']]);
+    $bill = $query->fetch();
+    if (!$bill) {
+        throw new DomainException('Bill unavailable or outside your assigned branch.');
+    }
+    return $bill;
+}
+
 function deliveryRecordAttempt(
     PDO $pdo,
     int $actorId,
@@ -276,7 +311,7 @@ function deliveryRecordAttempt(
         transferAuthorize($pdo, $actorId, (int) $run['branch_id']);
 
         $attemptCount = $pdo->prepare(
-            'SELECT COUNT(*) FROM delivery_attempts WHERE delivery_run_id = ? FOR UPDATE'
+            'SELECT attempt_no FROM delivery_attempts WHERE delivery_run_id = ? ORDER BY attempt_no DESC LIMIT 1 FOR UPDATE'
         );
         $attemptCount->execute([$runId]);
         $attemptNo = (int) $attemptCount->fetchColumn() + 1;
@@ -300,7 +335,7 @@ function deliveryRecordAttempt(
             return;
         }
 
-        $bill = cashBillForUpdate($pdo, $actor, (int) $run['bill_id']);
+        $bill = deliveryBillForUpdate($pdo, $actor, (int) $run['bill_id']);
         cashRefreshPaymentTotals($pdo, $bill);
         cashLoadBillChanges($pdo, $bill, true);
         if ($bill['bill_status'] !== 'ISSUED' || $bill['case_state'] !== 'OPEN' ||
