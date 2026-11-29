@@ -157,6 +157,13 @@ try {
   await manager.goto(deviceUrl);
   await manager.locator('#qa-result').selectOption('PASS');
   await manager.locator('#qa-note').fill('Final quality check passed after the repair and testing stages.');
+  const qaForm = manager.locator('section.dashboard-card').filter({ has: manager.locator('#qa-result') });
+  await qaForm.scrollIntoViewIfNeeded();
+  await qaForm.screenshot({ path: shot('cross-role-manager-qa-form-1440.png') });
+  await manager.setViewportSize({ width: 390, height: 900 });
+  await qaForm.scrollIntoViewIfNeeded();
+  await qaForm.screenshot({ path: shot('cross-role-manager-qa-form-390.png') });
+  await manager.setViewportSize({ width: 1440, height: 1000 });
   await press(manager, 'Review QA decision');
   await captureReview(manager, 'cross-role-manager-qa-review-1440.png');
   await press(manager, 'Confirm change');
