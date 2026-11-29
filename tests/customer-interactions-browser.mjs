@@ -13,8 +13,8 @@ const browser = await chromium.launch({
 });
 const login = async (page) => {
   await page.goto(base + '/admin/login.php');
-  await page.locator('[name=email]').fill('manager.console@example.test');
-  await page.locator('[name=password]').fill(['ConsoleDemo', '2026!'].join(''));
+  await page.locator('#email').fill('manager.console@example.test');
+  await page.locator('#password').fill('ConsoleDemo2026!');
   await page.getByRole('button', { name: 'Login', exact: true }).click();
   await page.waitForURL('**/staff_home.php');
 };
