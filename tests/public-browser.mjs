@@ -23,6 +23,8 @@ try {
   assert.equal(new URL(page.url()).hash, '');
   await page.getByRole('button', { name: 'View repair' }).click();
   await page.getByRole('heading', { name: 'Your repair update' }).waitFor();
+  await page.getByRole('link', { name: 'Refresh updates' }).click();
+  await page.getByRole('heading', { name: 'Your repair update' }).waitFor();
   const firstEstimate = page.locator('.public-estimate').first();
   assert(await firstEstimate.getByRole('heading', { name: 'Current shared estimate' }).isVisible());
   assert((await firstEstimate.innerText()).includes('99.00'));
