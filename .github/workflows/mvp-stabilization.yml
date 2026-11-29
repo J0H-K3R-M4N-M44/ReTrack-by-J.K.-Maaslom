@@ -245,6 +245,11 @@ jobs:
             public-tracking-timeline-mobile.png
             customer-interactions-mobile.png
             customer-interactions-staff.png
+            customer-interaction-conversation-mobile.png
+            customer-interaction-request-mobile.png
+            customer-interaction-staff-review.png
+            customer-interaction-staff-reply.png
+            customer-interaction-customer-reply.png
             mvp-queue-mobile.png
             mvp-board-mobile.png
             mvp-history-mobile.png
