@@ -12,6 +12,17 @@ This increment is based on Simplified-System. It brings the prototype's customer
 6. Customers can start one continuing conversation per device and submit upgrade, customization or cancellation requests. Staff responses and request states appear in the same thread. Customers may withdraw a pending request. Approval records the request decision only; it does not silently change the repair status, bill or refund.
 7. Customers refresh for new updates and choose **Close tracking** when finished. Tracking access lasts 30 minutes; replacing the code invalidates an existing customer session on its next request.
 
+## Existing database upgrade
+
+Fresh installations include these tables in `database/schema.sql`. For an existing RepairTrack database, the new conversation/request tables are added by `database/migrations/customer_interactions.sql` and detected by the CLI migration runner.
+
+1. Review pending changes with `php tools/migrate.php` (or `php tools/migrate.php --status`).
+2. Back up the selected database and pause application writes.
+3. Confirm that `config/config.php` points to the intended RepairTrack database, then run `php tools/migrate.php --apply` and enter the exact database name when prompted.
+4. Run the customer interaction tests against a disposable `repairtrack_test_*` database before relying on the workflow.
+
+The migration is additive and creates only the thread and message tables. It does not migrate or change existing tickets, quotes, bills or customer records. Do not run it against a production database without a verified backup and an agreed maintenance window. This code change does not mean a user's existing database has already been upgraded.
+
 ## Access and limits
 
 New codes contain five hexadecimal characters and require a hashed four-digit phone-suffix PIN. Legacy 64-character codes remain supported until replaced. A server session temporarily holds the raw code for one-time staff display or customer access. Audit events record replacement without recording the code. Anyone holding a code can view that repair, so give it only to the customer or an authorized representative.
@@ -46,7 +57,7 @@ Security design reference: [OWASP token and referrer guidance](https://cheatshee
 
 ## Tests
 
-Use a disposable database named `repairtrack_test_*` with the original demo schema/data and an untracked local config. Never run fixture tests against real customer data. Run `php tests/staff-consoles.php`, then `php tests/public-tracking.php` and `php tests/customer-interactions.php`. They modify sample rows, so recreate the disposable database before rerunning.
+Use a disposable database named `repairtrack_test_*` with the original demo schema/data and an untracked local config. Never run fixture tests against real customer data. Run `php tests/staff-consoles.php`, then `php tests/public-tracking.php` and `php tests/customer-interactions.php`. They modify sample rows, so recreate the disposable database before rerunning. CI also drops and recreates only the two new tables through the CLI migration runner in an isolated database.
 
 For browser tests, install `playwright-core`, set `CHROME_PATH`, `REPAIRTRACK_TEST_URL` (localhost), and `REPAIRTRACK_TEST_SITE` (absolute project directory), then serve the project with PHP. Run `node tests/consoles-browser.mjs`, `node tests/public-browser.mjs`, and `node tests/home-browser.mjs`. Tests cover five staff roles, intake, private-note isolation, code replacement/revocation, customer conversations and request decisions, staff replies, branch and role checks, CSRF, escaped customer text, no-JavaScript forms, reduced motion and responsive layouts. The interaction browser test records separate customer and staff screenshots. Screenshots and generated JSON fixtures are local test output; do not commit or deploy them.
 
