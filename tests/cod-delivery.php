@@ -125,6 +125,8 @@ codRefuse(fn() => cashRecordPayment($pdo, $cashier['user_id'], $bill, $counterVi
 codRefuse(fn() => cashCompleteHandover($pdo, $cashier['user_id'], $bill, $counterView['version'],
     'COD Recipient', 'CUSTOMER', 'yes'), 'active');
 deliveryDispatchRun($pdo, $courier['user_id'], $run);
+codRefuse(fn() => deliveryCancelAssignedRun($pdo, $manager['user_id'], $run,
+    'Cancel after dispatch is not allowed.', true), 'not been dispatched');
 codRefuse(fn() => deliveryReassignRun($pdo, $manager['user_id'], $run, $otherCourier['user_id']),
     'not-yet-dispatched');
 
@@ -196,6 +198,18 @@ $returnBill = codInsert($pdo,
         prepared_by_user_id,issued_at)
      VALUES (?,1,?,'ISSUED',50.00,50.00,?,UTC_TIMESTAMP())",
     [$returnTicket, 'COD-R-' . strtoupper($token), $manager['user_id']]);
+$cancelRun = deliveryAssignRun($pdo, $manager['user_id'], $returnTicket, $courier['user_id'],
+    'Second private address', 'Return Recipient', '09171111111', 'Cancellation test');
+deliveryCancelAssignedRun($pdo, $manager['user_id'], $cancelRun,
+    'Customer changed the delivery arrangement before dispatch.', true);
+$cancelled = $pdo->query("SELECT r.run_status, i.item_status, d.custody_state
+    FROM delivery_runs r
+    JOIN delivery_run_items i ON i.delivery_run_id = r.delivery_run_id
+    JOIN ticket_devices d ON d.ticket_device_id = i.ticket_device_id
+    WHERE r.delivery_run_id = " . $cancelRun)->fetch();
+codAssert($cancelled['run_status'] === 'CANCELLED' &&
+    $cancelled['item_status'] === 'CANCELLED' && $cancelled['custody_state'] === 'AT_LOCATION',
+    'Pre-dispatch cancellation did not release the device while preserving branch custody.');
 $returnRun = deliveryAssignRun($pdo, $manager['user_id'], $returnTicket, $courier['user_id'],
     'Second private address', 'Return Recipient', '09171111111', 'Return test');
 deliveryDispatchRun($pdo, $courier['user_id'], $returnRun);
