@@ -588,7 +588,13 @@ try {
   await press(tech,'Record installation');
   await tech.getByText('available · Installed', {exact:false}).waitFor();
   await stage('TESTING');
-  await stage('READY_FOR_PICKUP');
+  // A manager, not the technician, records the independent final QA pass.
+  await manager.goto(deviceUrl);
+  await manager.locator('#qa-result').selectOption('PASS');
+  await manager.locator('#qa-note').fill('Installed replacement verified; final bench test passed.');
+  await press(manager,'Review QA decision');
+  await manager.screenshot({ path: reviewScreens + '/manager-qa-review-1440.png', fullPage: false });
+  await press(manager,'Confirm change');
   await tech.context().close();
   await manager.goto(deviceUrl);
   await manager.getByRole('link', { name: 'Open billing and handover' }).click();
