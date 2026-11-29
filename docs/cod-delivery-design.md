@@ -4,7 +4,7 @@
 
 Add a controlled delivery option after a repair has passed testing and the customer has received an issued final bill. COD means the courier collects the remaining bill balance in physical cash at the customer's address, then records the handover. It is not an online payment method and does not bypass the existing cashier/bill workflow.
 
-Implementation checkpoint: approval was received. The additive migration is included in both fresh-install schema and existing-database upgrade paths; CI migration and service regressions pass. Manager assignment, courier delivery, physical return, cashier remittance and independent manager review are implemented on the development branch. Cross-role browser regression now passes for manager assignment, courier dispatch/COD, cashier remittance receipt, manager review and 360px mobile layout. Ten dialogue screenshots are retained in the `cod-delivery-dialogue-screens` CI artifact (run `46236847180`). No live database has been migrated.
+Implementation checkpoint: approval was received. The additive migration is included in both fresh-install schema and existing-database upgrade paths; CI migration and service regressions pass. Manager assignment, courier delivery, physical return, cashier remittance and independent manager review are implemented on the development branch. Cross-role browser regression now passes for manager assignment, courier dispatch/COD, cashier remittance receipt, manager review, customer portal delivery status and 360/390px mobile layouts. Eleven dialogue screenshots are retained in the `cod-delivery-dialogue-screens` CI artifact (run `46238079203`). No live database has been migrated.
 
 ## Current baseline
 
