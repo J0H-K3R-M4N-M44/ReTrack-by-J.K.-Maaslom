@@ -751,12 +751,14 @@ function deliveryRemittanceQueue(PDO $pdo, array $user): array
     $query = $pdo->prepare(
         "SELECT r.remittance_id, r.delivery_run_id, r.expected_amount, r.counted_amount,
             r.variance_reason, r.remittance_status, r.created_at, d.run_code, t.ticket_code,
-            courier.full_name AS courier_name, receiver.full_name AS receiver_name
+            courier.full_name AS courier_name, receiver.full_name AS receiver_name,
+            resolution.decision AS resolution_decision, resolution.decision_note AS resolution_note
         FROM delivery_cash_remittances r
         JOIN delivery_runs d ON d.delivery_run_id = r.delivery_run_id
         JOIN repair_tickets t ON t.ticket_id = d.ticket_id
         JOIN users courier ON courier.user_id = r.courier_user_id
         LEFT JOIN users receiver ON receiver.user_id = r.received_by_user_id
+        LEFT JOIN delivery_remittance_resolutions resolution ON resolution.remittance_id = r.remittance_id
         JOIN user_branch_assignments a ON a.branch_id = d.branch_id AND a.user_id = ?
         JOIN branches b ON b.branch_id = a.branch_id AND b.is_active = 1
         ORDER BY r.created_at DESC, r.remittance_id DESC LIMIT 100"
@@ -764,6 +766,76 @@ function deliveryRemittanceQueue(PDO $pdo, array $user): array
     $query->execute([(int) $user['user_id']]);
     return $query->fetchAll();
 }
+
+
+function deliveryResolveRemittance(
+    PDO $pdo,
+    int $actorId,
+    int $runId,
+    string $decision,
+    string $note,
+): void {
+    $decisions = ['VARIANCE_ACCEPTED', 'FOLLOW_UP_REQUIRED', 'REPAYMENT_CONFIRMED'];
+    $note = trim($note);
+    if (!in_array($decision, $decisions, true) || $note === '' || mb_strlen($note) > 500) {
+        throw new DomainException('Choose a valid discrepancy decision and enter a note of 1–500 characters.');
+    }
+
+    $pdo->beginTransaction();
+    try {
+        $actor = cashLockActor($pdo, $actorId);
+        if (!deliveryCanManage($actor)) {
+            throw new DomainException('Only an administrator or manager can resolve a remittance discrepancy.');
+        }
+        $query = $pdo->prepare(
+            "SELECT r.remittance_id, r.courier_user_id, r.received_by_user_id,
+                r.expected_amount, r.counted_amount, r.remittance_status
+             FROM delivery_cash_remittances r
+             JOIN delivery_runs d ON d.delivery_run_id = r.delivery_run_id
+             JOIN user_branch_assignments a ON a.branch_id = d.branch_id AND a.user_id = ?
+             JOIN branches b ON b.branch_id = d.branch_id AND b.is_active = 1
+             WHERE r.delivery_run_id = ? FOR UPDATE"
+        );
+        $query->execute([$actorId, $runId]);
+        $remittance = $query->fetch();
+        if (!$remittance || $remittance['remittance_status'] !== 'REVIEWED' ||
+            (int) $remittance['courier_user_id'] === $actorId ||
+            (int) $remittance['received_by_user_id'] === $actorId) {
+            throw new DomainException('A different assigned manager must resolve an independently reviewed remittance.');
+        }
+        $expected = cashAmountCents((string) $remittance['expected_amount']);
+        $counted = cashAmountCents((string) $remittance['counted_amount']);
+        if ($expected === $counted) {
+            throw new DomainException('This remittance has no cash discrepancy to resolve.');
+        }
+        if ($decision === 'REPAYMENT_CONFIRMED' && $counted >= $expected) {
+            throw new DomainException('Repayment confirmation is only valid for a cash shortage.');
+        }
+        if ($decision === 'VARIANCE_ACCEPTED' && $counted < $expected) {
+            throw new DomainException('A shortage cannot be accepted as a harmless counting variance; record follow-up or confirmed repayment.');
+        }
+        $insert = $pdo->prepare(
+            "INSERT INTO delivery_remittance_resolutions
+                (remittance_id, decision, decision_note, decided_by_user_id, decided_at)
+             VALUES (?, ?, ?, ?, UTC_TIMESTAMP())"
+        );
+        $insert->execute([(int) $remittance['remittance_id'], $decision, $note, $actorId]);
+        cashAudit($pdo, $actorId, 'delivery_remittance', (int) $remittance['remittance_id'],
+            'COURIER_CASH_DISCREPANCY_DECIDED', [
+                'decision' => $decision,
+                'expected_amount' => cashAmountText($expected),
+                'counted_amount' => cashAmountText($counted),
+                'decision_note' => $note,
+            ]);
+        $pdo->commit();
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $error;
+    }
+}
+
 
 function deliveryCancelAssignedRun(
     PDO $pdo,
