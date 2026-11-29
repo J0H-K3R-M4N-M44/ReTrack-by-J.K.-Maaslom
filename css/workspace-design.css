@@ -750,3 +750,9 @@ body.rt-layout { min-height:100vh; color:var(--rt-text); background:linear-gradi
 .rt-layout .evidence-previews img { background:#fffdf5; }
 .rt-layout .tracking-qr-panel { background:#fffdf5; border-color:#b7791f; }
 .rt-layout .intake-note, .rt-layout .intake-success { color:#14532d; }
+
+
+/* Keep component radii inside the shared 4/8/12px scale. */
+.rt-layout .rt-page-head, .rt-layout .rt-menu-body, .rt-layout .workspace-context, .rt-layout .workspace-trends { border-radius:12px; }
+.rt-layout .workspace-list, .rt-layout .dashboard-card, .rt-layout .workspace-table, .rt-layout .workspace-pagination { border-radius:8px; }
+.rt-layout .rt-side nav a, .rt-layout .rt-dock a, .rt-layout .rt-menu-body :is(input,select,button) { border-radius:4px; }
