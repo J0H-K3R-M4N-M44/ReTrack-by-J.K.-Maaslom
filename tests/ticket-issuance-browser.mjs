@@ -137,6 +137,13 @@ try {
   const trackingUrl = await qrPanel.getAttribute('data-tracking-url');
   assert(trackingUrl.endsWith('/track.php#code=' + issuedCode));
   assert(!trackingUrl.toLowerCase().includes('pin='));
+  const qrScriptResponse = await page.request.get(url + '/js/vendor/qrcode.js');
+  assert.equal(qrScriptResponse.status(), 200, 'Local QR generator script must be served.');
+  assert.equal(
+    await page.evaluate(() => typeof window.qrcode),
+    'function',
+    'Local QR generator must load before the receipt script runs.'
+  );
   const qrImage = qrPanel.locator('img');
   await qrImage.waitFor();
   assert((await qrImage.getAttribute('src')).startsWith('data:image/gif;base64,'));
