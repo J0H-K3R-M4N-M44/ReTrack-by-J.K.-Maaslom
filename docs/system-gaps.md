@@ -10,12 +10,12 @@ Shared login and password recovery; branch-scoped staff accounts; reviewed intak
 
 | Priority | Missing workflow | Why it matters |
 | --- | --- | --- |
-| 1 | Customer self-approval, proof attachments and change orders | Staff can now prepare/revise estimates and record customer decisions. Public self-approval and changes after repair starts remain unfinished. |
+| 1 | Proof attachments and change orders | Customers can now approve or decline the current unexpired estimate through private tracking. Proof attachments for consent and changes after repair starts remain unfinished. |
 | 2 | Stock disposition and cross-branch accounting | Usable-part returns, damaged shelf/installed-part quarantine and verified usable counts are implemented in this pilot. Quarantine disposition and second-person review for significant count corrections are staged in this milestone. Value-based thresholds and mixed-location ticket handling still need separate controls; dedicated physical parts transfer reconciliation is included in this milestone. |
 | 3 | COD and financial reversal review | Whole-ticket cancellation with an agreed diagnostic fee, paid-bill corrections and cash refunds are implemented. COD, bill void/reissue, customer refund evidence, and cash-drawer reconciliation need further safeguards. |
 | 4 | Transfers across branch repair ownership | Device dispatch/receiving and explicit whole-ticket manager acceptance are implemented for early-stage repairs. Partial-ticket ownership, courier exception recovery, customer-confirmed branch changes and destination stock procurement outside the existing part catalog need additional workflows. |
-| 5 | QR convenience and richer customer actions | Private-code tracking now works. QR generation/scanning and customer approval/request actions remain. Receipt numbers alone never open a repair. |
-| 6 | Customer consultation and requests | Technician/customer messages, upgrades, cancellations and approval responses need real storage, permissions and audited decisions. |
+| 5 | QR convenience and richer customer actions | Private-code tracking and estimate responses now work. QR generation/scanning and richer customer actions remain. Receipt numbers alone never open a repair. |
+| 6 | Customer consultation and requests | Technician/customer chat, upgrades and cancellation requests need complete stored workflows and audited decisions. Estimate approval/decline is implemented for current shared revisions. |
 | 7 | Notifications and usable history screens | Current audit/status records are not a full notification inbox or searchable admin history. Add role/device scope, read state and grouped delivery. SMS/email repair alerts remain unimplemented. |
 | 8 | Branch and store operations UI | Branch/location setup and technician skills/availability management are incomplete. |
 | 9 | Diagnosis, demand and historical workload analysis | Staff reports cover 7/30/90-day repair milestones, intake-to-return time, gross counter collections and outstanding peso balances. Damage causes, upgrade demand and workload attribution at the time of reassignment need reliable structured records. |

@@ -14,6 +14,7 @@
     <p class="eyebrow">Your repair, clearly explained</p>
     <h1><?= $repair ? 'Your repair update' : 'Track your repair' ?></h1>
     <?php if ($error): ?><p id="tracking-error" class="public-notice" role="alert"><?= h($error) ?></p><?php endif; ?>
+    <?php if ($notice): ?><p class="public-notice" role="status"><?= h($notice) ?></p><?php endif; ?>
     <?php if (!$repair): ?>
     <section class="public-card">
         <h2>Use your tracking code and PIN</h2>
@@ -61,7 +62,29 @@
                     <h4>Current shared estimate</h4>
                     <p class="public-estimate-status"><?= h(publicEstimateLabel($device['estimate'])) ?> · Revision <?= (int) $device['estimate']['revision'] ?></p>
                     <p class="public-estimate-total"><span>Estimated total</span><strong><?= h($device['estimate']['currency']) ?> <?= h(number_format((float) $device['estimate']['total'], 2)) ?></strong></p>
-                    <p class="public-estimate-note">This is not a bill, payment receipt or balance due. Staff record decisions; this page cannot approve estimates or accept payments.</p>
+                    <p class="public-estimate-note">This is an estimate, not a bill or payment request. Payment is handled separately at the branch.</p>
+                    <?php if (
+                        $device['estimate']['status'] === 'AWAITING_CUSTOMER' &&
+                        !$device['estimate']['expired'] &&
+                        $device['repair_status'] === 'AWAITING_CUSTOMER_APPROVAL' &&
+                        $device['custody_state'] !== 'WITH_CUSTOMER'
+                    ): ?>
+                    <div class="public-estimate-actions">
+                        <p>Review the amount and details above. Choose one response for this estimate revision.</p>
+                        <form method="post">
+                            <input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
+                            <input type="hidden" name="device_id" value="<?= (int) $device['ticket_device_id'] ?>">
+                            <input type="hidden" name="quote_version" value="<?= (int) $device['estimate']['revision'] ?>">
+                            <label for="estimate-comment-<?= $deviceIndex + 1 ?>">Optional message to the branch</label>
+                            <textarea id="estimate-comment-<?= $deviceIndex + 1 ?>" name="comment" rows="3" maxlength="500"></textarea>
+                            <div class="public-estimate-buttons">
+                                <button class="public-button" type="submit" name="action" value="approve_quote">Approve estimate</button>
+                                <button class="public-button secondary" type="submit" name="action" value="decline_quote">Decline estimate</button>
+                            </div>
+                        </form>
+                        <p class="public-estimate-note">Your response is saved for this revision only. It does not create a bill or collect payment.</p>
+                    </div>
+                    <?php endif; ?>
                 </div>
                 <?php else: ?>
                 <p class="public-empty-estimate">No current estimate has been shared for this device.</p>

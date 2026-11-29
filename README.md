@@ -60,10 +60,11 @@ Managers can issue one final bill for a ticket after every device is ready and h
 - A branch-scoped staff intake workflow for customer matching, device details, and reviewing and editing drafts of up to five devices
 - A customer roster with ticket totals
 - [Staff reports](docs/staff-workspace.md#dates-tables-and-analytics) for technician milestones, cashier collections and branch operations, with 7/30/90-day filters and daily figures
+- - Customer estimate approval or decline for the current unexpired revision through the private tracking portal
 - A public landing page with the existing MP4 hero background, scroll navigation, responsive sections, and reduced-motion support
 - A role-based page wireframe for customer, counter officer, technician, and branch administrator workflows
 
-Ticket issuance captures an accessory checklist, condition photo and storage location for each device, with one signed intake form covering the ticket. Staff-recorded quote approval and counter-cash customer pickup are available on Payments-Inventory. Parts operations, COD delivery, refunds and public self-approval remain to be built. This is a local learning build, not a hardened public service. Do not expose it to the internet or use real customer data until access controls, audit handling, HTTPS, backups, and recovery workflows are complete.
+Ticket issuance captures an accessory checklist, condition photo and storage location for each device, with one signed intake form covering the ticket. Staff-recorded quote approval and counter-cash customer pickup are available on Payments-Inventory. Parts operations, COD delivery, refunds, customer chat/requests, and quote proof attachments/change orders remain to be built. This is a local learning build, not a hardened public service. Do not expose it to the internet or use real customer data until access controls, audit handling, HTTPS, backups, and recovery workflows are complete.
 
 ## Development branches
 

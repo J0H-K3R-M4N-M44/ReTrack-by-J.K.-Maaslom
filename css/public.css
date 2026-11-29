@@ -329,3 +329,47 @@
 .public-branch-phone {
   margin: 8px 0;
 }
+
+ 
+/* Customer estimate responses are explicit, one-time actions. */
+.public-estimate-actions {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--steel-600);
+}
+.public-estimate-actions label {
+  display: block;
+  margin-top: 12px;
+  font-weight: 700;
+}
+.public-estimate-actions textarea {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-height: 88px;
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid #91a4ad;
+  border-radius: 8px;
+  background: var(--steel-900);
+  color: var(--soft-white);
+  font: inherit;
+  resize: vertical;
+}
+.public-estimate-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.public-estimate-buttons button {
+  min-height: 44px;
+}
+@media (max-width: 420px) {
+  .public-estimate-buttons {
+    flex-direction: column;
+  }
+  .public-estimate-buttons button {
+    width: 100%;
+  }
+}

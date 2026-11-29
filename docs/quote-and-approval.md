@@ -34,4 +34,4 @@ Tests cover exact totals, invalid amounts, role/branch boundaries, stale edits, 
 
 ## Next work
 
-On `Payments-Inventory`, a manager can issue the final bill after every device is ready with an approved estimate. Cashiers record counter cash and confirm a paid counter pickup. COD, refunds, stock reservation, customer self-approval and change orders remain separate work.
+A customer can approve or decline the current unexpired estimate from private tracking; staff-recorded responses remain available when the customer responds at the counter. A manager can issue the final bill after every device is ready with an approved estimate, and cashiers record counter cash and confirm paid pickup. Proof attachments for consent, changes after repair starts, COD and refunds remain separate work.

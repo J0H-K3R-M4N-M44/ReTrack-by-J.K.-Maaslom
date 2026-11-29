@@ -146,6 +146,12 @@ $pdo->prepare(
 )->execute([$firstQuoteId]);
 $expiredView = publicRepair($pdo, $newCode);
 checkPublic($expiredView['devices'][0]['estimate']['expired'], 'Expired response not identified');
+$pdo->prepare(
+    "UPDATE ticket_devices SET repair_status='AWAITING_CUSTOMER_APPROVAL' WHERE ticket_device_id=?",
+)->execute([$fixture['device']]);
+rejectPublic(
+    fn() => publicDecideQuote($pdo, $newCode, '', (int) $fixture['device'], $firstVersion, 'APPROVED'),
+);
 checkPublic(str_contains(publicNextStep($expiredView['devices'][0]), 'updated estimate'),
     'Expired quote action misleading');
 
@@ -187,6 +193,65 @@ checkPublic(publicRepair($pdo, $code) === null,
 checkPublic(!isset($latestView['devices'][0]['estimate']['prepared_by_user_id']) &&
     !isset($latestView['devices'][0]['estimate']['quote_id']),
     'Staff estimate metadata leaked');
+
+$latestRevision = $firstVersion + 1;
+rejectPublic(
+    fn() => publicDecideQuote(
+        $pdo, $newCode, '', (int) $fixture['device'], $firstVersion, 'APPROVED',
+    ),
+);
+publicDecideQuote(
+    $pdo,
+    $newCode,
+    '',
+    (int) $fixture['device'],
+    $latestRevision,
+    'APPROVED',
+    'Please proceed with the approved repair.',
+);
+$customerApproved = publicRepair($pdo, $newCode);
+checkPublic(
+    $customerApproved['devices'][0]['estimate']['status'] === 'APPROVED' &&
+    $customerApproved['devices'][0]['estimate']['decision_source'] === 'CUSTOMER_PORTAL',
+    'Customer portal approval was not recorded on the displayed revision',
+);
+checkPublic(
+    publicEstimateLabel($customerApproved['devices'][0]['estimate']) === 'Approved by you',
+    'Customer portal approval label is misleading',
+);
+checkPublic(
+    $customerApproved['devices'][0]['repair_status'] === 'DIAGNOSING',
+    'Approved estimate did not leave the customer-waiting stage',
+);
+$decisionQuery = $pdo->prepare(
+    'SELECT decision, decision_source, recorded_by_user_id, customer_comment
+     FROM repair_quote_decisions WHERE quote_id=?',
+);
+$decisionQuery->execute([$secondQuoteId]);
+$customerDecision = $decisionQuery->fetch();
+checkPublic(
+    $customerDecision['decision'] === 'APPROVED' &&
+    $customerDecision['decision_source'] === 'CUSTOMER_PORTAL' &&
+    $customerDecision['recorded_by_user_id'] === null &&
+    $customerDecision['customer_comment'] === 'Please proceed with the approved repair.',
+    'Customer approval audit details were not retained correctly',
+);
+$eventQuery = $pdo->prepare(
+    "SELECT actor_type, public_summary FROM ticket_status_events
+     WHERE ticket_device_id=? ORDER BY status_event_id DESC LIMIT 1",
+);
+$eventQuery->execute([$fixture['device']]);
+$customerEvent = $eventQuery->fetch();
+checkPublic(
+    $customerEvent['actor_type'] === 'CUSTOMER' &&
+    str_contains($customerEvent['public_summary'], 'You approved the estimate'),
+    'Customer decision did not produce a customer-visible timeline event',
+);
+rejectPublic(
+    fn() => publicDecideQuote(
+        $pdo, $newCode, '', (int) $fixture['device'], $latestRevision, 'APPROVED',
+    ),
+);
 checkPublic(publicNextStep(['custody_state' => 'WITH_CUSTOMER']) !== '',
     'Returned device lacks next action');
 
@@ -233,6 +298,34 @@ $insertSecondDevice = $pdo->prepare(
 );
 $insertSecondDevice->execute([$ticketId, $secondSequence, $secondItemCode, $longPublicMessage]);
 $secondDeviceId = (int) $pdo->lastInsertId();
+$pdo->prepare(
+    "INSERT INTO repair_quotes
+    (ticket_device_id, version_no, quote_status, labor_amount, parts_amount,
+     other_amount, total_amount, prepared_by_user_id, sent_at, expires_at)
+    VALUES (?, 1, 'AWAITING_CUSTOMER', 75, 0, 0, 75, ?, UTC_TIMESTAMP(),
+        DATE_ADD(UTC_TIMESTAMP(), INTERVAL 7 DAY))",
+)->execute([$secondDeviceId, $manager['user_id']]);
+$pdo->prepare(
+    "UPDATE ticket_devices SET repair_status='AWAITING_CUSTOMER_APPROVAL' WHERE ticket_device_id=?",
+)->execute([$secondDeviceId]);
+publicDecideQuote($pdo, $newCode, '', $secondDeviceId, 1, 'DECLINED', 'Please contact me before proceeding.');
+$declinedPortalView = publicRepair($pdo, $newCode);
+$declinedDevice = null;
+foreach ($declinedPortalView['devices'] as $portalDevice) {
+    if ((int) $portalDevice['ticket_device_id'] === $secondDeviceId) {
+        $declinedDevice = $portalDevice;
+        break;
+    }
+}
+checkPublic(
+    is_array($declinedDevice) &&
+    $declinedDevice['estimate']['status'] === 'DECLINED' &&
+    $declinedDevice['estimate']['decision_source'] === 'CUSTOMER_PORTAL',
+    'Customer portal decline was not retained',
+);
+$pdo->prepare(
+    "UPDATE ticket_devices SET repair_status='AWAITING_PARTS' WHERE ticket_device_id=?",
+)->execute([$secondDeviceId]);
 $pdo->prepare(
     "INSERT INTO ticket_status_events (
         ticket_device_id, from_status, to_status, actor_type, actor_user_id,

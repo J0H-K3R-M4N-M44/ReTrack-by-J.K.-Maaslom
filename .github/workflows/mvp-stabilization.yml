@@ -2,7 +2,7 @@ name: MVP dashboard usability regression
 
 on:
   push:
-    branches: [MVP-Stabilization, MVP-UX-Polish-2026-11-25, MVP-Role-Overviews-2026-11-26]
+    branches: [MVP-Stabilization, MVP-UX-Polish-2026-11-25, MVP-Role-Overviews-2026-11-26, MVP-Cross-Role-Browser-Evidence-2026-11-29]
     paths:
       - 'admin/dashboard.php'
       - 'css/dashboard.css'
@@ -13,6 +13,7 @@ on:
       - 'tests/mvp-backup-restore.sh'
       - 'tests/mvp-accessibility-browser.mjs'
       - 'views/public/tracking.php'
+      - 'track.php'
       - 'css/public.css'
       - 'tests/quotes-browser.mjs'
       - 'tests/public-browser.mjs'

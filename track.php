@@ -10,15 +10,58 @@ $repair = null;
 $error = '';
 $errorField = '';
 $enteredCode = '';
+$notice = (string) ($_SESSION['public_tracking_notice'] ?? '');
+unset($_SESSION['public_tracking_notice']);
 try {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!csrfIsValid(requestText($_POST, 'csrf_token'))) {
             http_response_code(403);
             $error = 'This form expired. Please enter your tracking code again.';
-        } elseif (requestText($_POST, 'action') === 'close') {
+        } elseif (($action = requestText($_POST, 'action')) === 'close') {
             unset($_SESSION['public_tracking']);
             header('Location: track.php', true, 303);
             exit();
+        } elseif (in_array($action, ['approve_quote', 'decline_quote'], true)) {
+            $access = $_SESSION['public_tracking'] ?? null;
+            if (!is_array($access) || (int) ($access['expires'] ?? 0) <= time()) {
+                unset($_SESSION['public_tracking']);
+                http_response_code(403);
+                $error = 'Your tracking session expired. Re-enter your current code and PIN.';
+            } else {
+                try {
+                    $deviceIdText = requestText($_POST, 'device_id');
+                    $revisionText = requestText($_POST, 'quote_version');
+                    if (!ctype_digit($deviceIdText) || !ctype_digit($revisionText)) {
+                        throw new DomainException('Refresh tracking and review the current estimate before responding.');
+                    }
+                    $decision = $action === 'approve_quote' ? 'APPROVED' : 'DECLINED';
+                    publicDecideQuote(
+                        getPDO(),
+                        (string) $access['token'],
+                        (string) ($access['pin'] ?? ''),
+                        (int) $deviceIdText,
+                        (int) $revisionText,
+                        $decision,
+                        requestText($_POST, 'comment'),
+                    );
+                    $_SESSION['public_tracking_notice'] = $decision === 'APPROVED'
+                        ? 'Your approval was saved for this estimate. The branch can arrange the next repair step.'
+                        : 'Your decline was saved for this estimate. Contact the branch to discuss next steps.';
+                    header('Location: track.php', true, 303);
+                    exit();
+                } catch (DomainException $problem) {
+                    $error = $problem->getMessage();
+                }
+                $repair = publicRepair(
+                    getPDO(),
+                    (string) $access['token'],
+                    (string) ($access['pin'] ?? ''),
+                );
+                if (!$repair) {
+                    unset($_SESSION['public_tracking']);
+                    $error = 'Tracking access expired or was replaced. Enter your current private code.';
+                }
+            }
         } else {
             $enteredCode = substr(trim(requestText($_POST, 'tracking_code')), 0, 65);
             $token = strtolower($enteredCode);

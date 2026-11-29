@@ -43,9 +43,12 @@ function publicRepair(PDO $pdo, string $token, string $pin = '', string $history
     // Resolve the newest revision only after private ticket access is validated.
     // Drafts, superseded prices and staff conversation evidence stay private.
     $quoteQuery = $pdo->prepare(
-        'SELECT version_no, quote_status, currency, total_amount, sent_at, expires_at
-         FROM repair_quotes WHERE ticket_device_id = ?
-         ORDER BY version_no DESC LIMIT 1',
+        'SELECT q.version_no, q.quote_status, q.currency, q.total_amount,
+                q.sent_at, q.expires_at, d.decision_source
+         FROM repair_quotes q
+         LEFT JOIN repair_quote_decisions d ON d.quote_id = q.quote_id
+         WHERE q.ticket_device_id = ?
+         ORDER BY q.version_no DESC LIMIT 1',
     );
     foreach ($repair['devices'] as &$device) {
         $device['estimate'] = null;
@@ -64,6 +67,7 @@ function publicRepair(PDO $pdo, string $token, string $pin = '', string $history
                 'expired' => $quote['quote_status'] === 'AWAITING_CUSTOMER' &&
                     $quote['expires_at'] !== null &&
                     strtotime($quote['expires_at'] . ' UTC') <= time(),
+                'decision_source' => $quote['decision_source'],
             ];
         }
     }
@@ -80,6 +84,157 @@ function publicRepair(PDO $pdo, string $token, string $pin = '', string $history
     );
     $repair['events'] = $repair['history_page']['rows'];
     return $repair;
+}
+
+// A customer may answer only the current, unexpired revision using the private ticket access.
+function publicDecideQuote(
+    PDO $pdo,
+    string $token,
+    string $pin,
+    int $deviceId,
+    int $revision,
+    string $decision,
+    string $comment = '',
+): void {
+    $token = strtolower(trim($token));
+    $shortCode = preg_match('/^[a-f0-9]{5}$/D', $token) === 1;
+    if (!$shortCode && !preg_match('/^[a-f0-9]{64}$/D', $token)) {
+        throw new DomainException('Tracking access could not be verified. Re-enter your current code.');
+    }
+    if ($deviceId < 1 || $revision < 1) {
+        throw new DomainException('Refresh tracking and review the current estimate before responding.');
+    }
+    if (!in_array($decision, ['APPROVED', 'DECLINED'], true)) {
+        throw new DomainException('Choose approve or decline for this estimate.');
+    }
+
+    $comment = trim($comment);
+    if (mb_strlen($comment) > 500) {
+        throw new DomainException('Your message must be 500 characters or fewer.');
+    }
+    if ($shortCode && !preg_match('/^[0-9]{4}$/D', $pin)) {
+        throw new DomainException('Tracking access could not be verified. Re-enter your current code and PIN.');
+    }
+
+    $lookup = $shortCode ? 't.portal_code = ?' : 't.tracking_token_hash = ?';
+    $lookupValue = $shortCode ? strtoupper($token) : hash('sha256', $token);
+
+    $pdo->beginTransaction();
+    try {
+        $ticketQuery = $pdo->prepare(
+            "SELECT t.ticket_id, t.portal_pin_hash, t.case_state
+             FROM repair_tickets t
+             JOIN branches b ON b.branch_id = t.accountable_branch_id AND b.is_active = 1
+             WHERE {$lookup} AND t.record_stage = 'ISSUED'
+             LIMIT 1 FOR UPDATE",
+        );
+        $ticketQuery->execute([$lookupValue]);
+        $ticket = $ticketQuery->fetch();
+
+        if (!$ticket || ($shortCode && !password_verify($pin, (string) $ticket['portal_pin_hash']))) {
+            throw new DomainException('Tracking access could not be verified. Re-enter your current code and PIN.');
+        }
+
+        $deviceQuery = $pdo->prepare(
+            'SELECT ticket_device_id, repair_status, custody_state
+             FROM ticket_devices
+             WHERE ticket_device_id = ? AND ticket_id = ?
+             FOR UPDATE',
+        );
+        $deviceQuery->execute([$deviceId, (int) $ticket['ticket_id']]);
+        $device = $deviceQuery->fetch();
+
+        if (
+            !$device ||
+            $ticket['case_state'] !== 'OPEN' ||
+            $device['repair_status'] !== 'AWAITING_CUSTOMER_APPROVAL' ||
+            $device['custody_state'] === 'WITH_CUSTOMER'
+        ) {
+            throw new DomainException('This estimate is no longer waiting for a response. Refresh tracking for the latest status.');
+        }
+
+        $quoteQuery = $pdo->prepare(
+            'SELECT quote_id, version_no, quote_status, sent_at, expires_at
+             FROM repair_quotes
+             WHERE ticket_device_id = ?
+             ORDER BY version_no DESC
+             LIMIT 1 FOR UPDATE',
+        );
+        $quoteQuery->execute([$deviceId]);
+        $quote = $quoteQuery->fetch();
+
+        if (!$quote || (int) $quote['version_no'] !== $revision) {
+            throw new DomainException('The estimate has changed. Refresh tracking and review the latest revision.');
+        }
+        if (
+            $quote['quote_status'] !== 'AWAITING_CUSTOMER' ||
+            $quote['sent_at'] === null
+        ) {
+            throw new DomainException('This estimate is no longer available for a response.');
+        }
+        if (
+            $quote['expires_at'] !== null &&
+            strtotime($quote['expires_at'] . ' UTC') <= time()
+        ) {
+            throw new DomainException('The response period ended. Contact the branch for an updated estimate.');
+        }
+
+        $quoteId = (int) $quote['quote_id'];
+        $pdo->prepare(
+            "INSERT INTO repair_quote_decisions
+             (quote_id, decision, decision_source, recorded_by_user_id,
+              customer_name_at_decision, customer_comment, decision_at)
+             VALUES (?, ?, 'CUSTOMER_PORTAL', NULL, NULL, ?, UTC_TIMESTAMP())",
+        )->execute([$quoteId, $decision, $comment !== '' ? $comment : null]);
+
+        $pdo->prepare(
+            "UPDATE repair_quotes
+             SET quote_status = ?
+             WHERE quote_id = ? AND quote_status = 'AWAITING_CUSTOMER'",
+        )->execute([$decision, $quoteId]);
+
+        // A response ends the waiting state. Staff still control repair scheduling and execution.
+        $summary = $decision === 'APPROVED'
+            ? 'You approved the estimate. The branch can arrange the repair.'
+            : 'You declined the estimate. Contact the branch to discuss next steps.';
+
+        $pdo->prepare(
+            "UPDATE ticket_devices SET repair_status = 'DIAGNOSING'
+             WHERE ticket_device_id = ?",
+        )->execute([$deviceId]);
+
+        $pdo->prepare(
+            "INSERT INTO ticket_status_events
+             (ticket_device_id, from_status, to_status, actor_type, actor_user_id,
+              public_summary, is_customer_visible, created_at)
+             VALUES (?, ?, 'DIAGNOSING', 'CUSTOMER', NULL, ?, 1, UTC_TIMESTAMP())",
+        )->execute([$deviceId, $device['repair_status'], $summary]);
+
+        $pdo->prepare(
+            "INSERT INTO audit_events
+             (actor_type, actor_user_id, entity_type, entity_id, action,
+              before_data, after_data, created_at)
+             VALUES ('CUSTOMER', NULL, 'repair_quote', ?, ?, ?, ?, UTC_TIMESTAMP())",
+        )->execute([
+            $quoteId,
+            'QUOTE_CUSTOMER_' . $decision,
+            json_encode([
+                'status' => 'AWAITING_CUSTOMER',
+                'version' => (int) $quote['version_no'],
+            ], JSON_THROW_ON_ERROR),
+            json_encode([
+                'status' => $decision,
+                'source' => 'CUSTOMER_PORTAL',
+            ], JSON_THROW_ON_ERROR),
+        ]);
+
+        $pdo->commit();
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $error;
+    }
 }
 
 function publicCustody(array $device): string
@@ -101,8 +256,12 @@ function publicEstimateLabel(array $estimate): string
     }
     return match ($estimate['status']) {
         'AWAITING_CUSTOMER' => 'Awaiting your response',
-        'APPROVED' => 'Approved (recorded by staff)',
-        'DECLINED' => 'Declined (recorded by staff)',
+        'APPROVED' => ($estimate['decision_source'] ?? '') === 'CUSTOMER_PORTAL'
+            ? 'Approved by you'
+            : 'Approved (recorded by staff)',
+        'DECLINED' => ($estimate['decision_source'] ?? '') === 'CUSTOMER_PORTAL'
+            ? 'Declined by you'
+            : 'Declined (recorded by staff)',
         default => 'Contact the branch',
     };
 }
@@ -144,7 +303,7 @@ function publicNextStep(array $device): string
         if ($estimate && $estimate['status'] === 'AWAITING_CUSTOMER') {
             return $estimate['expired']
                 ? 'The estimate response period ended. Contact the branch to request an updated estimate.'
-                : 'The repair is paused for your decision. Review the shared estimate and contact the branch with your response. Staff must record it before repair can continue.';
+                : 'The repair is paused for your decision. Review the current estimate and choose approve or decline below. Your response is saved for this revision.';
         }
         return 'The repair is paused while the branch confirms the estimate and response process. Contact the branch before work continues.';
     }
@@ -156,7 +315,7 @@ function publicNextStep(array $device): string
     if ($estimate && $estimate['status'] === 'AWAITING_CUSTOMER') {
         return $estimate['expired']
             ? 'The estimate response period ended. Contact the branch to request an updated estimate.'
-            : 'Review the shared estimate and contact the branch with your decision. Staff must record your response before repair can continue.';
+            : 'Review the current estimate and choose approve or decline below. Your response is saved for this revision.';
     }
     if ($estimate && $estimate['status'] === 'DECLINED') {
         return 'The estimate was declined. Contact the branch to agree on next steps; this does not cancel the repair.';
@@ -165,7 +324,9 @@ function publicNextStep(array $device): string
     return match ($device['repair_status']) {
         'RECEIVED' => 'The branch has received the device. Staff will begin the assessment.',
         'DIAGNOSING' => $estimate && $estimate['status'] === 'APPROVED'
-            ? 'The estimate was recorded as approved. Staff can arrange the repair.'
+            ? (($estimate['decision_source'] ?? '') === 'CUSTOMER_PORTAL'
+                ? 'You approved the estimate. The branch can arrange the repair.'
+                : 'The estimate was recorded as approved. Staff can arrange the repair.')
             : 'Diagnosis is underway. Ask the branch if you need a progress update.',
         'IN_PROGRESS' => 'Repair work is in progress. Check back for the next staff update.',
         'TESTING' => 'The device is being tested. The branch will confirm when it is ready.',

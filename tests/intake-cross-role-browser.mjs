@@ -87,7 +87,7 @@ try {
     'cross-role-technician-diagnosis-review-390.png',
   );
 
-  // Manager prepares, shares and records the customer's decision on this ticket.
+  // Manager prepares and shares the estimate. The customer approves it in the private portal.
   await manager.goto(quoteUrl);
   const quoteEditor = manager.locator('details.quote-editor');
   if (!(await quoteEditor.evaluate(element => element.open))) {
@@ -108,16 +108,36 @@ try {
   await captureReview(manager, 'cross-role-manager-estimate-sharing-review.png');
   await press(manager, 'Confirm and save');
 
-  await manager.locator('[name=decision]').selectOption('APPROVED');
-  await manager.locator('[name=customer_name]').fill('Browser Journey Customer');
-  await manager.locator('[name=reference]').fill(
-    'Test-only customer approval recorded at the branch for this exact estimate.',
+  const customerBefore = await browser.newPage({ viewport: { width: 390, height: 900 } });
+  await customerBefore.route('**/*', route =>
+    route.request().url().startsWith(base + '/') ? route.continue() : route.abort()
   );
-  await manager.locator('[name=confirm]').check();
-  await press(manager, 'Review response');
-  await captureReview(manager, 'cross-role-manager-customer-response-review.png');
-  await press(manager, 'Confirm and save');
-  assert((await manager.locator('body').innerText()).includes('Approved'));
+  await customerBefore.goto(base + '/track.php');
+  await customerBefore.locator('#tracking-code').fill(fixture.privateCode);
+  await customerBefore.locator('#portal-pin').fill(fixture.pin);
+  await press(customerBefore, 'View repair');
+  await customerBefore.getByRole('heading', { name: 'Your repair update' }).waitFor();
+  assert.equal(
+    (await customerBefore.locator('.public-toolbar strong').innerText()).trim(),
+    fixture.ticketCode,
+    'Customer tracking opened a different ticket.',
+  );
+  assert((await customerBefore.locator('.public-estimate-status').innerText()).includes('Awaiting your response'));
+  assert((await customerBefore.locator('.public-estimate-total').innerText()).includes('375.00'));
+  const estimateActions = customerBefore.locator('.public-estimate-actions');
+  assert.equal(await estimateActions.count(), 1, 'The customer could not respond to the current shared estimate.');
+  await customerBefore.locator('.public-estimate').screenshot({
+    path: shot('cross-role-customer-estimate-decision-review-390.png'),
+  });
+  await press(customerBefore, 'Approve estimate');
+  assert((await customerBefore.locator('.public-estimate-status').innerText()).includes('Approved by you'));
+  assert((await customerBefore.locator('.public-status').innerText()).includes('Diagnosing'));
+  assert((await customerBefore.locator('.public-timeline').innerText()).includes('You approved the estimate.'));
+  assert(!(await customerBefore.locator('body').innerText()).includes('CROSS_ROLE_PRIVATE_NOTE'));
+
+  await manager.goto(quoteUrl);
+  assert((await manager.locator('body').innerText()).includes('Approved'),
+    'Manager did not see the customer portal approval.');
 
   // The assigned technician now advances the same device through repair and QA.
   await changeStage(
@@ -136,15 +156,8 @@ try {
     'cross-role-technician-ready-review-390.png',
   );
 
-  // Customer view must show the same ticket and customer-safe updates only.
-  const customerBefore = await browser.newPage({ viewport: { width: 390, height: 900 } });
-  await customerBefore.route('**/*', route =>
-    route.request().url().startsWith(base + '/') ? route.continue() : route.abort()
-  );
+  // Reuse the same authenticated customer session after technician QA.
   await customerBefore.goto(base + '/track.php');
-  await customerBefore.locator('#tracking-code').fill(fixture.privateCode);
-  await customerBefore.locator('#portal-pin').fill(fixture.pin);
-  await press(customerBefore, 'View repair');
   await customerBefore.getByRole('heading', { name: 'Your repair update' }).waitFor();
   assert.equal(
     (await customerBefore.locator('.public-toolbar strong').innerText()).trim(),
