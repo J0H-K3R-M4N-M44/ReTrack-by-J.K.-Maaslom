@@ -569,6 +569,10 @@ try {
     await press(tech,'Review progress');
     await tech.screenshot({ path: reviewScreens + '/technician-progress-' + status.toLowerCase() + '-360.png', fullPage: false });
     await press(tech,'Confirm change');
+    if (status === 'TESTING') {
+      assert((await tech.locator('.staff-review').innerText()).includes('Testing'),
+        'Technician did not successfully submit the device to Testing.');
+    }
   }
   await stage('IN_PROGRESS');
   await tech.getByRole('link',{name:'Open estimate'}).click();
@@ -590,6 +594,10 @@ try {
   await stage('TESTING');
   // A manager, not the technician, records the independent final QA pass.
   await manager.goto(deviceUrl);
+  const qaFormCount = await manager.locator('#qa-result').count();
+  assert.equal(qaFormCount, 1,
+    'Manager QA form missing. Device details: ' + (await manager.locator('.staff-review').innerText().catch(() => 'unavailable')) +
+    '. Page: ' + (await manager.locator('body').innerText()).slice(0, 1200));
   await manager.locator('#qa-result').selectOption('PASS');
   await manager.locator('#qa-note').fill('Installed replacement verified; final bench test passed.');
   await press(manager,'Review QA decision');
