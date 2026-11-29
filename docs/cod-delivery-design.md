@@ -4,7 +4,7 @@
 
 Add a controlled delivery option after a repair has passed testing and the customer has received an issued final bill. COD means the courier collects the remaining bill balance in physical cash at the customer's address, then records the handover. It is not an online payment method and does not bypass the existing cashier/bill workflow.
 
-Implementation checkpoint: approval was received for the additive COD schema. The migration and schema regression checks are being staged on the development branch only. No live database has been migrated, and COD is not enabled in the application until the role-scoped service and browser workflows pass.
+Implementation checkpoint: approval was received. The additive migration is included in both fresh-install schema and existing-database upgrade paths; CI migration and service regressions pass. Manager assignment, courier delivery, physical return, cashier remittance and independent manager review are implemented on the development branch. Cross-role browser evidence is being completed. No live database has been migrated.
 
 ## Current baseline
 
@@ -12,8 +12,8 @@ Implementation checkpoint: approval was received for the additive COD schema. Th
 - CASHIER, MANAGER and ADMIN can inspect bills and record counter-cash payments.
 - Partial payments are supported; overpayment is rejected.
 - Pickup closes a ticket only when the bill is fully paid and all devices are ready and physically present at the accountable branch.
-- Courier currently handles branch-transfer manifests. The courier workspace is not a customer-delivery route or COD collection screen.
-- The development migration extends `repair_bill_payments.payment_method` with `CASH_ON_DELIVERY` and links each COD payment to one successful delivery attempt. It does not change any existing counter-cash rows.
+- Courier branch-transfer manifests remain separate. A new customer-delivery workspace now assigns ticket delivery runs to branch couriers and records delivery attempts and COD collection.
+- Fresh installs and the development migration extend `repair_bill_payments.payment_method` with `CASH_ON_DELIVERY` and link each COD payment to one successful delivery attempt. Existing counter-cash rows remain unchanged.
 - `ticket_operational_events` already records delivery-related event types, but it is not a complete delivery assignment, custody or COD reconciliation workflow.
 
 ## Proposed user journey
@@ -23,18 +23,18 @@ Implementation checkpoint: approval was received for the additive COD schema. Th
 3. Courier receives a manifest with only the assigned delivery details and the outstanding amount. Courier cannot change the bill, quote or customer contact record.
 4. Courier records each attempt with timestamp and a controlled outcome: delivered, customer unavailable, address issue, customer declined, or other exception. Notes are length-limited; public visibility is explicit.
 5. For a successful COD handover, courier records the exact cash received. Server rechecks the live bill balance under lock, rejects zero/overpayment/duplicate collection, and records the payment against the assigned delivery attempt.
-6. Only after the payment is recorded and the recipient/condition confirmation is complete does the server mark devices `COMPLETED`, move custody to `WITH_CUSTOMER`, close the ticket when all its devices are closed, and append custody/status/audit history.
+6. Dispatch moves every included device into the branch's transit custody location. Failed attempts leave it in transit and unpaid. A successful exact-balance COD attempt, recipient confirmation and condition check atomically mark devices `COMPLETED`, move custody to `WITH_CUSTOMER`, close the ticket and append custody/status/operational/audit history.
 7. Courier returns collected cash to the cashier/manager. A separate cash remittance record reconciles courier collections against cash received by the branch. A COD payment is not considered reconciled merely because the courier marked a delivery complete.
-8. Failed delivery keeps the bill unpaid and the device under accountable custody. Staff schedules another attempt or records a customer-approved return-to-branch. It must never silently mark the device completed or paid.
+8. Failed delivery keeps the bill unpaid and the device in courier transit custody. A manager must physically confirm the return to a branch bin/workbench before the run can be closed and a new run or counter pickup can proceed.
 
 ## Minimal data changes proposed
 
 The implementation should reuse the existing bill, payment, custody, status and operational-event history. Avoid a second bill ledger.
 
-The additive migration `database/migrations/cod_delivery.sql` now stages:
+The additive migration `database/migrations/cod_delivery.sql` and fresh-install `database/schema.sql` now define:
 - Extend `repair_bill_payments.payment_method` with `CASH_ON_DELIVERY`.
 - Add a nullable link from a COD payment to its successful delivery-attempt record, with a foreign key and uniqueness rule so one attempt cannot collect twice.
-- Add a delivery-run/manifest record with branch, assigned courier, private destination/contact snapshot, delivery status and assignment/dispatch/return timestamps.
+- Add a one-ticket delivery-run/manifest record with branch, assigned courier, private destination/contact snapshot, delivery status and assignment/dispatch/return timestamps.
 - Add delivery-run items linking the run to each ticket device and bill, plus append-only per-attempt outcome, recipient confirmation and cash-collected snapshots.
 - Add a cash-remittance record linking courier, delivery run and independent cashier/manager receipt, including expected amount, counted amount, variance reason and reviewer.
 - Keep customer addresses and phone numbers out of QR codes, public URLs, public timeline payloads and logs.
@@ -83,4 +83,4 @@ The migration uses a dedicated attempt table because the COD payment needs a sta
 
 ## Approval boundary
 
-Approval received for the additive migration and safeguards. The migration is development-branch code only. Until the service layer, role checks, cashier remittance flow and browser regression suite are complete, counter-cash and in-person pickup remain the only supported live application payment/handover path.
+Approval received. The migration, role-scoped service, manager/courier/cashier workspace, custody handling and remittance review are implemented on the development branch. CI migration and PHP service regressions pass; browser evidence is still pending. No production database or hosted deployment has been changed.
