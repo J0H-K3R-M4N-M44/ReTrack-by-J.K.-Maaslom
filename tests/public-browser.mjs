@@ -53,10 +53,14 @@ try {
     'Timeline datetime value is invalid');
   assert((await timestamp.getAttribute('datetime')).endsWith('+08:00'),
     'Timeline timestamp must retain the Philippine time offset');
-  assert.equal(await page.locator(
+  const customerControls = await page.locator(
     '.public-device-card button, .public-device-card form, .public-device-card input, ' +
     '.public-device-card select, .public-device-card textarea'
-  ).count(), 0, 'Device details must remain read-only for customers');
+  ).evaluateAll(elements => elements.filter(element =>
+    !element.closest('.public-interactions') && !element.closest('.public-estimate-actions')
+  ).length);
+  assert.equal(customerControls, 0,
+    'Customer device details remain read-only outside estimate and interaction actions');
   assert(await page.getByRole('heading', { name: 'Need help with this repair?' }).isVisible());
   const branchContact = page.locator('.public-contact-card');
   const branchPhone = branchContact.locator('a[href^="tel:"]');
