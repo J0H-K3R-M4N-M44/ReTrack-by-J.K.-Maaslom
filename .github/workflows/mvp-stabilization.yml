@@ -59,6 +59,9 @@ on:
       - '.github/workflows/mvp-stabilization.yml'
       - 'app/dashboard_data.php'
       - 'database/schema.sql'
+      - 'database/migrations/repair_qa.sql'
+      - 'tools/migration_support.php'
+      - 'tests/migrations.php'
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -263,6 +266,8 @@ jobs:
             workspace-board-mobile-*.png
             workspace-history-desktop.png
             workspace-history-mobile-*.png
+            workspace-qa-review-manager.png
+            workspace-qa-review-mobile.png
             workspace-mobile-dock-more-*.png
             workspace-cash-mobile-*.png
             technician-console.png
