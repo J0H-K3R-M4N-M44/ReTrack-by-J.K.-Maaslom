@@ -358,3 +358,18 @@ body {
   color: var(--gold-300);
   align-self: center;
 }
+
+
+/* Keep the login backdrop; give the credential form a readable warm surface. */
+.login-page { color: #1c0d02; font-family: Georgia, 'Times New Roman', serif; }
+.video-overlay { background: linear-gradient(135deg, rgb(69 26 3 / .68), rgb(69 26 3 / .48)); }
+.brand-tag { color: #fde68a; border-color: #fde68a; background: rgb(161 98 7 / .28); }
+.brand-title { color: #fff; }
+.login-panel { color: #1c0d02; background: rgb(254 243 199 / .97); border: 1px solid #b7791f; border-radius: 12px; box-shadow: 0 18px 48px rgb(69 26 3 / .24); }
+.login-panel :is(h2, label, p, a) { color: #1c0d02; }
+.login-panel .login-help { color: #5b3215; }
+.login-panel input { color: #1c0d02; background: #fffdf5; border-color: #78350f; border-radius: 4px; }
+.login-panel input::placeholder { color: #6b4b32; }
+.login-btn { color: #fff; background: #a16207; border-color: #a16207; border-radius: 4px; }
+.login-panel a { color: #854d0e; }
+.login-page :is(a, button, input):focus-visible { outline: 3px solid #a16207; outline-offset: 3px; }
