@@ -27,8 +27,16 @@ async function login(role, width = 1440) {
 }
 
 async function checkWidth(page) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
-  assert.equal(overflow, false, 'Horizontal overflow at ' + page.url());
+  const overflow = await page.evaluate(() => {
+    if (document.documentElement.scrollWidth <= innerWidth) return null;
+    return [...document.querySelectorAll('body *')].map(element => {
+      const rect = element.getBoundingClientRect();
+      return { tag: element.tagName, className: String(element.className || ''),
+        text: (element.innerText || '').slice(0, 70), right: Math.round(rect.right),
+        width: Math.round(rect.width) };
+    }).filter(item => item.right > innerWidth + 1).slice(0, 12);
+  });
+  assert.equal(overflow, null, 'Horizontal overflow at ' + page.url() + ': ' + JSON.stringify(overflow));
 }
 
 async function screenshot(page, name) {
