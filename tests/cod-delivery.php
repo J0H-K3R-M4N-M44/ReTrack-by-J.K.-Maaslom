@@ -104,6 +104,14 @@ $run = deliveryAssignRun($pdo, $manager['user_id'], $ticket, $courier['user_id']
 $managerRuns = deliveryRunList($pdo, $manager);
 codAssert(count($managerRuns) === 1 && $managerRuns[0]['delivery_run_id'] === $run,
     'Manager cannot see assigned delivery run.');
+deliveryReassignRun($pdo, $manager['user_id'], $run, $otherCourier['user_id']);
+$reassigned = deliveryRunDetails($pdo, $otherCourier, $run);
+codAssert($reassigned['courier_name'] === 'Other courier',
+    'Manager reassignment did not update the assigned courier.');
+codRefuse(fn() => deliveryRunDetails($pdo, $courier, $run), 'unavailable');
+codRefuse(fn() => deliveryReassignRun($pdo, $courier['user_id'], $run, $courier['user_id']),
+    'only an administrator or manager');
+deliveryReassignRun($pdo, $manager['user_id'], $run, $courier['user_id']);
 $runDetails = deliveryRunDetails($pdo, $courier, $run);
 codAssert($runDetails['destination_address'] === 'Private delivery address',
     'Assigned courier cannot see private destination.');
@@ -115,6 +123,8 @@ codRefuse(fn() => cashRecordPayment($pdo, $cashier['user_id'], $bill, $counterVi
 codRefuse(fn() => cashCompleteHandover($pdo, $cashier['user_id'], $bill, $counterView['version'],
     'COD Recipient', 'CUSTOMER', 'yes'), 'active');
 deliveryDispatchRun($pdo, $courier['user_id'], $run);
+codRefuse(fn() => deliveryReassignRun($pdo, $manager['user_id'], $run, $otherCourier['user_id']),
+    'not-yet-dispatched');
 
 deliveryRecordAttempt($pdo, $courier['user_id'], $run, 'CUSTOMER_UNAVAILABLE',
     'No one answered the door.', 'Delivery was attempted; we will contact you.', '', '', '', '');
