@@ -73,7 +73,6 @@ try {
   await attempt.locator('[name=relationship]').selectOption('CUSTOMER');
   await attempt.locator('[name=condition_confirmed]').check();
   await attempt.locator('[name=cash_received]').fill(fixture.amount);
-  await attempt.locator('[name=public_summary]').fill('Your repaired device was delivered.');
   await screenshot(courier, '04-courier-cod-confirmation-360.png');
   await attempt.getByRole('button', { name: 'Save delivery attempt' }).click();
   await courier.getByRole('status').getByText('COD collected', { exact: false }).waitFor();
