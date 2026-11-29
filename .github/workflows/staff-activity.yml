@@ -97,3 +97,11 @@ jobs:
           curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null http://127.0.0.1:8742/admin/login.php
           node tests/intake-receipt-browser.mjs
           node tests/intake-search-browser.mjs
+      - name: Upload intake dialogue screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repairtrack-intake-dialogue-screens
+          path: ${{ runner.temp }}/repairtrack-intake-screens/
+          if-no-files-found: warn
+          retention-days: 7
