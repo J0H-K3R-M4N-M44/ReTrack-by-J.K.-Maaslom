@@ -405,3 +405,54 @@
   white-space: nowrap;
   font-weight: 700;
 }
+
+/* Customer conversations and requests */
+.public-interactions {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--steel-600);
+}
+.public-interactions > p { color: #c0ced4; }
+.public-thread {
+  margin: 14px 0;
+  padding: 14px;
+  border: 1px solid var(--steel-600);
+  border-radius: 10px;
+  background: rgba(10, 24, 34, 0.42);
+  min-width: 0;
+}
+.public-thread header p { margin: 5px 0; overflow-wrap: anywhere; }
+.public-thread-messages {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0;
+  padding-left: 22px;
+}
+.public-thread-messages li { min-width: 0; }
+.public-thread-messages time { display: block; color: #c0ced4; font-size: .86rem; }
+.public-thread label, .public-thread-create label {
+  display: block;
+  margin: 12px 0 6px;
+  font-weight: 700;
+}
+.public-thread textarea, .public-thread-create textarea,
+.public-thread-create input, .public-thread-create select {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #91a4ad;
+  border-radius: 8px;
+  background: var(--steel-900);
+  color: var(--soft-white);
+  font: inherit;
+}
+.public-thread textarea, .public-thread-create textarea { min-height: 88px; resize: vertical; }
+.public-thread button, .public-thread-create button { min-height: 44px; margin-top: 10px; }
+.public-thread-withdraw { margin-top: 8px; }
+.public-thread-create { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--steel-600); }
+.public-interactions button:focus-visible,
+.public-interactions input:focus-visible,
+.public-interactions select:focus-visible,
+.public-interactions textarea:focus-visible { outline: 3px solid var(--gold-300); outline-offset: 2px; }
