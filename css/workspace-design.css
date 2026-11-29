@@ -777,3 +777,16 @@ body.rt-layout { min-height:100vh; color:var(--rt-text); background:linear-gradi
   border-color:#78350f;
 }
 .rt-layout .rt-content :is(input,select,textarea)::placeholder { color:#6b4b32; opacity:1; }
+
+
+/* Queue controls need a stronger selector than legacy console-search rules. */
+.rt-layout .console-search #queue-search,
+.rt-layout .console-search #queue-status {
+  color: #1c0d02;
+  background-color: #fffdf5;
+  border-color: #78350f;
+}
+.rt-layout .console-search #queue-search::placeholder {
+  color: #6b4b32;
+  opacity: 1;
+}
