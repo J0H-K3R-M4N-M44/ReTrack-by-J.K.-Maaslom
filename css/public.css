@@ -488,3 +488,14 @@
 .public-button.secondary { color: #451a03; background: transparent; border-color: #78350f; }
 .public-status { color: #451a03; }
 .public-body :is(a, button, input, select, textarea, summary):focus-visible { outline: 3px solid #a16207; outline-offset: 3px; }
+
+/* Timeline, message and delivery details keep readable contrast on cream. */
+.public-thread { color:#1c0d02; background:#fffdf5; border-color:#b7791f; }
+.public-thread :is(p,li,strong,label) { color:#3f2612; }
+.public-thread time, .public-delivery-attempts time, .public-interactions > p { color:#5b3215; }
+.public-thread textarea, .public-thread-create textarea, .public-thread-create input, .public-thread-create select { color:#1c0d02; background:#fffdf5; border-color:#78350f; }
+.public-thread-create { border-color:#d6b77a; }
+.public-interactions { border-color:#b7791f; }
+.public-delivery-progress { color:#1c0d02; background:#e6f4f1; border:1px solid #0f766e; border-radius:8px; padding:12px; }
+.public-delivery-progress .public-status { color:#115e59; }
+.public-notice { color:#451a03; background:#fde68a; border:1px solid #a16207; border-radius:8px; padding:12px 16px; }
