@@ -4,6 +4,8 @@ import { chromium } from 'playwright-core';
 
 const base = 'http://127.0.0.1:8742';
 const fixture = JSON.parse(readFileSync(process.env.PICKUP_FIXTURE, 'utf8'));
+const reviewScreens = process.env.RUNNER_TEMP + '/workspace-screens';
+mkdirSync(reviewScreens, { recursive: true });
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH,
   channel: process.env.CHROME_PATH ? undefined : 'chrome',
@@ -533,15 +535,18 @@ try {
   await manager.locator('[name=part_id]').selectOption(String(fixture.part));
   await manager.locator('[name=parts_amount]').fill('2400');
   await press(manager,'Review draft');
+  await manager.screenshot({ path: reviewScreens + '/manager-quote-draft-review-1440.png', fullPage: false });
   await press(manager,'Confirm and save');
   await manager.locator('[name=confirm]').check();
   await press(manager,'Review sharing');
+  await manager.screenshot({ path: reviewScreens + '/manager-quote-sharing-review-1440.png', fullPage: false });
   await press(manager,'Confirm and save');
   await manager.locator('[name=decision]').selectOption('APPROVED');
   await manager.locator('[name=customer_name]').fill('Pickup Test');
   await manager.locator('[name=reference]').fill('Customer agreed at counter');
   await manager.locator('[name=confirm]').check();
   await press(manager,'Review response');
+  await manager.screenshot({ path: reviewScreens + '/manager-quote-decision-review-1440.png', fullPage: false });
   await press(manager,'Confirm and save');
   await press(manager,'Reserve quoted quantity');
   await manager.getByText('Reserved for this device', {exact:false}).waitFor();
@@ -562,6 +567,7 @@ try {
       'Technician repair form control below 44px: ' + JSON.stringify(repairFieldSizes));
     await tech.locator('select[name=status]').selectOption(status);
     await press(tech,'Review progress');
+    await tech.screenshot({ path: reviewScreens + '/technician-progress-' + status.toLowerCase() + '-360.png', fullPage: false });
     await press(tech,'Confirm change');
   }
   await stage('IN_PROGRESS');
@@ -587,8 +593,6 @@ try {
   await manager.goto(deviceUrl);
   await manager.getByRole('link', { name: 'Open billing and handover' }).click();
   await manager.locator('[name=confirm]').check();
-  const reviewScreens = process.env.RUNNER_TEMP + '/workspace-screens';
-  mkdirSync(reviewScreens, { recursive: true });
   await press(manager, 'Review bill issuance');
   await manager.screenshot({
     path: reviewScreens + '/manager-bill-issuance-review-1440.png',
