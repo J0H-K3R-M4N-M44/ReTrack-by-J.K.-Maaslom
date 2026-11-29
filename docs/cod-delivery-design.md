@@ -89,8 +89,8 @@ Approval received. The migration, role-scoped service, manager/courier/cashier w
 ## Remittance discrepancy decision
 
 A cashier's counted amount and the courier's original collection remain immutable evidence. After the cashier receives the cash and a different manager reviews the remittance, a second manager-only decision may be recorded for a genuine mismatch:
-- `FOLLOW_UP_REQUIRED`: discrepancy remains open for follow-up.
-- `VARIANCE_ACCEPTED`: may be used only when the counted amount is greater than the expected collection; it documents the decision but does not post an accounting adjustment.
-- `REPAYMENT_CONFIRMED`: may be used only for a shortage after the manager verifies the returned cash.
+- `VARIANCE_ACCEPTED`: available only when the counted amount is greater than the expected collection; it records a manager-verified overage without posting an accounting adjustment.
+- `REPAYMENT_CONFIRMED`: available only for a shortage after the manager verifies the returned cash.
+- A shortage that has not been repaid remains visibly unresolved. Staff must not close it with a generic follow-up decision; record the final decision only when evidence exists.
 
 The decision is stored separately from the remittance and payment tables. It does not change the COD payment, expected amount, counted amount, bill balance, or cash ledger. A manager cannot decide a discrepancy if they were the courier or the cashier who received it. Every decision requires a note and audit event.
