@@ -33,6 +33,15 @@ $manager = $staff['accounts']['MANAGER'];
 $tech = $staff['accounts']['TECHNICIAN'];
 $deviceId = (int) $staff['device'];
 $code = (string) $portal['code']; // The preceding public test leaves a legacy private token active.
+$deviceRecord = consoleDevice($pdo, $manager, $deviceId);
+file_put_contents(
+    __DIR__ . '/customer-interaction-fixture.json',
+    json_encode([
+        'device_id' => $deviceId,
+        'ticket_id' => (int) $deviceRecord['ticket_id'],
+        'item_code' => $deviceRecord['item_code'],
+    ], JSON_THROW_ON_ERROR),
+);
 
 // The service accepts only a private ticket token and a device on that exact ticket.
 $first = customerInteractionCreate(
