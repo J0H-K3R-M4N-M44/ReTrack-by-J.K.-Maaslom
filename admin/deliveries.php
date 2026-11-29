@@ -210,9 +210,11 @@ $currentSection = 'deliveries';
 <form method="post" class="console-form"><input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
 <input type="hidden" name="action" value="resolve-remittance"><input type="hidden" name="run_id" value="<?= (int) $remittance['delivery_run_id'] ?>">
 <label>Discrepancy decision<select name="decision" required>
-<option value="FOLLOW_UP_REQUIRED">Follow-up required</option>
-<option value="VARIANCE_ACCEPTED">Variance accepted</option>
+<?php if ((float) $remittance['counted_amount'] < (float) $remittance['expected_amount']): ?>
 <option value="REPAYMENT_CONFIRMED">Shortage repaid and confirmed</option>
+<?php else: ?>
+<option value="VARIANCE_ACCEPTED">Overage verified and accepted</option>
+<?php endif; ?>
 </select></label>
 <label>Decision evidence / note<input name="decision_note" maxlength="500" required></label>
 <button class="secondary-btn">Record decision</button></form>
