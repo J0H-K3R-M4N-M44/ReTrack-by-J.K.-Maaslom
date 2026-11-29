@@ -163,10 +163,10 @@ try {
     failure: request.failure()?.errorText || 'unknown'
   }));
   await qrPage.goto(url + '/admin/login.php');
-  await qrPage.locator('[name=email]').fill('admin@example.test');
-  await qrPage.locator('[name=password]').fill('DemoRepair2026!');
+  await qrPage.locator('[name=email]').fill('manager.console@example.test');
+  await qrPage.locator('[name=password]').fill('ConsoleDemo2026!');
   await qrPage.getByRole('button', { name: 'Login', exact: true }).click();
-  await qrPage.waitForURL('**/dashboard.php');
+  await qrPage.waitForURL('**/staff_home.php');
   await qrPage.goto(url + '/admin/ticket.php?id=' + id);
   await qrPage.locator('[name=confirm_share]').check();
   await qrPage.getByRole('button', { name: 'Create tracking code and PIN' }).click();
