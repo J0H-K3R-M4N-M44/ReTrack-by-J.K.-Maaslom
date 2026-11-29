@@ -176,3 +176,43 @@
   overflow-wrap: anywhere;
   font: inherit;
 }
+
+.tracking-qr-panel {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin: 20px 0;
+  padding: 16px;
+  border: 1px solid #697980;
+  border-radius: 8px;
+  background: rgba(15, 31, 39, 0.04);
+}
+.tracking-qr-panel h3,
+.tracking-qr-panel p {
+  margin: 0;
+}
+.tracking-qr-output {
+  display: grid;
+  place-items: center;
+  min-width: 196px;
+  min-height: 196px;
+  padding: 8px;
+  border-radius: 8px;
+  background: white;
+}
+.tracking-qr-output img {
+  display: block;
+  width: 180px;
+  height: 180px;
+  image-rendering: pixelated;
+}
+@media print {
+  .tracking-qr-panel {
+    background: white;
+    border-color: #888;
+    break-inside: avoid;
+  }
+  .tracking-qr-panel p {
+    color: black;
+  }
+}
