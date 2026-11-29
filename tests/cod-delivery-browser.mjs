@@ -119,7 +119,18 @@ try {
     assert.ok((await field.innerText()).trim().length > 0, 'Mobile remittance field is empty: ' + label);
   }
   await screenshot(cashier, '06-cashier-remittance-count-360.png');
-  await receive.getByRole('button', { name: 'Receive cash' }).click();
+  const receiveButton = receive.getByRole('button', { name: 'Receive cash' });
+  await receiveButton.scrollIntoViewIfNeeded();
+  const actionPosition = await receiveButton.evaluate(button => {
+    const rect = button.getBoundingClientRect();
+    const dock = document.querySelector('.mobile-dock, .workspace-mobile-dock, [data-mobile-dock]');
+    const dockTop = dock ? dock.getBoundingClientRect().top : innerHeight;
+    return { bottom: Math.round(rect.bottom), dockTop: Math.round(dockTop), visible: rect.bottom <= dockTop };
+  });
+  assert.equal(actionPosition.visible, true,
+    'Cashier remittance action is hidden behind the mobile dock: ' + JSON.stringify(actionPosition));
+  await screenshot(cashier, '06b-cashier-remittance-action-360.png');
+  await receiveButton.click();
   await cashier.getByRole('status').getByText('Courier cash counted', { exact: false }).waitFor();
   await screenshot(cashier, '07-cashier-remittance-received-360.png');
   await cashier.context().close();
