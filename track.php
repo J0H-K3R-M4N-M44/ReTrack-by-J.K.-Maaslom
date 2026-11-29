@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/app/auth.php';
 require_once __DIR__ . '/app/public/tracking.php';
+require_once __DIR__ . '/app/customer/interactions.php';
 startAppSession();
 header('Cache-Control: no-store, private');
 header('Referrer-Policy: no-referrer');
@@ -62,6 +63,67 @@ try {
                     $error = 'Tracking access expired or was replaced. Enter your current private code.';
                 }
             }
+        } elseif (in_array($action, ['create_interaction', 'reply_interaction', 'withdraw_interaction'], true)) {
+            $access = $_SESSION['public_tracking'] ?? null;
+            if (!is_array($access) || (int) ($access['expires'] ?? 0) <= time()) {
+                unset($_SESSION['public_tracking']);
+                http_response_code(403);
+                $error = 'Your tracking session expired. Re-enter your current code and PIN.';
+            } else {
+                try {
+                    $deviceText = requestText($_POST, 'device_id');
+                    if (!ctype_digit($deviceText)) {
+                        throw new DomainException('Refresh tracking and choose the device again.');
+                    }
+                    $deviceId = (int) $deviceText;
+                    if ($action === 'create_interaction') {
+                        customerInteractionCreate(
+                            getPDO(),
+                            (string) $access['token'],
+                            (string) ($access['pin'] ?? ''),
+                            $deviceId,
+                            requestText($_POST, 'interaction_type'),
+                            requestText($_POST, 'subject'),
+                            requestText($_POST, 'message'),
+                        );
+                        $_SESSION['public_tracking_notice'] = 'Your message or request was sent to the service team.';
+                    } else {
+                        $threadText = requestText($_POST, 'thread_id');
+                        if (!ctype_digit($threadText)) {
+                            throw new DomainException('Refresh tracking and open the conversation again.');
+                        }
+                        if ($action === 'reply_interaction') {
+                            customerInteractionReply(
+                                getPDO(),
+                                (string) $access['token'],
+                                (string) ($access['pin'] ?? ''),
+                                $deviceId,
+                                (int) $threadText,
+                                requestText($_POST, 'message'),
+                            );
+                            $_SESSION['public_tracking_notice'] = 'Your reply was sent to the service team.';
+                        } else {
+                            customerInteractionWithdraw(
+                                getPDO(),
+                                (string) $access['token'],
+                                (string) ($access['pin'] ?? ''),
+                                $deviceId,
+                                (int) $threadText,
+                            );
+                            $_SESSION['public_tracking_notice'] = 'Your request was withdrawn. This did not cancel the repair ticket.';
+                        }
+                    }
+                    header('Location: track.php', true, 303);
+                    exit();
+                } catch (DomainException $problem) {
+                    $error = $problem->getMessage();
+                    $repair = publicRepair(
+                        getPDO(),
+                        (string) $access['token'],
+                        (string) ($access['pin'] ?? ''),
+                    );
+                }
+            }
         } else {
             $enteredCode = substr(trim(requestText($_POST, 'tracking_code')), 0, 65);
             $token = strtolower($enteredCode);
@@ -115,5 +177,11 @@ try {
     error_log('RepairTrack public tracking unavailable: ' . get_class($problem));
     http_response_code(503);
     $error = 'Repair updates are temporarily unavailable. Please try again or contact your branch.';
+}
+if ($repair) {
+    foreach ($repair['devices'] as &$device) {
+        $device['interactions'] = customerInteractionPortalData(getPDO(), (int) $device['ticket_device_id']);
+    }
+    unset($device);
 }
 require __DIR__ . '/views/public/tracking.php';
