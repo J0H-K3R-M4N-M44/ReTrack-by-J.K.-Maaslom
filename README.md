@@ -46,9 +46,9 @@ If you use XAMPP locally, PHP mail delivery is not enabled automatically. Config
 
 `app/db.php` creates a PDO connection using a MySQL DSN and prepared statements. Keep your real `config/config.php` out of Git; only the example template is committed.
 
-## Payments and customer pickup on Payments-Inventory
+## Billing, cash collection and delivery on this development branch
 
-Managers can issue one final bill for a ticket after every device is ready and has a current approved estimate. Cashiers can record counter cash, then confirm who received the devices and that the device/accessory check happened. The ticket closes after handover. This feature records no COD, online payment, refund, tax, discount, or digital signature.
+Managers can issue a final bill after every device is ready and has a current approved estimate. Cashiers can search bills, record counter-cash payments, confirm paid counter pickup, and receive COD remittances. The separate COD workflow supports manager assignment/reassignment, courier dispatch and delivery attempts, exact-balance collection, cashier remittance and manager review. Audited paid-bill corrections/refunds and whole-ticket cancellation checkout are also present. No online or digital payment is supported. Digital signature capture is not provided; intake records signed-form acknowledgement and uploaded evidence. These capabilities are branch-specific and must not be assumed to exist in the older main release.
 
 ## Current scope
 
@@ -62,9 +62,9 @@ Managers can issue one final bill for a ticket after every device is ready and h
 - [Staff reports](docs/staff-workspace.md#dates-tables-and-analytics) for technician milestones, cashier collections and branch operations, with 7/30/90-day filters and daily figures
 - Customer estimate approval or decline for the current unexpired revision through the private tracking portal
 - A public landing page with the existing MP4 hero background, scroll navigation, responsive sections, and reduced-motion support
-- A role-based page wireframe for customer, counter officer, technician, and branch administrator workflows
+- Role-specific staff consoles for managers, intake agents, technicians, couriers, cashiers and viewers, with branch-scoped access
 
-Ticket issuance captures an accessory checklist, condition photo and storage location for each device, with one signed intake form covering the ticket. Customers can approve or decline a shared estimate through private tracking; managers can issue final bills and cashiers can record counter-cash settlement and confirmed pickup. Customers can also open per-device conversations and submit upgrade, customization or cancellation requests, with staff replies and audited request states. These requests do not automatically change repair work or billing. Issued receipts can print a QR link that pre-fills the private tracking code while still requiring the separate PIN. COD delivery, automated customer alerts, a dedicated in-app camera scanner, and quote proof attachments/change orders remain to be built. This is a local learning build, not a hardened public service. Do not expose it to the internet or use real customer data until access controls, audit handling, HTTPS, backups, and recovery workflows are complete.
+Ticket issuance captures an accessory checklist, condition photo and storage location for each device, with one signed intake form covering the ticket. Customers can approve or decline a shared estimate through private tracking; managers can issue final bills and cashiers can record counter-cash settlement and confirmed pickup. Customers can also open per-device conversations and submit upgrade, customization or cancellation requests, with staff replies and audited request states. These requests do not automatically change repair work or billing. Issued receipts can print a QR link that pre-fills the private tracking code while still requiring the separate PIN. Automated customer alerts, a dedicated in-app camera scanner, and quote proof attachments/change orders remain to be built. COD delivery, cash remittance, paid-bill corrections/refunds and cancellation checkout are implemented on this development branch; do not assume these branch-only features are present in the older main release. This is a local learning build, not a hardened public service. Do not expose it to the internet or use real customer data until access controls, audit handling, HTTPS, backups, and recovery workflows are complete.
 
 ## Development branches
 
