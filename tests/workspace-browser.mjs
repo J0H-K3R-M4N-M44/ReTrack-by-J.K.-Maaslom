@@ -273,6 +273,13 @@ try {
 
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.getByRole('link', { name: 'Open device', exact: true }).click();
+  await page.getByRole('link', { name: 'Back to console' }).click();
+  assert.equal(new URL(page.url()).searchParams.get('view'), 'history');
+  assert.equal(new URL(page.url()).searchParams.get('q'), 'WORK-0');
+  await page.locator('tbody tr').filter({ hasText: 'WORK-0' }).waitFor();
+
+  // The QA fixture is kept in Testing; open it directly rather than the archived history row.
+  await page.goto(url + '/admin/device.php?id=' + f.device);
   assert(await page.getByRole('heading', { name: 'Independent quality review', exact: true }).isVisible(),
     'Manager cannot access the independent QA review form');
   assert(await page.locator('#qa-result option').count() === 3, 'QA pass/fail choices are missing');
@@ -284,7 +291,6 @@ try {
     if (width === 390) await page.screenshot({ path: site + '/workspace-qa-review-mobile.png', fullPage: true });
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.getByRole('link', { name: 'Back to console' }).click();
   assert.equal(new URL(page.url()).searchParams.get('view'), 'history');
   assert.equal(new URL(page.url()).searchParams.get('q'), 'WORK-0');
   await page.locator('tbody tr').filter({ hasText: 'WORK-0' }).waitFor();
