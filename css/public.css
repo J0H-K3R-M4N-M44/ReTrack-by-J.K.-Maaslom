@@ -407,6 +407,25 @@
 }
 
 /* Customer conversations and requests */
+.public-delivery-progress {
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid var(--steel-600);
+  border-radius: 10px;
+  background: rgba(10, 24, 34, 0.42);
+  min-width: 0;
+}
+.public-delivery-progress > p { overflow-wrap: anywhere; }
+.public-delivery-attempts {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0 0;
+  padding-left: 22px;
+}
+.public-delivery-attempts li { min-width: 0; }
+.public-delivery-attempts p { margin: 5px 0; }
+.public-delivery-attempts time { display: block; color: #c0ced4; font-size: .86rem; }
+
 .public-interactions {
   margin-top: 20px;
   padding-top: 16px;
