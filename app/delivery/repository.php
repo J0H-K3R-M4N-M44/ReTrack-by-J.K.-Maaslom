@@ -775,7 +775,8 @@ function deliveryResolveRemittance(
     string $decision,
     string $note,
 ): void {
-    $decisions = ['VARIANCE_ACCEPTED', 'FOLLOW_UP_REQUIRED', 'REPAYMENT_CONFIRMED'];
+    // Only final, evidence-backed decisions are recorded. An unresolved shortage stays open.
+    $decisions = ['VARIANCE_ACCEPTED', 'REPAYMENT_CONFIRMED'];
     $note = trim($note);
     if (!in_array($decision, $decisions, true) || $note === '' || mb_strlen($note) > 500) {
         throw new DomainException('Choose a valid discrepancy decision and enter a note of 1–500 characters.');
@@ -819,7 +820,7 @@ function deliveryResolveRemittance(
             throw new DomainException('Repayment confirmation is only valid for a cash shortage.');
         }
         if ($decision === 'VARIANCE_ACCEPTED' && $counted < $expected) {
-            throw new DomainException('A shortage cannot be accepted as a harmless counting variance; record follow-up or confirmed repayment.');
+            throw new DomainException('A shortage stays unresolved until the returned cash is physically verified.');
         }
         $insert = $pdo->prepare(
             "INSERT INTO delivery_remittance_resolutions
