@@ -78,7 +78,10 @@ require __DIR__ . '/../workspace/navigation.php';
                     <select id="thread-status-<?= (int) $thread['thread_id'] ?>" name="status">
                         <option value="OPEN" <?= $thread['status'] === 'OPEN' ? 'selected' : '' ?>>Open</option>
                         <option value="IN_REVIEW" <?= $thread['status'] === 'IN_REVIEW' ? 'selected' : '' ?>>In review</option>
-                        <?php if ($thread['thread_type'] !== 'CONVERSATION'): ?>
+                        <?php if (
+                            $thread['thread_type'] !== 'CONVERSATION' &&
+                            in_array($user['role'], ['ADMIN', 'MANAGER'], true)
+                        ): ?>
                             <option value="APPROVED" <?= $thread['status'] === 'APPROVED' ? 'selected' : '' ?>>Request approved</option>
                             <option value="DECLINED" <?= $thread['status'] === 'DECLINED' ? 'selected' : '' ?>>Request declined</option>
                         <?php endif; ?>
