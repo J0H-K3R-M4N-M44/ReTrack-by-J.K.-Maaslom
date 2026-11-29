@@ -338,6 +338,24 @@ checkPublic(
     $declinedDevice['estimate']['decision_source'] === 'CUSTOMER_PORTAL',
     'Customer portal decline was not retained',
 );
+checkPublic(
+    $declinedDevice['repair_status'] === 'AWAITING_CUSTOMER_APPROVAL' &&
+    publicStageLabel($declinedDevice) === 'Estimate declined · branch follow-up' &&
+    str_contains(publicNextStep($declinedDevice), 'does not cancel the repair'),
+    'Declining an estimate incorrectly advanced the repair or showed a customer-decision wait',
+);
+$declineEventQuery = $pdo->prepare(
+    'SELECT from_status, to_status, public_summary FROM ticket_status_events
+     WHERE ticket_device_id = ? ORDER BY status_event_id DESC LIMIT 1',
+);
+$declineEventQuery->execute([$secondDeviceId]);
+$declineEvent = $declineEventQuery->fetch();
+checkPublic(
+    $declineEvent['from_status'] === 'AWAITING_CUSTOMER_APPROVAL' &&
+    $declineEvent['to_status'] === 'AWAITING_CUSTOMER_APPROVAL' &&
+    str_contains($declineEvent['public_summary'], 'You declined the estimate'),
+    'Decline was not retained as a customer-visible follow-up event',
+);
 $pdo->prepare(
     "UPDATE ticket_devices SET repair_status='AWAITING_PARTS' WHERE ticket_device_id=?",
 )->execute([$secondDeviceId]);
