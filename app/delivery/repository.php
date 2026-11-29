@@ -205,6 +205,58 @@ function deliveryRunDetails(PDO $pdo, array $user, int $runId): array
     return $run;
 }
 
+function deliveryTicketForUpdate(PDO $pdo, array $actor, int $ticketId): array
+{
+    $query = $pdo->prepare(
+        "SELECT ticket_id, case_state, accountable_branch_id FROM repair_tickets
+        WHERE ticket_id = ? AND record_stage = 'ISSUED' AND case_state = 'OPEN'
+        AND EXISTS (
+            SELECT 1 FROM user_branch_assignments a
+            JOIN branches b ON b.branch_id = a.branch_id AND b.is_active = 1
+            WHERE a.user_id = ? AND a.branch_id = repair_tickets.accountable_branch_id
+        ) FOR UPDATE"
+    );
+    $query->execute([$ticketId, (int) $actor['user_id']]);
+    $ticket = $query->fetch();
+    if (!$ticket) {
+        throw new DomainException('Ticket unavailable or already closed.');
+    }
+    $devices = $pdo->prepare(
+        "SELECT d.ticket_device_id, d.item_code, d.repair_status, d.custody_state,
+            d.physical_location_id, l.branch_id AS location_branch_id, l.location_type
+        FROM ticket_devices d LEFT JOIN storage_locations l ON l.location_id = d.physical_location_id
+        WHERE d.ticket_id = ? ORDER BY d.child_sequence FOR UPDATE"
+    );
+    $devices->execute([$ticketId]);
+    $ticket['devices'] = $devices->fetchAll();
+    return $ticket;
+}
+
+function deliveryTransitBlockers(array $bill, array $ticket): array
+{
+    $blockers = [];
+    if ($bill['bill_status'] !== 'ISSUED' || $bill['case_state'] !== 'OPEN') {
+        $blockers[] = 'Only an issued bill on an open ticket can be delivered.';
+    }
+    if ($bill['balance_cents'] <= 0 || $bill['refund_due_cents'] > 0) {
+        $blockers[] = 'Collect the exact positive remaining bill balance before delivery.';
+    }
+    if (!$ticket['devices']) {
+        $blockers[] = 'This ticket has no devices to deliver.';
+    }
+    foreach ($ticket['devices'] as $device) {
+        if ($device['repair_status'] !== 'READY_FOR_PICKUP') {
+            $blockers[] = $device['item_code'] . ' is not ready for pickup.';
+        }
+        if ($device['custody_state'] !== 'IN_TRANSIT' || !$device['physical_location_id'] ||
+            $device['location_type'] !== 'TRANSIT' ||
+            (int) $device['location_branch_id'] !== (int) $ticket['accountable_branch_id']) {
+            $blockers[] = $device['item_code'] . ' is not in the assigned courier transit custody.';
+        }
+    }
+    return $blockers;
+}
+
 function deliveryDispatchRun(PDO $pdo, int $actorId, int $runId): void
 {
     $pdo->beginTransaction();
@@ -218,6 +270,46 @@ function deliveryDispatchRun(PDO $pdo, int $actorId, int $runId): void
             throw new DomainException('Only the currently assigned courier can dispatch this run.');
         }
         transferAuthorize($pdo, $actorId, (int) $run['branch_id']);
+        $transitQuery = $pdo->prepare(
+            "SELECT location_id FROM storage_locations WHERE location_type = 'TRANSIT'
+            AND is_active = 1 AND (branch_id = ? OR branch_id IS NULL)
+            ORDER BY branch_id DESC, location_id LIMIT 1 FOR UPDATE"
+        );
+        $transitQuery->execute([(int) $run['branch_id']]);
+        $transitId = (int) $transitQuery->fetchColumn();
+        if (!$transitId) {
+            throw new DomainException('The branch needs an active transit location before dispatch.');
+        }
+        $ticket = deliveryTicketForUpdate($pdo, $actor, (int) $run['ticket_id']);
+        $itemsQuery = $pdo->prepare(
+            'SELECT ticket_device_id FROM delivery_run_items WHERE delivery_run_id = ? ORDER BY ticket_device_id FOR UPDATE'
+        );
+        $itemsQuery->execute([$runId]);
+        $runDeviceIds = array_map('intval', $itemsQuery->fetchAll(PDO::FETCH_COLUMN));
+        $ticketDeviceIds = array_map(static fn(array $device): int => (int) $device['ticket_device_id'], $ticket['devices']);
+        sort($runDeviceIds);
+        sort($ticketDeviceIds);
+        if (!$runDeviceIds || $runDeviceIds !== $ticketDeviceIds) {
+            throw new DomainException('Every device on the ticket must be included in this delivery run.');
+        }
+        foreach ($ticket['devices'] as $device) {
+            if ($device['repair_status'] !== 'READY_FOR_PICKUP' ||
+                $device['custody_state'] !== 'AT_LOCATION' || !$device['physical_location_id'] ||
+                (int) $device['location_branch_id'] !== (int) $run['branch_id']) {
+                throw new DomainException('Every device must still be ready and present at the branch before dispatch.');
+            }
+            $deviceId = (int) $device['ticket_device_id'];
+            $pdo->prepare("UPDATE ticket_devices SET custody_state = 'IN_TRANSIT', physical_location_id = ?
+                WHERE ticket_device_id = ?")->execute([$transitId, $deviceId]);
+            $pdo->prepare("INSERT INTO device_custody_events
+                (ticket_device_id,event_type,from_location_id,to_location_id,performed_by_user_id,note,happened_at)
+                VALUES (?,'LOCATION_CHANGED',?,?,?,'Dispatched for customer delivery',UTC_TIMESTAMP())")
+                ->execute([$deviceId, (int) $device['physical_location_id'], $transitId, $actorId]);
+            $pdo->prepare("INSERT INTO ticket_operational_events
+                (ticket_device_id,event_type,note,customer_visible,recorded_by_user_id,occurred_at)
+                VALUES (?,'OUT_FOR_DELIVERY','Device dispatched for customer delivery',1,?,UTC_TIMESTAMP())")
+                ->execute([$deviceId, $actorId]);
+        }
         $pdo->prepare(
             "UPDATE delivery_runs SET run_status = 'DISPATCHED', dispatched_at = UTC_TIMESTAMP()
             WHERE delivery_run_id = ? AND run_status = 'ASSIGNED'"
@@ -330,6 +422,25 @@ function deliveryRecordAttempt(
                 $publicSummary !== '' ? $publicSummary : null, $actorId]);
             $pdo->prepare("UPDATE delivery_runs SET run_status = 'IN_PROGRESS' WHERE delivery_run_id = ?")
                 ->execute([$runId]);
+            $deviceQuery = $pdo->prepare(
+                "SELECT i.ticket_device_id, d.physical_location_id FROM delivery_run_items i
+                JOIN ticket_devices d ON d.ticket_device_id = i.ticket_device_id
+                WHERE i.delivery_run_id = ? ORDER BY i.ticket_device_id FOR UPDATE"
+            );
+            $deviceQuery->execute([$runId]);
+            foreach ($deviceQuery->fetchAll() as $device) {
+                $pdo->prepare("INSERT INTO device_custody_events
+                    (ticket_device_id,event_type,from_location_id,to_location_id,performed_by_user_id,note,happened_at)
+                    VALUES (?,'DELIVERY_ATTEMPTED',?,?,?, ?,UTC_TIMESTAMP())")
+                    ->execute([(int) $device['ticket_device_id'], (int) $device['physical_location_id'],
+                        (int) $device['physical_location_id'], $actorId, $note !== '' ? $note : $outcome]);
+                $pdo->prepare("INSERT INTO ticket_operational_events
+                    (ticket_device_id,event_type,note,customer_visible,recorded_by_user_id,occurred_at)
+                    VALUES (?,'DELIVERY_ATTEMPTED',?,?,?,UTC_TIMESTAMP())")
+                    ->execute([(int) $device['ticket_device_id'],
+                        $publicSummary !== '' ? $publicSummary : 'Delivery was attempted. Staff will follow up.',
+                        $publicSummary !== '' ? 1 : 0, $actorId]);
+            }
             cashAudit($pdo, $actorId, 'delivery_run', $runId, 'DELIVERY_ATTEMPT_FAILED', [
                 'outcome' => $outcome,
             ]);
@@ -348,11 +459,11 @@ function deliveryRecordAttempt(
         if ($cashCents !== $bill['balance_cents']) {
             throw new DomainException('Collect the exact current bill balance. Partial COD and overpayment are not allowed.');
         }
-        $ticket = cashPageTicketForHandover($pdo, $actor, (int) $run['ticket_id']);
+        $ticket = deliveryTicketForUpdate($pdo, $actor, (int) $run['ticket_id']);
         if ((int) $ticket['ticket_id'] !== (int) $bill['ticket_id']) {
             throw new DomainException('The delivery run and bill no longer match.');
         }
-        $blockers = cashHandoverBlockers($bill, $ticket);
+        $blockers = deliveryTransitBlockers($bill, $ticket);
         if ($blockers) {
             throw new DomainException($blockers[0]);
         }
