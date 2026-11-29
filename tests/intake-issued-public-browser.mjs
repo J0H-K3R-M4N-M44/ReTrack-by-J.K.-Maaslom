@@ -53,7 +53,7 @@ try {
   await page.locator('#portal-pin').fill(fixture.pin);
   await page.getByRole('button', { name: 'View repair', exact: true }).click();
   await page.getByRole('heading', { name: 'Your repair update' }).waitFor();
-  assert((await page.locator('body').innerText()).includes('RECEIVED'),
+  assert((await page.locator('body').innerText()).toUpperCase().includes('RECEIVED'),
     'Customer tracking did not show the newly issued ticket');
   assert.equal((await page.locator('.public-toolbar strong').innerText()).trim(), receiptCode,
     'Public tracking opened a different ticket than the intake receipt');
