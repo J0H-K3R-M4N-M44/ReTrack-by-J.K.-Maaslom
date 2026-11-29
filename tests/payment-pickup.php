@@ -220,6 +220,11 @@ $pdo->prepare("INSERT INTO repair_quote_items (quote_id,item_type,description,qu
 
 $version = cashTicketVersion(cashPageTicket($pdo,$manager,$ticket));
 $bill = cashIssueFinalBill($pdo,$manager['user_id'],$ticket,$version);
+$retryBill = cashIssueFinalBill($pdo,$manager['user_id'],$ticket,$version);
+expectResult($retryBill === $bill, 'A repeated bill-issue request created a duplicate active bill.');
+$issuedCount = (int) $pdo->query("SELECT COUNT(*) FROM repair_bills WHERE ticket_id = " . $ticket .
+    " AND bill_status = 'ISSUED'")->fetchColumn();
+expectResult($issuedCount === 1, 'A ticket must have only one active issued bill.');
 $pay = static function (array $cashier, string $version, string $amount) use ($pdo,$bill): void {
     cashRecordPayment($pdo,$cashier['user_id'],$bill,$version,$amount,bin2hex(random_bytes(32)));
 };
