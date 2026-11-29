@@ -148,11 +148,6 @@ try {
   assert((await updatedCustomerThread.innerText()).includes(
     'This message does not cancel the repair'
   ));
-  await updatedCustomerThread.evaluate(element => window.scrollBy(0, element.getBoundingClientRect().top - 100));
-  await customerPage.screenshot({
-    path: site + '/customer-interaction-customer-reply.png',
-    fullPage: false
-  });
   await updatedCustomerThread.locator('textarea[name=message]').fill(
     'Thank you. I understand this is a request only.'
   );
@@ -161,6 +156,11 @@ try {
     'Thank you. I understand this is a request only.',
     { exact: true }
   ).waitFor();
+  await updatedCustomerThread.evaluate(element => window.scrollBy(0, element.getBoundingClientRect().top - 100));
+  await customerPage.screenshot({
+    path: site + '/customer-interaction-customer-reply.png',
+    fullPage: false
+  });
 
   assert.deepEqual(browserErrors, []);
   console.log(
