@@ -60,7 +60,8 @@ try {
   assert.equal(await customerPage.locator('script:not([src])').count(), 0,
     'Customer message was interpreted as executable markup');
   await customerPage.setViewportSize({ width: 390, height: 900 });
-  await card.evaluate(element => window.scrollBy(0, element.getBoundingClientRect().top - 100));
+  const conversationSection = card.locator('.public-interactions');
+  await conversationSection.evaluate(element => element.scrollIntoView({ block: 'start' }));
   await customerPage.screenshot({
     path: site + '/customer-interaction-conversation-mobile.png',
     fullPage: false
@@ -116,7 +117,9 @@ try {
     'We can review the request with you. This message does not cancel the repair or reverse a bill.'
   );
   await staffCancellation.locator('select[name=status]').selectOption('IN_REVIEW');
-  await staffCancellation.evaluate(element => window.scrollBy(0, element.getBoundingClientRect().top - 100));
+  await staffCancellation.evaluate(element => element.scrollIntoView({ block: 'start' }));
+  await staffCancellation.locator('textarea[name=message]').evaluate(element => element.blur());
+  await staffCancellation.locator('select[name=status]').evaluate(element => element.blur());
   await staffPage.screenshot({
     path: site + '/customer-interaction-staff-review.png',
     fullPage: false
