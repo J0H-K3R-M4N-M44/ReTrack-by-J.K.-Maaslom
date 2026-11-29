@@ -673,3 +673,98 @@ function deliveryReviewRemittance(
         throw $error;
     }
 }
+
+
+function deliveryRemittanceQueue(PDO $pdo, array $user): array
+{
+    if (!in_array($user['role'] ?? '', ['ADMIN', 'MANAGER', 'CASHIER'], true)) {
+        throw new DomainException('Your role cannot view courier cash remittances.');
+    }
+    $query = $pdo->prepare(
+        "SELECT r.remittance_id, r.delivery_run_id, r.expected_amount, r.counted_amount,
+            r.variance_reason, r.remittance_status, r.created_at, d.run_code, t.ticket_code,
+            courier.full_name AS courier_name, receiver.full_name AS receiver_name
+        FROM delivery_cash_remittances r
+        JOIN delivery_runs d ON d.delivery_run_id = r.delivery_run_id
+        JOIN repair_tickets t ON t.ticket_id = d.ticket_id
+        JOIN users courier ON courier.user_id = r.courier_user_id
+        LEFT JOIN users receiver ON receiver.user_id = r.received_by_user_id
+        JOIN user_branch_assignments a ON a.branch_id = d.branch_id AND a.user_id = ?
+        JOIN branches b ON b.branch_id = a.branch_id AND b.is_active = 1
+        ORDER BY r.created_at DESC, r.remittance_id DESC LIMIT 100"
+    );
+    $query->execute([(int) $user['user_id']]);
+    return $query->fetchAll();
+}
+
+function deliveryReturnRun(
+    PDO $pdo,
+    int $actorId,
+    int $runId,
+    int $locationId,
+    string $reason,
+    bool $confirmed,
+): void {
+    $reason = trim($reason);
+    if (!$confirmed || $reason === '' || mb_strlen($reason) < 10 || mb_strlen($reason) > 500) {
+        throw new DomainException('Confirm the physical return and enter a reason of 10–500 characters.');
+    }
+    $pdo->beginTransaction();
+    try {
+        $actor = cashLockActor($pdo, $actorId);
+        if (!deliveryCanManage($actor)) {
+            throw new DomainException('Only an administrator or manager can confirm a returned delivery.');
+        }
+        $query = $pdo->prepare(
+            "SELECT r.* FROM delivery_runs r
+            JOIN user_branch_assignments a ON a.branch_id = r.branch_id AND a.user_id = ?
+            JOIN branches b ON b.branch_id = a.branch_id AND b.is_active = 1
+            WHERE r.delivery_run_id = ? FOR UPDATE"
+        );
+        $query->execute([$actorId, $runId]);
+        $run = $query->fetch();
+        if (!$run || !in_array($run['run_status'], ['ASSIGNED', 'DISPATCHED', 'IN_PROGRESS'], true)) {
+            throw new DomainException('Only an active, non-completed delivery run can be returned.');
+        }
+        if ($run['run_status'] !== 'ASSIGNED') {
+            $locationQuery = $pdo->prepare(
+                "SELECT location_id FROM storage_locations WHERE location_id = ? AND branch_id = ?
+                AND is_active = 1 AND location_type IN ('BRANCH_BIN','WORKBENCH') FOR UPDATE"
+            );
+            $locationQuery->execute([$locationId, (int) $run['branch_id']]);
+            if (!$locationQuery->fetchColumn()) {
+                throw new DomainException('Choose an active branch bin or workbench for the physically returned devices.');
+            }
+            $ticket = deliveryTicketForUpdate($pdo, $actor, (int) $run['ticket_id']);
+            foreach ($ticket['devices'] as $device) {
+                if ($device['custody_state'] !== 'IN_TRANSIT' ||
+                    (int) $device['location_branch_id'] !== (int) $run['branch_id'] ||
+                    $device['location_type'] !== 'TRANSIT') {
+                    throw new DomainException('Every device must still be in this courier run before confirming its physical return.');
+                }
+                $deviceId = (int) $device['ticket_device_id'];
+                $pdo->prepare("UPDATE ticket_devices SET custody_state = 'AT_LOCATION', physical_location_id = ?
+                    WHERE ticket_device_id = ?")->execute([$locationId, $deviceId]);
+                $pdo->prepare("INSERT INTO device_custody_events
+                    (ticket_device_id,event_type,from_location_id,to_location_id,performed_by_user_id,note,happened_at)
+                    VALUES (?,'LOCATION_CHANGED',?,?,?, ?,UTC_TIMESTAMP())")
+                    ->execute([$deviceId, (int) $device['physical_location_id'], $locationId, $actorId, $reason]);
+            }
+        }
+        $pdo->prepare("UPDATE delivery_run_items SET item_status = 'RETURNED', returned_at = UTC_TIMESTAMP()
+            WHERE delivery_run_id = ? AND item_status = 'OPEN'")->execute([$runId]);
+        $pdo->prepare("UPDATE delivery_runs SET run_status = 'RETURNED', returned_at = UTC_TIMESTAMP()
+            WHERE delivery_run_id = ?")->execute([$runId]);
+        cashAudit($pdo, $actorId, 'delivery_run', $runId, 'DELIVERY_RETURNED_TO_BRANCH', [
+            'location_id' => $locationId ?: null,
+            'reason' => $reason,
+        ]);
+        $pdo->commit();
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $error;
+    }
+}
+
