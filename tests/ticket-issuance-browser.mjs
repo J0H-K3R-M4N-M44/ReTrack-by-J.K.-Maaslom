@@ -100,10 +100,10 @@ try {
   await anonymous.close();
   const reviewForm = page.locator('form').filter({ has: page.locator('[name=confirm_issue]') });
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await reviewForm.screenshot({ path: screenshots + '/issue-review-desktop-dialog.png' });
+  await page.locator('.issuance-page').screenshot({ path: screenshots + '/issue-review-desktop-dialog.png' });
   await page.setViewportSize({ width: 390, height: 844 });
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  await reviewForm.screenshot({ path: screenshots + '/issue-review-mobile-dialog.png' });
+  await page.locator('.issuance-page').screenshot({ path: screenshots + '/issue-review-mobile-dialog.png' });
   const body = await page
     .locator('form').filter({ has: page.locator('[name=confirm_issue]') })
     .evaluate((form) => Object.fromEntries(new FormData(form)));
