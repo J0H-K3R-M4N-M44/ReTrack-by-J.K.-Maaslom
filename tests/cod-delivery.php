@@ -71,9 +71,9 @@ $customer = codInsert($pdo, 'INSERT INTO customers (full_name,normalized_name) V
 $ticket = codInsert($pdo,
     "INSERT INTO repair_tickets (ticket_code,record_stage,case_state,customer_id,intake_branch_id,
         accountable_branch_id,accepted_by_user_id,arrival_method,intake_date,issued_at,
-        terms_accepted,terms_signature_path,terms_signed_at)
-     VALUES (?,'ISSUED','OPEN',?,?,?,?,'WALK_IN',UTC_DATE(),UTC_TIMESTAMP(),1,'fixture',UTC_TIMESTAMP())",
-    [$token, $customer, $branch, $branch, $manager['user_id']]);
+        terms_accepted,terms_signature_path,terms_signed_at,portal_code,portal_pin_hash)
+     VALUES (?,'ISSUED','OPEN',?,?,?,?,'WALK_IN',UTC_DATE(),UTC_TIMESTAMP(),1,'fixture',UTC_TIMESTAMP(),?,?)",
+    [$token, $customer, $branch, $branch, $manager['user_id'], strtoupper($token), password_hash('1234', PASSWORD_DEFAULT)]);
 $device = codInsert($pdo,
     "INSERT INTO ticket_devices (ticket_id,child_sequence,item_code,device_type_snapshot,reported_symptoms,
         condition_notes,serial_number_snapshot,accessory_checklist_completed,repair_status,custody_state,physical_location_id)
@@ -92,6 +92,7 @@ if ($browserFixture) {
         'password' => $browserPassword,
         'ticket_id' => $ticket,
         'ticket_code' => $token,
+        'portal_pin' => '1234',
         'courier_id' => $courier['user_id'],
         'amount' => '125.00',
     ], JSON_THROW_ON_ERROR);
