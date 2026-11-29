@@ -19,6 +19,9 @@ try {
         }
         $action = requestText($_POST, 'action');
         if ($action === 'assign') {
+            if (requestText($_POST, 'confirm') !== 'yes') {
+                throw new DomainException('Confirm that the destination and contact were verified with the customer.');
+            }
             deliveryAssignRun(
                 $pdo, (int) $user['user_id'], (int) requestText($_POST, 'ticket_id'),
                 (int) requestText($_POST, 'courier_id'), requestText($_POST, 'address'),
@@ -137,7 +140,7 @@ $currentSection = 'deliveries';
 <label>Recipient name<input name="recipient" maxlength="160" required></label>
 <label>Contact number<input name="phone" maxlength="40" required></label>
 <label>Private delivery note<textarea name="delivery_note" maxlength="500" rows="2"></textarea></label>
-<label class="check-row"><input type="checkbox" required> I verified the destination and delivery contact with the customer.</label>
+<label class="check-row"><input type="checkbox" name="confirm" value="yes" required> I verified the destination and delivery contact with the customer.</label>
 <button class="primary-btn">Assign delivery run</button>
 </form>
 </section>
@@ -239,7 +242,7 @@ $currentSection = 'deliveries';
 <option value="DELIVERED">Delivered — collect COD and hand over</option>
 </select></label>
 <label>Attempt note<textarea name="note" maxlength="500" rows="2"></textarea></label>
-<label>Safe customer update (optional)<input name="public_summary" maxlength="240"></label>
+
 <p>For a successful delivery, complete every field below. Failed outcomes must leave these fields blank.</p>
 <label>Recipient name<input name="recipient" maxlength="160"></label>
 <label>Relationship<select name="relationship"><option value="">Choose</option>
