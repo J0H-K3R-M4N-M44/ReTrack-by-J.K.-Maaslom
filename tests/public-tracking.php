@@ -290,6 +290,40 @@ checkPublic(publicStageLabel($customerDecisionWaiting) === 'Waiting for customer
 checkPublic(str_contains(publicNextStep($customerDecisionWaiting), 'Contact the branch'),
     'Customer approval wait lacks a branch contact action');
 
+// Keep the customer wording aligned with the actual repair and checkout workflow.
+$publicStageCases = [
+    ['RECEIVED', 'Received', 'begin the assessment'],
+    ['DIAGNOSING', 'Diagnosing', 'Diagnosis is underway'],
+    ['IN_PROGRESS', 'In progress', 'Repair work is in progress'],
+    ['TESTING', 'Testing', 'being tested'],
+    ['READY_FOR_PICKUP', 'Ready for pickup', 'Staff must complete checkout'],
+    ['COMPLETED', 'Completed', 'final handover details'],
+];
+foreach ($publicStageCases as [$status, $label, $nextStep]) {
+    $stageDevice = [
+        'custody_state' => 'AT_LOCATION',
+        'repair_status' => $status,
+        'estimate' => null,
+    ];
+    checkPublic(
+        publicStageLabel($stageDevice) === $label,
+        'Customer tracking label mismatch for ' . $status,
+    );
+    checkPublic(
+        str_contains(publicNextStep($stageDevice), $nextStep),
+        'Customer tracking next step mismatch for ' . $status,
+    );
+}
+$readyForPickup = [
+    'custody_state' => 'AT_LOCATION',
+    'repair_status' => 'READY_FOR_PICKUP',
+    'estimate' => null,
+];
+checkPublic(
+    !str_contains(publicNextStep($readyForPickup), 'has been returned'),
+    'Ready-for-pickup was incorrectly described as a completed handover',
+);
+
 // Add a second, fictional device to exercise the grouped customer portal view.
 $sequenceQuery = $pdo->prepare(
     'SELECT COALESCE(MAX(child_sequence), 0) + 1 FROM ticket_devices WHERE ticket_id = ?',
