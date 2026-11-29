@@ -171,7 +171,7 @@ try {
   );
   assert((await customerBefore.locator('.public-status').innerText()).includes('Ready for pickup'));
   assert((await customerBefore.locator('.public-timeline').innerText()).includes(
-    'Your device is ready for pickup.',
+    'The repair passed its final quality check and is ready for pickup.',
   ));
   assert(!(await customerBefore.locator('body').innerText()).includes('CROSS_ROLE_PRIVATE_NOTE'));
   await customerBefore.screenshot({ path: shot('cross-role-customer-ready-for-pickup-390.png'), fullPage: true });
