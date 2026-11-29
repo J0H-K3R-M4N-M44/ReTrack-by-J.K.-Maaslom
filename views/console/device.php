@@ -86,6 +86,7 @@ require __DIR__ . '/../workspace/navigation.php';
     <?php
     $canAssign = in_array($user['role'], ['ADMIN', 'MANAGER'], true);
     $canProgress = $user['role'] === 'TECHNICIAN';
+    $canQA = $canAssign && $device['repair_status'] === 'TESTING';
     $open =
         $device['case_state'] === 'OPEN' &&
         !in_array($device['repair_status'], ['COMPLETED', 'CANCELLED'], true);
@@ -94,15 +95,18 @@ require __DIR__ . '/../workspace/navigation.php';
     <section class="dashboard-card">
         <h2><?= $review
             ? 'Review device change'
-            : ($canAssign
+            : ($canQA ? 'Independent quality review' : ($canAssign
                 ? 'Assign technician'
-                : 'Record repair progress') ?></h2>
+                : 'Record repair progress')) ?></h2>
         <form method="post">
             <input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
             <input type="hidden" name="form_key" value="<?= h($formKey) ?>">
             <?php if ($review): ?>
                 <dl class="staff-review">
-                    <?php if ($values['action'] === 'assign'): ?>
+                    <?php if ($values['action'] === 'qa_review'): ?>
+                    <div><dt>QA decision</dt><dd><?= $values['qa_result'] === 'PASS' ? 'Pass — Ready for pickup' : 'Fail — Return to In repair' ?></dd></div>
+                    <div><dt>QA note</dt><dd><?= h($values['qa_note'] ?: 'No additional note') ?></dd></div>
+                    <?php elseif ($values['action'] === 'assign'): ?>
                     <div><dt>Technician</dt><dd><?php
                     $name = 'Invalid technician — go back and choose again';
                     foreach ($technicians as $tech) {
@@ -123,6 +127,20 @@ require __DIR__ . '/../workspace/navigation.php';
                     <?php endif; ?>
                 </dl>
                 <div class="staff-actions"><button name="intent" value="edit" class="secondary-btn">Go back</button><button name="intent" value="save" class="logout-btn">Confirm change</button></div>
+            <?php elseif ($canQA): ?>
+                <input type="hidden" name="action" value="qa_review">
+                <label for="qa-result">Quality check result
+                    <select id="qa-result" name="qa_result" required>
+                        <option value="">Choose result</option>
+                        <option value="PASS" <?= $values['qa_result'] === 'PASS' ? 'selected' : '' ?>>Pass — Ready for pickup</option>
+                        <option value="FAIL" <?= $values['qa_result'] === 'FAIL' ? 'selected' : '' ?>>Fail — Return to In repair</option>
+                    </select>
+                </label>
+                <label for="qa-note">Review note <span>(required when failing)</span>
+                    <textarea id="qa-note" name="qa_note" rows="4" maxlength="2000"><?= h($values['qa_note']) ?></textarea>
+                </label>
+                <p>The assigned technician cannot approve their own repair. A pass releases the device to pickup; a failure sends it back for rework.</p>
+                <button name="intent" value="review" class="logout-btn">Review QA decision</button>
             <?php elseif ($canAssign): ?>
                 <input type="hidden" name="action" value="assign">
                 <label for="technician">Active technician at this branch
@@ -177,6 +195,18 @@ require __DIR__ . '/../workspace/navigation.php';
                 <button name="intent" value="review" class="logout-btn">Review progress</button>
             <?php endif; ?>
         </form>
+    </section>
+    <?php endif; ?>
+    <?php if ($qaReviews): ?>
+    <section class="dashboard-card">
+        <h2>Quality review history</h2>
+        <?php foreach ($qaReviews as $qa): ?>
+            <article class="console-event">
+                <strong><?= $qa['result'] === 'PASS' ? 'Passed' : 'Failed' ?></strong>
+                · <?= h($qa['reviewer']) ?> · <time><?= h(workspaceDate($qa['created_at'])) ?> PH time</time>
+                <?php if ($qa['review_note']): ?><p><?= h($qa['review_note']) ?></p><?php endif; ?>
+            </article>
+        <?php endforeach; ?>
     </section>
     <?php endif; ?>
     <?php if (in_array($user['role'], ['ADMIN', 'TECHNICIAN'], true)): ?>
