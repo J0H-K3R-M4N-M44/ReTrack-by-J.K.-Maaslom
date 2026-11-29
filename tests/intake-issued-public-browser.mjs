@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 
 const base = process.env.REPAIRTRACK_TEST_URL;
@@ -46,6 +46,10 @@ try {
     path: screenshots + '/issued-ticket-private-code-desktop.png',
     fullPage: true,
   });
+
+  fixture.ticketCode = receiptCode;
+  fixture.privateCode = privateCode;
+  writeFileSync(fixturePath, JSON.stringify(fixture), { mode: 0o600 });
 
   // Use the code and phone-derived PIN on the public page for this same ticket.
   await page.goto(base + '/track.php');

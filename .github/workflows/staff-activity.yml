@@ -14,6 +14,7 @@ on:
       - 'tests/intake-receipt-browser.mjs'
       - 'tests/ticket-issuance-browser.mjs'
       - 'tests/intake-issued-public-browser.mjs'
+      - 'tests/intake-cross-role-browser.mjs'
       - 'tests/intake-search-browser.mjs'
       - 'tests/device-handovers-browser.mjs'
       - 'views/**'
@@ -103,6 +104,8 @@ jobs:
           php -l tests/ticket-issuance.php
           node --check tests/ticket-issuance-browser.mjs
           node --check tests/intake-issued-public-browser.mjs
+          node --check tests/intake-cross-role-browser.mjs
+          php -l tests/intake-cross-role-fixture.php
           node --check tests/intake-receipt-browser.mjs
           node --check tests/intake-search-browser.mjs
           php tests/ticket-issuance.php
@@ -111,9 +114,11 @@ jobs:
           trap 'kill "$server_pid" 2>/dev/null || true; rm -f tests/browser-issue-id.txt' EXIT
           curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null "$REPAIRTRACK_TEST_URL/admin/login.php"
           node tests/ticket-issuance-browser.mjs
+          php tests/intake-cross-role-fixture.php
           node tests/intake-issued-public-browser.mjs
           node tests/intake-receipt-browser.mjs
           node tests/intake-search-browser.mjs
+          node tests/intake-cross-role-browser.mjs
       - name: Upload intake dialogue screenshots
         if: always()
         uses: actions/upload-artifact@v4
