@@ -112,7 +112,7 @@ function consoleNextStatuses(string $current): array
         'AWAITING_PARTS' => ['IN_PROGRESS'],
         'AWAITING_CUSTOMER_APPROVAL' => ['IN_PROGRESS'],
         'IN_PROGRESS' => ['AWAITING_PARTS', 'TESTING'],
-        'TESTING' => ['IN_PROGRESS', 'READY_FOR_PICKUP'],
+        'TESTING' => ['IN_PROGRESS'],
         default => [],
     };
 }
@@ -237,6 +237,46 @@ function consoleSave(PDO $pdo, int $actorId, int $id, string $version, array $in
                 )->execute([$publicMessage, $id]);
             }
             $details = ['repair_status' => $status];
+        } elseif ($action === 'qa_review' && in_array($user['role'], ['ADMIN', 'MANAGER'], true)) {
+            if ($device['repair_status'] !== 'TESTING') {
+                throw new DomainException('Only devices in Testing can receive a QA decision.');
+            }
+            if ((int) ($device['assigned_technician_id'] ?? 0) === $actorId) {
+                throw new DomainException('The assigned technician cannot approve their own repair.');
+            }
+            if ($device['custody_state'] !== 'AT_LOCATION') {
+                throw new DomainException('QA can only be completed while the device is at its branch location.');
+            }
+            $result = requestText($input, 'qa_result');
+            $note = trim(requestText($input, 'qa_note'));
+            if (!in_array($result, ['PASS', 'FAIL'], true) || mb_strlen($note) > 2000 ||
+                ($result === 'FAIL' && $note === '')) {
+                throw new DomainException('Choose Pass or Fail. A failure must include the reason and required rework.');
+            }
+            if ($result === 'PASS') {
+                $quoteId = stockRun($pdo, 'SELECT quote_id FROM repair_quotes WHERE ticket_device_id = ?
+                    ORDER BY version_no DESC LIMIT 1', [$id])->fetchColumn();
+                if ($quoteId) {
+                    stockCheckInstalled($pdo, $id, (int) $quoteId);
+                }
+                $nextStatus = 'READY_FOR_PICKUP';
+                $publicSummary = 'The repair passed its final quality check and is ready for pickup.';
+            } else {
+                $nextStatus = 'IN_PROGRESS';
+                $publicSummary = 'The repair needs additional work and has returned to the repair stage.';
+            }
+            $pdo->prepare(
+                'INSERT INTO repair_qa_reviews (ticket_device_id, reviewer_user_id, result, review_note, created_at)
+                 VALUES (?, ?, ?, ?, UTC_TIMESTAMP())',
+            )->execute([$id, $actorId, $result, $note ?: null]);
+            $pdo->prepare('UPDATE ticket_devices SET repair_status = ? WHERE ticket_device_id = ?')
+                ->execute([$nextStatus, $id]);
+            $pdo->prepare(
+                "INSERT INTO ticket_status_events
+                (ticket_device_id, from_status, to_status, actor_type, actor_user_id, internal_note, public_summary, is_customer_visible, created_at)
+                VALUES (?, 'TESTING', ?, 'USER', ?, ?, ?, 1, UTC_TIMESTAMP())",
+            )->execute([$id, $nextStatus, $actorId, $note ?: ('QA ' . strtolower($result)), $publicSummary]);
+            $details = ['qa_result' => $result, 'repair_status' => $nextStatus];
         } else {
             throw new DomainException('Your role cannot perform this action.');
         }
@@ -247,7 +287,7 @@ function consoleSave(PDO $pdo, int $actorId, int $id, string $version, array $in
         )->execute([
             $actorId,
             $id,
-            $action === 'assign' ? 'TECHNICIAN_ASSIGNED' : 'TECHNICIAN_PROGRESS',
+            match ($action) { 'assign' => 'TECHNICIAN_ASSIGNED', 'qa_review' => 'REPAIR_QA_' . $details['qa_result'], default => 'TECHNICIAN_PROGRESS' },
             json_encode($details, JSON_THROW_ON_ERROR),
         ]);
         $pdo->commit();
