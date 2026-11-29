@@ -42,7 +42,8 @@ jobs:
           cat > config/config.php <<'PHP'
           <?php
           return ['host' => '127.0.0.1', 'database' => 'repairtrack_test_activity',
-              'username' => 'root', 'password' => getenv('MYSQL_PWD')];
+              'username' => 'root', 'password' => getenv('MYSQL_PWD'),
+              'app_url' => 'http://127.0.0.1:8742'];
           PHP
           php tests/staff-activity.php
       - name: Verify signed-in desktop and mobile inboxes
