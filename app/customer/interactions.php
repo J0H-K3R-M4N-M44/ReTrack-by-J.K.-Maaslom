@@ -357,6 +357,12 @@ function customerInteractionStaffSave(
             !in_array($freshUser['role'], ['ADMIN', 'MANAGER', 'TECHNICIAN'], true)) {
             throw new DomainException('Your staff account cannot respond to customer interactions.');
         }
+        if (
+            in_array($status, ['APPROVED', 'DECLINED'], true) &&
+            !in_array($freshUser['role'], ['ADMIN', 'MANAGER'], true)
+        ) {
+            throw new DomainException('Only an administrator or manager can decide a customer service request.');
+        }
 
         $device = consoleDevice($pdo, $freshUser, $deviceId, true);
         $threadQuery = $pdo->prepare(
