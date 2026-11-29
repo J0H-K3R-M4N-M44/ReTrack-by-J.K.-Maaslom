@@ -7,6 +7,8 @@ CREATE TABLE IF NOT EXISTS delivery_runs (
   run_code CHAR(16) NOT NULL,
   branch_id BIGINT UNSIGNED NOT NULL,
   courier_user_id BIGINT UNSIGNED NOT NULL,
+  ticket_id BIGINT UNSIGNED NOT NULL,
+  bill_id BIGINT UNSIGNED NOT NULL,
   destination_address VARCHAR(500) NOT NULL,
   recipient_name VARCHAR(160) NOT NULL,
   recipient_phone VARCHAR(40) NOT NULL,
@@ -18,12 +20,18 @@ CREATE TABLE IF NOT EXISTS delivery_runs (
   returned_at DATETIME NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  active_ticket_id BIGINT UNSIGNED GENERATED ALWAYS AS (
+    CASE WHEN run_status NOT IN ('COMPLETED','RETURNED','CANCELLED') THEN ticket_id ELSE NULL END
+  ) STORED,
   PRIMARY KEY (delivery_run_id),
   UNIQUE KEY uq_delivery_run_code (run_code),
+  UNIQUE KEY uq_active_delivery_ticket (active_ticket_id),
   KEY idx_delivery_run_courier (courier_user_id, run_status, assigned_at),
   KEY idx_delivery_run_branch (branch_id, run_status, assigned_at),
   CONSTRAINT fk_delivery_run_branch FOREIGN KEY (branch_id) REFERENCES branches(branch_id),
   CONSTRAINT fk_delivery_run_courier FOREIGN KEY (courier_user_id) REFERENCES users(user_id),
+  CONSTRAINT fk_delivery_run_ticket FOREIGN KEY (ticket_id) REFERENCES repair_tickets(ticket_id),
+  CONSTRAINT fk_delivery_run_bill FOREIGN KEY (bill_id) REFERENCES repair_bills(bill_id),
   CONSTRAINT fk_delivery_run_assigner FOREIGN KEY (assigned_by_user_id) REFERENCES users(user_id),
   CONSTRAINT chk_delivery_run_destination CHECK (
     CHAR_LENGTH(TRIM(destination_address)) > 0 AND CHAR_LENGTH(TRIM(recipient_name)) > 0
@@ -35,7 +43,6 @@ CREATE TABLE IF NOT EXISTS delivery_run_items (
   delivery_run_item_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   delivery_run_id BIGINT UNSIGNED NOT NULL,
   ticket_device_id BIGINT UNSIGNED NOT NULL,
-  bill_id BIGINT UNSIGNED NOT NULL,
   item_status ENUM('OPEN','DELIVERED','RETURNED') NOT NULL DEFAULT 'OPEN',
   delivered_at DATETIME NULL,
   returned_at DATETIME NULL,
@@ -48,12 +55,11 @@ CREATE TABLE IF NOT EXISTS delivery_run_items (
   KEY idx_delivery_run_item_status (delivery_run_id, item_status),
   CONSTRAINT fk_delivery_item_run FOREIGN KEY (delivery_run_id) REFERENCES delivery_runs(delivery_run_id),
   CONSTRAINT fk_delivery_item_device FOREIGN KEY (ticket_device_id) REFERENCES ticket_devices(ticket_device_id),
-  CONSTRAINT fk_delivery_item_bill FOREIGN KEY (bill_id) REFERENCES repair_bills(bill_id)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS delivery_attempts (
   delivery_attempt_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  delivery_run_item_id BIGINT UNSIGNED NOT NULL,
+  delivery_run_id BIGINT UNSIGNED NOT NULL,
   attempt_no SMALLINT UNSIGNED NOT NULL,
   outcome ENUM('DELIVERED','CUSTOMER_UNAVAILABLE','ADDRESS_ISSUE','CUSTOMER_DECLINED','OTHER_EXCEPTION') NOT NULL,
   note VARCHAR(500) NULL,
@@ -65,9 +71,9 @@ CREATE TABLE IF NOT EXISTS delivery_attempts (
   recorded_by_user_id BIGINT UNSIGNED NOT NULL,
   attempted_at DATETIME NOT NULL,
   PRIMARY KEY (delivery_attempt_id),
-  UNIQUE KEY uq_delivery_attempt_number (delivery_run_item_id, attempt_no),
+  UNIQUE KEY uq_delivery_attempt_number (delivery_run_id, attempt_no),
   KEY idx_delivery_attempt_time (attempted_at),
-  CONSTRAINT fk_delivery_attempt_item FOREIGN KEY (delivery_run_item_id) REFERENCES delivery_run_items(delivery_run_item_id),
+  CONSTRAINT fk_delivery_attempt_run FOREIGN KEY (delivery_run_id) REFERENCES delivery_runs(delivery_run_id),
   CONSTRAINT fk_delivery_attempt_recorder FOREIGN KEY (recorded_by_user_id) REFERENCES users(user_id),
   CONSTRAINT chk_delivery_attempt_handover CHECK (
     (outcome = 'DELIVERED' AND recipient_name IS NOT NULL AND recipient_relationship IS NOT NULL
