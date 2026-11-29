@@ -120,7 +120,14 @@ try {
   }
   await screenshot(cashier, '06-cashier-remittance-count-360.png');
   const receiveButton = receive.getByRole('button', { name: 'Receive cash' });
-  await receiveButton.scrollIntoViewIfNeeded();
+  // Force an immediate scroll so the assertion measures the final mobile position,
+  // not an intermediate frame of the workspace's smooth-scroll animation.
+  await receiveButton.evaluate(button => button.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await cashier.waitForFunction(() => {
+    const button = [...document.querySelectorAll('button')].find(item => item.textContent.trim() === 'Receive cash');
+    const dock = document.querySelector('.rt-dock');
+    return button && dock && button.getBoundingClientRect().bottom <= dock.getBoundingClientRect().top;
+  });
   const actionPosition = await receiveButton.evaluate(button => {
     const rect = button.getBoundingClientRect();
     const dock = document.querySelector('.rt-dock');
