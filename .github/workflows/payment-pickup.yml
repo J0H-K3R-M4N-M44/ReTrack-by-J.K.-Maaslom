@@ -10,6 +10,7 @@ on:
       - 'database/migrations/bill_corrections.sql'
       - 'database/migrations/cod_delivery.sql'
       - 'tests/migrations.php'
+      - 'tests/cod-delivery.php'
       - 'tools/migration_support.php'
       - 'admin/**'
       - 'views/**'
@@ -77,6 +78,9 @@ jobs:
           php -l app/inventory/evidence.php
           php -l app/inventory/valuation.php
           php -l app/inventory/acquisition_costs.php
+          php -l app/delivery/repository.php
+          php -l admin/deliveries.php
+          php -l tests/cod-delivery.php
           php -l app/inventory/stocktaking.php
           php -l admin/stocktaking.php
           php -l tests/stocktaking.php
@@ -115,6 +119,7 @@ jobs:
           php tools/migrate.php --apply --yes
           php tools/migrate.php --status
           php tests/migrations.php
+          php tests/cod-delivery.php
           php tests/payment-pickup.php
           php tests/payment-pickup.php --cancel
           php tests/payment-pickup.php --cancel-free
