@@ -107,6 +107,78 @@
                     <h4>Message from the service team</h4>
                     <p class="public-message"><?= h($device['public_summary']) ?></p>
                 <?php endif; ?>
+                <section class="public-interactions" aria-labelledby="interactions-heading-<?= $deviceIndex + 1 ?>">
+                    <h4 id="interactions-heading-<?= $deviceIndex + 1 ?>">Messages and service requests</h4>
+                    <p>Use this private thread to ask the team a question or request a change. A request is not an automatic approval or repair cancellation.</p>
+                    <?php foreach ($device['interactions'] as $thread): ?>
+                        <article class="public-thread">
+                            <header>
+                                <strong><?= h(match ($thread['thread_type']) {
+                                    'CONVERSATION' => 'Conversation',
+                                    'UPGRADE' => 'Upgrade request',
+                                    'CUSTOMIZATION' => 'Customization request',
+                                    'CANCELLATION' => 'Cancellation request',
+                                    default => 'Customer request',
+                                }) ?> · <?= h(str_replace('_', ' ', $thread['status'])) ?></strong>
+                                <p><?= h($thread['subject']) ?></p>
+                            </header>
+                            <ol class="public-thread-messages">
+                                <?php foreach ($thread['messages'] as $message): ?>
+                                    <?php $messageTime = (new DateTimeImmutable($message['created_at'], new DateTimeZone('UTC')))
+                                        ->setTimezone(new DateTimeZone('Asia/Manila')); ?>
+                                    <li>
+                                        <strong><?= h($message['sender_label']) ?></strong>
+                                        <p class="public-message"><?= h($message['message_body']) ?></p>
+                                        <time datetime="<?= h($messageTime->format(DATE_ATOM)) ?>"><?= h($messageTime->format('M j, Y · g:i a')) ?> PH time</time>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ol>
+                            <?php if ($thread['can_reply']): ?>
+                                <form method="post" class="public-thread-reply">
+                                    <input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
+                                    <input type="hidden" name="device_id" value="<?= (int) $device['ticket_device_id'] ?>">
+                                    <input type="hidden" name="thread_id" value="<?= (int) $thread['thread_id'] ?>">
+                                    <label for="reply-<?= (int) $thread['thread_id'] ?>">Reply</label>
+                                    <textarea id="reply-<?= (int) $thread['thread_id'] ?>" name="message" rows="3" maxlength="2000" required></textarea>
+                                    <button class="public-button" type="submit" name="action" value="reply_interaction">Send reply</button>
+                                </form>
+                            <?php endif; ?>
+                            <?php if ($thread['can_withdraw']): ?>
+                                <form method="post" class="public-thread-withdraw">
+                                    <input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
+                                    <input type="hidden" name="device_id" value="<?= (int) $device['ticket_device_id'] ?>">
+                                    <input type="hidden" name="thread_id" value="<?= (int) $thread['thread_id'] ?>">
+                                    <button class="public-button secondary" type="submit" name="action" value="withdraw_interaction">Withdraw request</button>
+                                </form>
+                            <?php endif; ?>
+                        </article>
+                    <?php endforeach; ?>
+                    <?php
+                    $canRequest = $repair['case_state'] === 'OPEN' &&
+                        !in_array($device['repair_status'], ['COMPLETED', 'CANCELLED'], true) &&
+                        $device['custody_state'] !== 'WITH_CUSTOMER';
+                    ?>
+                    <?php if ($canRequest || $device['repair_status'] !== 'CANCELLED'): ?>
+                        <form method="post" class="public-thread-create">
+                            <input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
+                            <input type="hidden" name="device_id" value="<?= (int) $device['ticket_device_id'] ?>">
+                            <label for="interaction-type-<?= $deviceIndex + 1 ?>">Start a message or request</label>
+                            <select id="interaction-type-<?= $deviceIndex + 1 ?>" name="interaction_type">
+                                <option value="CONVERSATION">Ask the service team a question</option>
+                                <?php if ($canRequest): ?>
+                                    <option value="UPGRADE">Request an upgrade</option>
+                                    <option value="CUSTOMIZATION">Request customization</option>
+                                    <option value="CANCELLATION">Request repair cancellation</option>
+                                <?php endif; ?>
+                            </select>
+                            <label for="interaction-subject-<?= $deviceIndex + 1 ?>">Subject <span>(for requests)</span></label>
+                            <input id="interaction-subject-<?= $deviceIndex + 1 ?>" name="subject" maxlength="160">
+                            <label for="interaction-message-<?= $deviceIndex + 1 ?>">Message</label>
+                            <textarea id="interaction-message-<?= $deviceIndex + 1 ?>" name="message" rows="3" maxlength="2000" required></textarea>
+                            <button class="public-button" type="submit" name="action" value="create_interaction">Send to the service team</button>
+                        </form>
+                    <?php endif; ?>
+                </section>
             </section>
         <?php endforeach; ?>
         </div>
