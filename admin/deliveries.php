@@ -53,6 +53,10 @@ try {
             deliveryReviewRemittance($pdo, (int) $user['user_id'], (int) requestText($_POST, 'run_id'),
                 requestText($_POST, 'review_note'));
             $_SESSION['delivery_notice'] = 'Courier cash remittance review recorded.';
+        } elseif ($action === 'resolve-remittance') {
+            deliveryResolveRemittance($pdo, (int) $user['user_id'], (int) requestText($_POST, 'run_id'),
+                requestText($_POST, 'decision'), requestText($_POST, 'decision_note'));
+            $_SESSION['delivery_notice'] = 'Courier cash discrepancy decision recorded. No ledger amount was changed.';
         } elseif ($action === 'attempt') {
             deliveryRecordAttempt(
                 $pdo, (int) $user['user_id'], (int) requestText($_POST, 'run_id'),
@@ -201,6 +205,19 @@ $currentSection = 'deliveries';
 <form method="post" class="console-form"><input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
 <input type="hidden" name="action" value="review-remittance"><input type="hidden" name="run_id" value="<?= (int) $remittance['delivery_run_id'] ?>">
 <label>Independent review note<input name="review_note" maxlength="500" required></label><button class="secondary-btn">Review remittance</button></form>
+<?php elseif ($remittance['remittance_status'] === 'REVIEWED' && deliveryCanManage($user) &&
+    $remittance['expected_amount'] !== $remittance['counted_amount'] && !$remittance['resolution_decision']): ?>
+<form method="post" class="console-form"><input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
+<input type="hidden" name="action" value="resolve-remittance"><input type="hidden" name="run_id" value="<?= (int) $remittance['delivery_run_id'] ?>">
+<label>Discrepancy decision<select name="decision" required>
+<option value="FOLLOW_UP_REQUIRED">Follow-up required</option>
+<option value="VARIANCE_ACCEPTED">Variance accepted</option>
+<option value="REPAYMENT_CONFIRMED">Shortage repaid and confirmed</option>
+</select></label>
+<label>Decision evidence / note<input name="decision_note" maxlength="500" required></label>
+<button class="secondary-btn">Record decision</button></form>
+<?php elseif ($remittance['resolution_decision']): ?>
+<?= h(str_replace('_', ' ', $remittance['resolution_decision'])) ?> — <?= h($remittance['resolution_note']) ?>
 <?php else: ?><?= h($remittance['receiver_name'] ?? 'Awaiting receipt') ?><?php endif; ?>
 </td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?>
 </section>
