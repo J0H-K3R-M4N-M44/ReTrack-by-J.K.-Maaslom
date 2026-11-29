@@ -32,7 +32,7 @@ Any failed database write rolls back all those records. Uploaded images are held
 
 The duplicate fingerprint uses the normalized customer name, normalized serial (or device description/identifying marks), Manila intake date and the private HMAC key. A unique database index enforces that identity even if requests race. This is a same-day duplicate guard for records issued through this flow; it does not establish that differently described or older records refer to different physical devices. The administrator also checks existing workbench records.
 
-The receipt is an authenticated, printable intake reference, not a bill. Public tracking is not implemented. A random tracking-token hash is reserved in the existing column, but no usable customer link is exposed; a later public-tracking feature must generate/deliver a fresh token. No plaintext token or encryption key is committed.
+The receipt is an authenticated, printable intake reference, not a bill. Public tracking is available after an authorized staff member issues or replaces the five-character private code and four-digit phone-suffix PIN from the ticket's tracking-access screen. Older 64-character tracking codes remain supported until replaced. Tracking access is separate from the receipt number; the code and PIN are shown only through the authorized one-time display flow. No plaintext tracking code or key is committed.
 
 ## Evidence access and cleanup
 

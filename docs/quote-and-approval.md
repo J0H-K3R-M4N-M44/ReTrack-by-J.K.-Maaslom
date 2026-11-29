@@ -7,7 +7,7 @@ This branch builds on Staff-Workspace. Apply `database/migrations/staff_workspac
 1. Open a device and choose **Open estimate**. The device must have started diagnosis and must not have started repair.
 2. A manager, administrator or assigned technician enters a short diagnosis/work description, labor amount, and optional combined parts/other charges in PHP. Review the calculated total, then save the draft.
 3. Explain the exact revision and total to the customer using the branch's normal communication process. Check the confirmation, review, and mark it shared. This opens a seven-day response period; it sends no SMS or email.
-4. An administrator, manager or intake agent records the customer's approval or rejection, customer/representative name, and conversation reference. They review the selected revision and total before confirming. Technicians cannot record customer approval.
+4. A customer can approve or decline the latest unexpired shared revision directly through private tracking. An administrator, manager or intake agent can also record a response received at the counter, with the customer/representative name and private conversation reference. Technicians cannot record a staff-entered customer decision.
 5. Recording a response returns the device to Diagnosing. Approval permits the assigned technician to select In progress when the device is at the branch. Rejection keeps that action blocked; it never cancels the ticket or releases the device. The customer timeline receives a short update without the private conversation reference.
 
 ## Revisions and limits
@@ -16,11 +16,11 @@ A revised estimate is a new draft, not an edit to the old record. The previous q
 
 Amounts use integer centavos for calculations, then database decimal values. New estimates contain at most three summary lines, quantity one: labor, optional combined parts, and optional other charges. This is a simple estimate, not item-level procurement. Zero-cost work is allowed when described. Parts estimates do not reserve stock. Quotes are not bills, cash collection records or receipts.
 
-The latest estimate is shown with ten revisions per history page. Historical statuses and decisions remain visible. The system does not yet provide customer self-approval, attachments as proof of consent, quote export, or a detailed historical-revision viewer. A staff-recorded response represents what the staff member reports receiving; it is not a verified customer signature.
+The latest estimate is shown with ten revisions per history page. Historical statuses and decisions remain visible. The customer portal can approve or decline the latest unexpired shared revision. The system does not yet provide attachments as proof of consent, quote export, or a detailed historical-revision viewer. A portal response is an audited action by the person holding the tracking credentials, not a drawn or verified electronic signature; a staff-recorded response remains the staff member's record of a conversation.
 
 ## Interface changes
 
-The device page shows quote status and a direct next action. Estimate forms span desktop width and stack on phones. A four-step guide, review screen, clear totals and success/error messages explain progress. Optional revisions are collapsed until needed. Shared staff screens have consistent card borders, spacing, 44-pixel action targets and aligned search controls. Dashboard data cards stay still on hover; opaque card surfaces avoid costly blur layers on mobile. The public tracking flow remains unchanged except for new customer-visible quote status events.
+The device page shows quote status and a direct next action. Estimate forms span desktop width and stack on phones. A four-step guide, review screen, clear totals and success/error messages explain progress. Optional revisions are collapsed until needed. Shared staff screens have consistent card borders, spacing, 44-pixel action targets and aligned search controls. Dashboard data cards stay still on hover; opaque card surfaces avoid costly blur layers on mobile. The public tracking flow now displays the current itemized estimate and accepts one approval or decline for that unexpired revision.
 
 Form design references: [W3C form notifications](https://www.w3.org/WAI/tutorials/forms/notifications/) and [review/correction guidance](https://www.w3.org/WAI/WCAG21/Understanding/error-prevention-all.html).
 
