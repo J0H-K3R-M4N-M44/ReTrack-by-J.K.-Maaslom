@@ -309,6 +309,10 @@ function publicNextStep(array $device): string
 
     $estimate = $device['estimate'] ?? null;
 
+    if ($estimate && $estimate['status'] === 'DECLINED') {
+        return 'The estimate was declined. Contact the branch to agree on next steps; this does not cancel the repair.';
+    }
+
     if ($device['repair_status'] === 'AWAITING_CUSTOMER_APPROVAL') {
         if ($estimate && $estimate['status'] === 'AWAITING_CUSTOMER') {
             return $estimate['expired']
@@ -327,10 +331,6 @@ function publicNextStep(array $device): string
             ? 'The estimate response period ended. Contact the branch to request an updated estimate.'
             : 'Review the current estimate and choose approve or decline below. Your response is saved for this revision.';
     }
-    if ($estimate && $estimate['status'] === 'DECLINED') {
-        return 'The estimate was declined. Contact the branch to agree on next steps; this does not cancel the repair.';
-    }
-
     return match ($device['repair_status']) {
         'RECEIVED' => 'The branch has received the device. Staff will begin the assessment.',
         'DIAGNOSING' => $estimate && $estimate['status'] === 'APPROVED'
