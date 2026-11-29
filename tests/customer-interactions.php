@@ -1,0 +1,172 @@
+<?php
+declare(strict_types=1);
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit();
+}
+require_once __DIR__ . '/../app/console/repository.php';
+require_once __DIR__ . '/../app/customer/interactions.php';
+
+$pdo = getPDO();
+if (!str_starts_with((string) $pdo->query('SELECT DATABASE()')->fetchColumn(), 'repairtrack_test_')) {
+    throw new RuntimeException('Use a disposable repairtrack_test_* database.');
+}
+function checkInteraction(bool $ok, string $message): void
+{
+    if (!$ok) {
+        throw new RuntimeException($message);
+    }
+}
+function rejectInteraction(callable $action, string $message): void
+{
+    try {
+        $action();
+    } catch (DomainException) {
+        return;
+    }
+    throw new RuntimeException($message);
+}
+
+$staff = json_decode(file_get_contents(__DIR__ . '/console-fixture.json'), true, 512, JSON_THROW_ON_ERROR);
+$portal = json_decode(file_get_contents(__DIR__ . '/public-fixture.json'), true, 512, JSON_THROW_ON_ERROR);
+$manager = $staff['accounts']['MANAGER'];
+$tech = $staff['accounts']['TECHNICIAN'];
+$deviceId = (int) $staff['device'];
+$code = (string) $portal['code']; // The preceding public test leaves a legacy private token active.
+
+// The service accepts only a private ticket token and a device on that exact ticket.
+$first = customerInteractionCreate(
+    $pdo,
+    $code,
+    '',
+    $deviceId,
+    'CONVERSATION',
+    '',
+    'Could you explain the next repair step?',
+);
+$second = customerInteractionCreate(
+    $pdo,
+    $code,
+    '',
+    $deviceId,
+    'CONVERSATION',
+    'Ignored conversation subject',
+    'Thank you. Please keep me updated.',
+);
+checkInteraction($first === $second, 'The device should keep one continuing conversation.');
+customerInteractionReply(
+    $pdo,
+    $code,
+    '',
+    $deviceId,
+    $first,
+    'One more detail: please contact me before changing the estimate.',
+);
+
+$upgrade = customerInteractionCreate(
+    $pdo,
+    $code,
+    '',
+    $deviceId,
+    'UPGRADE',
+    'Larger SSD',
+    'Please tell me the cost of a larger SSD before proceeding.',
+);
+rejectInteraction(
+    fn() => customerInteractionCreate(
+        $pdo, $code, '', $deviceId, 'UPGRADE', 'Second upgrade', 'Duplicate pending request.',
+    ),
+    'Duplicate active upgrade request was accepted.',
+);
+$customization = customerInteractionCreate(
+    $pdo,
+    $code,
+    '',
+    $deviceId,
+    'CUSTOMIZATION',
+    'Memory configuration',
+    'Can the memory be upgraded to 16 GB?',
+);
+$cancellation = customerInteractionCreate(
+    $pdo,
+    $code,
+    '',
+    $deviceId,
+    'CANCELLATION',
+    'Repair cancellation question',
+    'I may need to cancel. Please explain any agreed diagnostic charge.',
+);
+$beforeStatus = consoleDevice($pdo, $manager, $deviceId)['repair_status'];
+
+// Branch manager review and reply. Request approval is recorded separately from ticket cancellation.
+customerInteractionStaffSave(
+    $pdo, $manager, $deviceId, $upgrade, 'We can offer a compatible SSD. A revised estimate is required.', 'IN_REVIEW',
+);
+customerInteractionStaffSave(
+    $pdo, $manager, $deviceId, $upgrade, 'The upgrade request is approved in principle; we will prepare a revised estimate.', 'APPROVED',
+);
+checkInteraction(
+    consoleDevice($pdo, $manager, $deviceId)['repair_status'] === $beforeStatus,
+    'Approving a customization or upgrade request must not silently change repair status.',
+);
+$staffData = customerInteractionStaffData($pdo, $manager, $deviceId);
+$upgradeView = null;
+foreach ($staffData['threads'] as $thread) {
+    if ((int) $thread['thread_id'] === $upgrade) {
+        $upgradeView = $thread;
+        break;
+    }
+}
+checkInteraction(
+    $upgradeView !== null &&
+    $upgradeView['status'] === 'APPROVED' &&
+    count($upgradeView['messages']) === 3 &&
+    $upgradeView['messages'][2]['sender_type'] === 'STAFF',
+    'Staff response, history and request status were not persisted.',
+);
+
+// A customer may withdraw an unreviewed request; this does not cancel the repair.
+customerInteractionWithdraw($pdo, $code, '', $deviceId, $cancellation);
+$portalThreads = customerInteractionPortalData($pdo, $deviceId);
+$withdrawn = false;
+foreach ($portalThreads as $thread) {
+    if ((int) $thread['thread_id'] === $cancellation) {
+        $withdrawn = $thread['status'] === 'WITHDRAWN' && !$thread['can_reply'];
+    }
+}
+checkInteraction($withdrawn, 'Customer withdrawal did not close the pending request.');
+rejectInteraction(
+    fn() => customerInteractionReply($pdo, $code, '', $deviceId, $cancellation, 'Reopen this request.'),
+    'Reply to withdrawn request was accepted.',
+);
+
+// A technician can see/reply only where normal device assignment scope permits.
+$techData = customerInteractionStaffData($pdo, $tech, $deviceId);
+checkInteraction(is_array($techData['threads']), 'Assigned technician cannot read customer messages.');
+rejectInteraction(
+    fn() => customerInteractionStaffSave(
+        $pdo,
+        ['user_id' => $manager['user_id'], 'role' => 'VIEWER'],
+        $deviceId,
+        $first,
+        'Viewer must not reply.',
+        'OPEN',
+    ),
+    'Viewer role was allowed to reply.',
+);
+rejectInteraction(
+    fn() => customerInteractionAccess($pdo, $code, '', (int) $staff['outside']),
+    'Private code opened a device from another ticket.',
+);
+rejectInteraction(
+    fn() => customerInteractionReply($pdo, $code, '', $deviceId, 999999, 'Unknown thread.'),
+    'Unknown thread was accepted.',
+);
+
+$createdAudit = $pdo->prepare(
+    "SELECT COUNT(*) FROM audit_events WHERE entity_type='customer_interaction'
+     AND entity_id IN (?, ?, ?, ?) AND action='CUSTOMER_THREAD_CREATED'",
+);
+$createdAudit->execute([$first, $upgrade, $customization, $cancellation]);
+checkInteraction((int) $createdAudit->fetchColumn() === 4, 'Request creation was not audited.');
+echo "PASS: customer conversation, upgrade/customization/cancellation requests, duplicate prevention, customer replies/withdrawal, staff review, role/device scope and audit records.\n";
