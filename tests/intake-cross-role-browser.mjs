@@ -199,7 +199,7 @@ try {
     fixture.ticketCode,
   );
   assert((await customerAfter.locator('.public-status').innerText()).includes('Returned to customer'));
-  assert((await customerAfter.locator('.public-card').innerText()).includes('Returned to the customer'));
+  assert((await customerAfter.locator('.public-device-card').innerText()).includes('Returned to the customer'));
   assert(!(await customerAfter.locator('body').innerText()).includes('CROSS_ROLE_PRIVATE_NOTE'));
   await customerAfter.screenshot({ path: shot('cross-role-customer-after-handover-390.png'), fullPage: true });
 
