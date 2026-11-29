@@ -13,6 +13,7 @@ on:
       - 'tests/mvp-staff-accessibility.mjs'
       - 'tests/intake-receipt-browser.mjs'
       - 'tests/ticket-issuance-browser.mjs'
+      - 'tests/intake-issued-public-browser.mjs'
       - 'tests/intake-search-browser.mjs'
       - 'tests/device-handovers-browser.mjs'
       - 'views/**'
@@ -92,6 +93,7 @@ jobs:
           sed 's/^CREATE DATABASE IF NOT EXISTS repairtrack$/CREATE DATABASE IF NOT EXISTS repairtrack_test_intake/;s/^USE repairtrack;$/USE repairtrack_test_intake;/' database/schema.sql | mysql -h 127.0.0.1 -u root
           sed 's/repairtrack_demo/repairtrack_test_intake/g' tests/fixtures/demo/seed_demo.sql | mysql -h 127.0.0.1 -u root
           export INTAKE_RECEIPT_FIXTURE="$RUNNER_TEMP/receipt-fixture.json"
+          export INTAKE_PUBLIC_FIXTURE="$RUNNER_TEMP/issued-public-fixture.json"
           export REPAIRTRACK_TEST_URL="http://127.0.0.1:8742"
           export REPAIRTRACK_TEST_SITE="$GITHUB_WORKSPACE"
           export REPAIRTRACK_PRIVATE_DIR="$RUNNER_TEMP/intake"
@@ -100,6 +102,7 @@ jobs:
           test -x "$CHROME_PATH"
           php -l tests/ticket-issuance.php
           node --check tests/ticket-issuance-browser.mjs
+          node --check tests/intake-issued-public-browser.mjs
           node --check tests/intake-receipt-browser.mjs
           node --check tests/intake-search-browser.mjs
           php tests/ticket-issuance.php
@@ -108,6 +111,7 @@ jobs:
           trap 'kill "$server_pid" 2>/dev/null || true; rm -f tests/browser-issue-id.txt' EXIT
           curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null "$REPAIRTRACK_TEST_URL/admin/login.php"
           node tests/ticket-issuance-browser.mjs
+          node tests/intake-issued-public-browser.mjs
           node tests/intake-receipt-browser.mjs
           node tests/intake-search-browser.mjs
       - name: Upload intake dialogue screenshots
