@@ -139,3 +139,10 @@
 .error-box[hidden] {
   display: none;
 }
+
+
+/* Confirmation dialogs use the same high-contrast warm surface as the app. */
+.tech-swal { color:#1c0d02 !important; background:#fef3c7 !important; border-color:#78350f !important; }
+.tech-swal .swal2-title, .tech-swal .swal2-html-container { color:#1c0d02 !important; text-shadow:none !important; }
+.tech-swal[data-tone='warning'] :is(.tech-swal-title,.tech-swal-text,.swal2-html-container,.swal2-title) { color:#674409 !important; text-shadow:none !important; }
+.tech-swal[data-tone='error'] :is(.tech-swal-title,.tech-swal-text,.swal2-html-container,.swal2-title) { color:#991b1b !important; text-shadow:none !important; }
