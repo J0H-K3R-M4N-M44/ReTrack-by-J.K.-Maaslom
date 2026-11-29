@@ -372,8 +372,14 @@ function deliveryRecordAttempt(
 ): void {
     $outcomes = ['DELIVERED', 'CUSTOMER_UNAVAILABLE', 'ADDRESS_ISSUE', 'CUSTOMER_DECLINED', 'OTHER_EXCEPTION'];
     $note = trim($note);
-    $publicSummary = trim($publicSummary);
     $recipient = trim($recipient);
+    $publicSummary = match ($outcome) {
+        'DELIVERED' => 'Your repaired device was delivered.',
+        'CUSTOMER_UNAVAILABLE' => 'A delivery attempt was made. Our team will contact you about the next step.',
+        'ADDRESS_ISSUE' => 'Our team needs to confirm the delivery address and will contact you.',
+        'CUSTOMER_DECLINED' => 'Delivery was not completed. Our team will contact you about the next step.',
+        default => 'Delivery could not be completed. Our team will contact you about the next step.',
+    };
     if (!in_array($outcome, $outcomes, true) || mb_strlen($note) > 500 ||
         mb_strlen($publicSummary) > 240) {
         throw new DomainException('Choose a valid delivery outcome and keep notes within the limits.');
