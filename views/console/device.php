@@ -55,6 +55,9 @@ require __DIR__ . '/../workspace/navigation.php';
         </dl>
     </section>
     <?php if (in_array($user['role'], ['ADMIN', 'MANAGER', 'TECHNICIAN'], true)): ?>
+    <section class="dashboard-card next-action"><h2>Customer conversations and requests</h2>
+    <p>Read customer messages, reply, and review upgrade, customization or cancellation requests. Approvals here do not bypass the repair, billing or cancellation workflow.</p>
+    <a class="secondary-btn" href="customer-interactions.php?id=<?= (int) $id ?>">Open customer interactions</a></section>
     <section class="dashboard-card next-action"><h2>Parts needed for this repair</h2>
     <p>Submit or review internal part requests without changing the customer quote or branch stock.</p>
     <a class="secondary-btn" href="part_requests.php?device_id=<?= (int) $id ?>">Open part requests</a></section>
