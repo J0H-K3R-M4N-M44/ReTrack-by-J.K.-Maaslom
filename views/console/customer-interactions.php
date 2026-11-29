@@ -85,7 +85,12 @@ require __DIR__ . '/../workspace/navigation.php';
                             <option value="APPROVED" <?= $thread['status'] === 'APPROVED' ? 'selected' : '' ?>>Request approved</option>
                             <option value="DECLINED" <?= $thread['status'] === 'DECLINED' ? 'selected' : '' ?>>Request declined</option>
                         <?php endif; ?>
-                        <option value="RESOLVED" <?= $thread['status'] === 'RESOLVED' ? 'selected' : '' ?>>Resolved / closed</option>
+                        <?php if (
+                            $thread['thread_type'] === 'CONVERSATION' ||
+                            in_array($user['role'], ['ADMIN', 'MANAGER'], true)
+                        ): ?>
+                            <option value="RESOLVED" <?= $thread['status'] === 'RESOLVED' ? 'selected' : '' ?>>Resolved / closed</option>
+                        <?php endif; ?>
                     </select>
                     <button class="logout-btn" type="submit">Send reply and save status</button>
                 </form>
