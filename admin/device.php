@@ -14,6 +14,8 @@ $values = [
     'status' => '',
     'note' => '',
     'public_message' => '',
+    'qa_result' => '',
+    'qa_note' => '',
 ];
 try {
     $pdo = getPDO();
@@ -93,6 +95,13 @@ try {
         ? consoleTechnicians($pdo, (int) $device['accountable_branch_id'])
         : [];
     $quote = quoteCanPrepare($user) || quoteCanRecord($user) ? quoteLatest($pdo, $id) : null;
+    $qaQuery = $pdo->prepare(
+        'SELECT r.result, r.review_note, r.created_at, u.full_name AS reviewer
+         FROM repair_qa_reviews r JOIN users u ON u.user_id = r.reviewer_user_id
+         WHERE r.ticket_device_id = ? ORDER BY r.review_id DESC LIMIT 10',
+    );
+    $qaQuery->execute([$id]);
+    $qaReviews = $qaQuery->fetchAll();
     $events = [];
     $eventPage = null;
     if (in_array($user['role'], ['ADMIN', 'TECHNICIAN'], true)) {
