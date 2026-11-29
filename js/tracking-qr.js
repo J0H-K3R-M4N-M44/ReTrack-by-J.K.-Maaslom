@@ -1,10 +1,14 @@
 (() => {
   const panel = document.querySelector('[data-tracking-qr]');
-  if (!panel || typeof window.qrcode !== 'function') return;
+  if (!panel) return;
 
   const output = panel.querySelector('.tracking-qr-output');
   const trackingUrl = panel.dataset.trackingUrl;
   if (!output || !trackingUrl) return;
+  if (typeof window.qrcode !== 'function') {
+    output.textContent = 'QR code unavailable. Use the tracking code and PIN printed above.';
+    return;
+  }
 
   try {
     const qr = window.qrcode(0, 'M');
