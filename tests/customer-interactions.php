@@ -107,6 +107,14 @@ $cancellation = customerInteractionCreate(
 );
 $beforeStatus = consoleDevice($pdo, $manager, $deviceId)['repair_status'];
 
+// A technician may reply, but request approval/decline is a manager/admin decision.
+rejectInteraction(
+    fn() => customerInteractionStaffSave(
+        $pdo, $tech, $deviceId, $upgrade, 'Technicians cannot approve service requests.', 'APPROVED',
+    ),
+    'Technician was allowed to approve a customer request.',
+);
+
 // Branch manager review and reply. Request approval is recorded separately from ticket cancellation.
 customerInteractionStaffSave(
     $pdo, $manager, $deviceId, $upgrade, 'We can offer a compatible SSD. A revised estimate is required.', 'IN_REVIEW',
