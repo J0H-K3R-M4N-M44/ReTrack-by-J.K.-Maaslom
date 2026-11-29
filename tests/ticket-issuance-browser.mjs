@@ -70,7 +70,7 @@ try {
   await fill(page);
   await page.getByRole('button', { name: 'Review issuance' }).click();
   const expiredBody = await page
-    .locator('form')
+    .locator('form').filter({ has: page.locator('[name=confirm_issue]') })
     .evaluate((form) => Object.fromEntries(new FormData(form)));
   const sessionCookie = (await context.cookies()).find(
     (cookie) => cookie.name === 'repairtrack_admin'
@@ -102,7 +102,7 @@ try {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.screenshot({ path: screenshots + '/issue-review-mobile.png', fullPage: true });
   const body = await page
-    .locator('form')
+    .locator('form').filter({ has: page.locator('[name=confirm_issue]') })
     .evaluate((form) => Object.fromEntries(new FormData(form)));
   await page.locator('[name=confirm_issue]').check();
   await page.getByRole('button', { name: 'Issue ticket', exact: true }).click();
