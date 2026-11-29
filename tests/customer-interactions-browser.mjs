@@ -1,0 +1,148 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { chromium } from 'playwright-core';
+
+const base = process.env.REPAIRTRACK_TEST_URL;
+const site = process.env.REPAIRTRACK_TEST_SITE;
+assert(base && ['localhost', '127.0.0.1'].includes(new URL(base).hostname));
+const fixture = JSON.parse(fs.readFileSync(site + '/tests/customer-interaction-fixture.json'));
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH || process.cwd() + '/qa/chromium',
+  args: ['--no-sandbox'],
+  env: { ...process.env, LD_LIBRARY_PATH: process.cwd() + '/qa' },
+});
+const login = async (page) => {
+  await page.goto(base + '/admin/login.php');
+  await page.locator('[name=email]').fill('manager.console@example.test');
+  await page.locator('[name=password]').fill(['ConsoleDemo', '2026!'].join(''));
+  await page.getByRole('button', { name: 'Login', exact: true }).click();
+  await page.waitForURL('**/staff_home.php');
+};
+try {
+  const staffContext = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const staffPage = await staffContext.newPage();
+  const browserErrors = [];
+  staffPage.on('pageerror', error => browserErrors.push(error.message));
+  await login(staffPage);
+
+  // Create a fresh five-character portal code from the normal one-time staff screen.
+  await staffPage.goto(base + '/admin/ticket.php?id=' + fixture.ticket_id);
+  await staffPage.locator('[name=confirm_share]').check();
+  await staffPage.getByRole('button', { name: 'Create tracking code and PIN' }).click();
+  await staffPage.locator('#private-code').waitFor();
+  const code = await staffPage.locator('#private-code').inputValue();
+  assert.match(code, /^[A-F0-9]{5}$/);
+
+  const customerContext = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const customerPage = await customerContext.newPage();
+  customerPage.on('pageerror', error => browserErrors.push(error.message));
+  await customerPage.goto(base + '/track.php#code=' + code);
+  await customerPage.locator('#tracking-code').waitFor();
+  await customerPage.locator('#portal-pin').fill('4567');
+  await customerPage.getByRole('button', { name: 'View repair' }).click();
+  await customerPage.getByRole('heading', { name: 'Your repair update' }).waitFor();
+
+  const card = customerPage.locator(
+    '.public-device-card[data-item-code="' + fixture.item_code + '"]'
+  );
+  assert.equal(await card.count(), 1, 'Customer tracking does not show the expected device.');
+  const interactionHeading = card.getByRole('heading', { name: 'Messages and service requests' });
+  assert(await interactionHeading.isVisible());
+
+  // Add a customer message containing markup-like text; it must remain inert.
+  const customerMessage = "Please let me know the next step. <script>window.pwned=true</script>";
+  const createForm = card.locator('.public-thread-create');
+  await createForm.locator('[name=interaction_type]').selectOption('CONVERSATION');
+  await createForm.locator('[name=message]').fill(customerMessage);
+  await createForm.getByRole('button', { name: 'Send to the service team' }).click();
+  await card.getByText(customerMessage, { exact: true }).waitFor();
+  assert.equal(await customerPage.locator('script:not([src])').count(), 0,
+    'Customer message was interpreted as executable markup');
+
+  // Create a cancellation request. This is a request for review, not an automatic ticket cancellation.
+  await createForm.locator('[name=interaction_type]').selectOption('CANCELLATION');
+  await createForm.locator('[name=subject]').fill('Please explain the cancellation process');
+  await createForm.locator('[name=message]').fill(
+    'I may need to cancel this repair. Please explain the process and any agreed diagnostic charge.'
+  );
+  await createForm.getByRole('button', { name: 'Send to the service team' }).click();
+  const cancellation = card.locator('.public-thread').filter({
+    hasText: 'Please explain the cancellation process'
+  });
+  await cancellation.waitFor();
+  assert((await cancellation.innerText()).includes('OPEN'));
+  assert((await cancellation.innerText()).includes(
+    'I may need to cancel this repair.'
+  ));
+
+  // The standard responsive portal remains usable at narrow widths.
+  for (const width of [1440, 768, 390, 320]) {
+    await customerPage.setViewportSize({ width, height: 900 });
+    assert(await customerPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'Customer interaction portal overflows at ' + width + 'px');
+  }
+  await customerPage.setViewportSize({ width: 390, height: 900 });
+  await card.evaluate(element => window.scrollBy(0, element.getBoundingClientRect().top - 100));
+  await customerPage.screenshot({
+    path: site + '/customer-interactions-mobile.png',
+    fullPage: false
+  });
+
+  // Branch manager replies through the role-scoped staff workspace.
+  await staffPage.goto(base + '/admin/customer-interactions.php?id=' + fixture.device_id);
+  await staffPage.getByRole('heading', { name: 'Customer conversations and requests' }).waitFor();
+  const staffCancellation = staffPage.locator('.customer-thread-card').filter({
+    hasText: 'Please explain the cancellation process'
+  });
+  assert.equal(await staffCancellation.count(), 1);
+  await staffCancellation.locator('textarea[name=message]').fill(
+    'We can review the request with you. This message does not cancel the repair or reverse a bill.'
+  );
+  await staffCancellation.locator('select[name=status]').selectOption('IN_REVIEW');
+  await staffCancellation.getByRole('button', { name: 'Send reply and save status' }).click();
+  await staffPage.waitForURL(/saved=1/);
+  const savedCancellation = staffPage.locator('.customer-thread-card').filter({
+    hasText: 'Please explain the cancellation process'
+  });
+  assert((await savedCancellation.innerText()).includes('IN REVIEW'));
+  assert((await savedCancellation.innerText()).includes(
+    'This message does not cancel the repair'
+  ));
+
+  for (const width of [1440, 768, 390, 320]) {
+    await staffPage.setViewportSize({ width, height: 900 });
+    assert(await staffPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'Staff interaction view overflows at ' + width + 'px');
+  }
+  await staffPage.setViewportSize({ width: 1440, height: 1000 });
+  await staffPage.screenshot({
+    path: site + '/customer-interactions-staff.png',
+    fullPage: true
+  });
+
+  // Customer sees the staff response and may reply while the thread is open.
+  await customerPage.reload();
+  const updatedCustomerThread = customerPage.locator('.public-thread').filter({
+    hasText: 'Please explain the cancellation process'
+  });
+  assert((await updatedCustomerThread.innerText()).includes(
+    'This message does not cancel the repair'
+  ));
+  await updatedCustomerThread.locator('textarea[name=message]').fill(
+    'Thank you. I understand this is a request only.'
+  );
+  await updatedCustomerThread.getByRole('button', { name: 'Send reply' }).click();
+  await updatedCustomerThread.getByText(
+    'Thank you. I understand this is a request only.',
+    { exact: true }
+  ).waitFor();
+
+  assert.deepEqual(browserErrors, []);
+  console.log(
+    'PASS: customer message/request submission, safe text rendering, five-character code + PIN access, staff reply/status, customer reply and 320/390/768/1440 responsive layouts.'
+  );
+  await customerContext.close();
+  await staffContext.close();
+} finally {
+  await browser.close();
+}
