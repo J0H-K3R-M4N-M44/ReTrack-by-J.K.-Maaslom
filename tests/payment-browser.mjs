@@ -601,7 +601,7 @@ try {
   await manager.locator('#qa-result').selectOption('PASS');
   await manager.locator('#qa-note').fill('Installed replacement verified; final bench test passed.');
   await press(manager,'Review QA decision');
-  await manager.locator('.staff-review').scrollIntoViewIfNeeded();
+  await manager.locator('.staff-review').last().scrollIntoViewIfNeeded();
   await manager.screenshot({ path: reviewScreens + '/manager-qa-review-1440.png', fullPage: false });
   await press(manager,'Confirm change');
   await tech.context().close();
