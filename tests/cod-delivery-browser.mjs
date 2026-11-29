@@ -55,14 +55,14 @@ try {
   const runId = Number(new URL(href, base).searchParams.get('run_id'));
   assert(runId > 0, 'Manager assignment did not create a delivery run.');
   await openLink.click();
-  await manager.getByText('12 Test Road, Sogod').waitFor();
+  await manager.locator('dd').filter({ hasText: '12 Test Road, Sogod' }).waitFor();
   await screenshot(manager, '02-manager-private-manifest-1440.png');
 
   const courier = await login('courier', 360);
   await courier.goto(base + '/admin/deliveries.php');
   await courier.getByRole('heading', { name: 'My assigned delivery runs' }).waitFor();
   await courier.getByRole('link', { name: 'Open manifest' }).click();
-  await courier.getByText('12 Test Road, Sogod').waitFor();
+  await courier.locator('dd').filter({ hasText: '12 Test Road, Sogod' }).waitFor();
   await screenshot(courier, '03-courier-manifest-360.png');
   await courier.getByRole('button', { name: 'Dispatch run' }).click();
   await courier.getByRole('status').getByText('Delivery run dispatched', { exact: false }).waitFor();
