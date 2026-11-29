@@ -378,6 +378,13 @@ function customerInteractionStaffSave(
             !in_array($status, ['OPEN', 'IN_REVIEW', 'RESOLVED'], true)) {
             throw new DomainException('A conversation can only remain open, be reviewed or be resolved.');
         }
+        if (
+            $thread['thread_type'] !== 'CONVERSATION' &&
+            $status === 'RESOLVED' &&
+            !in_array($freshUser['role'], ['ADMIN', 'MANAGER'], true)
+        ) {
+            throw new DomainException('Only an administrator or manager can close a service request.');
+        }
 
         $pdo->prepare(
             'UPDATE customer_interaction_threads
