@@ -156,7 +156,12 @@ try {
   );
   const qrPage = await qrContext.newPage();
   const qrPageErrors = [];
+  const qrRequestFailures = [];
   qrPage.on('pageerror', error => qrPageErrors.push(error.message));
+  qrPage.on('requestfailed', request => qrRequestFailures.push({
+    url: request.url(),
+    failure: request.failure()?.errorText || 'unknown'
+  }));
   await qrPage.goto(url + '/admin/login.php');
   await qrPage.locator('[name=email]').fill('admin@example.test');
   await qrPage.locator('[name=password]').fill('DemoRepair2026!');
@@ -183,7 +188,7 @@ try {
   assert.equal(
     qrRuntime.generator,
     'function',
-    'Local QR generator did not load: ' + JSON.stringify({ ...qrRuntime, qrPageErrors })
+    'Local QR generator did not load: ' + JSON.stringify({ ...qrRuntime, qrPageErrors, qrRequestFailures })
   );
   const qrImage = qrPanel.locator('img');
   await qrImage.waitFor();
