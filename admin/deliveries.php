@@ -85,10 +85,17 @@ try {
     }
     $selectedRun = null;
     $returnLocations = [];
+    $alternateCouriers = [];
     $runId = (int) requestText($_GET, 'run_id');
     if ($runId > 0 && $user['role'] !== 'CASHIER') {
         $selectedRun = deliveryRunDetails($pdo, $user, $runId);
         if (deliveryCanManage($user)) {
+            $alternateCouriers = array_values(array_filter(
+                $couriers,
+                static fn(array $courier): bool =>
+                    (int) $courier['branch_id'] === (int) $selectedRun['branch_id'] &&
+                    (int) $courier['user_id'] !== (int) $selectedRun['courier_user_id'],
+            ));
             $locationQuery = $pdo->prepare("SELECT location_id, location_name FROM storage_locations
                 WHERE branch_id = ? AND is_active = 1 AND location_type IN ('BRANCH_BIN','WORKBENCH') ORDER BY location_name");
             $locationQuery->execute([(int) $selectedRun['branch_id']]);
@@ -206,16 +213,14 @@ $currentSection = 'deliveries';
 <div><dt>Destination</dt><dd><?= h($selectedRun['destination_address']) ?></dd></div>
 <div><dt>Outstanding before delivery</dt><dd>₱<?= h(number_format($selectedRun['balance_cents'] / 100, 2)) ?></dd></div>
 </dl>
-<?php if (deliveryCanManage($user) && $selectedRun['run_status'] === 'ASSIGNED'): ?>
+<?php if (deliveryCanManage($user) && $selectedRun['run_status'] === 'ASSIGNED' && $alternateCouriers): ?>
 <form method="post" class="console-form">
 <input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
 <input type="hidden" name="action" value="reassign">
 <input type="hidden" name="run_id" value="<?= (int) $selectedRun['delivery_run_id'] ?>">
 <label>Reassign courier<select name="courier_id" required>
-<?php foreach ($couriers as $courier): ?>
-<?php if ((int) $courier['branch_id'] === (int) $selectedRun['branch_id'] && (int) $courier['user_id'] !== (int) $selectedRun['courier_user_id']): ?>
+<?php foreach ($alternateCouriers as $courier): ?>
 <option value="<?= (int) $courier['user_id'] ?>"><?= h($courier['full_name']) ?></option>
-<?php endif; ?>
 <?php endforeach; ?>
 </select></label>
 <button class="secondary-btn">Reassign before dispatch</button>
