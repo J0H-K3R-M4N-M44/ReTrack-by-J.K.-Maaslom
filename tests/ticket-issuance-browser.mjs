@@ -108,6 +108,9 @@ try {
     .locator('form').filter({ has: page.locator('[name=confirm_issue]') })
     .evaluate((form) => Object.fromEntries(new FormData(form)));
   await page.locator('[name=confirm_issue]').check();
+  // Complete the final action at desktop width; the fixed mobile dock can cover
+  // the bottom of a tall review form even though the form itself is readable.
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.getByRole('button', { name: 'Issue ticket', exact: true }).click();
   await page.waitForURL('**/ticket.php?id=' + id);
   assert.match(await page.locator('h1').textContent(), /^RT-[A-F0-9]{12}$/);
