@@ -282,22 +282,27 @@ function publicDecideQuote(
              WHERE quote_id = ? AND quote_status = 'AWAITING_CUSTOMER'",
         )->execute([$decision, $quoteId]);
 
-        // A response ends the waiting state. Staff still control repair scheduling and execution.
+        // Approval releases the customer-decision gate; a decline keeps the repair paused
+        // until the branch follows up. Neither response starts repair work.
         $summary = $decision === 'APPROVED'
             ? 'You approved the estimate. The branch can arrange the repair.'
             : 'You declined the estimate. Contact the branch to discuss next steps.';
+        $nextStatus = $decision === 'APPROVED'
+            ? 'DIAGNOSING'
+            : $device['repair_status'];
 
-        $pdo->prepare(
-            "UPDATE ticket_devices SET repair_status = 'DIAGNOSING'
-             WHERE ticket_device_id = ?",
-        )->execute([$deviceId]);
+        if ($nextStatus !== $device['repair_status']) {
+            $pdo->prepare(
+                'UPDATE ticket_devices SET repair_status = ? WHERE ticket_device_id = ?',
+            )->execute([$nextStatus, $deviceId]);
+        }
 
         $pdo->prepare(
             "INSERT INTO ticket_status_events
              (ticket_device_id, from_status, to_status, actor_type, actor_user_id,
               public_summary, is_customer_visible, created_at)
-             VALUES (?, ?, 'DIAGNOSING', 'CUSTOMER', NULL, ?, 1, UTC_TIMESTAMP())",
-        )->execute([$deviceId, $device['repair_status'], $summary]);
+             VALUES (?, ?, ?, 'CUSTOMER', NULL, ?, 1, UTC_TIMESTAMP())",
+        )->execute([$deviceId, $device['repair_status'], $nextStatus, $summary]);
 
         $pdo->prepare(
             "INSERT INTO audit_events
@@ -366,6 +371,9 @@ function publicStageLabel(array $device): string
     }
     if ($device['custody_state'] === 'IN_TRANSIT') {
         return 'In transit';
+    }
+    if (($device['estimate']['status'] ?? '') === 'DECLINED') {
+        return 'Estimate declined · branch follow-up';
     }
     return match ($device['repair_status']) {
         'AWAITING_CUSTOMER_APPROVAL' => 'Waiting for customer decision',
