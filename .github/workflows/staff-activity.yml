@@ -42,8 +42,7 @@ jobs:
           cat > config/config.php <<'PHP'
           <?php
           return ['host' => '127.0.0.1', 'database' => 'repairtrack_test_activity',
-              'username' => 'root', 'password' => getenv('MYSQL_PWD'),
-              'app_url' => 'http://127.0.0.1:8742'];
+              'username' => 'root', 'password' => getenv('MYSQL_PWD')];
           PHP
           php tests/staff-activity.php
       - name: Verify signed-in desktop and mobile inboxes
@@ -88,7 +87,8 @@ jobs:
           return ['host' => '127.0.0.1', 'database' => 'repairtrack_test_intake',
               'username' => 'root', 'password' => getenv('MYSQL_PWD'),
               'intake_storage_path' => getenv('RUNNER_TEMP') . '/intake',
-              'intake_hmac_key' => str_repeat('ab', 32)];
+              'intake_hmac_key' => str_repeat('ab', 32),
+              'app_url' => 'http://127.0.0.1:8742'];
           PHP
           mkdir -p "$RUNNER_TEMP/intake" "$RUNNER_TEMP/php-sessions"
           chmod 700 "$RUNNER_TEMP/intake" "$RUNNER_TEMP/php-sessions"
