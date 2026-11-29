@@ -189,6 +189,20 @@ codAssert($remittance['remittance_status'] === 'REVIEWED' &&
     (int) $remittance['received_by_user_id'] === $cashier['user_id'] &&
     (int) $remittance['reviewed_by_user_id'] === $manager['user_id'],
     'Independent cash receipt and review were not preserved.');
+deliveryRefuse(fn() => deliveryResolveRemittance($pdo, $cashier['user_id'], $run,
+    'FOLLOW_UP_REQUIRED', 'Cashier cannot decide a discrepancy.'), 'only an administrator or manager');
+deliveryRefuse(fn() => deliveryResolveRemittance($pdo, $manager['user_id'], $run,
+    'VARIANCE_ACCEPTED', 'Shortage must not be silently accepted.'), 'shortage cannot be accepted');
+deliveryResolveRemittance($pdo, $manager['user_id'], $run,
+    'REPAYMENT_CONFIRMED', 'Courier returned the missing PHP 1.00; receipt verified.');
+$resolution = $pdo->query('SELECT decision, decision_note FROM delivery_remittance_resolutions
+    WHERE remittance_id=' . (int) $remittance['remittance_id'])->fetch();
+codAssert($resolution['decision'] === 'REPAYMENT_CONFIRMED' &&
+    $resolution['decision_note'] === 'Courier returned the missing PHP 1.00; receipt verified.',
+    'Manager discrepancy decision was not retained.');
+deliveryRefuse(fn() => deliveryResolveRemittance($pdo, $manager['user_id'], $run,
+    'REPAYMENT_CONFIRMED', 'Duplicate decision.'), 'different assigned manager');
+
 
 // Preserve the original COD receipt and reviewed courier remittance during a later refund.
 $codBillBefore = cashBillDetails($pdo, $cashier, $bill);
