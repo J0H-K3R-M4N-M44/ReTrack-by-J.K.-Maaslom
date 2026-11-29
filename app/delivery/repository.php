@@ -808,6 +808,13 @@ function deliveryResolveRemittance(
         if ($expected === $counted) {
             throw new DomainException('This remittance has no cash discrepancy to resolve.');
         }
+        $existing = $pdo->prepare(
+            'SELECT resolution_id FROM delivery_remittance_resolutions WHERE remittance_id = ? FOR UPDATE'
+        );
+        $existing->execute([(int) $remittance['remittance_id']]);
+        if ($existing->fetchColumn()) {
+            throw new DomainException('A discrepancy decision has already been recorded for this remittance.');
+        }
         if ($decision === 'REPAYMENT_CONFIRMED' && $counted >= $expected) {
             throw new DomainException('Repayment confirmation is only valid for a cash shortage.');
         }
