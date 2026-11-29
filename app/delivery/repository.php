@@ -852,35 +852,45 @@ function deliveryReturnRun(
         if (!$run || !in_array($run['run_status'], ['DISPATCHED', 'IN_PROGRESS'], true)) {
             throw new DomainException('Only a dispatched, active delivery run can be physically returned.');
         }
+
         $locationQuery = $pdo->prepare(
-                "SELECT location_id FROM storage_locations WHERE location_id = ? AND branch_id = ?
-                AND is_active = 1 AND location_type IN ('BRANCH_BIN','WORKBENCH') FOR UPDATE"
-            );
+            "SELECT location_id FROM storage_locations WHERE location_id = ? AND branch_id = ?
+            AND is_active = 1 AND location_type IN ('BRANCH_BIN','WORKBENCH') FOR UPDATE"
+        );
         $locationQuery->execute([$locationId, (int) $run['branch_id']]);
         if (!$locationQuery->fetchColumn()) {
             throw new DomainException('Choose an active branch bin or workbench for the physically returned devices.');
-            }
+        }
+
         $ticket = deliveryTicketForUpdate($pdo, $actor, (int) $run['ticket_id']);
         foreach ($ticket['devices'] as $device) {
-                if ($device['custody_state'] !== 'IN_TRANSIT' ||
-                    (int) $device['location_branch_id'] !== (int) $run['branch_id'] ||
-                    $device['location_type'] !== 'TRANSIT') {
+            if ($device['custody_state'] !== 'IN_TRANSIT' ||
+                (int) $device['location_branch_id'] !== (int) $run['branch_id'] ||
+                $device['location_type'] !== 'TRANSIT') {
                 throw new DomainException('Every device must still be in this courier run before confirming its physical return.');
-                }
+            }
             $deviceId = (int) $device['ticket_device_id'];
-            $pdo->prepare("UPDATE ticket_devices SET custody_state = 'AT_LOCATION', physical_location_id = ?
-                WHERE ticket_device_id = ?")->execute([$locationId, $deviceId]);
-                $pdo->prepare("INSERT INTO device_custody_events
+            $pdo->prepare(
+                "UPDATE ticket_devices SET custody_state = 'AT_LOCATION', physical_location_id = ?
+                WHERE ticket_device_id = ?"
+            )->execute([$locationId, $deviceId]);
+            $pdo->prepare(
+                "INSERT INTO device_custody_events
                 (ticket_device_id,event_type,from_location_id,to_location_id,performed_by_user_id,note,happened_at)
-                VALUES (?,'LOCATION_CHANGED',?,?,?, ?,UTC_TIMESTAMP())")
-                ->execute([$deviceId, (int) $device['physical_location_id'], $locationId, $actorId, $reason]);
+                VALUES (?,'LOCATION_CHANGED',?,?,?, ?,UTC_TIMESTAMP())"
+            )->execute([$deviceId, (int) $device['physical_location_id'], $locationId, $actorId, $reason]);
         }
-        $pdo->prepare("UPDATE delivery_run_items SET item_status = 'RETURNED', returned_at = UTC_TIMESTAMP()
-            WHERE delivery_run_id = ? AND item_status = 'OPEN'")->execute([$runId]);
-        $pdo->prepare("UPDATE delivery_runs SET run_status = 'RETURNED', returned_at = UTC_TIMESTAMP()
-            WHERE delivery_run_id = ?")->execute([$runId]);
+
+        $pdo->prepare(
+            "UPDATE delivery_run_items SET item_status = 'RETURNED', returned_at = UTC_TIMESTAMP()
+            WHERE delivery_run_id = ? AND item_status = 'OPEN'"
+        )->execute([$runId]);
+        $pdo->prepare(
+            "UPDATE delivery_runs SET run_status = 'RETURNED', returned_at = UTC_TIMESTAMP()
+            WHERE delivery_run_id = ?"
+        )->execute([$runId]);
         cashAudit($pdo, $actorId, 'delivery_run', $runId, 'DELIVERY_RETURNED_TO_BRANCH', [
-            'location_id' => $locationId ?: null,
+            'location_id' => $locationId,
             'reason' => $reason,
         ]);
         $pdo->commit();
@@ -891,4 +901,3 @@ function deliveryReturnRun(
         throw $error;
     }
 }
-
