@@ -195,6 +195,10 @@ jobs:
       - name: Seed role-isolated repair fixture and verify server behavior
         run: |
           set -euo pipefail
+          mysql -h 127.0.0.1 -u root repairtrack_test_portal \
+            -e "DROP TABLE customer_interaction_messages; DROP TABLE customer_interaction_threads;"
+          php -l tools/migrate.php
+          php tools/migrate.php --apply --yes
           php tests/staff-consoles.php
           php tests/staff-workspace.php
           php -l app/staff/locations.php
