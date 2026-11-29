@@ -236,4 +236,37 @@ codAssert((int) $pdo->query('SELECT COUNT(*) FROM repair_bill_payments WHERE bil
 codAssert((int) $pdo->query('SELECT COUNT(*) FROM delivery_cash_remittances WHERE delivery_run_id=' . $returnRun)->fetchColumn() === 0,
     'Failed delivery return unexpectedly created a cash remittance.');
 
-echo "PASS: branch assignment, courier scope, failed attempt, exact COD, single payment, custody handover and independent remittance review and physical return.\n";
+// After physical return, normal counter settlement and later bill correction/refund may resume.
+$staleReturnBill = cashBillDetails($pdo, $cashier, $returnBill);
+cashRecordPayment($pdo, $cashier['user_id'], $returnBill, $staleReturnBill['version'],
+    '50.00', bin2hex(random_bytes(32)));
+$paidReturnBill = cashBillDetails($pdo, $cashier, $returnBill);
+codRefuse(fn() => cashRecordBillChange($pdo, $manager['user_id'], $returnBill,
+    $staleReturnBill['version'], 'correction', '40.00',
+    'Stale correction after counter payment.', true), 'bill changed');
+cashRecordBillChange($pdo, $manager['user_id'], $returnBill, $paidReturnBill['version'],
+    'correction', '40.00', 'Corrected charge after failed delivery return.', true);
+$correctedReturnBill = cashBillDetails($pdo, $cashier, $returnBill);
+codAssert($correctedReturnBill['refund_due_cents'] === 1000 &&
+    $correctedReturnBill['balance_cents'] === 0,
+    'Post-return bill correction did not calculate the PHP 10 refund due.');
+cashRecordBillChange($pdo, $cashier['user_id'], $returnBill, $correctedReturnBill['version'],
+    'refund', '10.00', 'Returned excess counter payment.', true);
+$refundedReturnBill = cashBillDetails($pdo, $cashier, $returnBill);
+codRefuse(fn() => cashRecordBillChange($pdo, $cashier['user_id'], $returnBill,
+    $correctedReturnBill['version'], 'refund', '10.00',
+    'Duplicate refund from stale screen.', true), 'bill changed');
+codRefuse(fn() => cashRecordBillChange($pdo, $cashier['user_id'], $returnBill,
+    $refundedReturnBill['version'], 'refund', '0.01',
+    'Refund beyond remaining due.', true), 'refund due');
+codAssert($refundedReturnBill['refund_due_cents'] === 0 &&
+    count($refundedReturnBill['payments']) === 1 &&
+    $refundedReturnBill['payments'][0]['amount'] === '50.00',
+    'Refund rewrote the original cash receipt or left a refund due.');
+$stillAtBranch = $pdo->query('SELECT custody_state,physical_location_id FROM ticket_devices WHERE ticket_device_id=' .
+    $returnDevice)->fetch();
+codAssert($stillAtBranch['custody_state'] === 'AT_LOCATION' &&
+    (int) $stillAtBranch['physical_location_id'] === $location,
+    'Financial correction/refund changed physical device custody.');
+
+echo "PASS: COD delivery, failed physical return, post-return correction/refund, stale-write and custody safeguards.\n";
