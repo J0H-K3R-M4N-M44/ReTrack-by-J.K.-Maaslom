@@ -210,11 +210,11 @@ try {
     };
   });
   assert.deepEqual(boardPalette, {
-    laneBackground: 'rgb(253, 230, 138)',
+    laneBackground: 'rgb(254, 243, 199)',
     laneText: 'rgb(28, 13, 2)',
     laneBorder: 'rgb(183, 121, 31)',
     laneSecondaryText: 'rgb(91, 50, 21)',
-    cardBackground: 'rgb(254, 243, 199)',
+    cardBackground: 'rgb(253, 230, 138)',
     cardText: 'rgb(28, 13, 2)',
     cardBorder: 'rgb(183, 121, 31)',
   }, 'Status-board lane and card surfaces must follow Linen theme tokens');
