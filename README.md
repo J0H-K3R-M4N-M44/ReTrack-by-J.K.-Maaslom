@@ -64,7 +64,7 @@ Managers can issue one final bill for a ticket after every device is ready and h
 - A public landing page with the existing MP4 hero background, scroll navigation, responsive sections, and reduced-motion support
 - A role-based page wireframe for customer, counter officer, technician, and branch administrator workflows
 
-Ticket issuance captures an accessory checklist, condition photo and storage location for each device, with one signed intake form covering the ticket. Customers can approve or decline a shared estimate through private tracking; managers can issue final bills and cashiers can record counter-cash settlement and confirmed pickup. Parts operations, COD delivery, refunds, customer chat/requests, and quote proof attachments/change orders remain to be built. This is a local learning build, not a hardened public service. Do not expose it to the internet or use real customer data until access controls, audit handling, HTTPS, backups, and recovery workflows are complete.
+Ticket issuance captures an accessory checklist, condition photo and storage location for each device, with one signed intake form covering the ticket. Customers can approve or decline a shared estimate through private tracking; managers can issue final bills and cashiers can record counter-cash settlement and confirmed pickup. Customers can also open per-device conversations and submit upgrade, customization or cancellation requests, with staff replies and audited request states. These requests do not automatically change repair work or billing. COD delivery, automated customer alerts, QR generation/scanning, and quote proof attachments/change orders remain to be built. This is a local learning build, not a hardened public service. Do not expose it to the internet or use real customer data until access controls, audit handling, HTTPS, backups, and recovery workflows are complete.
 
 ## Development branches
 
@@ -93,6 +93,6 @@ See [home content notes](docs/home-content.md) for the preparation guide, FAQ an
 
 The standalone prototype and expanded classroom seeder now live on [Demo-System](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/tree/Demo-System). This branch keeps the working PHP application and original SQL regression fixtures. See [remaining workflows](docs/system-gaps.md) and [pending legacy branch cleanup](docs/branch-cleanup.md).
 
-## Customer portal and console improvements
+## Customer conversations and service requests
 
-Private customer tracking, revocable access codes, customer-safe technician updates and queue filters now reuse the existing database. See [the workflow and tests](docs/customer-tracking.md). Existing databases should use the migration runner described above.
+Private tracking now supports per-device customer conversations and upgrade, customization and cancellation requests. Staff replies and request decisions are stored separately from estimate comments and repair status events. Existing databases need the additive `customer_interactions.sql` migration; review pending changes, back up and pause writes, then apply it with `php tools/migrate.php --apply`. See [the workflow, permissions and tests](docs/customer-tracking.md).
