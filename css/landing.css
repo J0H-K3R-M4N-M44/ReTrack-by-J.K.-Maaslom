@@ -787,3 +787,23 @@
 #services .process-card a {
   color: var(--gold-300);
 }
+
+
+/* Public landing page: editorial Georgia with warm service surfaces. */
+.landing-body { color: #1c0d02; background: #fffbeb; font-family: Georgia, 'Times New Roman', serif; }
+.site-header { background: rgb(254 243 199 / .97); border-color: #78350f; }
+.site-brand, .site-nav a, .site-footer > a:last-child { color: #451a03; }
+.site-nav a:hover, .site-footer > a:last-child:hover { color: #a16207; }
+.site-brand .brand-mark, .site-nav .nav-cta { color: #fff; background: #a16207; }
+.section { color: #1c0d02; background: #fffbeb; }
+.section:nth-of-type(even) { background: #fef3c7; }
+.section-heading p, .process-card p, .site-footer p { color: #5b3215; }
+.process-card, .faq-item { color: #1c0d02; background: #fef3c7; border-color: #b7791f; border-radius: 8px; }
+.process-card a, .faq-item a { color: #854d0e; }
+.button-primary, .nav-cta { color: #fff; background: #a16207; border-color: #a16207; }
+.button-quiet { color: #451a03; border-color: #78350f; }
+.site-footer { color: #1c0d02; background: #fde68a; border-color: #78350f; }
+/* Keep the photographic hero readable while the rest of the page is light. */
+.hero, .hero :is(h1, p, a), .hero .eyebrow { color: #fff; }
+.hero-shade { background: linear-gradient(90deg, rgb(28 13 2 / .78), rgb(28 13 2 / .25)); }
+.landing-body :is(a, button):focus-visible { outline: 3px solid #a16207; outline-offset: 3px; }
