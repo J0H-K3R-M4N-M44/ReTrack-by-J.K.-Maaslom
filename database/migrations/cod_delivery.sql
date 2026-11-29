@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS delivery_run_items (
   delivery_run_item_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   delivery_run_id BIGINT UNSIGNED NOT NULL,
   ticket_device_id BIGINT UNSIGNED NOT NULL,
-  item_status ENUM('OPEN','DELIVERED','RETURNED') NOT NULL DEFAULT 'OPEN',
+  item_status ENUM('OPEN','DELIVERED','RETURNED','CANCELLED') NOT NULL DEFAULT 'OPEN',
   delivered_at DATETIME NULL,
   returned_at DATETIME NULL,
   active_ticket_device_id BIGINT UNSIGNED GENERATED ALWAYS AS (
@@ -56,6 +56,9 @@ CREATE TABLE IF NOT EXISTS delivery_run_items (
   CONSTRAINT fk_delivery_item_run FOREIGN KEY (delivery_run_id) REFERENCES delivery_runs(delivery_run_id),
   CONSTRAINT fk_delivery_item_device FOREIGN KEY (ticket_device_id) REFERENCES ticket_devices(ticket_device_id)
 ) ENGINE=InnoDB;
+
+ALTER TABLE delivery_run_items MODIFY COLUMN item_status
+  ENUM('OPEN','DELIVERED','RETURNED','CANCELLED') NOT NULL DEFAULT 'OPEN';
 
 CREATE TABLE IF NOT EXISTS delivery_attempts (
   delivery_attempt_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
