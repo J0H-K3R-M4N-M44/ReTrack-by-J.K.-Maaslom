@@ -204,6 +204,9 @@ try {
     }
     if (width === 390 || width === 320) {
       await page.screenshot({ path: site + `/workspace-board-mobile-${width}.png`, fullPage: true });
+      await boardGroup.scrollIntoViewIfNeeded();
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.screenshot({ path: site + `/workspace-board-mobile-${width}-viewport.png` });
     }
   }
 
@@ -231,9 +234,18 @@ try {
       assert(cells.length > 0 && cells.every((cell) => cell.label && cell.renderedLabel === cell.label),
         `History record labels are missing or out of sync at ${width}px`);
       assert.equal(await page.locator('.workspace-table tbody').evaluate((element) => getComputedStyle(element).display), 'grid');
+      await assertVisualOrder(historyRow.locator('td'), `History fields at ${width}px`);
+      const cellBounds = await historyRow.locator('td').evaluateAll((elements) =>
+        elements.map((element) => element.getBoundingClientRect())
+      );
+      assert(cellBounds.every((bounds) => bounds.width > 0 && bounds.left >= 0 && bounds.right <= width),
+        `History field leaves the viewport at ${width}px`);
     }
     if (width === 390 || width === 320) {
       await page.screenshot({ path: site + `/workspace-history-mobile-${width}.png`, fullPage: true });
+      await historyRow.scrollIntoViewIfNeeded();
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.screenshot({ path: site + `/workspace-history-mobile-${width}-viewport.png` });
     }
   }
 
@@ -341,9 +353,18 @@ try {
         `Cash desk record labels are missing or out of sync at ${width}px`);
       const actionBounds = await cashRow.getByRole('link', { name: 'Open cash record' }).boundingBox();
       assert(actionBounds && actionBounds.height >= 44, 'Cash record action target is smaller than 44px');
+      await assertVisualOrder(cashRow.locator('td'), `Cash desk fields at ${width}px`);
+      const cellBounds = await cashRow.locator('td').evaluateAll((elements) =>
+        elements.map((element) => element.getBoundingClientRect())
+      );
+      assert(cellBounds.every((bounds) => bounds.width > 0 && bounds.left >= 0 && bounds.right <= width),
+        `Cash desk field leaves the viewport at ${width}px`);
     }
     if (width === 390 || width === 320) {
       await cash.screenshot({ path: site + `/workspace-cash-mobile-${width}.png`, fullPage: true });
+      await cashRow.scrollIntoViewIfNeeded();
+      await cash.evaluate(() => document.activeElement?.blur());
+      await cash.screenshot({ path: site + `/workspace-cash-mobile-${width}-viewport.png` });
     }
   }
   await cashContext.close();
