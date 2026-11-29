@@ -8,6 +8,8 @@ on:
       - 'app/**'
       - 'database/schema.sql'
       - 'database/migrations/bill_corrections.sql'
+      - 'database/migrations/cod_delivery.sql'
+      - 'tests/migrations.php'
       - 'tools/migration_support.php'
       - 'admin/**'
       - 'views/**'
@@ -112,6 +114,7 @@ jobs:
           "
           php tools/migrate.php --apply --yes
           php tools/migrate.php --status
+          php tests/migrations.php
           php tests/payment-pickup.php
           php tests/payment-pickup.php --cancel
           php tests/payment-pickup.php --cancel-free
