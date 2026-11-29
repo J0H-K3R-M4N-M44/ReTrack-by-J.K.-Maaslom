@@ -801,6 +801,13 @@ function deliveryCancelAssignedRun(
         if ((int) $attemptQuery->fetchColumn() !== 0) {
             throw new DomainException('A delivery with recorded attempts must be physically returned to the branch.');
         }
+        $ticket = deliveryTicketForUpdate($pdo, $actor, (int) $run['ticket_id']);
+        foreach ($ticket['devices'] as $device) {
+            if ($device['custody_state'] !== 'AT_LOCATION' ||
+                (int) $device['location_branch_id'] !== (int) $run['branch_id']) {
+                throw new DomainException('Every device must remain in branch custody before an assigned delivery can be cancelled.');
+            }
+        }
 
         $pdo->prepare(
             "UPDATE delivery_run_items SET item_status = 'CANCELLED'
