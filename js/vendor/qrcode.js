@@ -2295,3 +2295,8 @@ var qrcode = function() {
 }(function () {
     return qrcode;
 }));
+
+// Expose the generator for classic browser scripts.
+if (typeof window !== 'undefined' && typeof qrcode === 'function') {
+  window.qrcode = qrcode;
+}
