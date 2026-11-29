@@ -790,3 +790,70 @@ body.rt-layout { min-height:100vh; color:var(--rt-text); background:linear-gradi
   color: #6b4b32;
   opacity: 1;
 }
+
+
+/* COD remittance rows become labelled records on narrow screens. */
+@media (max-width: 767px) {
+  .rt-layout .delivery-remittance-table {
+    overflow: visible;
+  }
+  .rt-layout .delivery-remittance-table table {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    border-collapse: separate;
+  }
+  .rt-layout .delivery-remittance-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .rt-layout .delivery-remittance-table tbody {
+    display: grid;
+    gap: 12px;
+  }
+  .rt-layout .delivery-remittance-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px 14px;
+    border: 1px solid var(--rt-line);
+    border-radius: 12px;
+    background: var(--rt-panel);
+  }
+  .rt-layout .delivery-remittance-table tbody td {
+    display: block;
+    min-width: 0;
+    width: auto;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--rt-line);
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .rt-layout .delivery-remittance-table tbody td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    color: var(--rt-muted);
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+  .rt-layout .delivery-remittance-table tbody td:last-child {
+    border-bottom: 0;
+  }
+  .rt-layout .delivery-remittance-table .console-form {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .rt-layout .delivery-remittance-table .console-form :is(input, select, textarea, button) {
+    max-width: 100%;
+  }
+}
