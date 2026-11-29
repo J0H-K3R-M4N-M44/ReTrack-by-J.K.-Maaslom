@@ -211,7 +211,12 @@ expectResult($replacementMovement > $originalMovement,
 expectResult((int) stockRun($pdo, 'SELECT COUNT(*) FROM ticket_parts_used WHERE ticket_device_id=?',
     [$id])->fetchColumn() === 2, 'Installation history was lost after the return.');
 pilotProgress($pdo,$technician,$id,'TESTING');
-pilotProgress($pdo,$technician,$id,'READY_FOR_PICKUP');
+$current = consoleDevice($pdo, $manager, $id);
+consoleSave($pdo, $manager['user_id'], $id, consoleVersion($current), [
+    'action' => 'qa_review',
+    'qa_result' => 'PASS',
+    'qa_note' => 'Installed parts and final bench checks verified.',
+]);
 $bill = cashIssueFinalBill($pdo,$manager['user_id'],$waiting['ticket'],$cashTicket($waiting));
 foreach ([$bill=>'2750.00',$cancelBill=>'350.00'] as $billId=>$due) {
     $record = cashBillDetails($pdo,$cashier,$billId);
