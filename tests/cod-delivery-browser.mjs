@@ -123,7 +123,7 @@ try {
   await receiveButton.scrollIntoViewIfNeeded();
   const actionPosition = await receiveButton.evaluate(button => {
     const rect = button.getBoundingClientRect();
-    const dock = document.querySelector('.mobile-dock, .workspace-mobile-dock, [data-mobile-dock]');
+    const dock = document.querySelector('.rt-dock');
     const dockTop = dock ? dock.getBoundingClientRect().top : innerHeight;
     return { bottom: Math.round(rect.bottom), dockTop: Math.round(dockTop), visible: rect.bottom <= dockTop };
   });
