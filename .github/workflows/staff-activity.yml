@@ -12,6 +12,7 @@ on:
       - 'tests/activity-browser.mjs'
       - 'tests/mvp-staff-accessibility.mjs'
       - 'tests/intake-receipt-browser.mjs'
+      - 'tests/ticket-issuance-browser.mjs'
       - 'tests/intake-search-browser.mjs'
       - 'tests/device-handovers-browser.mjs'
       - 'views/**'
