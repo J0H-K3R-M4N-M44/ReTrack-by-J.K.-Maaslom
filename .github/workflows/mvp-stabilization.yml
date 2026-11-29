@@ -5,6 +5,10 @@ on:
     branches: [MVP-Stabilization, MVP-UX-Polish-2026-11-25, MVP-Role-Overviews-2026-11-26, MVP-Cross-Role-Browser-Evidence-2026-11-29]
     paths:
       - 'admin/dashboard.php'
+      - 'index.php'
+      - 'css/landing.css'
+      - 'js/landing.js'
+      - 'tests/home-browser.mjs'
       - 'css/dashboard.css'
       - 'css/workspace.css'
       - 'css/workspace-design.css'
@@ -215,7 +219,7 @@ jobs:
           node tests/workspace-browser.mjs
           case "${{ matrix.suite }}" in
             quotes) node tests/quotes-browser.mjs && node tests/storage-locations-browser.mjs && node tests/consoles-browser.mjs ;;
-            public) php tests/public-tracking.php && node tests/mvp-accessibility-browser.mjs && node tests/public-browser.mjs ;;
+            public) php tests/public-tracking.php && node tests/mvp-accessibility-browser.mjs && node tests/public-browser.mjs && node tests/home-browser.mjs ;;
             *) exit 2 ;;
           esac
       - name: Upload fictional quote/customer tracking screenshots
