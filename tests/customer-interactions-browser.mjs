@@ -38,7 +38,8 @@ try {
   customerPage.on('pageerror', error => browserErrors.push(error.message));
   await customerPage.goto(base + '/track.php#code=' + code);
   await customerPage.locator('#tracking-code').waitFor();
-  await customerPage.locator('#portal-pin').fill('4567');
+  assert.match(fixture.portal_pin, /^[0-9]{4}$/);
+  await customerPage.locator('#portal-pin').fill(fixture.portal_pin);
   await customerPage.getByRole('button', { name: 'View repair' }).click();
   await customerPage.getByRole('heading', { name: 'Your repair update' }).waitFor();
 
