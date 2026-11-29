@@ -572,3 +572,5 @@
 .quote-breakdown > div { border-color: #d6b77a; }
 .quote-breakdown dt small { color: #5b3215; }
 .next-action { border-left-color: #a16207 !important; }
+
+.status-out_for_delivery, .status-in_transit { color:#115e59; background:#e6f4f1; border-color:#0f766e; }
