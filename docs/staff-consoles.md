@@ -8,10 +8,10 @@
 | Manager | Assigned-branch repair queue, technician assignment, intake drafts and issuance. No staff-account administration or technician private notes. |
 | Intake agent | Assigned-branch queue, new intake, draft editing, evidence checks and ticket issuance. |
 | Technician | Only assigned devices within active assigned branches. Review stage changes and save private work notes. |
-| Courier | Read-only item-level transfer manifests for assigned origin/destination branches, with route, destination storage and handover condition notes. |
-| Viewer | Read-only device status and location for assigned branches. No customer contact, intake descriptions, signatures or private notes. |
+| Courier | Assigned delivery and item-level transfer workflows, limited to assigned runs and branches. Delivery records include private destination details only for the assigned courier. |
+| Cashier | Search bills, record counter cash, confirm paid counter handover, and receive/reconcile COD remittances within assigned branch scope. |\n| Viewer | Read-only device status and location for assigned branches. No customer contact, intake descriptions, signatures or private notes. |
 
-Cashiers can search bills, record counter cash and finish a paid counter pickup. Managers and administrators can issue a final bill after every device on the ticket is ready and has an approved estimate. COD, courier handover, transfer dispatch and transfer receipt remain pending.
+Managers and administrators can issue a final bill after every device on the ticket is ready and has an approved estimate. Cashiers can search bills, record counter cash, finish a paid counter pickup and receive COD remittances. COD delivery includes manager assignment/reassignment, courier dispatch and delivery attempts, exact COD collection, cashier remittance and manager review. Separate branch-transfer dispatch/receipt workflows are also implemented; partial-ticket ownership and some exception paths remain limited.
 
 ## Screen layout and workflow
 
@@ -44,7 +44,7 @@ Allowed repair paths are deliberately limited:
 - In repair → Awaiting parts or Testing.
 - Testing → In repair or Ready for pickup.
 
-Starting In repair requires the latest quote to be approved, except a return from Testing. Devices must be physically at a location for a stage change. Staff can prepare an estimate and record the customer's decision. Completion is available only after a final bill is fully paid and staff confirms the customer or authorized representative checked the devices and accessories. Cancellation, refunds, digital signatures and courier delivery are still excluded.
+Starting In repair requires the latest quote to be approved, except a return from Testing. Devices must be physically at a location for a stage change. Staff can prepare an estimate and record the customer's decision. Completion is available only after a final bill is fully paid and staff confirms the customer or authorized representative checked the devices and accessories. Cancellation and cash refunds use separate audited workflows; COD delivery is a separate courier/cashier workflow. Digital signatures are not captured in-app; intake records signed-form acknowledgement and evidence.
 
 Forms use CSRF protection, expiring one-use review keys, version checks, prepared queries and transactional status/history/audit updates. Failed writes roll back. Older displayed forms cannot silently overwrite newer progress.
 
