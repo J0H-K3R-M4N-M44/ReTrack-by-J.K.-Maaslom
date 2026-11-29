@@ -107,6 +107,7 @@ jobs:
           node --check js/tracking-qr.js
           node --check js/vendor/qrcode.js
           node --check tests/ticket-issuance-browser.mjs
+          node --check tests/tracking-qr-browser.mjs
           node --check tests/intake-issued-public-browser.mjs
           node --check tests/intake-cross-role-browser.mjs
           php -l tests/intake-cross-role-fixture.php
@@ -124,6 +125,8 @@ jobs:
           }
           reset_login_throttle
           node tests/ticket-issuance-browser.mjs
+          reset_login_throttle
+          node tests/tracking-qr-browser.mjs
           php tests/intake-cross-role-fixture.php
           reset_login_throttle
           node tests/intake-issued-public-browser.mjs
