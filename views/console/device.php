@@ -204,7 +204,7 @@ require __DIR__ . '/../workspace/navigation.php';
             <article class="console-event">
                 <strong><?= $qa['result'] === 'PASS' ? 'Passed' : 'Failed' ?></strong>
                 · <?= h($qa['reviewer']) ?> · <time><?= h(workspaceDate($qa['created_at'])) ?> PH time</time>
-                <?php if ($qa['review_note']): ?><p><?= h($qa['review_note']) ?></p><?php endif; ?>
+                <?php if ($qa['review_note'] && in_array($user['role'], ['ADMIN', 'MANAGER', 'TECHNICIAN'], true)): ?><p><?= h($qa['review_note']) ?></p><?php endif; ?>
             </article>
         <?php endforeach; ?>
     </section>
