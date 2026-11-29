@@ -107,6 +107,7 @@
                     <h4>Message from the service team</h4>
                     <p class="public-message"><?= h($device['public_summary']) ?></p>
                 <?php endif; ?>
+                <?php if ($interactionStorageReady): ?>
                 <section class="public-interactions" aria-labelledby="interactions-heading-<?= $deviceIndex + 1 ?>">
                     <h4 id="interactions-heading-<?= $deviceIndex + 1 ?>">Messages and service requests</h4>
                     <p>Use this private thread to ask the team a question or request a change. A request is not an automatic approval or repair cancellation.</p>
@@ -179,6 +180,12 @@
                         </form>
                     <?php endif; ?>
                 </section>
+                <?php else: ?>
+                <section class="public-interactions">
+                    <h4>Messages and service requests</h4>
+                    <p>Customer messaging is not enabled on this database yet. Please contact the service branch while the database upgrade is pending.</p>
+                </section>
+                <?php endif; ?>
             </section>
         <?php endforeach; ?>
         </div>
