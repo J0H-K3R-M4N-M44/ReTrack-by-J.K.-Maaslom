@@ -21,6 +21,14 @@ const shot = name => screenshots + '/' + name;
 async function press(page, name) {
   await page.getByRole('button', { name, exact: true }).click();
 }
+async function captureReview(page, fileName) {
+  const reviewForm = page.locator('form').filter({
+    has: page.locator('button[name="intent"][value="save"]'),
+  });
+  assert.equal(await reviewForm.count(), 1, 'Expected one active review dialogue: ' + fileName);
+  await reviewForm.scrollIntoViewIfNeeded();
+  await reviewForm.screenshot({ path: shot(fileName) });
+}
 async function checkWidth(page) {
   const width = await page.evaluate(() => ({
     viewport: innerWidth,
@@ -53,7 +61,7 @@ try {
   await manager.locator('#technician').selectOption(String(fixture.technicianId));
   await press(manager, 'Review assignment');
   await manager.getByRole('button', { name: 'Confirm change', exact: true }).waitFor();
-  await manager.screenshot({ path: shot('cross-role-manager-assignment-review.png') });
+  await captureReview(manager, 'cross-role-manager-assignment-review.png');
   await press(manager, 'Confirm change');
 
   // Technician diagnosis is recorded before the manager prepares the estimate.
@@ -66,7 +74,7 @@ try {
     await press(technician, 'Review progress');
     await technician.getByRole('button', { name: 'Confirm change', exact: true }).waitFor();
     await checkWidth(technician);
-    await technician.screenshot({ path: shot(fileName) });
+    await captureReview(technician, fileName);
     await press(technician, 'Confirm change');
     await technician.locator('#repair-status').waitFor();
   }
@@ -90,12 +98,12 @@ try {
   await manager.locator('[name=other_description]').fill('');
   await manager.locator('[name=other_amount]').fill('0.00');
   await press(manager, 'Review draft');
-  await manager.screenshot({ path: shot('cross-role-manager-estimate-draft-review.png') });
+  await captureReview(manager, 'cross-role-manager-estimate-draft-review.png');
   await press(manager, 'Confirm and save');
 
   await manager.locator('[name=confirm]').check();
   await press(manager, 'Review sharing');
-  await manager.screenshot({ path: shot('cross-role-manager-estimate-sharing-review.png') });
+  await captureReview(manager, 'cross-role-manager-estimate-sharing-review.png');
   await press(manager, 'Confirm and save');
 
   await manager.locator('[name=decision]').selectOption('APPROVED');
@@ -105,7 +113,7 @@ try {
   );
   await manager.locator('[name=confirm]').check();
   await press(manager, 'Review response');
-  await manager.screenshot({ path: shot('cross-role-manager-customer-response-review.png') });
+  await captureReview(manager, 'cross-role-manager-customer-response-review.png');
   await press(manager, 'Confirm and save');
   assert((await manager.locator('body').innerText()).includes('Approved'));
 
@@ -153,7 +161,7 @@ try {
   await manager.getByRole('link', { name: 'Open billing and handover' }).click();
   await manager.locator('[name=confirm]').check();
   await press(manager, 'Review bill issuance');
-  await manager.screenshot({ path: shot('cross-role-manager-final-bill-review.png') });
+  await captureReview(manager, 'cross-role-manager-final-bill-review.png');
   await press(manager, 'Issue final bill');
   await manager.getByRole('heading', { name: 'Record counter cash' }).waitFor();
 
@@ -174,13 +182,13 @@ try {
   assert.equal(await cashier.locator('#cash-amount').inputValue(), '375.00');
   await cashier.locator('[name=confirm]').check();
   await press(cashier, 'Review payment');
-  await cashier.screenshot({ path: shot('cross-role-cashier-payment-review-360.png') });
+  await captureReview(cashier, 'cross-role-cashier-payment-review-360.png');
   await press(cashier, 'Confirm cash received');
 
   await cashier.locator('#recipient').fill('Browser Journey Customer');
   await cashier.locator('[name=condition_confirmed]').check();
   await press(cashier, 'Review handover');
-  await cashier.screenshot({ path: shot('cross-role-cashier-handover-review-360.png') });
+  await captureReview(cashier, 'cross-role-cashier-handover-review-360.png');
   await press(cashier, 'Confirm handover and close ticket');
   await cashier.getByRole('heading', { name: 'Ticket closed' }).waitFor();
 
