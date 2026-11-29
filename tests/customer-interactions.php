@@ -34,12 +34,25 @@ $tech = $staff['accounts']['TECHNICIAN'];
 $deviceId = (int) $staff['device'];
 $code = (string) $portal['code']; // The preceding public test leaves a legacy private token active.
 $deviceRecord = consoleDevice($pdo, $manager, $deviceId);
+$phoneQuery = $pdo->prepare(
+    "SELECT cc.normalized_value
+     FROM customer_contacts cc
+     JOIN repair_tickets rt ON rt.customer_id = cc.customer_id
+     WHERE rt.ticket_id = ? AND cc.contact_type = 'PHONE'
+     ORDER BY cc.is_primary DESC, cc.contact_id DESC LIMIT 1",
+);
+$phoneQuery->execute([(int) $deviceRecord['ticket_id']]);
+$phoneDigits = preg_replace('/[^0-9]/', '', (string) $phoneQuery->fetchColumn());
+if (strlen($phoneDigits) < 7 || strlen($phoneDigits) > 15) {
+    throw new RuntimeException('The browser fixture needs a valid customer phone number.');
+}
 file_put_contents(
     __DIR__ . '/customer-interaction-fixture.json',
     json_encode([
         'device_id' => $deviceId,
         'ticket_id' => (int) $deviceRecord['ticket_id'],
         'item_code' => $deviceRecord['item_code'],
+        'portal_pin' => substr($phoneDigits, -4),
     ], JSON_THROW_ON_ERROR),
 );
 
