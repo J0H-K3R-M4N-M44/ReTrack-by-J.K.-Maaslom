@@ -36,6 +36,7 @@ function runMigrationTest(array $args, string $input = ''): array
 $users = $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
 $tickets = $pdo->query('SELECT COUNT(*) FROM repair_tickets')->fetchColumn();
 // Simulate the pre-workspace schema only inside the disposable fixture database.
+$pdo->exec('DROP TABLE IF EXISTS repair_qa_reviews');
 $pdo->exec('DROP TABLE IF EXISTS password_reset_tokens');
 $pdo->exec('DROP TABLE IF EXISTS repair_bill_payments');
 $pdo->exec(
@@ -67,6 +68,7 @@ migrationAssert(
     'Upgrade failed: ' . $output,
 );
 migrationAssert(migrationPending($pdo) === [], 'Upgrade still pending');
+migrationAssert(migrationHasTable($pdo, 'repair_qa_reviews'), 'Independent QA review table missing');
 migrationAssert(migrationHasTable($pdo, 'delivery_runs'), 'COD delivery runs missing');
 migrationAssert(migrationHasTable($pdo, 'delivery_run_items'), 'COD delivery items missing');
 migrationAssert(migrationHasTable($pdo, 'delivery_attempts'), 'COD delivery attempts missing');
