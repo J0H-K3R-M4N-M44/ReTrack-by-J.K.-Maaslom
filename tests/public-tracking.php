@@ -93,6 +93,15 @@ $json = json_encode($repair);
 checkPublic(!str_contains($json, 'PRIVATE_SENTINEL'), 'Private note leaked');
 checkPublic(!str_contains($json, 'internal_note'), 'Private field returned');
 checkPublic(str_contains($json, 'Your device is being assessed.'), 'Customer update missing');
+checkPublic(
+    count($repair['events']) === 1 &&
+    $repair['events'][0]['public_summary'] === 'Your device is being assessed. <script>alert(1)</script>',
+    'Technician update was not attached to the customer timeline',
+);
+checkPublic(
+    $repair['events'][0]['item_code'] === $repair['devices'][0]['item_code'],
+    'Customer timeline update was attributed to the wrong device',
+);
 checkPublic(!isset($repair['devices'][0]['serial_number_snapshot']), 'Serial number leaked');
 $filtered = consoleDevices($pdo, $manager, ['status' => 'DIAGNOSING']);
 foreach ($filtered['page']['rows'] as $row) {
