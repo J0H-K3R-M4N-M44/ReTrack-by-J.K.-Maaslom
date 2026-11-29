@@ -303,7 +303,7 @@ checkPublic(str_contains(publicNextStep($customerDecisionWaiting), 'Contact the 
 $publicStageCases = [
     ['RECEIVED', 'Received', 'begin the assessment'],
     ['DIAGNOSING', 'Diagnosing', 'Diagnosis is underway'],
-    ['IN_PROGRESS', 'In progress', 'Repair work is in progress'],
+    ['IN_PROGRESS', 'In repair', 'Repair work is in progress'],
     ['TESTING', 'Testing', 'being tested'],
     ['READY_FOR_PICKUP', 'Ready for pickup', 'Staff must complete checkout'],
     ['COMPLETED', 'Completed', 'final handover details'],
