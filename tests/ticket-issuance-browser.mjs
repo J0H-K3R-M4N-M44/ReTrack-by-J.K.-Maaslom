@@ -126,6 +126,31 @@ try {
   await page.waitForURL('**/ticket.php?id=' + id);
   assert.match(await page.locator('h1').textContent(), /^RT-[A-F0-9]{12}$/);
   assert((await page.locator('body').textContent()).includes('RECEIVED'));
+
+  // Generate a private QR link; the four-digit PIN remains separate.
+  await page.locator('[name=confirm_share]').check();
+  await page.getByRole('button', { name: 'Create tracking code and PIN' }).click();
+  const qrPanel = page.locator('[data-tracking-qr]');
+  await qrPanel.waitFor();
+  const issuedCode = await page.locator('#private-code').inputValue();
+  assert.match(issuedCode, /^[A-F0-9]{5}$/);
+  const trackingUrl = await qrPanel.getAttribute('data-tracking-url');
+  assert(trackingUrl.endsWith('/track.php#code=' + issuedCode));
+  assert(!trackingUrl.toLowerCase().includes('pin='));
+  const qrImage = qrPanel.locator('img');
+  await qrImage.waitFor();
+  assert((await qrImage.getAttribute('src')).startsWith('data:image/gif;base64,'));
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.locator('.issuance-page').screenshot({
+    path: screenshots + '/tracking-qr-receipt-desktop.png'
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('.tracking-qr-panel').scrollIntoViewIfNeeded();
+  await page.locator('.issuance-page').screenshot({
+    path: screenshots + '/tracking-qr-receipt-mobile.png'
+  });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+
   const replay = await page.request.post(url + '/admin/intake_issue.php', {
     form: { ...body, intent: 'issue', confirm_issue: '1' },
   });
