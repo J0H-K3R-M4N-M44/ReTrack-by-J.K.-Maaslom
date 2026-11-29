@@ -154,9 +154,10 @@ try {
   await navTooltip.waitFor({ state: 'hidden' });
   await rail.click();
 
-  await page.getByRole('link', { name: 'Repair queue', exact: true }).click();
+  const workspacePages = page.getByRole('navigation', { name: 'Workspace pages' });
+  await workspacePages.getByRole('link', { name: 'Repair queue', exact: true }).click();
   assert((await page.locator('tbody tr').count()) <= 10);
-  await page.getByRole('link', { name: 'Status board', exact: true }).click();
+  await workspacePages.getByRole('link', { name: 'Status board', exact: true }).click();
   assert.equal(await page.locator('table').count(), 0);
   assert((await page.locator('.board-card').count()) <= 10);
   const point = page.locator('.trend-point').first();
@@ -207,7 +208,7 @@ try {
   }
 
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.getByRole('link', { name: 'History', exact: true }).click();
+  await workspacePages.getByRole('link', { name: 'History', exact: true }).click();
   await page.locator('#queue-search').fill('WORK-0');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await page.locator('tbody tr').filter({ hasText: 'WORK-0' }).waitFor();
