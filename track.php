@@ -178,10 +178,24 @@ try {
     http_response_code(503);
     $error = 'Repair updates are temporarily unavailable. Please try again or contact your branch.';
 }
+$interactionStorageReady = true;
 if ($repair) {
-    foreach ($repair['devices'] as &$device) {
-        $device['interactions'] = customerInteractionPortalData(getPDO(), (int) $device['ticket_device_id']);
+    try {
+        foreach ($repair['devices'] as &$device) {
+            $device['interactions'] = customerInteractionPortalData(
+                getPDO(),
+                (int) $device['ticket_device_id'],
+            );
+        }
+        unset($device);
+    } catch (Throwable $problem) {
+        // Older databases remain usable for tracking until the additive migration is applied.
+        error_log('RepairTrack customer interaction storage unavailable: ' . get_class($problem));
+        $interactionStorageReady = false;
+        foreach ($repair['devices'] as &$device) {
+            $device['interactions'] = [];
+        }
+        unset($device);
     }
-    unset($device);
 }
 require __DIR__ . '/views/public/tracking.php';
