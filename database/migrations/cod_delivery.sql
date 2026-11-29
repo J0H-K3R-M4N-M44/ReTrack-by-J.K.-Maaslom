@@ -77,16 +77,45 @@ CREATE TABLE IF NOT EXISTS delivery_attempts (
   )
 ) ENGINE=InnoDB;
 
-ALTER TABLE repair_bill_payments
-  MODIFY COLUMN payment_method ENUM('COUNTER_CASH','CASH_ON_DELIVERY') NOT NULL DEFAULT 'COUNTER_CASH',
-  ADD COLUMN delivery_attempt_id BIGINT UNSIGNED NULL AFTER request_key,
-  ADD UNIQUE KEY uq_cod_payment_attempt (delivery_attempt_id),
-  ADD CONSTRAINT fk_cod_payment_attempt FOREIGN KEY (delivery_attempt_id)
-    REFERENCES delivery_attempts(delivery_attempt_id),
-  ADD CONSTRAINT chk_payment_delivery_method CHECK (
-    (payment_method = 'COUNTER_CASH' AND delivery_attempt_id IS NULL)
-    OR (payment_method = 'CASH_ON_DELIVERY' AND delivery_attempt_id IS NOT NULL)
-  );
+DELIMITER $
+DROP PROCEDURE IF EXISTS migrate_cod_delivery$
+CREATE PROCEDURE migrate_cod_delivery()
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'repair_bill_payments'
+      AND COLUMN_NAME = 'delivery_attempt_id') THEN
+    ALTER TABLE repair_bill_payments ADD COLUMN delivery_attempt_id BIGINT UNSIGNED NULL AFTER request_key;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.STATISTICS
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'repair_bill_payments'
+      AND INDEX_NAME = 'uq_cod_payment_attempt') THEN
+    ALTER TABLE repair_bill_payments ADD UNIQUE KEY uq_cod_payment_attempt (delivery_attempt_id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.TABLE_CONSTRAINTS
+      WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = 'repair_bill_payments'
+      AND CONSTRAINT_NAME = 'fk_cod_payment_attempt') THEN
+    ALTER TABLE repair_bill_payments ADD CONSTRAINT fk_cod_payment_attempt
+      FOREIGN KEY (delivery_attempt_id) REFERENCES delivery_attempts(delivery_attempt_id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.TABLE_CONSTRAINTS
+      WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = 'repair_bill_payments'
+      AND CONSTRAINT_NAME = 'chk_payment_delivery_method') THEN
+    ALTER TABLE repair_bill_payments ADD CONSTRAINT chk_payment_delivery_method CHECK (
+      (payment_method = 'COUNTER_CASH' AND delivery_attempt_id IS NULL)
+      OR (payment_method = 'CASH_ON_DELIVERY' AND delivery_attempt_id IS NOT NULL)
+    );
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'repair_bill_payments'
+      AND COLUMN_NAME = 'payment_method'
+      AND COLUMN_TYPE LIKE '%CASH_ON_DELIVERY%') THEN
+    ALTER TABLE repair_bill_payments MODIFY COLUMN payment_method
+      ENUM('COUNTER_CASH','CASH_ON_DELIVERY') NOT NULL DEFAULT 'COUNTER_CASH';
+  END IF;
+END$
+CALL migrate_cod_delivery()$
+DROP PROCEDURE migrate_cod_delivery$
+DELIMITER ;
 
 CREATE TABLE IF NOT EXISTS delivery_cash_remittances (
   remittance_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
