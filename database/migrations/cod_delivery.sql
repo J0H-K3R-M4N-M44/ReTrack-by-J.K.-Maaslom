@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS delivery_run_items (
   delivery_run_id BIGINT UNSIGNED NOT NULL,
   ticket_device_id BIGINT UNSIGNED NOT NULL,
   bill_id BIGINT UNSIGNED NOT NULL,
-  item_status ENUM('OPEN','DELIVERED','FAILED','RETURNED') NOT NULL DEFAULT 'OPEN',
+  item_status ENUM('OPEN','DELIVERED','RETURNED') NOT NULL DEFAULT 'OPEN',
   delivered_at DATETIME NULL,
   returned_at DATETIME NULL,
   active_ticket_device_id BIGINT UNSIGNED GENERATED ALWAYS AS (
