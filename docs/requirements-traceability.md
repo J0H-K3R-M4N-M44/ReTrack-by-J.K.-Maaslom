@@ -1,0 +1,67 @@
+# Requirements traceability — working audit
+
+Audit branch: `MVP-Cross-Role-Browser-Evidence-2026-11-29`
+
+This is a source/documentation-backed working audit, not a production acceptance certificate. “Implemented” means the workflow is represented in the current branch's application and supporting tests/docs; it does not imply production readiness. Browser/DB verification is called out separately where evidence is known.
+
+## Status key
+
+- **Implemented / evidence recorded** — implementation and a named automated test or browser evidence are documented.
+- **Implemented / verification pending** — implementation is documented or visible in source, but current-branch test evidence has not yet been re-run/confirmed.
+- **Partial** — a usable foundation exists, with a defined workflow gap.
+- **Missing** — not implemented in the PHP application.
+- **Deferred** — intentionally outside the current student-project MVP.
+
+## Functional requirements
+
+| Requirement | Status | Evidence / source | Remaining acceptance work |
+|---|---|---|---|
+| Staff login and role/branch access | Implemented / verification pending | `app/auth.php`, `users`, `user_branch_assignments`; `docs/staff-consoles.md` | Re-run cross-role and cross-branch denial tests on this branch. |
+| Admin creates and manages staff | Implemented / evidence recorded | `docs/staff-management.md`; `tests/staff-management.php`, `tests/staff-browser.mjs` | Reconcile docs: staff-management currently omits Cashier although schema enum includes it. Confirm cashier onboarding UI and permissions. |
+| Intake drafts, device details, damage/problem selections, evidence, signed-form acknowledgement | Implemented / evidence recorded | `docs/ticket-issuance.md`; `tests/ticket-issuance.php`, `tests/ticket-issuance-browser.mjs` | Confirm current acceptance checklist against the original Sogod prototype workflow. |
+| Ticket issue, 5-character public code and PIN-based portal access | Implemented / verification pending | `docs/ticket-issuance.md`, `docs/customer-tracking.md`, schema `portal_code` / `portal_pin_hash` | Re-run collision, rate-limit, replacement/revocation and PIN verification tests. |
+| Customer tracking: status, branch custody and customer-safe updates | Implemented / evidence recorded | `docs/customer-tracking.md`; customer tracking browser tests | Verify no private notes, contact data, serials, signatures or internal storage details leak. |
+| Manager assignment and technician queue/workload limits | Implemented / verification pending | `docs/staff-workspace.md`, `docs/system-gaps.md` | Confirm limit is enforced on writes, including reassignment and concurrent assignment. |
+| Technician diagnosis, repair start time, progress and private notes | Implemented / verification pending | Staff workspace documentation and technician workflow | Confirm repair-start timestamp is persisted and displayed consistently; confirm customer-visible and private updates remain separated. |
+| Estimates, revisions, expiry, customer approve/decline | Implemented / evidence recorded | `docs/quote-and-approval.md`; `tests/quotes-browser.mjs` | Consent proof attachments and change orders after repair starts remain partial/missing. |
+| Customer conversations and upgrade/customization/cancellation requests | Implemented / verification pending | `docs/customer-tracking.md`, `docs/system-gaps.md` | Approval intentionally does not itself change repair work, cancel a ticket, reverse a bill or issue a refund; a separate authorized workflow is required. Attachments and notification delivery remain missing. |
+| Repair completion, QA, ready-for-pickup and history/archive | Partial | Staff workspace and lifecycle documentation | Confirm QA is a distinct enforced gate, and completed/cancelled devices remain searchable in a dedicated archive/history view. |
+| Final bill, cashier ticket-code lookup, counter cash and pickup handover | Implemented / verification pending | `README.md`, `docs/system-gaps.md`, cash workflow tests | Re-run cashier search, exact balance, partial payment, overpayment rejection, paid pickup and handover tests. |
+| Bill corrections, refunds and whole-ticket cancellation checkout | Implemented / evidence recorded | `docs/system-gaps.md`; cash and cancellation tests | Expand void/reissue and refund edge-case coverage; do not treat correction/refund as ordinary payment. |
+| COD dispatch, courier assignment, delivery attempts, collection and remittance | Implemented / evidence recorded | `docs/system-gaps.md`; `tests/cod-delivery.php`, COD browser suite | Latest financial regression additions require current CI confirmation. Delivery exception and reversal cases need deeper coverage. |
+| Parts reservation, installation, returns, quarantine, stocktake and transfer | Partial (controlled pilot) | `docs/system-gaps.md` | Price-aware approval thresholds, lot-level provenance and full purchasing/accounting are deferred. |
+| Branch/location administration and Google Maps simulation | Partial / Missing | `docs/system-gaps.md`; `database/schema.sql` | Branch records and storage locations exist; branch/location management UI is incomplete. Google Maps simulation is not evidenced in this PHP branch. |
+| Admin analytics: repair trends, damage causes, upgrades and workload | Partial | `docs/system-gaps.md`; `docs/staff-workspace.md` | 7/30/90-day operational and cash reports exist; structured damage-cause, upgrade-demand and reassignment-aware workload analytics remain incomplete. |
+| Searchable notification inbox and automatic customer alerts | Missing | `docs/system-gaps.md`, `docs/customer-tracking.md` | Add only after defining delivery channel, consent, retry and failure handling. SMS/email alerts are not implemented. |
+| Printed QR link for tracking | Implemented / verification pending | `README.md`, `docs/system-gaps.md` | Dedicated in-app camera scanner is not implemented; QR must not bypass separate PIN. |
+| Responsive role views and mobile navigation | Implemented / verification pending | Role browser suites and responsive UI docs | Complete full viewport/browser regression for every operational dialogue; preserve one screenshot per dialogue as requested. |
+| Account/device/parts image upload and hover previews | Verification pending | Intake evidence upload documented; other image/hover requirements not yet source-verified in this audit | Inspect each entity type and validate MIME, size, authorization, storage privacy and hover behavior. |
+
+## Non-functional and release requirements
+
+| Requirement | Status | Notes |
+|---|---|---|
+| Prepared statements, CSRF, role/branch checks, stale-write guards | Implemented / verification pending | Re-run security and authorization suites; this is not a public-deployment certification. |
+| Customer portal privacy and no-cache/referrer protections | Implemented / verification pending | Re-test portal headers, rate limiting, session expiry and data disclosure. |
+| MySQL target-version migration rehearsal | Missing / release blocker | Run against a disposable database matching the target MySQL version; do not apply to production. |
+| Backup and restore rehearsal | Missing / release blocker | Demonstrate recoverable backup and restore, not just backup creation. |
+| Production HTTPS, mail delivery, monitoring and retention policy | Missing / release blocker | Local mail sink or local test success does not prove production delivery. |
+| Production deployment | Deferred | Current hosted deployment is not an acceptance target; do not expose real customer data. |
+
+## Documentation contradictions found
+
+1. `docs/staff-management.md` says there is no Cashier role in the schema. The current `database/schema.sql` role enum explicitly includes `CASHIER`. Update the staff guide after verifying the actual staff-management form and role gate.
+2. `docs/home-content.md` describes COD delivery as planned, while `docs/system-gaps.md` documents a completed COD workflow on this development branch. The public home copy must be reconciled with the actual branch capabilities.
+3. The current `README.md` still describes COD, refunds and the camera scanner as future work and says the payments-inventory scope excludes COD/refunds. That text is stale relative to the development-branch COD and financial work. Do not update the README until the release boundary and branch target are confirmed.
+4. `docs/system-gaps.md` is more current about COD, but its “main” and development-branch wording must not be conflated. This audit is for the named development branch only.
+
+## Coverage calculation
+
+No defensible single percentage is assigned in this working audit. A percentage requires a frozen, weighted acceptance checklist and repeatable evidence per requirement. Counting every feature equally would distort the result (for example, a QR convenience feature should not weigh the same as ticket custody, payment integrity or customer privacy). The earlier 68% functional / 55% verified figures are provisional estimates, not measured coverage.
+
+## Immediate next work
+
+1. Reconcile the three stale documents above after checking current role forms and public copy.
+2. Verify the partially evidenced requirements against their implementation and named tests.
+3. Run the relevant CI/browser suites and capture dialogue-level screenshots.
+4. Freeze weighted acceptance criteria and calculate implementation and verification coverage separately.
