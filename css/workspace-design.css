@@ -733,3 +733,20 @@ body.rt-layout { min-height:100vh; color:var(--rt-text); background:linear-gradi
 .rt-layout .rt-menu-body input, .rt-layout .rt-menu-body select, .rt-layout .rt-menu-body button { color: #1c0d02; background: #fffdf5; border-color: #78350f; }
 .rt-layout .rt-page-head .primary-btn { color: #fff !important; background: #a16207; }
 @media (prefers-reduced-transparency: reduce) { .rt-layout .rt-top { background: #fef3c7; } }
+
+
+/* Warm form surfaces shared by intake, issuance, quote and counter workflows. */
+.rt-layout .intake-wizard-card, .rt-layout .issuance-page .dashboard-card, .rt-layout .quote-editor, .rt-layout .payments-review { color:#1c0d02; background:#fef3c7; border-color:#b7791f; }
+.rt-layout .intake-step-count, .rt-layout .intake-step-marker, .rt-layout .intake-step > p, .rt-layout .intake-help-box { color:#5b3215; }
+.rt-layout .intake-step-marker.is-current { color:#451a03; }
+.rt-layout .intake-step-marker > span { border-color:#a16207; }
+.rt-layout .intake-step-marker.is-current > span, .rt-layout .intake-step-marker.is-complete > span { color:#fff; background:#a16207; border-color:#a16207; }
+.rt-layout .intake-search-panel, .rt-layout .intake-review > div, .rt-layout .intake-choice-grid label { color:#1c0d02; background:#fffdf5; border-color:#b7791f; }
+.rt-layout .intake-subheading, .rt-layout .receipt-details dt { color:#854d0e; }
+.rt-layout .intake-review dt, .rt-layout .intake-help-box, .rt-layout .receipt-details dd { color:#5b3215; }
+.rt-layout .intake-step-actions { border-color:#d6b77a; background:#fef3c7; }
+.rt-layout .issuance-form :is(input,select,textarea), .rt-layout .intake-form :is(input,select,textarea), .rt-layout .quote-form textarea { color:#1c0d02; background:#fffdf5; border-color:#78350f; }
+.rt-layout .issuance-form fieldset, .rt-layout .intake-choice-group { border-color:#b7791f; }
+.rt-layout .evidence-previews img { background:#fffdf5; }
+.rt-layout .tracking-qr-panel { background:#fffdf5; border-color:#b7791f; }
+.rt-layout .intake-note, .rt-layout .intake-success { color:#14532d; }
