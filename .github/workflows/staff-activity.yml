@@ -103,6 +103,9 @@ jobs:
           export CHROME_PATH="$(command -v google-chrome)"
           test -x "$CHROME_PATH"
           php -l tests/ticket-issuance.php
+          php -l admin/ticket.php
+          node --check js/tracking-qr.js
+          node --check js/vendor/qrcode.js
           node --check tests/ticket-issuance-browser.mjs
           node --check tests/intake-issued-public-browser.mjs
           node --check tests/intake-cross-role-browser.mjs
