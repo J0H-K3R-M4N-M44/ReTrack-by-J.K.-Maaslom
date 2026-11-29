@@ -176,7 +176,7 @@ $secondCancellation = customerInteractionCreate(
 $beforeTicketQuery = $pdo->prepare(
     'SELECT case_state FROM repair_tickets WHERE ticket_id = ?',
 );
-$beforeTicketQuery->execute([$staff['device'] ? (int) $deviceRecord['ticket_id'] : 0]);
+$beforeTicketQuery->execute([(int) $deviceRecord['ticket_id']]);
 $beforeTicketState = $beforeTicketQuery->fetchColumn();
 $beforeBillQuery = $pdo->prepare('SELECT COUNT(*) FROM repair_bills WHERE ticket_id = ?');
 $beforeBillQuery->execute([(int) $deviceRecord['ticket_id']]);
