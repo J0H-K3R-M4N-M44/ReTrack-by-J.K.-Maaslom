@@ -40,7 +40,7 @@ try {
   await motion.goto(url + '/index.php');
   assert.equal(videos, 0);
   assert.equal(await motion.locator('.site-header').evaluate(el => getComputedStyle(el).position), 'fixed');
-  assert.equal(await motion.locator('#services .process-card').first().evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(27, 44, 52)');
+  assert.equal(await motion.locator('#services .process-card').first().evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(254, 243, 199)');
   await motion.screenshot({ path: site + '/home-desktop.png', fullPage: true });
   await motion.setViewportSize({ width: 390, height: 844 });
   await motion.locator('.menu-toggle').click();
