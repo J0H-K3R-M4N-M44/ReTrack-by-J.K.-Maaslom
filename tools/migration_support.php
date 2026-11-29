@@ -125,12 +125,23 @@ function migrationPending(PDO $pdo): array
         !migrationHasTable($pdo, 'customer_interaction_messages')) {
         $pending[] = 'customer_interactions.sql';
     }
+    $paymentMethod = $pdo->query("SELECT COLUMN_TYPE FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'repair_bill_payments'
+        AND COLUMN_NAME = 'payment_method'")->fetchColumn();
+    if (!migrationHasTable($pdo, 'delivery_runs') ||
+        !migrationHasTable($pdo, 'delivery_run_items') ||
+        !migrationHasTable($pdo, 'delivery_attempts') ||
+        !migrationHasTable($pdo, 'delivery_cash_remittances') ||
+        !migrationHasColumn($pdo, 'repair_bill_payments', 'delivery_attempt_id') ||
+        !str_contains((string) $paymentMethod, "'CASH_ON_DELIVERY'")) {
+        $pending[] = 'cod_delivery.sql';
+    }
     return $pending;
 }
 function migrationPrintStatus(array $pending): void
 {
     foreach (
-        ['password_reset.sql', 'staff_workspace.sql', 'payment_handover.sql', 'staff_activity.sql', 'bill_corrections.sql', 'stock_reservations.sql', 'stock_quarantine.sql', 'stock_approvals.sql', 'stock_transfer_losses.sql', 'stock_transfer_recoveries.sql', 'stock_transfer_evidence.sql', 'stock_transfer_loss_valuations.sql', 'part_acquisition_cost_records.sql', 'inventory_stocktaking.sql', 'repair_part_requests.sql', 'customer_interactions.sql']
+        ['password_reset.sql', 'staff_workspace.sql', 'payment_handover.sql', 'staff_activity.sql', 'bill_corrections.sql', 'stock_reservations.sql', 'stock_quarantine.sql', 'stock_approvals.sql', 'stock_transfer_losses.sql', 'stock_transfer_recoveries.sql', 'stock_transfer_evidence.sql', 'stock_transfer_loss_valuations.sql', 'part_acquisition_cost_records.sql', 'inventory_stocktaking.sql', 'repair_part_requests.sql', 'customer_interactions.sql', 'cod_delivery.sql']
         as $filename
     ) {
         echo (in_array($filename, $pending, true) ? '[pending] ' : '[ready]   ') . $filename . "\n";
