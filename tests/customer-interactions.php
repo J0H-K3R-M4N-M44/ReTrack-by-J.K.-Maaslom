@@ -163,6 +163,42 @@ rejectInteraction(
     'Reply to withdrawn request was accepted.',
 );
 
+// Approval of a cancellation request records a decision only; billing and repair closure remain separate.
+$secondCancellation = customerInteractionCreate(
+    $pdo,
+    $code,
+    '',
+    $deviceId,
+    'CANCELLATION',
+    'Cancellation review',
+    'Please review whether this repair can be cancelled.',
+);
+$beforeTicketQuery = $pdo->prepare(
+    'SELECT case_state FROM repair_tickets WHERE ticket_id = ?',
+);
+$beforeTicketQuery->execute([$staff['device'] ? (int) $deviceRecord['ticket_id'] : 0]);
+$beforeTicketState = $beforeTicketQuery->fetchColumn();
+$beforeBillQuery = $pdo->prepare('SELECT COUNT(*) FROM repair_bills WHERE ticket_id = ?');
+$beforeBillQuery->execute([(int) $deviceRecord['ticket_id']]);
+$beforeBillCount = (int) $beforeBillQuery->fetchColumn();
+customerInteractionStaffSave(
+    $pdo,
+    $manager,
+    $deviceId,
+    $secondCancellation,
+    'The request is approved for branch follow-up. Staff will complete the separate cancellation and billing process.',
+    'APPROVED',
+);
+$afterTicketQuery = $pdo->prepare('SELECT case_state FROM repair_tickets WHERE ticket_id = ?');
+$afterTicketQuery->execute([(int) $deviceRecord['ticket_id']]);
+$afterBillQuery = $pdo->prepare('SELECT COUNT(*) FROM repair_bills WHERE ticket_id = ?');
+$afterBillQuery->execute([(int) $deviceRecord['ticket_id']]);
+checkInteraction(
+    $afterTicketQuery->fetchColumn() === $beforeTicketState &&
+    (int) $afterBillQuery->fetchColumn() === $beforeBillCount,
+    'Approving a cancellation request must not close the ticket or change billing.',
+);
+
 // A technician can see/reply only where normal device assignment scope permits.
 $techData = customerInteractionStaffData($pdo, $tech, $deviceId);
 checkInteraction(is_array($techData['threads']), 'Assigned technician cannot read customer messages.');
@@ -178,6 +214,14 @@ rejectInteraction(
     'Viewer role was allowed to reply.',
 );
 rejectInteraction(
+    fn() => customerInteractionStaffData($pdo, $staff['accounts']['VIEWER'], $deviceId),
+    'Viewer role was allowed to read customer interactions.',
+);
+rejectInteraction(
+    fn() => customerInteractionStaffData($pdo, $manager, (int) $staff['outside']),
+    'Manager was allowed to read a device outside the assigned branch.',
+);
+rejectInteraction(
     fn() => customerInteractionAccess($pdo, $code, '', (int) $staff['outside']),
     'Private code opened a device from another ticket.',
 );
@@ -188,8 +232,8 @@ rejectInteraction(
 
 $createdAudit = $pdo->prepare(
     "SELECT COUNT(*) FROM audit_events WHERE entity_type='customer_interaction'
-     AND entity_id IN (?, ?, ?, ?) AND action='CUSTOMER_THREAD_CREATED'",
+     AND entity_id IN (?, ?, ?, ?, ?) AND action='CUSTOMER_THREAD_CREATED'",
 );
-$createdAudit->execute([$first, $upgrade, $customization, $cancellation]);
-checkInteraction((int) $createdAudit->fetchColumn() === 4, 'Request creation was not audited.');
+$createdAudit->execute([$first, $upgrade, $customization, $cancellation, $secondCancellation]);
+checkInteraction((int) $createdAudit->fetchColumn() === 5, 'Request creation was not audited.');
 echo "PASS: customer conversation, upgrade/customization/cancellation requests, duplicate prevention, customer replies/withdrawal, staff review, role/device scope and audit records.\n";
