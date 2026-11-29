@@ -4,7 +4,7 @@ require_once __DIR__ . '/../app/auth.php';
 require_once __DIR__ . '/../app/delivery/repository.php';
 require_once __DIR__ . '/../app/intake/repository.php';
 startAppSession();
-$user = requireRoles(['ADMIN', 'MANAGER', 'COURIER']);
+$user = requireRoles(['ADMIN', 'MANAGER', 'COURIER', 'CASHIER']);
 header('Cache-Control: no-store, private');
 
 $pdo = getPDO();
@@ -29,6 +29,19 @@ try {
         } elseif ($action === 'dispatch') {
             deliveryDispatchRun($pdo, (int) $user['user_id'], (int) requestText($_POST, 'run_id'));
             $_SESSION['delivery_notice'] = 'Delivery run dispatched.';
+        } elseif ($action === 'return') {
+            deliveryReturnRun($pdo, (int) $user['user_id'], (int) requestText($_POST, 'run_id'),
+                (int) requestText($_POST, 'location_id'), requestText($_POST, 'reason'),
+                requestText($_POST, 'confirm') === 'yes');
+            $_SESSION['delivery_notice'] = 'Physical return to the branch recorded. The bill remains unpaid.';
+        } elseif ($action === 'remit') {
+            deliveryReceiveRemittance($pdo, (int) $user['user_id'], (int) requestText($_POST, 'run_id'),
+                requestText($_POST, 'counted_amount'), requestText($_POST, 'variance_reason'));
+            $_SESSION['delivery_notice'] = 'Courier cash counted and independently received.';
+        } elseif ($action === 'review-remittance') {
+            deliveryReviewRemittance($pdo, (int) $user['user_id'], (int) requestText($_POST, 'run_id'),
+                requestText($_POST, 'review_note'));
+            $_SESSION['delivery_notice'] = 'Courier cash remittance review recorded.';
         } elseif ($action === 'attempt') {
             deliveryRecordAttempt(
                 $pdo, (int) $user['user_id'], (int) requestText($_POST, 'run_id'),
@@ -46,7 +59,9 @@ try {
         header('Location: deliveries.php', true, 303);
         exit();
     }
-    $runs = deliveryRunList($pdo, $user);
+    $runs = $user['role'] === 'CASHIER' ? [] : deliveryRunList($pdo, $user);
+    $remittances = in_array($user['role'], ['ADMIN', 'MANAGER', 'CASHIER'], true)
+        ? deliveryRemittanceQueue($pdo, $user) : [];
     $couriers = [];
     if (deliveryCanManage($user)) {
         $courierQuery = $pdo->prepare(
@@ -62,9 +77,16 @@ try {
         $couriers = $courierQuery->fetchAll();
     }
     $selectedRun = null;
+    $returnLocations = [];
     $runId = (int) requestText($_GET, 'run_id');
-    if ($runId > 0) {
+    if ($runId > 0 && $user['role'] !== 'CASHIER') {
         $selectedRun = deliveryRunDetails($pdo, $user, $runId);
+        if (deliveryCanManage($user)) {
+            $locationQuery = $pdo->prepare("SELECT location_id, location_name FROM storage_locations
+                WHERE branch_id = ? AND is_active = 1 AND location_type IN ('BRANCH_BIN','WORKBENCH') ORDER BY location_name");
+            $locationQuery->execute([(int) $selectedRun['branch_id']]);
+            $returnLocations = $locationQuery->fetchAll();
+        }
     }
 } catch (DomainException $problem) {
     $error = $problem->getMessage();
@@ -121,6 +143,7 @@ $currentSection = 'deliveries';
 </section>
 <?php endif; ?>
 
+<?php if ($user['role'] !== 'CASHIER'): ?>
 <section class="dashboard-card rt-card">
 <h2><?= $user['role'] === 'COURIER' ? 'My assigned delivery runs' : 'Branch delivery runs' ?></h2>
 <?php if (!$runs): ?><p>No customer delivery runs are assigned yet.</p><?php else: ?>
@@ -138,6 +161,32 @@ $currentSection = 'deliveries';
 </tbody></table></div>
 <?php endif; ?>
 </section>
+<?php endif; ?>
+
+<?php if (in_array($user['role'], ['ADMIN', 'MANAGER', 'CASHIER'], true)): ?>
+<section class="dashboard-card rt-card">
+<h2>Courier cash remittances</h2>
+<?php if (!$remittances): ?><p>No courier cash remittances are waiting for review.</p><?php else: ?>
+<div class="table-wrap"><table><thead><tr><th>Run / ticket</th><th>Courier</th><th>Expected</th><th>Counted</th><th>Status</th><th>Action</th></tr></thead><tbody>
+<?php foreach ($remittances as $remittance): ?><tr>
+<td><?= h($remittance['run_code'] . ' · ' . $remittance['ticket_code']) ?></td>
+<td><?= h($remittance['courier_name']) ?></td>
+<td>₱<?= h($remittance['expected_amount']) ?></td>
+<td><?= $remittance['counted_amount'] === null ? '—' : '₱' . h($remittance['counted_amount']) ?></td>
+<td><?= h($remittance['remittance_status']) ?></td><td>
+<?php if ($remittance['remittance_status'] === 'PENDING' && $user['role'] !== 'COURIER'): ?>
+<form method="post" class="console-form"><input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
+<input type="hidden" name="action" value="remit"><input type="hidden" name="run_id" value="<?= (int) $remittance['delivery_run_id'] ?>">
+<label>Cash counted (PHP)<input name="counted_amount" inputmode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" required></label>
+<label>Variance reason (required if different)<input name="variance_reason" maxlength="500"></label><button class="secondary-btn">Receive cash</button></form>
+<?php elseif ($remittance['remittance_status'] === 'RECEIVED' && deliveryCanManage($user)): ?>
+<form method="post" class="console-form"><input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
+<input type="hidden" name="action" value="review-remittance"><input type="hidden" name="run_id" value="<?= (int) $remittance['delivery_run_id'] ?>">
+<label>Independent review note<input name="review_note" maxlength="500" required></label><button class="secondary-btn">Review remittance</button></form>
+<?php else: ?><?= h($remittance['receiver_name'] ?? 'Awaiting receipt') ?><?php endif; ?>
+</td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?>
+</section>
+<?php endif; ?>
 
 <?php if ($selectedRun): ?>
 <section class="dashboard-card rt-card">
@@ -150,6 +199,15 @@ $currentSection = 'deliveries';
 <div><dt>Destination</dt><dd><?= h($selectedRun['destination_address']) ?></dd></div>
 <div><dt>Outstanding before delivery</dt><dd>₱<?= h(number_format($selectedRun['balance_cents'] / 100, 2)) ?></dd></div>
 </dl>
+<?php if (deliveryCanManage($user) && in_array($selectedRun['run_status'], ['ASSIGNED','DISPATCHED','IN_PROGRESS'], true)): ?>
+<form method="post" class="console-form"><input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
+<input type="hidden" name="action" value="return"><input type="hidden" name="run_id" value="<?= (int) $selectedRun['delivery_run_id'] ?>">
+<label>Physical return location<select name="location_id"><option value="0">Not dispatched / cancel assigned run</option>
+<?php foreach ($returnLocations as $location): ?><option value="<?= (int) $location['location_id'] ?>"><?= h($location['location_name']) ?></option><?php endforeach; ?></select></label>
+<label>Return reason<input name="reason" minlength="10" maxlength="500" required></label>
+<label class="check-row"><input type="checkbox" name="confirm" value="yes" required> I physically verified the return to the branch.</label>
+<button class="secondary-btn">Confirm return to branch</button></form>
+<?php endif; ?>
 <?php if ($user['role'] === 'COURIER' && $selectedRun['run_status'] === 'ASSIGNED'): ?>
 <form method="post"><input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
 <input type="hidden" name="action" value="dispatch"><input type="hidden" name="run_id" value="<?= (int) $selectedRun['delivery_run_id'] ?>">
