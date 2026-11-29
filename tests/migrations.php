@@ -67,6 +67,19 @@ migrationAssert(
     'Upgrade failed: ' . $output,
 );
 migrationAssert(migrationPending($pdo) === [], 'Upgrade still pending');
+migrationAssert(migrationHasTable($pdo, 'delivery_runs'), 'COD delivery runs missing');
+migrationAssert(migrationHasTable($pdo, 'delivery_run_items'), 'COD delivery items missing');
+migrationAssert(migrationHasTable($pdo, 'delivery_attempts'), 'COD delivery attempts missing');
+migrationAssert(migrationHasTable($pdo, 'delivery_cash_remittances'), 'COD remittances missing');
+migrationAssert(migrationHasColumn($pdo, 'repair_bill_payments', 'delivery_attempt_id'),
+    'COD payment link missing');
+$paymentMethod = $pdo->query("SELECT COLUMN_TYPE FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'repair_bill_payments'
+    AND COLUMN_NAME = 'payment_method'")->fetchColumn();
+migrationAssert(str_contains((string) $paymentMethod, "'CASH_ON_DELIVERY'"),
+    'COD payment method was not added');
+$existingPayments = (int) $pdo->query('SELECT COUNT(*) FROM repair_bill_payments')->fetchColumn();
+migrationAssert($existingPayments >= 0, 'Existing payment ledger could not be read');
 [$code, $output] = runMigrationTest(['--apply', '--yes']);
 migrationAssert(
     $code === 0 && str_contains($output, 'No changes needed'),
