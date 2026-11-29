@@ -51,6 +51,7 @@ function publicRepair(PDO $pdo, string $token, string $pin = '', string $history
          ORDER BY q.version_no DESC LIMIT 1',
     );
     foreach ($repair['devices'] as &$device) {
+        $device['delivery'] = publicDeliveryProgress($pdo, (int) $device['ticket_device_id']);
         $device['estimate'] = null;
         $quoteQuery->execute([(int) $device['ticket_device_id']]);
         $quote = $quoteQuery->fetch();
@@ -94,6 +95,84 @@ function publicRepair(PDO $pdo, string $token, string $pin = '', string $history
     );
     $repair['events'] = $repair['history_page']['rows'];
     return $repair;
+}
+
+// Delivery tracking exposes only a safe status and attempt timestamps, never the private manifest.
+function publicDeliveryProgress(PDO $pdo, int $deviceId): ?array
+{
+    try {
+        $runQuery = $pdo->prepare(
+            "SELECT r.delivery_run_id, r.run_status, r.assigned_at, r.dispatched_at, r.updated_at
+             FROM delivery_runs r
+             JOIN delivery_run_items i ON i.delivery_run_id = r.delivery_run_id
+             WHERE i.ticket_device_id = ?
+             ORDER BY r.delivery_run_id DESC LIMIT 1"
+        );
+        $runQuery->execute([$deviceId]);
+        $run = $runQuery->fetch();
+    } catch (PDOException $error) {
+        // Older databases remain usable until the additive COD migration is applied.
+        if ($error->getCode() === '42S02') {
+            return null;
+        }
+        throw $error;
+    }
+
+    if (!$run) {
+        return null;
+    }
+
+    $attemptQuery = $pdo->prepare(
+        'SELECT outcome, attempted_at FROM delivery_attempts
+         WHERE delivery_run_id = ? ORDER BY attempt_no DESC'
+    );
+    $attemptQuery->execute([(int) $run['delivery_run_id']]);
+    $attempts = [];
+    foreach ($attemptQuery->fetchAll() as $attempt) {
+        $attempts[] = [
+            'outcome' => $attempt['outcome'],
+            'label' => match ($attempt['outcome']) {
+                'DELIVERED' => 'Delivered successfully',
+                'CUSTOMER_UNAVAILABLE' => 'Customer unavailable',
+                'ADDRESS_ISSUE' => 'Address needs confirmation',
+                'CUSTOMER_DECLINED' => 'Delivery declined',
+                default => 'Delivery attempt needs follow-up',
+            },
+            'summary' => match ($attempt['outcome']) {
+                'DELIVERED' => 'Your repaired device was delivered.',
+                'CUSTOMER_UNAVAILABLE', 'CUSTOMER_DECLINED' =>
+                    'Delivery was not completed. The service team will contact you about the next step.',
+                'ADDRESS_ISSUE' =>
+                    'The service team needs to confirm the delivery address and will contact you.',
+                default => 'The delivery could not be completed. The service team will contact you.',
+            },
+            'attempted_at' => $attempt['attempted_at'],
+        ];
+    }
+
+    return [
+        'status' => $run['run_status'],
+        'label' => match ($run['run_status']) {
+            'ASSIGNED' => 'Delivery arranged',
+            'DISPATCHED' => 'On the way',
+            'IN_PROGRESS' => 'Delivery attempt recorded',
+            'COMPLETED' => 'Delivered',
+            'RETURNED' => 'Returned to the service branch',
+            'CANCELLED' => 'Delivery arrangement cancelled',
+            default => 'Delivery status being confirmed',
+        },
+        'summary' => match ($run['run_status']) {
+            'ASSIGNED' => 'The branch has arranged delivery. The courier will update this page after dispatch.',
+            'DISPATCHED' => 'Your device is on its way. This page updates when the courier records a delivery attempt.',
+            'IN_PROGRESS' => 'A delivery attempt has been recorded. The service team will contact you about the next step.',
+            'COMPLETED' => 'The delivery was completed and the device was handed to the recipient.',
+            'RETURNED' => 'Delivery was not completed. The device has been returned to the service branch.',
+            'CANCELLED' => 'This delivery arrangement was cancelled. Contact the service branch for the next step.',
+            default => 'Contact the service branch for the latest delivery information.',
+        },
+        'updated_at' => $run['updated_at'],
+        'attempts' => $attempts,
+    ];
 }
 
 // A customer may answer only the current, unexpired revision using the private ticket access.
