@@ -204,8 +204,12 @@ try {
     }
     if (width === 390 || width === 320) {
       await page.screenshot({ path: site + `/workspace-board-mobile-${width}.png`, fullPage: true });
-      await boardGroup.scrollIntoViewIfNeeded();
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
       await page.evaluate(() => document.activeElement?.blur());
+      const boardDock = await page.locator('.rt-dock').boundingBox();
+      const finalBoardCard = await page.locator('.board-card').last().boundingBox();
+      assert(boardDock && finalBoardCard && finalBoardCard.y + finalBoardCard.height <= boardDock.y,
+        `Final status-board card is obscured by the mobile dock at ${width}px`);
       await page.screenshot({ path: site + `/workspace-board-mobile-${width}-viewport.png` });
     }
   }
@@ -243,8 +247,12 @@ try {
     }
     if (width === 390 || width === 320) {
       await page.screenshot({ path: site + `/workspace-history-mobile-${width}.png`, fullPage: true });
-      await historyRow.scrollIntoViewIfNeeded();
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
       await page.evaluate(() => document.activeElement?.blur());
+      const historyDock = await page.locator('.rt-dock').boundingBox();
+      const finalHistoryCell = await historyRow.locator('td').last().boundingBox();
+      assert(historyDock && finalHistoryCell && finalHistoryCell.y + finalHistoryCell.height <= historyDock.y,
+        `Final history field is obscured by the mobile dock at ${width}px`);
       await page.screenshot({ path: site + `/workspace-history-mobile-${width}-viewport.png` });
     }
   }
@@ -362,8 +370,12 @@ try {
     }
     if (width === 390 || width === 320) {
       await cash.screenshot({ path: site + `/workspace-cash-mobile-${width}.png`, fullPage: true });
-      await cashRow.scrollIntoViewIfNeeded();
+      await cash.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
       await cash.evaluate(() => document.activeElement?.blur());
+      const cashDock = await cash.locator('.rt-dock').boundingBox();
+      const finalCashCell = await cashRow.locator('td').last().boundingBox();
+      assert(cashDock && finalCashCell && finalCashCell.y + finalCashCell.height <= cashDock.y,
+        `Final cashier field is obscured by the mobile dock at ${width}px`);
       await cash.screenshot({ path: site + `/workspace-cash-mobile-${width}-viewport.png` });
     }
   }
