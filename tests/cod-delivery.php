@@ -88,12 +88,14 @@ if ($browserFixture) {
     echo json_encode([
         'manager' => $token . '-manager@example.test',
         'courier' => $token . '-courier@example.test',
+        'other_courier' => $token . '-other-courier@example.test',
         'cashier' => $token . '-cashier@example.test',
         'password' => $browserPassword,
         'ticket_id' => $ticket,
         'ticket_code' => strtoupper(substr($token, 0, 5)),
         'portal_pin' => '1234',
         'courier_id' => $courier['user_id'],
+        'other_courier_id' => $otherCourier['user_id'],
         'amount' => '125.00',
     ], JSON_THROW_ON_ERROR);
     exit();
