@@ -192,7 +192,9 @@ codAssert($remittance['remittance_status'] === 'REVIEWED' &&
 codRefuse(fn() => deliveryResolveRemittance($pdo, $cashier['user_id'], $run,
     'FOLLOW_UP_REQUIRED', 'Cashier cannot decide a discrepancy.'), 'only an administrator or manager');
 codRefuse(fn() => deliveryResolveRemittance($pdo, $manager['user_id'], $run,
-    'VARIANCE_ACCEPTED', 'Shortage must not be silently accepted.'), 'shortage cannot be accepted');
+    'VARIANCE_ACCEPTED', 'Shortage must not be silently accepted.'), 'shortage stays unresolved');
+codRefuse(fn() => deliveryResolveRemittance($pdo, $manager['user_id'], $run,
+    'FOLLOW_UP_REQUIRED', 'Do not close a discrepancy without evidence.'), 'valid discrepancy decision');
 deliveryResolveRemittance($pdo, $manager['user_id'], $run,
     'REPAYMENT_CONFIRMED', 'Courier returned the missing PHP 1.00; receipt verified.');
 $resolution = $pdo->query('SELECT decision, decision_note FROM delivery_remittance_resolutions
