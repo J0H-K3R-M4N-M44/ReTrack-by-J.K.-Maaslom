@@ -43,6 +43,8 @@ $location = codInsert($pdo,
 $transit = codInsert($pdo,
     "INSERT INTO storage_locations (branch_id,location_code,location_name,location_type) VALUES (?,'COD-TRANSIT','COD transit','TRANSIT')",
     [$branch]);
+$browserFixture = in_array('--browser-fixture', $argv, true);
+$browserPassword = $browserFixture ? bin2hex(random_bytes(16)) : '';
 $users = [];
 foreach ([
     ['MANAGER', 'Manager'],
@@ -53,7 +55,7 @@ foreach ([
     $id = codInsert($pdo,
         'INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,?)',
         [$label, $token . '-' . strtolower(str_replace(' ', '-', $label)) . '@example.test',
-            password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT), $role]);
+            password_hash($browserFixture ? $browserPassword : bin2hex(random_bytes(16)), PASSWORD_DEFAULT), $role]);
     $pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)')
         ->execute([$id, $branch]);
     $users[$label] = ['user_id' => $id, 'role' => $role];
@@ -81,6 +83,19 @@ $bill = codInsert($pdo,
         prepared_by_user_id,issued_at)
      VALUES (?,1,?,'ISSUED',125.00,125.00,?,UTC_TIMESTAMP())",
     [$ticket, 'COD-' . strtoupper($token), $manager['user_id']]);
+if ($browserFixture) {
+    echo json_encode([
+        'manager' => $token . '-manager@example.test',
+        'courier' => $token . '-courier@example.test',
+        'cashier' => $token . '-cashier@example.test',
+        'password' => $browserPassword,
+        'ticket_id' => $ticket,
+        'ticket_code' => $token,
+        'courier_id' => $courier['user_id'],
+        'amount' => '125.00',
+    ], JSON_THROW_ON_ERROR);
+    exit();
+}
 
 $run = deliveryAssignRun($pdo, $manager['user_id'], $ticket, $courier['user_id'],
     'Private delivery address', 'COD Recipient', '09170000000', 'Call on arrival');
