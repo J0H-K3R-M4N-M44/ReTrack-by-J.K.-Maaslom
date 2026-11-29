@@ -39,6 +39,12 @@ on:
       - 'views/staff/manage.php'
       - 'app/console/repository.php'
       - 'app/public/tracking.php'
+      - 'app/customer/interactions.php'
+      - 'admin/customer-interactions.php'
+      - 'views/console/customer-interactions.php'
+      - 'tests/customer-interactions.php'
+      - 'tests/customer-interactions-browser.mjs'
+      - 'database/migrations/customer_interactions.sql'
       - 'views/console/home.php'
       - 'views/console/overview.php'
       - 'views/console/device.php'
@@ -219,7 +225,7 @@ jobs:
           node tests/workspace-browser.mjs
           case "${{ matrix.suite }}" in
             quotes) node tests/quotes-browser.mjs && node tests/storage-locations-browser.mjs && node tests/consoles-browser.mjs ;;
-            public) php tests/public-tracking.php && node tests/mvp-accessibility-browser.mjs && node tests/public-browser.mjs && node tests/home-browser.mjs ;;
+            public) php tests/public-tracking.php && php tests/customer-interactions.php && node tests/mvp-accessibility-browser.mjs && node tests/public-browser.mjs && node tests/customer-interactions-browser.mjs && node tests/home-browser.mjs ;;
             *) exit 2 ;;
           esac
       - name: Upload fictional quote/customer tracking screenshots
@@ -233,6 +239,8 @@ jobs:
             home-mobile.png
             home-desktop.png
             public-tracking-timeline-mobile.png
+            customer-interactions-mobile.png
+            customer-interactions-staff.png
             mvp-queue-mobile.png
             mvp-board-mobile.png
             mvp-history-mobile.png
