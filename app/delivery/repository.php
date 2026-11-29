@@ -765,6 +765,64 @@ function deliveryRemittanceQueue(PDO $pdo, array $user): array
     return $query->fetchAll();
 }
 
+function deliveryCancelAssignedRun(
+    PDO $pdo,
+    int $actorId,
+    int $runId,
+    string $reason,
+    bool $confirmed,
+): void {
+    $reason = trim($reason);
+    if (!$confirmed || $reason === '' || mb_strlen($reason) < 10 || mb_strlen($reason) > 500) {
+        throw new DomainException('Confirm the run was not dispatched and enter a reason of 10–500 characters.');
+    }
+
+    $pdo->beginTransaction();
+    try {
+        $actor = cashLockActor($pdo, $actorId);
+        if (!deliveryCanManage($actor)) {
+            throw new DomainException('Only an administrator or manager can cancel an assigned delivery.');
+        }
+        $query = $pdo->prepare(
+            "SELECT r.* FROM delivery_runs r
+             JOIN user_branch_assignments a ON a.branch_id = r.branch_id AND a.user_id = ?
+             JOIN branches b ON b.branch_id = a.branch_id AND b.is_active = 1
+             WHERE r.delivery_run_id = ? FOR UPDATE"
+        );
+        $query->execute([$actorId, $runId]);
+        $run = $query->fetch();
+        if (!$run || $run['run_status'] !== 'ASSIGNED') {
+            throw new DomainException('Only a delivery that has not been dispatched can be cancelled here.');
+        }
+        $attemptQuery = $pdo->prepare(
+            'SELECT COUNT(*) FROM delivery_attempts WHERE delivery_run_id = ?'
+        );
+        $attemptQuery->execute([$runId]);
+        if ((int) $attemptQuery->fetchColumn() !== 0) {
+            throw new DomainException('A delivery with recorded attempts must be physically returned to the branch.');
+        }
+
+        $pdo->prepare(
+            "UPDATE delivery_run_items SET item_status = 'CANCELLED'
+             WHERE delivery_run_id = ? AND item_status = 'OPEN'"
+        )->execute([$runId]);
+        $pdo->prepare(
+            "UPDATE delivery_runs SET run_status = 'CANCELLED'
+             WHERE delivery_run_id = ? AND run_status = 'ASSIGNED'"
+        )->execute([$runId]);
+        cashAudit($pdo, $actorId, 'delivery_run', $runId, 'DELIVERY_CANCELLED_BEFORE_DISPATCH', [
+            'reason' => $reason,
+            'courier_user_id' => (int) $run['courier_user_id'],
+        ]);
+        $pdo->commit();
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $error;
+    }
+}
+
 function deliveryReturnRun(
     PDO $pdo,
     int $actorId,
@@ -791,10 +849,10 @@ function deliveryReturnRun(
         );
         $query->execute([$actorId, $runId]);
         $run = $query->fetch();
-        if (!$run || !in_array($run['run_status'], ['ASSIGNED', 'DISPATCHED', 'IN_PROGRESS'], true)) {
-            throw new DomainException('Only an active, non-completed delivery run can be returned.');
+        if (!$run || !in_array($run['run_status'], ['DISPATCHED', 'IN_PROGRESS'], true)) {
+            throw new DomainException('Only a dispatched, active delivery run can be physically returned.');
         }
-        if ($run['run_status'] !== 'ASSIGNED') {
+        {
             $locationQuery = $pdo->prepare(
                 "SELECT location_id FROM storage_locations WHERE location_id = ? AND branch_id = ?
                 AND is_active = 1 AND location_type IN ('BRANCH_BIN','WORKBENCH') FOR UPDATE"
