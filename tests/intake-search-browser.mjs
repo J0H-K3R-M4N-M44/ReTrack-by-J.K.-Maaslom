@@ -31,7 +31,7 @@ try {
     await page.goto(base + '/admin/login.php');
     const account = javaScriptEnabled
       ? { email: 'admin@example.test', password: 'DemoRepair2026!', home: '**/dashboard.php' }
-      : { email: 'manager.console@example.test', password: 'ConsoleDemo2026!', home: '**/staff_home.php' };
+      : { email: 'demo.user2@example.test', password: 'DemoRepair2026!', home: '**/staff_home.php' };
     await page.locator('#email').fill(account.email);
     await page.locator('#password').fill(account.password);
     await page.getByRole('button', { name: 'Login', exact: true }).click();
