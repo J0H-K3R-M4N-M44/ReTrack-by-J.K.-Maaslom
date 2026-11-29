@@ -7,6 +7,7 @@ if (PHP_SAPI !== 'cli') {
 }
 require_once __DIR__ . '/../app/db.php';
 require_once __DIR__ . '/../app/delivery/repository.php';
+require_once __DIR__ . '/../app/public/tracking.php';
 
 $pdo = getPDO();
 if (!str_starts_with((string) $pdo->query('SELECT DATABASE()')->fetchColumn(), 'repairtrack_test_')) {
@@ -118,6 +119,12 @@ deliveryRecordAttempt($pdo, $courier['user_id'], $run, 'CUSTOMER_UNAVAILABLE',
     'No one answered the door.', 'Delivery was attempted; we will contact you.', '', '', '', '');
 codAssert((int) $pdo->query('SELECT COUNT(*) FROM repair_bill_payments WHERE bill_id=' . $bill)->fetchColumn() === 0,
     'Failed attempt created a payment.');
+$publicProgress = publicDeliveryProgress($pdo, $device);
+codAssert($publicProgress['status'] === 'IN_PROGRESS' &&
+    $publicProgress['attempts'][0]['label'] === 'Customer unavailable' &&
+    !str_contains(json_encode($publicProgress, JSON_THROW_ON_ERROR), 'Private COD address') &&
+    !str_contains(json_encode($publicProgress, JSON_THROW_ON_ERROR), '09171111111'),
+    'Customer delivery progress is missing or exposes private destination/contact details.');
 $unchanged = $pdo->query('SELECT repair_status,custody_state FROM ticket_devices WHERE ticket_device_id=' . $device)->fetch();
 codAssert($unchanged['repair_status'] === 'READY_FOR_PICKUP' && $unchanged['custody_state'] === 'IN_TRANSIT',
     'Failed attempt changed repair status or incorrectly cleared courier custody.');
@@ -131,6 +138,11 @@ $attempt = $pdo->query('SELECT public_summary FROM delivery_attempts WHERE deliv
     " AND outcome='DELIVERED'")->fetch();
 codAssert($attempt['public_summary'] === 'Your repaired device was delivered.',
     'Freeform courier text replaced the fixed customer-safe delivery update.');
+$publicProgress = publicDeliveryProgress($pdo, $device);
+codAssert($publicProgress['status'] === 'COMPLETED' &&
+    $publicProgress['label'] === 'Delivered' &&
+    $publicProgress['attempts'][0]['label'] === 'Delivered successfully',
+    'Customer tracking did not show the completed COD delivery.');
 codAssert($payment['payment_method'] === 'CASH_ON_DELIVERY' && $payment['amount'] === '125.00' &&
     (int) $payment['delivery_attempt_id'] > 0, 'COD payment was not uniquely linked to its successful attempt.');
 $closed = $pdo->query('SELECT case_state,closure_outcome FROM repair_tickets WHERE ticket_id=' . $ticket)->fetch();
