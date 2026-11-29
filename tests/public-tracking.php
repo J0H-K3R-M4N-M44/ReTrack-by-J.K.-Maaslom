@@ -475,7 +475,7 @@ $insertHistory = $pdo->prepare(
     "INSERT INTO ticket_status_events
      (ticket_device_id, from_status, to_status, actor_type, actor_user_id,
       public_summary, is_customer_visible, created_at)
-     VALUES (?, ?, ?, 'USER', ?, ?, 1, DATE_ADD(UTC_TIMESTAMP(), INTERVAL ? SECOND))",
+     VALUES (?, ?, ?, 'USER', ?, ?, 1, DATE_SUB(UTC_TIMESTAMP(), INTERVAL ? SECOND))",
 );
 for ($sequence = 1; $sequence <= 11; $sequence++) {
     $insertHistory->execute([
@@ -484,7 +484,7 @@ for ($sequence = 1; $sequence <= 11; $sequence++) {
         $device['repair_status'],
         $tech['user_id'],
         'PAGINATION_SENTINEL_' . $sequence,
-        $sequence,
+        12 - $sequence,
     ]);
 }
 $firstHistoryPage = publicRepair($pdo, $newCode, '', '1')['history_page'];
@@ -492,11 +492,19 @@ $secondHistoryPage = publicRepair($pdo, $newCode, '', '2')['history_page'];
 checkPublic($firstHistoryPage['pages'] >= 2, 'Customer timeline did not create a second page');
 checkPublic(count($firstHistoryPage['rows']) === 10, 'Customer timeline page size is not ten');
 checkPublic(count($secondHistoryPage['rows']) > 0, 'Customer timeline second page is empty');
-checkPublic(
-    $firstHistoryPage['rows'][0]['public_summary'] === 'PAGINATION_SENTINEL_11',
-    'Customer timeline newest update is not first',
-);
 $combinedHistory = array_merge($firstHistoryPage['rows'], $secondHistoryPage['rows']);
+$paginationSentinels = array_values(array_filter(
+    $combinedHistory,
+    static fn(array $event): bool =>
+        str_starts_with((string) $event['public_summary'], 'PAGINATION_SENTINEL_'),
+));
+checkPublic(
+    array_column($paginationSentinels, 'public_summary') === array_map(
+        static fn(int $sequence): string => 'PAGINATION_SENTINEL_' . $sequence,
+        range(11, 1),
+    ),
+    'Customer timeline pagination sentinels are not consistently newest-first',
+);
 $historyIds = array_column($combinedHistory, 'status_event_id');
 checkPublic(
     count($historyIds) === count(array_unique($historyIds)),
