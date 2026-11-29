@@ -148,7 +148,7 @@ $currentSection = 'deliveries';
 <div><dt>Courier</dt><dd><?= h($selectedRun['courier_name']) ?></dd></div>
 <div><dt>Recipient</dt><dd><?= h($selectedRun['recipient_name']) ?> · <?= h($selectedRun['recipient_phone']) ?></dd></div>
 <div><dt>Destination</dt><dd><?= h($selectedRun['destination_address']) ?></dd></div>
-<div><dt>Outstanding before delivery</dt><dd>₱<?= h(number_format((float) $selectedRun['total_amount'] - (float) $selectedRun['amount_paid'], 2)) ?></dd></div>
+<div><dt>Outstanding before delivery</dt><dd>₱<?= h(number_format($selectedRun['balance_cents'] / 100, 2)) ?></dd></div>
 </dl>
 <?php if ($user['role'] === 'COURIER' && $selectedRun['run_status'] === 'ASSIGNED'): ?>
 <form method="post"><input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
