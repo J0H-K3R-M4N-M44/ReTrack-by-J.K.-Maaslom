@@ -103,6 +103,17 @@ try {
   await page.locator('.issuance-page').screenshot({ path: screenshots + '/issue-review-desktop-dialog.png' });
   await page.setViewportSize({ width: 390, height: 844 });
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  // Keep the fixed mobile dock from being composited over the tall element
+  // screenshot; it is not part of the issuance dialogue itself.
+  await page.evaluate(() => {
+    for (const element of document.querySelectorAll('body *')) {
+      const style = getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      if (style.position === 'fixed' && rect.top > innerHeight * 0.65) {
+        element.style.visibility = 'hidden';
+      }
+    }
+  });
   await page.locator('.issuance-page').screenshot({ path: screenshots + '/issue-review-mobile-dialog.png' });
   const body = await page
     .locator('form').filter({ has: page.locator('[name=confirm_issue]') })
