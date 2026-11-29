@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../payments/repository.php';
-require_once __DIR__ . '/../inventory/transfers.php';
+require_once __DIR__ . '/../console/transfers.php';
 
 function deliveryCanManage(array $user): bool
 {
