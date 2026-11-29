@@ -129,7 +129,10 @@ try {
   const customerText = await customer.locator('main').innerText();
   assert.equal(customerText.includes('Private delivery address'), false, 'Customer portal exposed delivery address.');
   assert.equal(customerText.includes('09170000000'), false, 'Customer portal exposed recipient phone.');
-  await screenshot(customer, '11-customer-delivery-tracking-390.png');
+  await checkWidth(customer);
+  await customer.locator('.public-delivery-progress').screenshot({
+    path: screenshots + '/11-customer-delivery-tracking-390.png'
+  });
 
   assert.deepEqual(errors, [], 'Browser JavaScript errors: ' + errors.join('; '));
   console.log('PASS: manager assignment, courier dispatch/COD, cashier receipt, manager review and 360px layout.');
