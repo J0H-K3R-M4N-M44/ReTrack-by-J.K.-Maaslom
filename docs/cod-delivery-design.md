@@ -84,3 +84,13 @@ The migration uses a dedicated attempt table because the COD payment needs a sta
 ## Approval boundary
 
 Approval received. The migration, role-scoped service, manager/courier/cashier workspace, custody handling and remittance review are implemented on the development branch. CI migration and PHP service regressions pass; browser evidence is still pending. No production database or hosted deployment has been changed.
+
+
+## Remittance discrepancy decision
+
+A cashier's counted amount and the courier's original collection remain immutable evidence. After the cashier receives the cash and a different manager reviews the remittance, a second manager-only decision may be recorded for a genuine mismatch:
+- `FOLLOW_UP_REQUIRED`: discrepancy remains open for follow-up.
+- `VARIANCE_ACCEPTED`: may be used only when the counted amount is greater than the expected collection; it documents the decision but does not post an accounting adjustment.
+- `REPAYMENT_CONFIRMED`: may be used only for a shortage after the manager verifies the returned cash.
+
+The decision is stored separately from the remittance and payment tables. It does not change the COD payment, expected amount, counted amount, bill balance, or cash ledger. A manager cannot decide a discrepancy if they were the courier or the cashier who received it. Every decision requires a note and audit event.
