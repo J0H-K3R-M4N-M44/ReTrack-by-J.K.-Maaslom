@@ -23,7 +23,7 @@ Shared login and password recovery; branch-scoped staff accounts; reviewed intak
 
 ## Recommended next milestone
 
-Prioritize the remaining customer and fulfillment workflows: COD collection, delivery exceptions and cash reconciliation. Preserve the separate conversation/request states and require explicit quote or cancellation workflows for any approved customer request. Preserve the existing stock pilots and their movement, evidence, review and stocktake histories. Configure real notification delivery only after the channel, credentials and operational consent are deliberately established.
+Prioritize the remaining customer and fulfillment workflows: COD collection, delivery exceptions and cash reconciliation. The proposed COD boundary, permissions, migration outline and acceptance tests are documented in `docs/cod-delivery-design.md`; that document is a design checkpoint, not an implemented feature. Preserve the separate conversation/request states and require explicit quote or cancellation workflows for any approved customer request. Preserve the existing stock pilots and their movement, evidence, review and stocktake histories. Configure real notification delivery only after the channel, credentials and operational consent are deliberately established.
 
 Use `php tools/migrate.php --apply` only after backups and a disposable migration rehearsal. Existing databases may need the bill-corrections, staff-activity, stock-reservations, and stock-quarantine migrations; fresh schema scripts contain these tables. No migration or deployment has been performed in production.
 
