@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Customer interactions | RepairTrack</title>
+    <link rel="stylesheet" href="../css/base.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link rel="stylesheet" href="../css/staff.css">
+    <link rel="stylesheet" href="../css/console.css">
+    <link rel="stylesheet" href="../css/workspace.css">
+    <link rel="stylesheet" href="../css/workspace-design.css">
+    <script src="../js/workspace-design.js" defer></script>
+</head>
+<body class="dashboard-body rt-layout">
+<?php
+$workspaceUser = $user;
+$currentSection = 'queue';
+require __DIR__ . '/../views/workspace/navigation.php';
+?>
+<main id="rt-main" class="staff-page workspace rt-content" tabindex="-1">
+    <header class="staff-heading rt-page-head">
+        <div>
+            <div class="eyebrow"><?= h($data['device']['branch_name']) ?></div>
+            <h1>Customer conversations and requests</h1>
+            <p><?= h($data['device']['item_code']) ?> · <?= h(dashboardDeviceLabel($data['device'])) ?></p>
+        </div>
+        <a class="secondary-btn" href="device.php?id=<?= $id ?>">Back to device</a>
+    </header>
+    <?php if ($saved): ?><p class="staff-notice" role="status">Your reply and status update were saved.</p><?php endif; ?>
+    <?php if ($error): ?><p class="field-error" role="alert"><?= h($error) ?></p><?php endif; ?>
+    <section class="dashboard-card">
+        <h2>Handling guidance</h2>
+        <p>Messages are visible to the customer holding the private tracking code. Keep replies professional and do not include passwords, private diagnostics, payment credentials or another customer's information.</p>
+        <p>Approving a cancellation request records the service team's decision only. It does not cancel the repair ticket, reverse a bill or issue a refund. Complete those separate workflows where applicable.</p>
+    </section>
+    <?php if (!$data['threads']): ?>
+        <section class="dashboard-card"><h2>No customer messages yet</h2><p>Messages and service requests submitted from private tracking will appear here.</p></section>
+    <?php endif; ?>
+    <?php foreach ($data['threads'] as $thread): ?>
+        <section class="dashboard-card customer-thread-card">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow"><?= h(match ($thread['thread_type']) {
+                        'CONVERSATION' => 'Conversation',
+                        'UPGRADE' => 'Upgrade request',
+                        'CUSTOMIZATION' => 'Customization request',
+                        'CANCELLATION' => 'Cancellation request',
+                        default => 'Customer request',
+                    }) ?></p>
+                    <h2><?= h($thread['subject']) ?></h2>
+                </div>
+                <span class="workspace-status"><?= h(str_replace('_', ' ', $thread['status'])) ?></span>
+            </div>
+            <ol class="public-thread-messages">
+                <?php foreach ($thread['messages'] as $message): ?>
+                    <?php $messageTime = (new DateTimeImmutable($message['created_at'], new DateTimeZone('UTC')))
+                        ->setTimezone(new DateTimeZone('Asia/Manila')); ?>
+                    <li class="console-event">
+                        <strong><?= h(match ($message['sender_type']) {
+                            'CUSTOMER' => 'Customer',
+                            'STAFF' => 'Staff reply',
+                            default => 'System update',
+                        }) ?></strong>
+                        <time><?= h($messageTime->format('M j, Y · g:i a')) ?> PH time</time>
+                        <p class="public-message"><?= h($message['message_body']) ?></p>
+                    </li>
+                <?php endforeach; ?>
+            </ol>
+            <?php if ($thread['can_reply']): ?>
+                <form method="post" class="customer-thread-reply-form">
+                    <input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
+                    <input type="hidden" name="device_id" value="<?= $id ?>">
+                    <input type="hidden" name="thread_id" value="<?= (int) $thread['thread_id'] ?>">
+                    <label for="staff-message-<?= (int) $thread['thread_id'] ?>">Reply to customer</label>
+                    <textarea id="staff-message-<?= (int) $thread['thread_id'] ?>" name="message" rows="4" maxlength="2000" required></textarea>
+                    <label for="thread-status-<?= (int) $thread['thread_id'] ?>">Conversation status</label>
+                    <select id="thread-status-<?= (int) $thread['thread_id'] ?>" name="status">
+                        <option value="OPEN">Open</option>
+                        <option value="IN_REVIEW">In review</option>
+                        <?php if ($thread['thread_type'] !== 'CONVERSATION'): ?>
+                            <option value="APPROVED">Request approved</option>
+                            <option value="DECLINED">Request declined</option>
+                        <?php endif; ?>
+                        <option value="RESOLVED">Resolved / closed</option>
+                    </select>
+                    <button class="logout-btn" type="submit">Send reply and save status</button>
+                </form>
+            <?php else: ?>
+                <p>This thread is closed. Its message history remains available for review.</p>
+            <?php endif; ?>
+        </section>
+    <?php endforeach; ?>
+</main>
+</body>
+</html>
