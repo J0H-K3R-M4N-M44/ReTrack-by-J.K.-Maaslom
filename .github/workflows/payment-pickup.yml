@@ -11,6 +11,7 @@ on:
       - 'database/migrations/cod_delivery.sql'
       - 'tests/migrations.php'
       - 'tests/cod-delivery.php'
+      - 'tests/cod-delivery-browser.mjs'
       - 'tools/migration_support.php'
       - 'admin/**'
       - 'views/**'
@@ -158,9 +159,20 @@ jobs:
           export PICKUP_FIXTURE="$RUNNER_TEMP/pickup.json"
           php tests/payment-pickup.php --browser-fixture > "$PICKUP_FIXTURE"
           php -S 127.0.0.1:8742 > "$RUNNER_TEMP/php-server.log" 2>&1 &
-          trap 'kill $!; rm -f "$PICKUP_FIXTURE"' EXIT
+          trap 'kill $!; rm -f "$PICKUP_FIXTURE" "$COD_FIXTURE"' EXIT
           curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null http://127.0.0.1:8742/admin/login.php
           node tests/payment-browser.mjs
+          export COD_FIXTURE="$RUNNER_TEMP/cod-delivery.json"
+          php tests/cod-delivery.php --browser-fixture > "$COD_FIXTURE"
+          node tests/cod-delivery-browser.mjs
+      - name: Save COD delivery dialogue screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cod-delivery-dialogue-screens
+          path: ${{ runner.temp }}/cod-screens/
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Save staff workspace screenshots
         if: always()
         uses: actions/upload-artifact@v4
