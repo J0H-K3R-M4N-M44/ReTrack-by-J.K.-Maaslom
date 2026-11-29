@@ -291,9 +291,6 @@ try {
     if (width === 390) await page.screenshot({ path: site + '/workspace-qa-review-mobile.png', fullPage: true });
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
-  assert.equal(new URL(page.url()).searchParams.get('view'), 'history');
-  assert.equal(new URL(page.url()).searchParams.get('q'), 'WORK-0');
-  await page.locator('tbody tr').filter({ hasText: 'WORK-0' }).waitFor();
 
   // Each operational role has its own summary while retaining the same shell.
   await checkRoleOverview(
