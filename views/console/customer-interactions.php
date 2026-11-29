@@ -76,13 +76,13 @@ require __DIR__ . '/../views/workspace/navigation.php';
                     <textarea id="staff-message-<?= (int) $thread['thread_id'] ?>" name="message" rows="4" maxlength="2000" required></textarea>
                     <label for="thread-status-<?= (int) $thread['thread_id'] ?>">Conversation status</label>
                     <select id="thread-status-<?= (int) $thread['thread_id'] ?>" name="status">
-                        <option value="OPEN">Open</option>
-                        <option value="IN_REVIEW">In review</option>
+                        <option value="OPEN" <?= $thread['status'] === 'OPEN' ? 'selected' : '' ?>>Open</option>
+                        <option value="IN_REVIEW" <?= $thread['status'] === 'IN_REVIEW' ? 'selected' : '' ?>>In review</option>
                         <?php if ($thread['thread_type'] !== 'CONVERSATION'): ?>
-                            <option value="APPROVED">Request approved</option>
-                            <option value="DECLINED">Request declined</option>
+                            <option value="APPROVED" <?= $thread['status'] === 'APPROVED' ? 'selected' : '' ?>>Request approved</option>
+                            <option value="DECLINED" <?= $thread['status'] === 'DECLINED' ? 'selected' : '' ?>>Request declined</option>
                         <?php endif; ?>
-                        <option value="RESOLVED">Resolved / closed</option>
+                        <option value="RESOLVED" <?= $thread['status'] === 'RESOLVED' ? 'selected' : '' ?>>Resolved / closed</option>
                     </select>
                     <button class="logout-btn" type="submit">Send reply and save status</button>
                 </form>
