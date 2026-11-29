@@ -230,6 +230,8 @@ jobs:
           path: |
             quote-*.png
             public-tracking-mobile.png
+            home-mobile.png
+            home-desktop.png
             public-tracking-timeline-mobile.png
             mvp-queue-mobile.png
             mvp-board-mobile.png
