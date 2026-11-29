@@ -110,6 +110,8 @@ codRefuse(fn() => deliveryDispatchRun($pdo, $otherCourier['user_id'], $run), 'as
 $counterView = cashBillDetails($pdo, $cashier, $bill);
 codRefuse(fn() => cashRecordPayment($pdo, $cashier['user_id'], $bill, $counterView['version'],
     '1.00', bin2hex(random_bytes(32))), 'active');
+codRefuse(fn() => cashCompleteHandover($pdo, $cashier['user_id'], $bill, $counterView['version'],
+    'COD Recipient', 'CUSTOMER', 'yes'), 'active');
 deliveryDispatchRun($pdo, $courier['user_id'], $run);
 
 deliveryRecordAttempt($pdo, $courier['user_id'], $run, 'CUSTOMER_UNAVAILABLE',
