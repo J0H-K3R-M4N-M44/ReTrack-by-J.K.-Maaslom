@@ -26,10 +26,10 @@ try {
   page.on('pageerror', error => pageErrors.push(error.message));
 
   await page.goto(url + '/admin/login.php');
-  await page.locator('#email').fill('admin@example.test');
+  await page.locator('#email').fill('demo.user2@example.test');
   await page.locator('#password').fill('DemoRepair2026!');
   await page.getByRole('button', { name: 'Login', exact: true }).click();
-  await page.waitForURL('**/dashboard.php');
+  await page.waitForURL('**/staff_home.php');
 
   await page.goto(url + '/admin/ticket.php?id=' + id);
   await page.locator('[name=confirm_share]').check();
