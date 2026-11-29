@@ -31,6 +31,7 @@ try {
 
   await page.goto(base + '/admin/ticket.php?id=' + fixture.id);
   assert(await page.getByRole('heading', { name: /^RT-[A-F0-9]{12}$/ }).isVisible());
+  const receiptCode = (await page.locator('h1').innerText()).trim();
   await page.screenshot({
     path: screenshots + '/issued-ticket-receipt-desktop.png',
     fullPage: true,
@@ -54,8 +55,10 @@ try {
   await page.getByRole('heading', { name: 'Your repair update' }).waitFor();
   assert((await page.locator('body').innerText()).includes('RECEIVED'),
     'Customer tracking did not show the newly issued ticket');
-  assert((await page.locator('body').innerText()).includes('Browser Journey Customer'),
-    'Customer tracking did not resolve the intake customer');
+  assert.equal((await page.locator('.public-toolbar strong').innerText()).trim(), receiptCode,
+    'Public tracking opened a different ticket than the intake receipt');
+  assert((await page.locator('.public-status').innerText()).includes('Received'),
+    'Newly issued device status is not visible to the customer');
   assert(!(await page.content()).includes('Browser Journey private note'),
     'Private staff-only content leaked into customer tracking');
 
