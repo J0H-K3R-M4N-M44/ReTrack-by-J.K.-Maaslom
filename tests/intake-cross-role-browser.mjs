@@ -153,11 +153,13 @@ try {
     'Repair work is complete and the device is undergoing testing.',
     'cross-role-technician-testing-review-390.png',
   );
-  await changeStage(
-    'READY_FOR_PICKUP',
-    'Your device is ready for pickup. Please settle at the counter before collection.',
-    'cross-role-technician-ready-review-390.png',
-  );
+  // Only a separate manager can approve the completed repair for pickup.
+  await manager.goto(deviceUrl);
+  await manager.locator('#qa-result').selectOption('PASS');
+  await manager.locator('#qa-note').fill('Final quality check passed after the repair and testing stages.');
+  await press(manager, 'Review QA decision');
+  await captureReview(manager, 'cross-role-manager-qa-review-1440.png');
+  await press(manager, 'Confirm change');
 
   // Reuse the same authenticated customer session after technician QA.
   await customerBefore.goto(base + '/track.php');
