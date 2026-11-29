@@ -44,6 +44,7 @@ if (activityGroups($rtWorkspaceRole)) {
     $rtNavigation['activity'] = ['Staff activity', 'activity.php', 'activity'];
 }
 if (in_array($rtWorkspaceRole, ['ADMIN', 'MANAGER', 'COURIER'], true)) {
+    $rtNavigation['deliveries'] = ['Customer deliveries', 'deliveries.php', 'deliveries'];
     $rtNavigation['handovers'] = ['Device handovers', 'transfers.php', 'handovers'];
 }
 if (in_array($rtWorkspaceRole, ['ADMIN', 'MANAGER'], true)) {
@@ -67,6 +68,7 @@ $rtSymbols = [
     'activity' => 'M3 12h4l3-8 4 16 3-8h4',
     'transfers' => 'M4 7h15l-3-3 M20 17H5l3 3',
     'handovers' => 'M3 7h18v13H3z M8 7V4h8v3 M8 13h8 M12 10v6',
+    'deliveries' => 'M3 7h13v10H3z M16 10h3l2 3v4h-5 M7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4 M18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4',
     'locations' => 'M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0 M12 10a2 2 0 1 0 0 .01',
     'inventory' => 'M3 7l9-4 9 4-9 4-9-4z M3 7v10l9 4 9-4V7 M12 11v10',
     'parts' => 'M3 7h18 M3 12h12 M3 17h8 M17 10l4 2-4 2',
