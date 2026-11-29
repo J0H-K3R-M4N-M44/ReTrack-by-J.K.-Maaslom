@@ -112,6 +112,12 @@ try {
   const receive = cashier.locator('form').filter({ has: cashier.locator('input[name=action][value=remit]') });
   await receive.locator('[name=counted_amount]').fill(fixture.amount);
   await receive.locator('[name=variance_reason]').fill('');
+  for (const label of ['Run / ticket', 'Courier', 'Expected', 'Counted', 'Status', 'Action']) {
+    const field = cashier.locator('.delivery-remittance-table td[data-label="' + label + '"]');
+    await field.waitFor();
+    assert.equal(await field.isVisible(), true, 'Mobile remittance field is not visible: ' + label);
+    assert.ok((await field.innerText()).trim().length > 0, 'Mobile remittance field is empty: ' + label);
+  }
   await screenshot(cashier, '06-cashier-remittance-count-360.png');
   await receive.getByRole('button', { name: 'Receive cash' }).click();
   await cashier.getByRole('status').getByText('Courier cash counted', { exact: false }).waitFor();
