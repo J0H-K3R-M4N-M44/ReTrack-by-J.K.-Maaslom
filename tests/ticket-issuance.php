@@ -27,10 +27,10 @@ function mustReject(callable $action, string $message): void
     }
     throw new RuntimeException($message);
 }
-function newIssueDraft(PDO $pdo, string $serial, array $extra = []): int
+function newIssueDraft(PDO $pdo, string $serial, array $extra = [], int $customerId = 1): int
 {
     $values = array_replace(intakeDefaults(intakeBranches($pdo, 1)), [
-        'customer_id' => '1',
+        'customer_id' => (string) $customerId,
         'device_type' => 'Laptop',
         'make' => 'Demo',
         'model' => 'Test',
@@ -207,9 +207,22 @@ $items->execute([$multiId]);
 expect($items->fetchAll(PDO::FETCH_COLUMN) === [$multiCode . '-01', $multiCode . '-02'],
     'Issued devices should have distinct item codes');
 
-// Save a fresh draft for browser issuance tests.
-$browserId = newIssueDraft($pdo, 'BROWSER-ISSUE-001');
+// Save a fresh draft with a fictional phone number for the public tracking browser test.
+$pdo->prepare('INSERT INTO customers (full_name, normalized_name) VALUES (?, ?)')->execute([
+    'Browser Journey Customer', 'browser journey customer',
+]);
+$browserCustomerId = (int) $pdo->lastInsertId();
+$pdo->prepare("INSERT INTO customer_contacts
+    (customer_id, contact_type, contact_value, normalized_value, is_primary, preferred_for_notifications)
+    VALUES (?, 'PHONE', '09171234567', '09171234567', 1, 0)")->execute([$browserCustomerId]);
+$browserId = newIssueDraft($pdo, 'BROWSER-ISSUE-001', [], $browserCustomerId);
 file_put_contents(__DIR__ . '/browser-issue-id.txt', (string) $browserId);
+if (getenv('INTAKE_PUBLIC_FIXTURE')) {
+    file_put_contents(getenv('INTAKE_PUBLIC_FIXTURE'), json_encode([
+        'id' => $browserId,
+        'pin' => '4567',
+    ], JSON_THROW_ON_ERROR));
+}
 echo "PASS: issue gates, evidence checks, stale/access rejection, complete rollback, issuance, repeat and duplicate protection.\n";
 
 // A separate administrator can sign in but must not access this branch's evidence.
