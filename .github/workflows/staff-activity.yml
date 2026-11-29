@@ -144,3 +144,34 @@ jobs:
           path: ${{ runner.temp }}/repairtrack-intake-screens/
           if-no-files-found: warn
           retention-days: 7
+
+  repair-qa-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    env:
+      MYSQL_PWD: root
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare disposable QA regression database
+        run: |
+          set -euo pipefail
+          sudo systemctl start mysql
+          sed 's/^CREATE DATABASE IF NOT EXISTS repairtrack$/CREATE DATABASE IF NOT EXISTS repairtrack_test_qa/;s/^USE repairtrack;$/USE repairtrack_test_qa;/' database/schema.sql | mysql -h 127.0.0.1 -u root
+          sed 's/repairtrack_demo/repairtrack_test_qa/g' tests/fixtures/demo/seed_demo.sql | mysql -h 127.0.0.1 -u root
+          cat > config/config.php <<'PHP'
+          <?php
+          return [
+              'host' => '127.0.0.1',
+              'database' => 'repairtrack_test_qa',
+              'username' => 'root',
+              'password' => getenv('MYSQL_PWD'),
+          ];
+          PHP
+      - name: Verify staff authorization and independent QA decisions
+        run: |
+          set -euo pipefail
+          php -l app/console/repository.php
+          php -l tests/staff-consoles.php
+          php -l tests/staff-workspace.php
+          php tests/staff-consoles.php
+          php tests/staff-workspace.php
