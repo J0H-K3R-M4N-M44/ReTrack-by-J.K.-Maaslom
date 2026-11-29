@@ -190,6 +190,36 @@ codAssert($remittance['remittance_status'] === 'REVIEWED' &&
     (int) $remittance['reviewed_by_user_id'] === $manager['user_id'],
     'Independent cash receipt and review were not preserved.');
 
+// Preserve the original COD receipt and reviewed courier remittance during a later refund.
+$codBillBefore = cashBillDetails($pdo, $cashier, $bill);
+cashRecordBillChange($pdo, $manager['user_id'], $bill, $codBillBefore['version'],
+    'correction', '120.00', 'Corrected an overcharged delivery invoice.', true);
+$codBillCorrected = cashBillDetails($pdo, $cashier, $bill);
+codAssert($codBillCorrected['case_state'] === 'CLOSED' &&
+    $codBillCorrected['refund_due_cents'] === 500 &&
+    $codBillCorrected['balance_cents'] === 0,
+    'Post-delivery COD correction did not calculate the PHP 5 refund due.');
+cashRecordBillChange($pdo, $cashier['user_id'], $bill, $codBillCorrected['version'],
+    'refund', '5.00', 'Returned the corrected COD overpayment.', true);
+$codBillRefunded = cashBillDetails($pdo, $cashier, $bill);
+codRefuse(fn() => cashRecordBillChange($pdo, $cashier['user_id'], $bill,
+    $codBillCorrected['version'], 'refund', '5.00',
+    'Duplicate COD refund from a stale screen.', true), 'bill changed');
+codRefuse(fn() => cashRecordBillChange($pdo, $cashier['user_id'], $bill,
+    $codBillRefunded['version'], 'refund', '0.01',
+    'COD refund beyond remaining due.', true), 'refund due');
+codAssert($codBillRefunded['refund_due_cents'] === 0 &&
+    count($codBillRefunded['payments']) === 1 &&
+    $codBillRefunded['payments'][0]['payment_method'] === 'CASH_ON_DELIVERY' &&
+    $codBillRefunded['payments'][0]['amount'] === '125.00',
+    'Post-delivery refund changed the original COD receipt.');
+$remittanceAfterRefund = $pdo->query('SELECT remittance_status,expected_amount,counted_amount
+    FROM delivery_cash_remittances WHERE delivery_run_id=' . $run)->fetch();
+codAssert($remittanceAfterRefund['remittance_status'] === 'REVIEWED' &&
+    $remittanceAfterRefund['expected_amount'] === '125.00' &&
+    $remittanceAfterRefund['counted_amount'] === '124.00',
+    'Customer refund changed the separately reviewed courier remittance.');
+
 $returnTicket = codInsert($pdo,
     "INSERT INTO repair_tickets (ticket_code,record_stage,case_state,customer_id,intake_branch_id,
         accountable_branch_id,accepted_by_user_id,arrival_method,intake_date,issued_at,
