@@ -139,10 +139,16 @@ try {
   assert(!trackingUrl.toLowerCase().includes('pin='));
   const qrScriptResponse = await page.request.get(url + '/js/vendor/qrcode.js');
   assert.equal(qrScriptResponse.status(), 200, 'Local QR generator script must be served.');
+  assert((await qrScriptResponse.text()).includes('var qrcode = function'),
+    'The QR generator response must contain the expected local library.');
+  const qrRuntime = await page.evaluate(() => ({
+    generator: typeof window.qrcode,
+    scripts: [...document.scripts].map(script => script.src).filter(Boolean),
+  }));
   assert.equal(
-    await page.evaluate(() => typeof window.qrcode),
+    qrRuntime.generator,
     'function',
-    'Local QR generator must load before the receipt script runs.'
+    'Local QR generator did not load: ' + JSON.stringify(qrRuntime)
   );
   const qrImage = qrPanel.locator('img');
   await qrImage.waitFor();
