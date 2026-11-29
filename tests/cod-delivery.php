@@ -73,7 +73,7 @@ $ticket = codInsert($pdo,
         accountable_branch_id,accepted_by_user_id,arrival_method,intake_date,issued_at,
         terms_accepted,terms_signature_path,terms_signed_at,portal_code,portal_pin_hash)
      VALUES (?,'ISSUED','OPEN',?,?,?,?,'WALK_IN',UTC_DATE(),UTC_TIMESTAMP(),1,'fixture',UTC_TIMESTAMP(),?,?)",
-    [$token, $customer, $branch, $branch, $manager['user_id'], strtoupper($token), password_hash('1234', PASSWORD_DEFAULT)]);
+    [$token, $customer, $branch, $branch, $manager['user_id'], strtoupper(substr($token, 0, 5)), password_hash('1234', PASSWORD_DEFAULT)]);
 $device = codInsert($pdo,
     "INSERT INTO ticket_devices (ticket_id,child_sequence,item_code,device_type_snapshot,reported_symptoms,
         condition_notes,serial_number_snapshot,accessory_checklist_completed,repair_status,custody_state,physical_location_id)
@@ -91,7 +91,7 @@ if ($browserFixture) {
         'cashier' => $token . '-cashier@example.test',
         'password' => $browserPassword,
         'ticket_id' => $ticket,
-        'ticket_code' => $token,
+        'ticket_code' => strtoupper(substr($token, 0, 5)),
         'portal_pin' => '1234',
         'courier_id' => $courier['user_id'],
         'amount' => '125.00',
@@ -124,7 +124,7 @@ $publicProgress = publicDeliveryProgress($pdo, $device);
 codAssert($publicProgress['status'] === 'IN_PROGRESS' &&
     $publicProgress['attempts'][0]['label'] === 'Customer unavailable' &&
     !str_contains(json_encode($publicProgress, JSON_THROW_ON_ERROR), 'Private COD address') &&
-    !str_contains(json_encode($publicProgress, JSON_THROW_ON_ERROR), '09171111111'),
+    !str_contains(json_encode($publicProgress, JSON_THROW_ON_ERROR), '09170000000'),
     'Customer delivery progress is missing or exposes private destination/contact details.');
 $unchanged = $pdo->query('SELECT repair_status,custody_state FROM ticket_devices WHERE ticket_device_id=' . $device)->fetch();
 codAssert($unchanged['repair_status'] === 'READY_FOR_PICKUP' && $unchanged['custody_state'] === 'IN_TRANSIT',
