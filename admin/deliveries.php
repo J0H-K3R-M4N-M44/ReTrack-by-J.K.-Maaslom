@@ -29,6 +29,10 @@ try {
                 requestText($_POST, 'delivery_note'),
             );
             $_SESSION['delivery_notice'] = 'Delivery run assigned. The courier can now review the private manifest.';
+        } elseif ($action === 'reassign') {
+            deliveryReassignRun($pdo, (int) $user['user_id'], (int) requestText($_POST, 'run_id'),
+                (int) requestText($_POST, 'courier_id'));
+            $_SESSION['delivery_notice'] = 'Courier assignment updated. The previous courier no longer has access to this run.';
         } elseif ($action === 'dispatch') {
             deliveryDispatchRun($pdo, (int) $user['user_id'], (int) requestText($_POST, 'run_id'));
             $_SESSION['delivery_notice'] = 'Delivery run dispatched.';
@@ -68,7 +72,7 @@ try {
     $couriers = [];
     if (deliveryCanManage($user)) {
         $courierQuery = $pdo->prepare(
-            "SELECT DISTINCT u.user_id, u.full_name, b.branch_name
+            "SELECT DISTINCT u.user_id, u.full_name, b.branch_name, a.branch_id
             FROM users u
             JOIN user_branch_assignments a ON a.user_id = u.user_id
             JOIN branches b ON b.branch_id = a.branch_id
@@ -202,6 +206,22 @@ $currentSection = 'deliveries';
 <div><dt>Destination</dt><dd><?= h($selectedRun['destination_address']) ?></dd></div>
 <div><dt>Outstanding before delivery</dt><dd>₱<?= h(number_format($selectedRun['balance_cents'] / 100, 2)) ?></dd></div>
 </dl>
+<?php if (deliveryCanManage($user) && $selectedRun['run_status'] === 'ASSIGNED'): ?>
+<form method="post" class="console-form">
+<input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
+<input type="hidden" name="action" value="reassign">
+<input type="hidden" name="run_id" value="<?= (int) $selectedRun['delivery_run_id'] ?>">
+<label>Reassign courier<select name="courier_id" required>
+<?php foreach ($couriers as $courier): ?>
+<?php if ((int) $courier['branch_id'] === (int) $selectedRun['branch_id'] && (int) $courier['user_id'] !== (int) $selectedRun['courier_user_id']): ?>
+<option value="<?= (int) $courier['user_id'] ?>"><?= h($courier['full_name']) ?></option>
+<?php endif; ?>
+<?php endforeach; ?>
+</select></label>
+<button class="secondary-btn">Reassign before dispatch</button>
+<p>The previous courier immediately loses access. Reassignment is locked once the run is dispatched.</p>
+</form>
+<?php endif; ?>
 <?php if (deliveryCanManage($user) && in_array($selectedRun['run_status'], ['ASSIGNED','DISPATCHED','IN_PROGRESS'], true)): ?>
 <form method="post" class="console-form"><input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
 <input type="hidden" name="action" value="return"><input type="hidden" name="run_id" value="<?= (int) $selectedRun['delivery_run_id'] ?>">
