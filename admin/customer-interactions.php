@@ -40,10 +40,12 @@ try {
     }
     $data = customerInteractionStaffData($pdo, $user, $id);
 } catch (DomainException $problem) {
-    if (!isset($data)) {
-        unavailablePage($problem->getMessage(), 404);
-    }
     $error = $problem->getMessage();
+    try {
+        $data = customerInteractionStaffData($pdo, $user, $id);
+    } catch (DomainException $scopeProblem) {
+        unavailablePage($scopeProblem->getMessage(), 404);
+    }
 } catch (Throwable $problem) {
     error_log('RepairTrack customer interactions: ' . get_class($problem));
     unavailablePage('Customer interactions are temporarily unavailable.');
