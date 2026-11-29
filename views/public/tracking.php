@@ -57,6 +57,26 @@
                 </div>
                 <h4>Device location</h4>
                 <p><?= h(publicCustody($device)) ?></p>
+                <?php if (!empty($device['delivery'])): ?>
+                <section class="public-delivery-progress" aria-labelledby="delivery-heading-<?= $deviceIndex + 1 ?>">
+                    <h4 id="delivery-heading-<?= $deviceIndex + 1 ?>">Delivery progress</h4>
+                    <p class="public-status"><?= h($device['delivery']['label']) ?></p>
+                    <p><?= h($device['delivery']['summary']) ?></p>
+                    <?php if ($device['delivery']['attempts']): ?>
+                    <ol class="public-delivery-attempts">
+                        <?php foreach ($device['delivery']['attempts'] as $attempt): ?>
+                            <?php $attemptTime = (new DateTimeImmutable($attempt['attempted_at'], new DateTimeZone('UTC')))
+                                ->setTimezone(new DateTimeZone('Asia/Manila')); ?>
+                            <li>
+                                <strong><?= h($attempt['label']) ?></strong>
+                                <p><?= h($attempt['summary']) ?></p>
+                                <time datetime="<?= h($attemptTime->format(DATE_ATOM)) ?>"><?= h($attemptTime->format('M j, Y · g:i a')) ?> PH time</time>
+                            </li>
+                        <?php endforeach; ?>
+                    </ol>
+                    <?php endif; ?>
+                </section>
+                <?php endif; ?>
                 <?php if ($device['estimate']): ?>
                 <div class="public-estimate">
                     <h4>Current shared estimate</h4>
