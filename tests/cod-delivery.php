@@ -353,6 +353,18 @@ $overResolution = $pdo->query('SELECT decision, decision_note FROM delivery_remi
 codAssert($overResolution['decision'] === 'VARIANCE_ACCEPTED' &&
     $overResolution['decision_note'] === 'Manager physically verified the PHP 1.00 overage.',
     'Overage acceptance evidence was not retained.');
+$overAccounting = $pdo->query('SELECT
+        (SELECT COUNT(*) FROM repair_bill_payments WHERE bill_id = ' . (int) $overBill . ') AS payment_count,
+        (SELECT COALESCE(SUM(amount), 0) FROM repair_bill_payments WHERE bill_id = ' . (int) $overBill . ') AS payment_total,
+        (SELECT total_amount FROM repair_bills WHERE bill_id = ' . (int) $overBill . ') AS bill_total,
+        (SELECT expected_amount FROM delivery_cash_remittances WHERE delivery_run_id = ' . (int) $overRun . ') AS expected_cash,
+        (SELECT counted_amount FROM delivery_cash_remittances WHERE delivery_run_id = ' . (int) $overRun . ') AS counted_cash')->fetch();
+codAssert((int) $overAccounting['payment_count'] === 1 &&
+    $overAccounting['payment_total'] === '125.00' &&
+    $overAccounting['bill_total'] === '125.00' &&
+    $overAccounting['expected_cash'] === '125.00' &&
+    $overAccounting['counted_cash'] === '126.00',
+    'Overage decision changed the original payment, bill, expected cash or physical count.');
 codRefuse(fn() => deliveryResolveRemittance($pdo, $manager['user_id'], $overRun,
     'VARIANCE_ACCEPTED', 'Duplicate overage decision.'), 'already been recorded');
 
