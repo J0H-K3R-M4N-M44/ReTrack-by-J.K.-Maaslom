@@ -63,11 +63,15 @@ try {
   const runId = Number(new URL(href, base).searchParams.get('run_id'));
   assert(runId > 0, 'Manager assignment did not create a delivery run.');
   await openLink.click();
-  await manager.locator('dd').filter({ hasText: '12 Test Road, Sogod' }).waitFor();
+  const destination = manager.locator('dd').filter({ hasText: '12 Test Road, Sogod' });
+  await destination.waitFor();
+  await destination.scrollIntoViewIfNeeded();
   await screenshot(manager, '02-manager-private-manifest-1440.png');
   const reassign = manager.locator('form').filter({
     has: manager.locator('input[name=action][value=reassign]')
   });
+  await reassign.scrollIntoViewIfNeeded();
+  await screenshot(manager, '12-manager-courier-reassignment-1440.png');
   await reassign.locator('[name=courier_id]').selectOption(String(fixture.other_courier_id));
   await reassign.getByRole('button', { name: 'Reassign before dispatch' }).click();
   await manager.getByRole('status').getByText('Courier assignment updated', { exact: false }).waitFor();
@@ -83,7 +87,9 @@ try {
   await courier.goto(base + '/admin/deliveries.php');
   await courier.getByRole('heading', { name: 'My assigned delivery runs' }).waitFor();
   await courier.getByRole('link', { name: 'Open manifest' }).click();
-  await courier.locator('dd').filter({ hasText: '12 Test Road, Sogod' }).waitFor();
+  const courierDestination = courier.locator('dd').filter({ hasText: '12 Test Road, Sogod' });
+  await courierDestination.waitFor();
+  await courierDestination.scrollIntoViewIfNeeded();
   await screenshot(courier, '03-courier-manifest-360.png');
   await courier.getByRole('button', { name: 'Dispatch run' }).click();
   await courier.getByRole('status').getByText('Delivery run dispatched', { exact: false }).waitFor();
