@@ -150,7 +150,7 @@ $currentSection = 'deliveries';
 <section class="dashboard-card rt-card">
 <h2><?= $user['role'] === 'COURIER' ? 'My assigned delivery runs' : 'Branch delivery runs' ?></h2>
 <?php if (!$runs): ?><p>No customer delivery runs are assigned yet.</p><?php else: ?>
-<div class="table-wrap"><table>
+<div class="staff-table-wrap"><table>
 <thead><tr><th>Run</th><th>Ticket</th><th>Courier</th><th>Status</th><th>Devices</th><th>Destination</th><th>Action</th></tr></thead>
 <tbody>
 <?php foreach ($runs as $run): ?>
@@ -170,7 +170,7 @@ $currentSection = 'deliveries';
 <section class="dashboard-card rt-card">
 <h2>Courier cash remittances</h2>
 <?php if (!$remittances): ?><p>No courier cash remittances are waiting for review.</p><?php else: ?>
-<div class="table-wrap"><table><thead><tr><th>Run / ticket</th><th>Courier</th><th>Expected</th><th>Counted</th><th>Status</th><th>Action</th></tr></thead><tbody>
+<div class="staff-table-wrap"><table><thead><tr><th>Run / ticket</th><th>Courier</th><th>Expected</th><th>Counted</th><th>Status</th><th>Action</th></tr></thead><tbody>
 <?php foreach ($remittances as $remittance): ?><tr>
 <td><?= h($remittance['run_code'] . ' · ' . $remittance['ticket_code']) ?></td>
 <td><?= h($remittance['courier_name']) ?></td>
