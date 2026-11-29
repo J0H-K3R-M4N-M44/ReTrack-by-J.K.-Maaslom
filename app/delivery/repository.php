@@ -522,6 +522,11 @@ function deliveryRecordAttempt(
                 (ticket_device_id, event_type, from_location_id, performed_by_user_id, note, happened_at)
                 VALUES (?, 'RETURNED_TO_CUSTOMER', ?, ?, ?, UTC_TIMESTAMP())"
             )->execute([$deviceId, $device['physical_location_id'], $actorId, $handoverNote]);
+            $pdo->prepare(
+                "INSERT INTO ticket_operational_events
+                (ticket_device_id, event_type, note, customer_visible, recorded_by_user_id, occurred_at)
+                VALUES (?, 'DELIVERY_CONFIRMED', ?, 1, ?, UTC_TIMESTAMP())"
+            )->execute([$deviceId, $publicSummary !== '' ? $publicSummary : 'Repair delivered to the customer.', $actorId]);
         }
         $pdo->prepare(
             "UPDATE delivery_run_items SET item_status = 'DELIVERED', delivered_at = UTC_TIMESTAMP()
