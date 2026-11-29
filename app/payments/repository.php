@@ -444,6 +444,17 @@ function cashPageTicketForUpdate(PDO $pdo, array $actor, int $ticketId): array
     return $ticket;
 }
 
+function cashActiveDeliveryExists(PDO $pdo, int $ticketId): bool
+{
+    $query = $pdo->prepare(
+        "SELECT delivery_run_id FROM delivery_runs
+        WHERE ticket_id = ? AND run_status IN ('ASSIGNED','DISPATCHED','IN_PROGRESS')
+        LIMIT 1"
+    );
+    $query->execute([$ticketId]);
+    return (bool) $query->fetchColumn();
+}
+
 function cashRecordPayment(
     PDO $pdo,
     int $actorId,
@@ -463,6 +474,9 @@ function cashRecordPayment(
             throw new DomainException('Your role cannot record cash payments.');
         }
         $bill = cashBillForUpdate($pdo, $actor, $billId);
+        if (cashActiveDeliveryExists($pdo, (int) $bill['ticket_id'])) {
+            throw new DomainException('A customer delivery is active. Return the run before recording counter cash.');
+        }
         cashRefreshPaymentTotals($pdo, $bill);
         cashLoadBillChanges($pdo, $bill, true);
         if (!hash_equals(cashBillVersion($bill), $expectedVersion)) {
@@ -547,6 +561,9 @@ function cashRecordBillChange(
             throw new DomainException('Your role cannot record this change.');
         }
         $bill = cashBillForUpdate($pdo, $actor, $billId);
+        if (cashActiveDeliveryExists($pdo, (int) $bill['ticket_id'])) {
+            throw new DomainException('A customer delivery is active. Return the run before changing the bill.');
+        }
         cashRefreshPaymentTotals($pdo, $bill);
         cashLoadBillChanges($pdo, $bill, true);
         if (!hash_equals(cashBillVersion($bill), $version) || $bill['bill_status'] !== 'ISSUED') {
@@ -633,6 +650,9 @@ function cashCompleteHandover(
             throw new DomainException('Your role cannot complete a counter handover.');
         }
         $bill = cashBillForUpdate($pdo, $actor, $billId);
+        if (cashActiveDeliveryExists($pdo, (int) $bill['ticket_id'])) {
+            throw new DomainException('A customer delivery is active. Return the run before completing a counter pickup.');
+        }
         cashRefreshPaymentTotals($pdo, $bill);
         cashLoadBillChanges($pdo, $bill, true);
         if (!hash_equals(cashBillVersion($bill), $expectedVersion)) {
