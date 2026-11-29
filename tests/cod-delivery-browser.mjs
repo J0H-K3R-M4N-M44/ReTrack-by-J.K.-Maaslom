@@ -110,8 +110,8 @@ try {
   await cashier.goto(base + '/admin/deliveries.php');
   await cashier.getByRole('heading', { name: 'Courier cash remittances' }).waitFor();
   const receive = cashier.locator('form').filter({ has: cashier.locator('input[name=action][value=remit]') });
-  await receive.locator('[name=counted_amount]').fill(fixture.amount);
-  await receive.locator('[name=variance_reason]').fill('');
+  await receive.locator('[name=counted_amount]').fill('124.00');
+  await receive.locator('[name=variance_reason]').fill('PHP 1.00 shortage identified during physical cash count.');
   for (const label of ['Run / ticket', 'Courier', 'Expected', 'Counted', 'Status', 'Action']) {
     const field = cashier.locator('.delivery-remittance-table td[data-label="' + label + '"]');
     await field.waitFor();
@@ -151,6 +151,17 @@ try {
   await review.getByRole('button', { name: 'Review remittance' }).click();
   await manager.getByRole('status').getByText('remittance review recorded', { exact: false }).waitFor();
   await screenshot(manager, '09-manager-remittance-reviewed-1440.png');
+  const resolve = manager.locator('form').filter({
+    has: manager.locator('input[name=action][value=resolve-remittance]')
+  });
+  await resolve.locator('[name=decision]').selectOption('REPAYMENT_CONFIRMED');
+  await resolve.locator('[name=decision_note]').fill(
+    'Courier returned the missing PHP 1.00; manager physically verified the cash.'
+  );
+  await screenshot(manager, '09b-manager-shortage-decision-1440.png');
+  await resolve.getByRole('button', { name: 'Record decision' }).click();
+  await manager.getByRole('status').getByText('discrepancy decision recorded', { exact: false }).waitFor();
+  await screenshot(manager, '09c-manager-shortage-resolved-1440.png');
 
   await manager.setViewportSize({ width: 360, height: 780 });
   await manager.goto(base + '/admin/deliveries.php');
