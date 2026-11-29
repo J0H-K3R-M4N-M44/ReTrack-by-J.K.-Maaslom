@@ -34,11 +34,14 @@
     <?php else: ?>
     <div class="public-toolbar">
         <p><strong><?= h($repair['ticket_code']) ?></strong> · <?= h($repair['branch_name']) ?></p>
-        <form method="post"><input type="hidden" name="csrf_token" value="<?= h(
-            csrfToken(),
-        ) ?>"><button class="public-button secondary" name="action" value="close">Close tracking</button></form>
+        <div class="public-toolbar">
+            <a class="public-button secondary" href="track.php">Refresh updates</a>
+            <form method="post"><input type="hidden" name="csrf_token" value="<?= h(
+                csrfToken(),
+            ) ?>"><button class="public-button secondary" name="action" value="close">Close tracking</button></form>
+        </div>
     </div>
-    <p>Updates reflect staff records, not live GPS. Refresh this page for the latest saved update.</p>
+    <p>Updates reflect staff records, not live GPS. Refresh to load the latest saved status, location and timeline.</p>
     <section class="public-devices" aria-labelledby="public-devices-heading">
         <div class="public-section-heading">
             <h2 id="public-devices-heading">Devices on this ticket</h2>
