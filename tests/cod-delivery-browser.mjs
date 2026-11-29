@@ -65,8 +65,21 @@ try {
   await openLink.click();
   await manager.locator('dd').filter({ hasText: '12 Test Road, Sogod' }).waitFor();
   await screenshot(manager, '02-manager-private-manifest-1440.png');
+  const reassign = manager.locator('form').filter({
+    has: manager.locator('input[name=action][value=reassign]')
+  });
+  await reassign.locator('[name=courier_id]').selectOption(String(fixture.other_courier_id));
+  await reassign.getByRole('button', { name: 'Reassign before dispatch' }).click();
+  await manager.getByRole('status').getByText('Courier assignment updated', { exact: false }).waitFor();
+  await manager.getByRole('link', { name: 'Open manifest' }).click();
+  await manager.locator('dd').filter({ hasText: 'Other Courier' }).waitFor();
 
-  const courier = await login('courier', 360);
+  const previousCourier = await login('courier', 360);
+  await previousCourier.goto(base + '/admin/deliveries.php');
+  await previousCourier.getByText('No customer delivery runs are assigned yet.').waitFor();
+  await previousCourier.context().close();
+
+  const courier = await login('other_courier', 360);
   await courier.goto(base + '/admin/deliveries.php');
   await courier.getByRole('heading', { name: 'My assigned delivery runs' }).waitFor();
   await courier.getByRole('link', { name: 'Open manifest' }).click();
@@ -135,7 +148,7 @@ try {
   });
 
   assert.deepEqual(errors, [], 'Browser JavaScript errors: ' + errors.join('; '));
-  console.log('PASS: manager assignment, courier dispatch/COD, cashier receipt, manager review and 360px layout.');
+  console.log('PASS: manager assignment/reassignment, courier access revocation, dispatch/COD, cashier receipt, manager review and customer tracking.');
 } finally {
   await browser.close();
 }
