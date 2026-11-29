@@ -1,0 +1,527 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/../payments/repository.php';
+
+function deliveryCanManage(array $user): bool
+{
+    return in_array($user['role'] ?? '', ['ADMIN', 'MANAGER'], true);
+}
+
+function deliveryMoneyCents(string $value): int
+{
+    return cashAmountCents($value);
+}
+
+function deliveryRunList(PDO $pdo, array $user): array
+{
+    $role = $user['role'] ?? '';
+    if (!in_array($role, ['ADMIN', 'MANAGER', 'COURIER', 'CASHIER'], true)) {
+        throw new DomainException('Your role cannot view delivery runs.');
+    }
+    $query = $pdo->prepare(
+        "SELECT r.delivery_run_id, r.run_code, r.run_status, r.assigned_at,
+            r.destination_address, r.recipient_name, r.recipient_phone,
+            t.ticket_code, b.bill_number, u.full_name AS courier_name,
+            (SELECT COUNT(*) FROM delivery_run_items i WHERE i.delivery_run_id = r.delivery_run_id) AS device_count
+        FROM delivery_runs r
+        JOIN repair_tickets t ON t.ticket_id = r.ticket_id
+        JOIN repair_bills b ON b.bill_id = r.bill_id
+        JOIN users u ON u.user_id = r.courier_user_id
+        JOIN user_branch_assignments a ON a.branch_id = r.branch_id AND a.user_id = ?
+        JOIN branches active ON active.branch_id = a.branch_id AND active.is_active = 1
+        WHERE (? <> 'COURIER' OR r.courier_user_id = ?)
+        ORDER BY r.assigned_at DESC, r.delivery_run_id DESC LIMIT 100"
+    );
+    $query->execute([(int) $user['user_id'], $role, (int) $user['user_id']]);
+    return $query->fetchAll();
+}
+
+function deliveryAssignRun(
+    PDO $pdo,
+    int $actorId,
+    int $ticketId,
+    int $courierId,
+    string $address,
+    string $recipient,
+    string $phone,
+    string $note,
+): int {
+    $address = trim($address);
+    $recipient = trim($recipient);
+    $phone = trim($phone);
+    $note = trim($note);
+    if ($ticketId <= 0 || $courierId <= 0 || $address === '' || mb_strlen($address) > 500 ||
+        $recipient === '' || mb_strlen($recipient) > 160 || $phone === '' || mb_strlen($phone) > 40 ||
+        mb_strlen($note) > 500) {
+        throw new DomainException('Enter a valid delivery destination, recipient, contact number and short note.');
+    }
+
+    $pdo->beginTransaction();
+    try {
+        $actor = cashLockActor($pdo, $actorId);
+        if (!deliveryCanManage($actor)) {
+            throw new DomainException('Only an administrator or manager can assign customer delivery.');
+        }
+        $ticketQuery = $pdo->prepare(
+            "SELECT t.ticket_id, t.ticket_code, t.case_state, t.accountable_branch_id
+            FROM repair_tickets t
+            JOIN user_branch_assignments a ON a.branch_id = t.accountable_branch_id AND a.user_id = ?
+            JOIN branches b ON b.branch_id = a.branch_id AND b.is_active = 1
+            WHERE t.ticket_id = ? AND t.record_stage = 'ISSUED' AND t.case_state = 'OPEN'
+            FOR UPDATE"
+        );
+        $ticketQuery->execute([$actorId, $ticketId]);
+        $ticket = $ticketQuery->fetch();
+        if (!$ticket) {
+            throw new DomainException('Ticket unavailable, closed, or outside your assigned branches.');
+        }
+        $branchId = (int) $ticket['accountable_branch_id'];
+
+        $courierQuery = $pdo->prepare(
+            "SELECT u.user_id FROM users u
+            JOIN user_branch_assignments a ON a.user_id = u.user_id
+            JOIN branches b ON b.branch_id = a.branch_id
+            WHERE u.user_id = ? AND u.role = 'COURIER' AND u.is_active = 1
+                AND a.branch_id = ? AND b.is_active = 1 FOR UPDATE"
+        );
+        $courierQuery->execute([$courierId, $branchId]);
+        if (!$courierQuery->fetchColumn()) {
+            throw new DomainException('Choose an active courier assigned to the ticket branch.');
+        }
+
+        $billQuery = $pdo->prepare(
+            "SELECT bill_id FROM repair_bills WHERE ticket_id = ? AND bill_status = 'ISSUED'
+            ORDER BY version_no DESC LIMIT 1 FOR UPDATE"
+        );
+        $billQuery->execute([$ticketId]);
+        $billId = (int) $billQuery->fetchColumn();
+        if (!$billId) {
+            throw new DomainException('Issue a final bill before assigning delivery.');
+        }
+        $bill = cashBillForUpdate($pdo, $actor, $billId);
+        cashRefreshPaymentTotals($pdo, $bill);
+        cashLoadBillChanges($pdo, $bill, true);
+        if ($bill['bill_status'] !== 'ISSUED' || $bill['case_state'] !== 'OPEN' ||
+            $bill['balance_cents'] <= 0 || $bill['refund_due_cents'] > 0) {
+            throw new DomainException('Delivery requires an open ticket with a positive outstanding bill balance.');
+        }
+
+        $devicesQuery = $pdo->prepare(
+            "SELECT d.ticket_device_id, d.repair_status, d.custody_state, d.physical_location_id,
+                l.branch_id AS location_branch_id
+            FROM ticket_devices d
+            LEFT JOIN storage_locations l ON l.location_id = d.physical_location_id
+            WHERE d.ticket_id = ? ORDER BY d.child_sequence FOR UPDATE"
+        );
+        $devicesQuery->execute([$ticketId]);
+        $devices = $devicesQuery->fetchAll();
+        if (!$devices) {
+            throw new DomainException('A ticket without devices cannot be assigned for delivery.');
+        }
+        foreach ($devices as $device) {
+            if ($device['repair_status'] !== 'READY_FOR_PICKUP' ||
+                $device['custody_state'] !== 'AT_LOCATION' ||
+                !$device['physical_location_id'] ||
+                (int) $device['location_branch_id'] !== $branchId) {
+                throw new DomainException('Every device must be ready and physically present at the accountable branch.');
+            }
+        }
+
+        $code = strtoupper(bin2hex(random_bytes(8)));
+        $pdo->prepare(
+            "INSERT INTO delivery_runs
+            (run_code, branch_id, courier_user_id, ticket_id, bill_id, destination_address,
+                recipient_name, recipient_phone, delivery_note, run_status, assigned_by_user_id, assigned_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'ASSIGNED', ?, UTC_TIMESTAMP())"
+        )->execute([$code, $branchId, $courierId, $ticketId, $billId, $address, $recipient, $phone,
+            $note !== '' ? $note : null, $actorId]);
+        $runId = (int) $pdo->lastInsertId();
+        $insertItem = $pdo->prepare(
+            "INSERT INTO delivery_run_items (delivery_run_id, ticket_device_id) VALUES (?, ?)"
+        );
+        foreach ($devices as $device) {
+            $insertItem->execute([$runId, (int) $device['ticket_device_id']]);
+        }
+        cashAudit($pdo, $actorId, 'delivery_run', $runId, 'DELIVERY_ASSIGNED', [
+            'ticket_code' => $ticket['ticket_code'],
+            'courier_user_id' => $courierId,
+            'device_count' => count($devices),
+        ]);
+        $pdo->commit();
+        return $runId;
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $error;
+    }
+}
+
+function deliveryRunDetails(PDO $pdo, array $user, int $runId): array
+{
+    $role = $user['role'] ?? '';
+    if (!in_array($role, ['ADMIN', 'MANAGER', 'COURIER', 'CASHIER'], true)) {
+        throw new DomainException('Your role cannot open delivery details.');
+    }
+    $query = $pdo->prepare(
+        "SELECT r.*, t.ticket_code, b.bill_number, b.total_amount, u.full_name AS courier_name,
+            COALESCE(paid.amount_paid, 0) AS amount_paid
+        FROM delivery_runs r
+        JOIN repair_tickets t ON t.ticket_id = r.ticket_id
+        JOIN repair_bills b ON b.bill_id = r.bill_id
+        JOIN users u ON u.user_id = r.courier_user_id
+        JOIN user_branch_assignments a ON a.branch_id = r.branch_id AND a.user_id = ?
+        JOIN branches active ON active.branch_id = a.branch_id AND active.is_active = 1
+        LEFT JOIN (
+            SELECT bill_id, SUM(amount) AS amount_paid FROM repair_bill_payments GROUP BY bill_id
+        ) paid ON paid.bill_id = b.bill_id
+        WHERE r.delivery_run_id = ? AND (? <> 'COURIER' OR r.courier_user_id = ?)"
+    );
+    $query->execute([(int) $user['user_id'], $runId, $role, (int) $user['user_id']]);
+    $run = $query->fetch();
+    if (!$run) {
+        throw new DomainException('Delivery run unavailable or outside your assignment.');
+    }
+    $items = $pdo->prepare(
+        "SELECT i.delivery_run_item_id, i.item_status, d.item_code, d.device_type_snapshot,
+            d.model_snapshot, d.repair_status, d.custody_state
+        FROM delivery_run_items i JOIN ticket_devices d ON d.ticket_device_id = i.ticket_device_id
+        WHERE i.delivery_run_id = ? ORDER BY d.child_sequence"
+    );
+    $items->execute([$runId]);
+    $run['items'] = $items->fetchAll();
+    $attempts = $pdo->prepare(
+        "SELECT a.attempt_no, a.outcome, a.note, a.public_summary, a.attempted_at,
+            a.recipient_name, a.cash_received, u.full_name AS recorded_by
+        FROM delivery_attempts a JOIN users u ON u.user_id = a.recorded_by_user_id
+        WHERE a.delivery_run_id = ? ORDER BY a.attempt_no DESC"
+    );
+    $attempts->execute([$runId]);
+    $run['attempts'] = $attempts->fetchAll();
+    return $run;
+}
+
+function deliveryDispatchRun(PDO $pdo, int $actorId, int $runId): void
+{
+    $pdo->beginTransaction();
+    try {
+        $actor = cashLockActor($pdo, $actorId);
+        $query = $pdo->prepare('SELECT * FROM delivery_runs WHERE delivery_run_id = ? FOR UPDATE');
+        $query->execute([$runId]);
+        $run = $query->fetch();
+        if (!$run || $actor['role'] !== 'COURIER' ||
+            (int) $run['courier_user_id'] !== $actorId || $run['run_status'] !== 'ASSIGNED') {
+            throw new DomainException('Only the currently assigned courier can dispatch this run.');
+        }
+        transferAuthorize($pdo, $actorId, (int) $run['branch_id']);
+        $pdo->prepare(
+            "UPDATE delivery_runs SET run_status = 'DISPATCHED', dispatched_at = UTC_TIMESTAMP()
+            WHERE delivery_run_id = ? AND run_status = 'ASSIGNED'"
+        )->execute([$runId]);
+        cashAudit($pdo, $actorId, 'delivery_run', $runId, 'DELIVERY_DISPATCHED', []);
+        $pdo->commit();
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $error;
+    }
+}
+
+function deliveryRecordAttempt(
+    PDO $pdo,
+    int $actorId,
+    int $runId,
+    string $outcome,
+    string $note,
+    string $publicSummary,
+    string $recipient,
+    string $relationship,
+    string $conditionConfirmed,
+    string $cashText,
+): void {
+    $outcomes = ['DELIVERED', 'CUSTOMER_UNAVAILABLE', 'ADDRESS_ISSUE', 'CUSTOMER_DECLINED', 'OTHER_EXCEPTION'];
+    $note = trim($note);
+    $publicSummary = trim($publicSummary);
+    $recipient = trim($recipient);
+    if (!in_array($outcome, $outcomes, true) || mb_strlen($note) > 500 ||
+        mb_strlen($publicSummary) > 240) {
+        throw new DomainException('Choose a valid delivery outcome and keep notes within the limits.');
+    }
+    $successful = $outcome === 'DELIVERED';
+    if (!$successful && ($recipient !== '' || $relationship !== '' ||
+        $conditionConfirmed === 'yes' || trim($cashText) !== '')) {
+        throw new DomainException('A failed attempt cannot record recipient confirmation or cash.');
+    }
+    if ($successful && ($recipient === '' || mb_strlen($recipient) > 160 ||
+        !in_array($relationship, ['CUSTOMER', 'AUTHORIZED_REPRESENTATIVE'], true) ||
+        $conditionConfirmed !== 'yes')) {
+        throw new DomainException('Successful delivery needs a recipient, relationship and device-condition confirmation.');
+    }
+
+    $pdo->beginTransaction();
+    try {
+        $actor = cashLockActor($pdo, $actorId);
+        if ($actor['role'] !== 'COURIER') {
+            throw new DomainException('Only a courier can record a delivery attempt.');
+        }
+        $runQuery = $pdo->prepare('SELECT * FROM delivery_runs WHERE delivery_run_id = ? FOR UPDATE');
+        $runQuery->execute([$runId]);
+        $run = $runQuery->fetch();
+        if (!$run || (int) $run['courier_user_id'] !== $actorId ||
+            !in_array($run['run_status'], ['DISPATCHED', 'IN_PROGRESS'], true)) {
+            throw new DomainException('This run is not currently assigned to your active delivery queue.');
+        }
+        transferAuthorize($pdo, $actorId, (int) $run['branch_id']);
+
+        $attemptCount = $pdo->prepare(
+            'SELECT COUNT(*) FROM delivery_attempts WHERE delivery_run_id = ? FOR UPDATE'
+        );
+        $attemptCount->execute([$runId]);
+        $attemptNo = (int) $attemptCount->fetchColumn() + 1;
+        if ($attemptNo > 65535) {
+            throw new DomainException('The delivery attempt limit has been reached.');
+        }
+
+        if (!$successful) {
+            $pdo->prepare(
+                "INSERT INTO delivery_attempts
+                (delivery_run_id, attempt_no, outcome, note, public_summary, recorded_by_user_id, attempted_at)
+                VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())"
+            )->execute([$runId, $attemptNo, $outcome, $note !== '' ? $note : null,
+                $publicSummary !== '' ? $publicSummary : null, $actorId]);
+            $pdo->prepare("UPDATE delivery_runs SET run_status = 'IN_PROGRESS' WHERE delivery_run_id = ?")
+                ->execute([$runId]);
+            cashAudit($pdo, $actorId, 'delivery_run', $runId, 'DELIVERY_ATTEMPT_FAILED', [
+                'outcome' => $outcome,
+            ]);
+            $pdo->commit();
+            return;
+        }
+
+        $bill = cashBillForUpdate($pdo, $actor, (int) $run['bill_id']);
+        cashRefreshPaymentTotals($pdo, $bill);
+        cashLoadBillChanges($pdo, $bill, true);
+        if ($bill['bill_status'] !== 'ISSUED' || $bill['case_state'] !== 'OPEN' ||
+            $bill['balance_cents'] <= 0 || $bill['refund_due_cents'] > 0) {
+            throw new DomainException('COD requires an open issued bill with a positive remaining balance.');
+        }
+        $cashCents = cashAmountCents($cashText);
+        if ($cashCents !== $bill['balance_cents']) {
+            throw new DomainException('Collect the exact current bill balance. Partial COD and overpayment are not allowed.');
+        }
+        $ticket = cashPageTicketForHandover($pdo, $actor, (int) $run['ticket_id']);
+        if ((int) $ticket['ticket_id'] !== (int) $bill['ticket_id']) {
+            throw new DomainException('The delivery run and bill no longer match.');
+        }
+        $blockers = cashHandoverBlockers($bill, $ticket);
+        if ($blockers) {
+            throw new DomainException($blockers[0]);
+        }
+        $itemsQuery = $pdo->prepare(
+            'SELECT ticket_device_id FROM delivery_run_items WHERE delivery_run_id = ? ORDER BY ticket_device_id FOR UPDATE'
+        );
+        $itemsQuery->execute([$runId]);
+        $runDeviceIds = array_map('intval', $itemsQuery->fetchAll(PDO::FETCH_COLUMN));
+        $ticketDeviceIds = array_map(
+            static fn(array $device): int => (int) $device['ticket_device_id'],
+            $ticket['devices'],
+        );
+        sort($runDeviceIds);
+        sort($ticketDeviceIds);
+        if (!$runDeviceIds || $runDeviceIds !== $ticketDeviceIds) {
+            throw new DomainException('Every device on the ticket must be included in this delivery run.');
+        }
+
+        $pdo->prepare(
+            "INSERT INTO delivery_attempts
+            (delivery_run_id, attempt_no, outcome, note, public_summary, recipient_name,
+                recipient_relationship, condition_confirmed, cash_received, recorded_by_user_id, attempted_at)
+            VALUES (?, ?, 'DELIVERED', ?, ?, ?, ?, 1, ?, ?, UTC_TIMESTAMP())"
+        )->execute([$runId, $attemptNo, $note !== '' ? $note : null,
+            $publicSummary !== '' ? $publicSummary : 'Repair delivered to the customer.',
+            $recipient, $relationship, cashAmountText($cashCents), $actorId]);
+        $attemptId = (int) $pdo->lastInsertId();
+        $pdo->prepare(
+            "INSERT INTO repair_bill_payments
+            (bill_id, payment_method, amount, request_key, delivery_attempt_id, received_by_user_id, received_at)
+            VALUES (?, 'CASH_ON_DELIVERY', ?, ?, ?, ?, UTC_TIMESTAMP())"
+        )->execute([(int) $run['bill_id'], cashAmountText($cashCents),
+            bin2hex(random_bytes(32)), $attemptId, $actorId]);
+        $pdo->prepare('UPDATE repair_bills SET updated_at = UTC_TIMESTAMP() WHERE bill_id = ?')
+            ->execute([(int) $run['bill_id']]);
+
+        $relationshipLabel = $relationship === 'CUSTOMER' ? 'customer' : 'authorized representative';
+        $handoverNote = 'Delivered to ' . $recipient . ' (' . $relationshipLabel .
+            '). Recipient confirmed the device and accessories were checked.';
+        foreach ($ticket['devices'] as $device) {
+            $deviceId = (int) $device['ticket_device_id'];
+            $pdo->prepare(
+                "UPDATE ticket_devices SET repair_status = 'COMPLETED', custody_state = 'WITH_CUSTOMER',
+                    physical_location_id = NULL, return_handover_at = UTC_TIMESTAMP(), return_handover_by = ?
+                WHERE ticket_device_id = ?"
+            )->execute([$actorId, $deviceId]);
+            $pdo->prepare(
+                "INSERT INTO ticket_status_events
+                (ticket_device_id, from_status, to_status, actor_type, actor_user_id,
+                    internal_note, public_summary, is_customer_visible, created_at)
+                VALUES (?, ?, 'COMPLETED', 'USER', ?, ?, ?, 1, UTC_TIMESTAMP())"
+            )->execute([$deviceId, $device['repair_status'], $actorId, $handoverNote,
+                $publicSummary !== '' ? $publicSummary : 'Repair delivered to the customer.']);
+            $pdo->prepare(
+                "INSERT INTO device_custody_events
+                (ticket_device_id, event_type, from_location_id, performed_by_user_id, note, happened_at)
+                VALUES (?, 'RETURNED_TO_CUSTOMER', ?, ?, ?, UTC_TIMESTAMP())"
+            )->execute([$deviceId, $device['physical_location_id'], $actorId, $handoverNote]);
+        }
+        $pdo->prepare(
+            "UPDATE delivery_run_items SET item_status = 'DELIVERED', delivered_at = UTC_TIMESTAMP()
+            WHERE delivery_run_id = ? AND item_status = 'OPEN'"
+        )->execute([$runId]);
+        $pdo->prepare(
+            "UPDATE repair_tickets SET case_state = 'CLOSED', closure_outcome = 'ALL_COMPLETED',
+                closed_at = UTC_TIMESTAMP() WHERE ticket_id = ? AND case_state = 'OPEN'"
+        )->execute([(int) $run['ticket_id']]);
+        $pdo->prepare(
+            "UPDATE delivery_runs SET run_status = 'COMPLETED' WHERE delivery_run_id = ?"
+        )->execute([$runId]);
+        $pdo->prepare(
+            "INSERT INTO delivery_cash_remittances
+            (delivery_run_id, courier_user_id, expected_amount, remittance_status, created_at)
+            VALUES (?, ?, ?, 'PENDING', UTC_TIMESTAMP())"
+        )->execute([$runId, $actorId, cashAmountText($cashCents)]);
+        cashAudit($pdo, $actorId, 'delivery_run', $runId, 'COD_DELIVERED', [
+            'bill_id' => (int) $run['bill_id'],
+            'amount' => cashAmountText($cashCents),
+            'delivery_attempt_id' => $attemptId,
+        ]);
+        $pdo->commit();
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $error;
+    }
+}
+
+function deliveryReceiveRemittance(
+    PDO $pdo,
+    int $actorId,
+    int $runId,
+    string $countedText,
+    string $varianceReason,
+): void {
+    $counted = cashAmountCents($countedText);
+    $reason = trim($varianceReason);
+    if ($counted < 0 || mb_strlen($reason) > 500) {
+        throw new DomainException('Enter a valid counted amount and a short variance reason.');
+    }
+    $pdo->beginTransaction();
+    try {
+        $actor = cashLockActor($pdo, $actorId);
+        if (!in_array($actor['role'], ['CASHIER', 'MANAGER', 'ADMIN'], true)) {
+            throw new DomainException('Your role cannot receive courier remittances.');
+        }
+        $query = $pdo->prepare(
+            "SELECT r.*, b.branch_name FROM delivery_runs r
+            JOIN branches b ON b.branch_id = r.branch_id
+            JOIN user_branch_assignments a ON a.branch_id = r.branch_id AND a.user_id = ?
+            WHERE r.delivery_run_id = ? AND b.is_active = 1 FOR UPDATE"
+        );
+        $query->execute([$actorId, $runId]);
+        $run = $query->fetch();
+        if (!$run || $run['run_status'] !== 'COMPLETED') {
+            throw new DomainException('Only a completed delivery assigned to your branch can be reconciled.');
+        }
+        $remittanceQuery = $pdo->prepare(
+            'SELECT * FROM delivery_cash_remittances WHERE delivery_run_id = ? FOR UPDATE'
+        );
+        $remittanceQuery->execute([$runId]);
+        $remittance = $remittanceQuery->fetch();
+        if (!$remittance || $remittance['remittance_status'] !== 'PENDING' ||
+            (int) $remittance['courier_user_id'] === $actorId) {
+            throw new DomainException('This remittance is unavailable or must be received by someone other than the courier.');
+        }
+        $expected = cashAmountCents((string) $remittance['expected_amount']);
+        if ($counted !== $expected && $reason === '') {
+            throw new DomainException('Explain any difference between the courier collection and the counted cash.');
+        }
+        $pdo->prepare(
+            "UPDATE delivery_cash_remittances SET counted_amount = ?, variance_reason = ?,
+                remittance_status = 'RECEIVED', received_by_user_id = ?, received_at = UTC_TIMESTAMP()
+            WHERE remittance_id = ? AND remittance_status = 'PENDING'"
+        )->execute([cashAmountText($counted), $reason !== '' ? $reason : null, $actorId,
+            (int) $remittance['remittance_id']]);
+        cashAudit($pdo, $actorId, 'delivery_remittance', (int) $remittance['remittance_id'],
+            'COURIER_CASH_RECEIVED', [
+                'expected_amount' => cashAmountText($expected),
+                'counted_amount' => cashAmountText($counted),
+                'variance' => cashAmountText($counted - $expected),
+            ]);
+        $pdo->commit();
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $error;
+    }
+}
+
+function deliveryReviewRemittance(
+    PDO $pdo,
+    int $actorId,
+    int $runId,
+    string $decisionNote,
+): void {
+    $note = trim($decisionNote);
+    if ($note === '' || mb_strlen($note) > 500) {
+        throw new DomainException('Enter a short independent remittance review note.');
+    }
+    $pdo->beginTransaction();
+    try {
+        $actor = cashLockActor($pdo, $actorId);
+        if (!deliveryCanManage($actor)) {
+            throw new DomainException('Only an administrator or manager can review a courier remittance.');
+        }
+        $query = $pdo->prepare(
+            "SELECT r.remittance_id, r.courier_user_id, r.received_by_user_id,
+                r.expected_amount, r.counted_amount, r.variance_reason, r.remittance_status,
+                b.branch_id
+            FROM delivery_cash_remittances r
+            JOIN delivery_runs d ON d.delivery_run_id = r.delivery_run_id
+            JOIN branches b ON b.branch_id = d.branch_id
+            JOIN user_branch_assignments a ON a.branch_id = b.branch_id AND a.user_id = ?
+            WHERE r.delivery_run_id = ? AND b.is_active = 1 FOR UPDATE"
+        );
+        $query->execute([$actorId, $runId]);
+        $remittance = $query->fetch();
+        if (!$remittance || $remittance['remittance_status'] !== 'RECEIVED' ||
+            (int) $remittance['courier_user_id'] === $actorId ||
+            (int) $remittance['received_by_user_id'] === $actorId) {
+            throw new DomainException('A different assigned manager must review a cashier-received remittance.');
+        }
+        $expected = cashAmountCents((string) $remittance['expected_amount']);
+        $counted = cashAmountCents((string) $remittance['counted_amount']);
+        if ($expected !== $counted && !$remittance['variance_reason']) {
+            throw new DomainException('A cash variance must retain its reason before review.');
+        }
+        $pdo->prepare(
+            "UPDATE delivery_cash_remittances SET remittance_status = 'REVIEWED',
+                reviewed_by_user_id = ?, reviewed_at = UTC_TIMESTAMP()
+            WHERE remittance_id = ? AND remittance_status = 'RECEIVED'"
+        )->execute([$actorId, (int) $remittance['remittance_id']]);
+        cashAudit($pdo, $actorId, 'delivery_remittance', (int) $remittance['remittance_id'],
+            'COURIER_CASH_REVIEWED', [
+                'expected_amount' => cashAmountText($expected),
+                'counted_amount' => cashAmountText($counted),
+                'review_note' => $note,
+            ]);
+        $pdo->commit();
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $error;
+    }
+}
