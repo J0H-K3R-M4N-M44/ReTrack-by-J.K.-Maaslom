@@ -131,4 +131,38 @@ codAssert($remittance['remittance_status'] === 'REVIEWED' &&
     (int) $remittance['reviewed_by_user_id'] === $manager['user_id'],
     'Independent cash receipt and review were not preserved.');
 
-echo "PASS: branch assignment, courier scope, failed attempt, exact COD, single payment, custody handover and independent remittance review.\n";
+$returnTicket = codInsert($pdo,
+    "INSERT INTO repair_tickets (ticket_code,record_stage,case_state,customer_id,intake_branch_id,
+        accountable_branch_id,accepted_by_user_id,arrival_method,intake_date,issued_at,
+        terms_accepted,terms_signature_path,terms_signed_at)
+     VALUES (?,'ISSUED','OPEN',?,?,?,?,'WALK_IN',UTC_DATE(),UTC_TIMESTAMP(),1,'fixture',UTC_TIMESTAMP())",
+    [$token . 'R', $customer, $branch, $branch, $manager['user_id']]);
+$returnDevice = codInsert($pdo,
+    "INSERT INTO ticket_devices (ticket_id,child_sequence,item_code,device_type_snapshot,reported_symptoms,
+        condition_notes,serial_number_snapshot,accessory_checklist_completed,repair_status,custody_state,physical_location_id)
+     VALUES (?,1,?,'Laptop','Battery fault','Checked',?,1,'READY_FOR_PICKUP','AT_LOCATION',?)",
+    [$returnTicket, $token . '-R1', $token . '-serial-r', $location]);
+$returnBill = codInsert($pdo,
+    "INSERT INTO repair_bills (ticket_id,version_no,bill_number,bill_status,subtotal,total_amount,
+        prepared_by_user_id,issued_at)
+     VALUES (?,1,?,'ISSUED',50.00,50.00,?,UTC_TIMESTAMP())",
+    [$returnTicket, 'COD-R-' . strtoupper($token), $manager['user_id']]);
+$returnRun = deliveryAssignRun($pdo, $manager['user_id'], $returnTicket, $courier['user_id'],
+    'Second private address', 'Return Recipient', '09171111111', 'Return test');
+deliveryDispatchRun($pdo, $courier['user_id'], $returnRun);
+deliveryRecordAttempt($pdo, $courier['user_id'], $returnRun, 'CUSTOMER_UNAVAILABLE',
+    'Customer unavailable again.', '', '', '', '', '');
+deliveryReturnRun($pdo, $manager['user_id'], $returnRun, $location,
+    'Courier physically returned the device to the branch bench.', true);
+$returned = $pdo->query('SELECT repair_status,custody_state,physical_location_id
+    FROM ticket_devices WHERE ticket_device_id=' . $returnDevice)->fetch();
+codAssert($returned['repair_status'] === 'READY_FOR_PICKUP' &&
+    $returned['custody_state'] === 'AT_LOCATION' &&
+    (int) $returned['physical_location_id'] === $location,
+    'Failed delivery return did not restore branch custody.');
+codAssert((int) $pdo->query('SELECT COUNT(*) FROM repair_bill_payments WHERE bill_id=' . $returnBill)->fetchColumn() === 0,
+    'Failed delivery return unexpectedly created a COD payment.');
+codAssert((int) $pdo->query('SELECT COUNT(*) FROM delivery_cash_remittances WHERE delivery_run_id=' . $returnRun)->fetchColumn() === 0,
+    'Failed delivery return unexpectedly created a cash remittance.');
+
+echo "PASS: branch assignment, courier scope, failed attempt, exact COD, single payment, custody handover and independent remittance review and physical return.\n";
