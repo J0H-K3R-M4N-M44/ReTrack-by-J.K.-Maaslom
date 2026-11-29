@@ -189,13 +189,13 @@ $currentSection = 'deliveries';
 <section class="dashboard-card rt-card">
 <h2>Courier cash remittances</h2>
 <?php if (!$remittances): ?><p>No courier cash remittances are waiting for review.</p><?php else: ?>
-<div class="staff-table-wrap"><table><thead><tr><th>Run / ticket</th><th>Courier</th><th>Expected</th><th>Counted</th><th>Status</th><th>Action</th></tr></thead><tbody>
+<div class="staff-table-wrap delivery-remittance-table"><table><thead><tr><th>Run / ticket</th><th>Courier</th><th>Expected</th><th>Counted</th><th>Status</th><th>Action</th></tr></thead><tbody>
 <?php foreach ($remittances as $remittance): ?><tr>
-<td><?= h($remittance['run_code'] . ' · ' . $remittance['ticket_code']) ?></td>
-<td><?= h($remittance['courier_name']) ?></td>
-<td>₱<?= h($remittance['expected_amount']) ?></td>
-<td><?= $remittance['counted_amount'] === null ? '—' : '₱' . h($remittance['counted_amount']) ?></td>
-<td><?= h($remittance['remittance_status']) ?></td><td>
+<td data-label="Run / ticket"><?= h($remittance['run_code'] . ' · ' . $remittance['ticket_code']) ?></td>
+<td data-label="Courier"><?= h($remittance['courier_name']) ?></td>
+<td data-label="Expected">₱<?= h($remittance['expected_amount']) ?></td>
+<td data-label="Counted"><?= $remittance['counted_amount'] === null ? '—' : '₱' . h($remittance['counted_amount']) ?></td>
+<td data-label="Status"><?= h($remittance['remittance_status']) ?></td><td data-label="Action">
 <?php if ($remittance['remittance_status'] === 'PENDING' && $user['role'] !== 'COURIER'): ?>
 <form method="post" class="console-form"><input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
 <input type="hidden" name="action" value="remit"><input type="hidden" name="run_id" value="<?= (int) $remittance['delivery_run_id'] ?>">
