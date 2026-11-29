@@ -4,7 +4,7 @@ This branch extends the PHP application. Main is unchanged. It uses the prototyp
 
 ## Upgrade an existing installation
 
-Back up the database. For an existing installation, run `php tools/migrate.php` and then `php tools/migrate.php --apply`. The runner applies the staff workspace and counter-cash migrations safely. Fresh installations include both in `database/schema.sql`.
+Back up the database. For an existing installation, run `php tools/migrate.php` and then `php tools/migrate.php --apply`. The runner applies pending schema upgrades, including staff workspace, counter-cash and independent QA records. Fresh installations include these tables in `database/schema.sql`.
 
 Set `technician_active_limit` in your local `config/config.php` if needed; the default is 5. Keep this file untracked. Existing ticket references and old tracking links are preserved.
 
@@ -13,6 +13,7 @@ Set `technician_active_limit` in your local `config/config.php` if needed; the d
 - All staff use the same sign-in form. Their account role and branch assignments select the available console. Show password and Caps Lock feedback help with entry.
 - Managers assign devices. Each technician may hold five active devices by default, across branches. Completed/cancelled devices and closed tickets no longer count. The server checks capacity while locking the technician record; disabling a full technician in the dropdown is only a convenience.
 - Technicians work from their assigned queue. The first transition into In progress records the repair start time. Pausing and resuming does not overwrite it. Adding a note does not invent a start time. Quote approval rules still apply.
+- After repair, a technician moves the device to Testing. An Admin or Manager must record the independent QA decision: Pass moves it to Ready for pickup; Fail returns it to In repair and requires a rework reason. The assigned technician cannot approve their own device. Reviewer, result, timestamp and note are retained in QA history and the audit trail. A QA pass also rechecks the quoted parts installation.
 - The status board groups the current page of devices by repair stage. It is not a total of every matching device. Queue and board show the same filtered data in different layouts.
 - History contains completed/cancelled devices and closed tickets. Records remain stored; this is not deletion. Couriers have separate active and historical manifest views.
 - Intake agents and managers can open Saved drafts or start intake. Only the selected section loads its list.
@@ -47,10 +48,10 @@ A phone suffix is predictable, so this is a convenience credential with limited 
 Use only a disposable `repairtrack_test_*` database. Import the original demo schema and seed, then apply the migration twice to check upgrades and repeatability. Configure the test database locally. Run these in order:
 
 1. `php tests/staff-consoles.php`
-2. `php tests/public-tracking.php`
-3. With a local PHP server, run `tests/consoles-browser.mjs`, `tests/public-browser.mjs`, and `tests/home-browser.mjs` using Node.
-4. `php tests/staff-workspace.php`
-5. `node tests/workspace-browser.mjs`
+2. `php tests/staff-workspace.php` (includes QA pass/fail, role and self-approval checks)
+3. `php tests/migrations.php` (includes the independent QA table upgrade)
+4. `php tests/public-tracking.php`
+5. With a local PHP server, run `tests/workspace-browser.mjs`, `tests/payment-browser.mjs`, and `tests/intake-cross-role-browser.mjs` using Node to verify the manager QA interface and customer-visible outcome.
 
 Browser scripts use Playwright, `CHROME_PATH`, `REPAIRTRACK_TEST_URL` and `REPAIRTRACK_TEST_SITE`. Fixture scripts change data; recreate the disposable database before repeating. Do not deploy generated fixture files or screenshots.
 
