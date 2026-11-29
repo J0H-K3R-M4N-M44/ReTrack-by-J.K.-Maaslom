@@ -114,6 +114,12 @@ rejectInteraction(
     ),
     'Technician was allowed to approve a customer request.',
 );
+rejectInteraction(
+    fn() => customerInteractionStaffSave(
+        $pdo, $tech, $deviceId, $upgrade, 'Technicians cannot close service requests.', 'RESOLVED',
+    ),
+    'Technician was allowed to close a customer request.',
+);
 
 // Branch manager review and reply. Request approval is recorded separately from ticket cancellation.
 customerInteractionStaffSave(
