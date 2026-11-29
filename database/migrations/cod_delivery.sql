@@ -54,7 +54,7 @@ CREATE TABLE IF NOT EXISTS delivery_run_items (
   UNIQUE KEY uq_active_delivery_device (active_ticket_device_id),
   KEY idx_delivery_run_item_status (delivery_run_id, item_status),
   CONSTRAINT fk_delivery_item_run FOREIGN KEY (delivery_run_id) REFERENCES delivery_runs(delivery_run_id),
-  CONSTRAINT fk_delivery_item_device FOREIGN KEY (ticket_device_id) REFERENCES ticket_devices(ticket_device_id),
+  CONSTRAINT fk_delivery_item_device FOREIGN KEY (ticket_device_id) REFERENCES ticket_devices(ticket_device_id)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS delivery_attempts (
