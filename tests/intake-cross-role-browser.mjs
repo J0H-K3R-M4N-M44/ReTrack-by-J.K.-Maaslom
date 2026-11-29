@@ -79,7 +79,10 @@ try {
 
   // Manager prepares, shares and records the customer's decision on this ticket.
   await manager.goto(quoteUrl);
-  await manager.locator('details.quote-editor summary').click();
+  const quoteEditor = manager.locator('details.quote-editor');
+  if (!(await quoteEditor.evaluate(element => element.open))) {
+    await quoteEditor.locator('summary').click();
+  }
   await manager.locator('[name=labor_description]').fill('Diagnosis and charging-circuit repair');
   await manager.locator('[name=labor_amount]').fill('375.00');
   await manager.locator('[name=parts_description]').fill('');
