@@ -1,19 +1,17 @@
 # RepairTrack MVP — customer-to-pickup test report
 
-**As of:** 22 November 2026. **Scope:** PHP `main` plus focused UI stabilization in `MVP-Stabilization`. **Environment:** independent GitHub-hosted Ubuntu/Chrome runners, disposable `repairtrack_test_*` MySQL databases, fictional users/records and temporary private evidence. No customer or production data.
+**Updated:** 29 November 2026. **Scope:** `MVP-Stabilization` application and focused UI/browser regression. **Environment:** independent GitHub-hosted Ubuntu/Chrome runners, disposable `repairtrack_test_*` MySQL databases, fictional users/records and temporary private evidence. No customer or production data.
 
 ## Result and CI evidence
 
-**All targeted jobs passed.** The latest tested application commit is `2821057e`, including focused accessibility checks. The staff/intake and payment/checkout suites were rerun at this code checkpoint.
+**All targeted CI workflows passed on the current application/test checkpoint** `eb6c3e88539786ea0bad5d80c5acf4c6515a7aa7`. The dashboard/public/quote browser suite passed on preceding commit `4505c8101f998085f3acc288f354decef89d9cf9`; payment/pickup and staff activity passed on `eb6c3e88539786ea0bad5d80c5acf4c6515a7aa7`. The latter commit corrected stale mobile focus assertions to match the actual More-menu trigger; it changed test expectations, not PHP application behavior.
 
 | Area | Verification | Outcome |
 | --- | --- | --- |
-| One newly created ticket, full server journey | [MVP workflow run 44996054209](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/44996054209), `single-ticket-journey` | PASS |
-| Quote preparation and staff-recorded approval in Chrome | Same run, `quote-and-tracking-browser (quotes)` | PASS |
-| Private customer tracking, no-JavaScript/browser layouts | Same run, `quote-and-tracking-browser (public)` | PASS |
-| Admin overview, error states and responsive layouts | Same run, `dashboard` | PASS |
-| Cashier, payment/pickup, stock and checkout concurrency regressions | [PHP shop workflow run 44996050302](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/44996050302) | PASS |
-| Intake/issuance, staff isolation, schema migrations, reports and device handovers | [Staff activity run 44996050309](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/44996050309) | PASS |
+| Dashboard, public tracking, quote and responsive workspace browser checks | [MVP dashboard usability run 46137314701](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46137314701), commit `4505c810` | PASS |
+| Full single-ticket journey and disposable SQL/private-evidence restore | Same run, `single-ticket-journey` | PASS |
+| Payment, billing, pickup, stock and checkout concurrency regressions | [PHP shop workflow run 46137737915](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46137737915), commit `eb6c3e88` | PASS |
+| Staff navigation, activity inbox, unread counts, intake/issuance, migrations and reports | [Staff activity run 46137737970](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46137737970), commit `eb6c3e88` | PASS |
 
 ## Single-ticket end-to-end acceptance (service layer)
 
@@ -41,7 +39,7 @@ The first newly scheduled public browser check timed out when a no-JavaScript us
 - **PASS:** [Staff/intake run 44996725335](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/44996725335) and [payment/pickup run 44996725374](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/44996725374), same application checkpoint.
 - **PASS — first rehearsal:** [Run 44996590305](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/44996590305) restored 47 base tables with matching counts, PHP 375.00 cash ledger, closed ticket, customer custody, database-linked intake files and matching private-directory hashes.
 - **PASS — latest branch head:** [Run 45591077274](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/45591077274) passed all four MVP jobs at `f315b419b251681623f48887adc947a88a5ed92e`; its restore rehearsal verified 48 base tables with matching counts and the same cash, custody and private-evidence checks. Both are disposable CI rehearsals, not a production or Windows/XAMPP backup/restore.
-- **PREPARED, NOT EXECUTED BY PEOPLE:** [Manual UAT checklist](mvp-uat-checklist.md) includes 20 role-specific acceptance cases with actual-result and approval fields.
+- **PREPARED, NOT EXECUTED BY PEOPLE:** [Manual UAT checklist](mvp-uat-checklist.md) includes 34 role-specific acceptance cases with actual-result and approval fields.
 - Scope and gaps: [Accessibility review](mvp-accessibility-review.md) · [Recovery rehearsal](mvp-recovery-rehearsal.md).
 
 ## Limitations and next safety gates
@@ -50,6 +48,6 @@ The first newly scheduled public browser check timed out when a no-JavaScript us
 - Not certified: production deployment or restore of an actual persistent installation, manual stakeholder acceptance, load testing, full accessibility audit, external integration or security penetration testing.
 - Still excluded: customer self-approval, secure chat, COD remittance, payment gateways, SMS/email, GPS and partial-device repair ownership.
 
-**Next practical work:** execute the prepared UAT with actual role testers, complete a screen-reader/keyboard/contrast review across staff consoles, and rehearse an authorized restore on a representative XAMPP deployment with a safe maintenance window. No need to expand roles or partial branch transfers.
+**Next practical work:** run exact application/test commit `eb6c3e88539786ea0bad5d80c5acf4c6515a7aa7` in the isolated Windows/XAMPP environment described in [the corrected handoff](mvp-windows-acceptance-handoff.md), execute UAT-01..34, complete screen-reader/keyboard/contrast review, and rehearse an authorized restore into a new schema and new private folders. No need to expand roles or partial branch transfers.
 
 [Stabilization scope](mvp-stabilization.md) · [Test workflow](../.github/workflows/mvp-stabilization.yml) · [Single-ticket script](../tests/mvp-single-ticket-journey.php) · [Deferred optional PR #55](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/pull/55).

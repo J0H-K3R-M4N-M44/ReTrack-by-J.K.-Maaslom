@@ -55,7 +55,7 @@ from the verified single-ticket *service-layer* test.
 
 ## Staff navigation refinement and local acceptance handoff
 
-An additional automated staff keyboard test has passed, including mobile no-JavaScript destinations and Escape focus restoration. See the [accessibility report](mvp-accessibility-review.md). The [Windows/XAMPP handoff](mvp-windows-acceptance-handoff.md) now describes the operator-only acceptance and private-file restore procedure. Neither real staff UAT nor a local Windows restore has occurred.
+The current dashboard/public/quote browser suite passed in [run 46137314701](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46137314701). Payment/pickup and staff activity/inbox/issuance/migration workflows passed in [run 46137737915](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46137737915) and [run 46137737970](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46137737970), at application/test commit `eb6c3e88539786ea0bad5d80c5acf4c6515a7aa7`. These include mobile More-menu keyboard focus restoration and cashier/history/status-board browser coverage. See the [test report](mvp-test-report.md) and [corrected Windows/XAMPP handoff](mvp-windows-acceptance-handoff.md). Neither human UAT nor a local Windows restore has occurred.
 
 ## Practical MVP completion checklist
 

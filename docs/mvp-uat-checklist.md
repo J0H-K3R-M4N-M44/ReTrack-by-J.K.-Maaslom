@@ -1,10 +1,10 @@
 # RepairTrack MVP — manual user acceptance checklist
 
-**Prepared:** 22 November 2026. **Updated:** 26 November 2026. **Status:** READY FOR HUMAN TESTING, **NOT** user-approved. These are test instructions, not claims that real customers or staff accepted the product.
+**Prepared:** 22 November 2026. **Updated:** 29 November 2026. **Status:** READY FOR HUMAN TESTING, **NOT** user-approved. These are test instructions, not claims that real customers or staff accepted the product.
 
 ## Environment and evidence
 
-Use a **fictional-only** clean XAMPP/PHP/MySQL environment running the reviewed commit `5a750799522c594214c90ba2002ce71684b10761` from branch `MVP-Role-Overviews-2026-11-26` (PR #62), with a new database restored from a tested disposable seed, private intake evidence and stock evidence folders **outside** htdocs, and role-limited test accounts. Keep this installation separate from the working project and every production or real shop database. Do not enter real customer contacts, passwords, signatures or payment details. Keep the approved requirements, version/commit, PHP/MySQL versions, device/browser, date and tester role in the run log.
+Use exact application commit `eb6c3e88539786ea0bad5d80c5acf4c6515a7aa7` from `MVP-Stabilization` in a new, fictional-only XAMPP/PHP/MySQL installation. Create a new empty schema and load a temporary copy of `database/schema.sql` after changing its initial database creation/selection statements to the new schema name. The bundled setup and seed scripts intentionally require database name `repairtrack`; do not use them for this isolated database. Follow the [Windows/XAMPP handoff](mvp-windows-acceptance-handoff.md) for the safe setup sequence. Keep private evidence folders outside htdocs and create fictional test accounts. Keep this installation separate from all working/production databases. Do not enter real customer contacts, passwords, signatures or payment details. Record the exact SHA, PHP/MySQL versions, device/browser, date and tester role in the run log.
 
 **Mark each scenario:** Not run / Pass / Fail / Blocked / Not applicable. Capture observed result, any error, screenshot *without secrets*, bug link, and retest date. "Pass" requires observing the actual result, not merely reading a CI result.
 
