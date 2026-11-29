@@ -1,13 +1,13 @@
 (() => {
   const panel = document.querySelector('[data-tracking-qr]');
-  if (!panel || typeof qrcode !== 'function') return;
+  if (!panel || typeof window.qrcode !== 'function') return;
 
   const output = panel.querySelector('.tracking-qr-output');
   const trackingUrl = panel.dataset.trackingUrl;
   if (!output || !trackingUrl) return;
 
   try {
-    const qr = qrcode(0, 'M');
+    const qr = window.qrcode(0, 'M');
     qr.addData(trackingUrl);
     qr.make();
     output.innerHTML = qr.createImgTag(6, 8, 'Scan to open private RepairTrack tracking');
