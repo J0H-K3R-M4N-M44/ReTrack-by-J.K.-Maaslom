@@ -40,6 +40,9 @@ $branch = codInsert($pdo, 'INSERT INTO branches (branch_code,branch_name) VALUES
 $location = codInsert($pdo,
     "INSERT INTO storage_locations (branch_id,location_code,location_name) VALUES (?,'COD-BENCH','COD test bench')",
     [$branch]);
+$transit = codInsert($pdo,
+    "INSERT INTO storage_locations (branch_id,location_code,location_name,location_type) VALUES (?,'COD-TRANSIT','COD transit','TRANSIT')",
+    [$branch]);
 $users = [];
 foreach ([
     ['MANAGER', 'Manager'],
@@ -96,8 +99,8 @@ deliveryRecordAttempt($pdo, $courier['user_id'], $run, 'CUSTOMER_UNAVAILABLE',
 codAssert((int) $pdo->query('SELECT COUNT(*) FROM repair_bill_payments WHERE bill_id=' . $bill)->fetchColumn() === 0,
     'Failed attempt created a payment.');
 $unchanged = $pdo->query('SELECT repair_status,custody_state FROM ticket_devices WHERE ticket_device_id=' . $device)->fetch();
-codAssert($unchanged['repair_status'] === 'READY_FOR_PICKUP' && $unchanged['custody_state'] === 'AT_LOCATION',
-    'Failed attempt changed repair status or custody.');
+codAssert($unchanged['repair_status'] === 'READY_FOR_PICKUP' && $unchanged['custody_state'] === 'IN_TRANSIT',
+    'Failed attempt changed repair status or incorrectly cleared courier custody.');
 codRefuse(fn() => deliveryRecordAttempt($pdo, $courier['user_id'], $run, 'DELIVERED',
     '', '', 'COD Recipient', 'CUSTOMER', 'yes', '124.99'), 'exact current bill balance');
 
