@@ -198,6 +198,11 @@ jobs:
           mysql -h 127.0.0.1 -u root repairtrack_test_portal \
             -e "DROP TABLE customer_interaction_messages; DROP TABLE customer_interaction_threads;"
           php -l tools/migrate.php
+          php -l app/customer/interactions.php
+          php -l admin/customer-interactions.php
+          php -l views/console/customer-interactions.php
+          php -l tests/customer-interactions.php
+          node --check tests/customer-interactions-browser.mjs
           php tools/migrate.php --apply --yes
           php tests/staff-consoles.php
           php tests/staff-workspace.php
