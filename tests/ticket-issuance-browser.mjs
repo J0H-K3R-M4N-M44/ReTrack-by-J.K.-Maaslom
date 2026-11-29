@@ -44,7 +44,6 @@ try {
   await page.setViewportSize({ width: 1440, height: 1000 });
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.screenshot({ path: screenshots + '/issue-entry-desktop.png', fullPage: true });
-  const csrf = await page.locator('[name=csrf_token]').inputValue();
   const formKey = await page.locator('[name=form_key]').inputValue();
   assert.equal(
     (
