@@ -135,6 +135,9 @@ $pdo->prepare(
      sent_at=UTC_TIMESTAMP(), expires_at=DATE_ADD(UTC_TIMESTAMP(), INTERVAL 7 DAY)
      WHERE quote_id=?",
 )->execute([$firstQuoteId]);
+$pdo->prepare(
+    "UPDATE ticket_devices SET repair_status='AWAITING_CUSTOMER_APPROVAL' WHERE ticket_device_id=?",
+)->execute([$fixture['device']]);
 $sharedView = publicRepair($pdo, $newCode);
 checkPublic($sharedView['devices'][0]['estimate']['total'] === '325.35', 'Shared total absent');
 checkPublic($sharedView['devices'][0]['estimate']['revision'] === $firstVersion, 'Wrong shared version');
@@ -146,9 +149,6 @@ $pdo->prepare(
 )->execute([$firstQuoteId]);
 $expiredView = publicRepair($pdo, $newCode);
 checkPublic($expiredView['devices'][0]['estimate']['expired'], 'Expired response not identified');
-$pdo->prepare(
-    "UPDATE ticket_devices SET repair_status='AWAITING_CUSTOMER_APPROVAL' WHERE ticket_device_id=?",
-)->execute([$fixture['device']]);
 rejectPublic(
     fn() => publicDecideQuote($pdo, $newCode, '', (int) $fixture['device'], $firstVersion, 'APPROVED'),
 );
