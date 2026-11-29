@@ -85,6 +85,57 @@ foreach (['IN_PROGRESS', 'AWAITING_PARTS', 'IN_PROGRESS'] as $status) {
         'First start changed on resume',
     );
 }
+// Technician submits to Testing; only a separate manager may decide QA.
+$device = consoleDevice($pdo, $tech, $f['device']);
+consoleSave($pdo, $tech['user_id'], $f['device'], consoleVersion($device), [
+    'action' => 'progress',
+    'status' => 'TESTING',
+]);
+$testing = consoleDevice($pdo, $tech, $f['device']);
+workspaceDenied(fn() => consoleSave($pdo, $tech['user_id'], $f['device'], consoleVersion($testing), [
+    'action' => 'qa_review',
+    'qa_result' => 'PASS',
+]));
+$testing = consoleDevice($pdo, $manager, $f['device']);
+workspaceDenied(fn() => consoleSave($pdo, $manager['user_id'], $f['device'], consoleVersion($testing), [
+    'action' => 'qa_review',
+    'qa_result' => 'FAIL',
+    'qa_note' => '',
+]));
+// A manager-role account that is also the assigned technician must still be rejected.
+$pdo->prepare("UPDATE users SET role='MANAGER' WHERE user_id=?")->execute([$tech['user_id']]);
+$selfReviewer = ['user_id' => $tech['user_id'], 'role' => 'MANAGER'];
+$selfDevice = consoleDevice($pdo, $selfReviewer, $f['device']);
+workspaceDenied(fn() => consoleSave($pdo, $selfReviewer['user_id'], $f['device'], consoleVersion($selfDevice), [
+    'action' => 'qa_review',
+    'qa_result' => 'PASS',
+]));
+$pdo->prepare("UPDATE users SET role='TECHNICIAN' WHERE user_id=?")->execute([$tech['user_id']]);
+$testing = consoleDevice($pdo, $manager, $f['device']);
+consoleSave($pdo, $manager['user_id'], $f['device'], consoleVersion($testing), [
+    'action' => 'qa_review',
+    'qa_result' => 'FAIL',
+    'qa_note' => 'Retest the charging port after connector rework.',
+]);
+$afterFail = consoleDevice($pdo, $manager, $f['device']);
+workspaceCheck($afterFail['repair_status'] === 'IN_PROGRESS', 'Failed QA did not return work to repair.');
+$reviewCount = $pdo->prepare('SELECT COUNT(*) FROM repair_qa_reviews WHERE ticket_device_id = ? AND reviewer_user_id = ? AND result = ?');
+$reviewCount->execute([$f['device'], $manager['user_id'], 'FAIL']);
+workspaceCheck((int) $reviewCount->fetchColumn() === 1, 'Failed QA review was not recorded.');
+$device = consoleDevice($pdo, $tech, $f['device']);
+consoleSave($pdo, $tech['user_id'], $f['device'], consoleVersion($device), [
+    'action' => 'progress',
+    'status' => 'TESTING',
+]);
+$testing = consoleDevice($pdo, $manager, $f['device']);
+consoleSave($pdo, $manager['user_id'], $f['device'], consoleVersion($testing), [
+    'action' => 'qa_review',
+    'qa_result' => 'PASS',
+    'qa_note' => 'Retest passed.',
+]);
+$afterPass = consoleDevice($pdo, $manager, $f['device']);
+workspaceCheck($afterPass['repair_status'] === 'READY_FOR_PICKUP', 'Passed QA did not release repair to pickup.');
+$pdo->prepare("UPDATE ticket_devices SET repair_status='IN_PROGRESS' WHERE ticket_device_id=?")->execute([$f['device']]);
 $created = [];
 for ($i = 0; $i < 12; $i++) {
     $pdo->prepare(
@@ -216,8 +267,9 @@ workspaceCheck(
 workspaceDenied(fn() => consoleDevice($pdo, $cashier, $f['device']));
 workspaceDenied(fn() => consoleCashDesk($pdo, $tech, []));
 workspaceCheck(count(consoleStartTrend($pdo, $tech)) === 7, 'Missing trend dates');
+$pdo->prepare("UPDATE ticket_devices SET repair_status='TESTING' WHERE ticket_device_id=?")->execute([$f['device']]);
 file_put_contents(
     __DIR__ . '/workspace-fixture.json',
     json_encode(['ticket' => $ticket, 'device' => $f['device'], 'code' => $newCode, 'pin' => $pin]),
 );
-echo "PASS: repair start/resume, capacity, archives, pagination, code/PIN/revocation, cashier scope and trends.\n";
+echo "PASS: repair start/resume, capacity, archives, pagination, code/PIN/revocation, independent QA, cashier scope and trends.\n";
