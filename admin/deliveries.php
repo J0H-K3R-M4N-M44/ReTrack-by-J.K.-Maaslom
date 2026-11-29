@@ -33,6 +33,10 @@ try {
             deliveryReassignRun($pdo, (int) $user['user_id'], (int) requestText($_POST, 'run_id'),
                 (int) requestText($_POST, 'courier_id'));
             $_SESSION['delivery_notice'] = 'Courier assignment updated. The previous courier no longer has access to this run.';
+        } elseif ($action === 'cancel-assigned') {
+            deliveryCancelAssignedRun($pdo, (int) $user['user_id'], (int) requestText($_POST, 'run_id'),
+                requestText($_POST, 'reason'), requestText($_POST, 'confirm') === 'yes');
+            $_SESSION['delivery_notice'] = 'Undispatched delivery assignment cancelled. Devices remain at the branch.';
         } elseif ($action === 'dispatch') {
             deliveryDispatchRun($pdo, (int) $user['user_id'], (int) requestText($_POST, 'run_id'));
             $_SESSION['delivery_notice'] = 'Delivery run dispatched.';
@@ -227,14 +231,29 @@ $currentSection = 'deliveries';
 <p>The previous courier immediately loses access. Reassignment is locked once the run is dispatched.</p>
 </form>
 <?php endif; ?>
-<?php if (deliveryCanManage($user) && in_array($selectedRun['run_status'], ['ASSIGNED','DISPATCHED','IN_PROGRESS'], true)): ?>
-<form method="post" class="console-form"><input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
-<input type="hidden" name="action" value="return"><input type="hidden" name="run_id" value="<?= (int) $selectedRun['delivery_run_id'] ?>">
-<label>Physical return location<select name="location_id"><option value="0">Not dispatched / cancel assigned run</option>
-<?php foreach ($returnLocations as $location): ?><option value="<?= (int) $location['location_id'] ?>"><?= h($location['location_name']) ?></option><?php endforeach; ?></select></label>
+<?php if (deliveryCanManage($user) && $selectedRun['run_status'] === 'ASSIGNED'): ?>
+<form method="post" class="console-form">
+<input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
+<input type="hidden" name="action" value="cancel-assigned">
+<input type="hidden" name="run_id" value="<?= (int) $selectedRun['delivery_run_id'] ?>">
+<label>Cancellation reason<input name="reason" minlength="10" maxlength="500" required></label>
+<label class="check-row"><input type="checkbox" name="confirm" value="yes" required> I confirm this run has not been dispatched.</label>
+<button class="secondary-btn">Cancel assigned delivery</button>
+<p>Devices remain at the branch. Use courier reassignment if the delivery should continue.</p>
+</form>
+<?php elseif (deliveryCanManage($user) && in_array($selectedRun['run_status'], ['DISPATCHED','IN_PROGRESS'], true)): ?>
+<form method="post" class="console-form">
+<input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
+<input type="hidden" name="action" value="return">
+<input type="hidden" name="run_id" value="<?= (int) $selectedRun['delivery_run_id'] ?>">
+<label>Physical return location<select name="location_id" required>
+<option value="">Choose a branch bin or workbench</option>
+<?php foreach ($returnLocations as $location): ?><option value="<?= (int) $location['location_id'] ?>"><?= h($location['location_name']) ?></option><?php endforeach; ?>
+</select></label>
 <label>Return reason<input name="reason" minlength="10" maxlength="500" required></label>
-<label class="check-row"><input type="checkbox" name="confirm" value="yes" required> I physically verified the return to the branch.</label>
-<button class="secondary-btn">Confirm return to branch</button></form>
+<label class="check-row"><input type="checkbox" name="confirm" value="yes" required> I physically verified the devices have returned to this branch.</label>
+<button class="secondary-btn">Confirm physical return</button>
+</form>
 <?php endif; ?>
 <?php if ($user['role'] === 'COURIER' && $selectedRun['run_status'] === 'ASSIGNED'): ?>
 <form method="post"><input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
