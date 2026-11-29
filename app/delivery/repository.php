@@ -159,6 +159,63 @@ function deliveryAssignRun(
     }
 }
 
+// Reassignment is allowed only before dispatch; locking the run revokes the prior courier atomically.
+function deliveryReassignRun(PDO $pdo, int $actorId, int $runId, int $courierId): void
+{
+    if ($runId < 1 || $courierId < 1) {
+        throw new DomainException('Choose a valid delivery run and courier.');
+    }
+
+    $pdo->beginTransaction();
+    try {
+        $actor = cashLockActor($pdo, $actorId);
+        if (!deliveryCanManage($actor)) {
+            throw new DomainException('Only an administrator or manager can reassign customer delivery.');
+        }
+        $runQuery = $pdo->prepare(
+            "SELECT r.branch_id, r.courier_user_id, r.run_status
+             FROM delivery_runs r
+             JOIN user_branch_assignments a ON a.branch_id = r.branch_id AND a.user_id = ?
+             JOIN branches b ON b.branch_id = r.branch_id AND b.is_active = 1
+             WHERE r.delivery_run_id = ? FOR UPDATE"
+        );
+        $runQuery->execute([$actorId, $runId]);
+        $run = $runQuery->fetch();
+        if (!$run || $run['run_status'] !== 'ASSIGNED') {
+            throw new DomainException('Only an assigned, not-yet-dispatched delivery can be reassigned.');
+        }
+        if ((int) $run['courier_user_id'] === $courierId) {
+            throw new DomainException('Choose a different courier for reassignment.');
+        }
+        $courierQuery = $pdo->prepare(
+            "SELECT u.user_id FROM users u
+             JOIN user_branch_assignments a ON a.user_id = u.user_id
+             JOIN branches b ON b.branch_id = a.branch_id
+             WHERE u.user_id = ? AND u.role = 'COURIER' AND u.is_active = 1
+               AND a.branch_id = ? AND b.is_active = 1 FOR UPDATE"
+        );
+        $courierQuery->execute([$courierId, (int) $run['branch_id']]);
+        if (!$courierQuery->fetchColumn()) {
+            throw new DomainException('Choose an active courier assigned to this delivery branch.');
+        }
+
+        $pdo->prepare(
+            "UPDATE delivery_runs SET courier_user_id = ?
+             WHERE delivery_run_id = ? AND run_status = 'ASSIGNED'"
+        )->execute([$courierId, $runId]);
+        cashAudit($pdo, $actorId, 'delivery_run', $runId, 'DELIVERY_COURIER_REASSIGNED', [
+            'previous_courier_user_id' => (int) $run['courier_user_id'],
+            'new_courier_user_id' => $courierId,
+        ]);
+        $pdo->commit();
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $error;
+    }
+}
+
 function deliveryRunDetails(PDO $pdo, array $user, int $runId): array
 {
     $role = $user['role'] ?? '';
