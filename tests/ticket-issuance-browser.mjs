@@ -33,6 +33,12 @@ try {
     route.request().url().startsWith(url) ? route.continue() : route.abort()
   );
   const page = await context.newPage();
+  const pageErrors = [];
+  const consoleErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  page.on('console', message => {
+    if (message.type() === 'error') consoleErrors.push(message.text());
+  });
   await page.goto(url + '/admin/login.php');
   await page.locator('[name=email]').fill('admin@example.test');
   await page.locator('[name=password]').fill('DemoRepair2026!');
@@ -139,6 +145,9 @@ try {
   assert(!trackingUrl.toLowerCase().includes('pin='));
   const qrScriptResponse = await page.request.get(url + '/js/vendor/qrcode.js');
   assert.equal(qrScriptResponse.status(), 200, 'Local QR generator script must be served.');
+  const qrScriptHeaders = qrScriptResponse.headers();
+  assert.match(qrScriptHeaders['content-type'] || '', /javascript/i,
+    'The local QR generator must be served with a JavaScript content type.');
   assert((await qrScriptResponse.text()).includes('var qrcode = function'),
     'The QR generator response must contain the expected local library.');
   const qrRuntime = await page.evaluate(() => ({
@@ -148,7 +157,9 @@ try {
   assert.equal(
     qrRuntime.generator,
     'function',
-    'Local QR generator did not load: ' + JSON.stringify(qrRuntime)
+    'Local QR generator did not load: ' + JSON.stringify({
+      ...qrRuntime, pageErrors, consoleErrors, contentType: qrScriptHeaders['content-type']
+    })
   );
   const qrImage = qrPanel.locator('img');
   await qrImage.waitFor();
