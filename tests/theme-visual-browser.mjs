@@ -77,6 +77,11 @@ try {
 
     const contrast = await page.evaluate(() => {
       const root = getComputedStyle(document.documentElement);
+      const sample = document.createElement('span');
+      sample.style.color = 'var(--rt-on-accent)';
+      sample.style.backgroundColor = 'var(--rt-accent)';
+      document.body.append(sample);
+      const colors = getComputedStyle(sample);
       const rgb = value => value.match(/[0-9.]+/g).slice(0, 3).map(Number).map(channel => {
         const c = channel / 255;
         return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
@@ -85,8 +90,9 @@ try {
         const [r, g, b] = rgb(value);
         return .2126 * r + .7152 * g + .0722 * b;
       };
-      const fg = lum(root.getPropertyValue('--rt-on-accent'));
-      const bg = lum(root.getPropertyValue('--rt-accent'));
+      const fg = lum(colors.color);
+      const bg = lum(colors.backgroundColor);
+      sample.remove();
       return (Math.max(fg, bg) + .05) / (Math.min(fg, bg) + .05);
     });
     assert(contrast >= 4.5, theme.name + ' primary button contrast is below 4.5:1');
