@@ -193,6 +193,46 @@ jobs:
             WHERE rb.bill_number = 'DEMO-BILL-0001'
             LIMIT 1;
             SELECT ROW_COUNT() = 1 AS billing_audit_fixture_created;
+
+            SET @audit_device_id = (
+              SELECT d.ticket_device_id FROM ticket_devices d
+              JOIN repair_tickets t ON t.ticket_id = d.ticket_id
+              WHERE t.ticket_code = 'SIM-RT-001' LIMIT 1
+            );
+            SET @audit_branch_id = (
+              SELECT accountable_branch_id FROM repair_tickets t
+              JOIN ticket_devices d ON d.ticket_id = t.ticket_id
+              WHERE d.ticket_device_id = @audit_device_id
+            );
+            SET @audit_technician_id = (
+              SELECT u.user_id FROM users u
+              JOIN user_branch_assignments a ON a.user_id = u.user_id
+              WHERE u.role = 'TECHNICIAN' AND a.branch_id = @audit_branch_id
+              LIMIT 1
+            );
+
+            INSERT INTO customer_interaction_threads
+              (ticket_device_id, thread_type, subject, request_category, status, opened_by)
+            VALUES (@audit_device_id, 'UPGRADE', 'Demo SSD upgrade', 'STORAGE', 'OPEN', 'CUSTOMER');
+            SET @audit_thread_id = LAST_INSERT_ID();
+            INSERT INTO audit_events
+              (actor_type, actor_user_id, entity_type, entity_id, action, after_data, created_at)
+            VALUES ('CUSTOMER', NULL, 'customer_interaction', @audit_thread_id,
+              'CUSTOMER_THREAD_CREATED',
+              JSON_OBJECT('ticket_device_id', @audit_device_id, 'thread_type', 'UPGRADE'),
+              UTC_TIMESTAMP());
+
+            INSERT INTO repair_part_requests
+              (ticket_device_id, branch_id, part_description, quantity, reason, requested_by_user_id)
+            VALUES (@audit_device_id, @audit_branch_id, 'Demo SSD request', 1,
+              'Synthetic browser fixture for administrator request history.', @audit_technician_id);
+            SET @audit_part_request_id = LAST_INSERT_ID();
+            INSERT INTO audit_events
+              (actor_type, actor_user_id, entity_type, entity_id, action, after_data, created_at)
+            VALUES ('USER', @audit_technician_id, 'repair_part_request', @audit_part_request_id,
+              'PART_REQUEST_CREATED', JSON_OBJECT('part_request_id', @audit_part_request_id),
+              UTC_TIMESTAMP());
+            SELECT ROW_COUNT() = 1 AS request_audit_fixture_created;
           " | grep -q '1'
           php tests/staff-workspace.php
           php -l tests/public-tracking.php
