@@ -115,7 +115,11 @@ $pdo->prepare(
      WHERE ticket_device_id = ?",
 )->execute([$testLocationId, $fixture['device']]);
 $mappedRepair = publicRepair($pdo, $newCode);
-$mappedDevice = $mappedRepair['devices'][0];
+$mappedDevice = array_values(array_filter(
+    $mappedRepair['devices'],
+    static fn(array $item): bool => (int) $item['ticket_device_id'] === (int) $fixture['device'],
+))[0] ?? null;
+checkPublic(is_array($mappedDevice), 'Test device is missing from the customer portal');
 $physicalBranchNameQuery = $pdo->prepare('SELECT branch_name FROM branches WHERE branch_id = ?');
 $physicalBranchNameQuery->execute([$physicalBranchId]);
 checkPublic(
@@ -131,16 +135,24 @@ $pdo->prepare("UPDATE ticket_devices SET custody_state = 'IN_TRANSIT' WHERE tick
     ->execute([$fixture['device']]);
 $transitRepair = publicRepair($pdo, $newCode);
 checkPublic(
-    $transitRepair['devices'][0]['location_latitude'] === null &&
-    $transitRepair['devices'][0]['location_longitude'] === null,
+    ($transitDevice = array_values(array_filter(
+        $transitRepair['devices'],
+        static fn(array $item): bool => (int) $item['ticket_device_id'] === (int) $fixture['device'],
+    ))[0] ?? null) !== null &&
+    $transitDevice['location_latitude'] === null &&
+    $transitDevice['location_longitude'] === null,
     'An in-transit device must not be shown at its previous branch',
 );
 $pdo->prepare("UPDATE ticket_devices SET custody_state = 'WITH_CUSTOMER' WHERE ticket_device_id = ?")
     ->execute([$fixture['device']]);
 $customerHeldRepair = publicRepair($pdo, $newCode);
 checkPublic(
-    $customerHeldRepair['devices'][0]['location_latitude'] === null &&
-    $customerHeldRepair['devices'][0]['location_longitude'] === null,
+    ($customerHeldDevice = array_values(array_filter(
+        $customerHeldRepair['devices'],
+        static fn(array $item): bool => (int) $item['ticket_device_id'] === (int) $fixture['device'],
+    ))[0] ?? null) !== null &&
+    $customerHeldDevice['location_latitude'] === null &&
+    $customerHeldDevice['location_longitude'] === null,
     'A device with the customer must not be shown at a branch',
 );
 $pdo->prepare("UPDATE ticket_devices SET custody_state = 'AT_LOCATION' WHERE ticket_device_id = ?")
@@ -149,8 +161,12 @@ $pdo->prepare('UPDATE branches SET latitude = NULL, longitude = NULL WHERE branc
     ->execute([$physicalBranchId]);
 $noCoordinatesRepair = publicRepair($pdo, $newCode);
 checkPublic(
-    $noCoordinatesRepair['devices'][0]['location_latitude'] === null &&
-    $noCoordinatesRepair['devices'][0]['location_longitude'] === null,
+    ($noCoordinatesDevice = array_values(array_filter(
+        $noCoordinatesRepair['devices'],
+        static fn(array $item): bool => (int) $item['ticket_device_id'] === (int) $fixture['device'],
+    ))[0] ?? null) !== null &&
+    $noCoordinatesDevice['location_latitude'] === null &&
+    $noCoordinatesDevice['location_longitude'] === null,
     'A branch without coordinates must not produce a map location',
 );
 
