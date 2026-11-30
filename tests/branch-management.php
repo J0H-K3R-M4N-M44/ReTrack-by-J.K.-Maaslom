@@ -62,6 +62,18 @@ branchReject(
     'Stale branch update was accepted.'
 );
 $version = branchVersion($after);
+$pdo->prepare(
+    "INSERT INTO users (full_name,email,password_hash,role,is_active) VALUES ('Branch Test Manager',?,?, 'MANAGER',1)",
+)->execute(['branch.' . strtolower($code) . '@example.test', password_hash('BranchTest2026!', PASSWORD_DEFAULT)]);
+$assignedStaffId = (int)$pdo->lastInsertId();
+$pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id,is_default) VALUES (?,?,1)')
+    ->execute([$assignedStaffId, $branchId]);
+branchReject(
+    fn() => branchSetActive($pdo, $adminId, $branchId, $version, false),
+    'Branch with active staff assignment was deactivated.',
+);
+$pdo->prepare('DELETE FROM user_branch_assignments WHERE user_id=?')->execute([$assignedStaffId]);
+$pdo->prepare('DELETE FROM users WHERE user_id=?')->execute([$assignedStaffId]);
 branchSetActive($pdo, $adminId, $branchId, $version, false);
 $inactive = branchLoad($pdo, $branchId);
 branchCheck((int)$inactive['is_active'] === 0, 'Branch deactivation failed.');
