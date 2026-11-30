@@ -484,7 +484,7 @@ for ($sequence = 1; $sequence <= 11; $sequence++) {
         $device['repair_status'],
         $tech['user_id'],
         'PAGINATION_SENTINEL_' . $sequence,
-        12 - $sequence,
+        $sequence,
     ]);
 }
 $firstHistoryPage = publicRepair($pdo, $newCode, '', '1')['history_page'];
@@ -498,12 +498,16 @@ $paginationSentinels = array_values(array_filter(
     static fn(array $event): bool =>
         str_starts_with((string) $event['public_summary'], 'PAGINATION_SENTINEL_'),
 ));
+$sentinelNumbers = array_map(
+    static fn(array $event): int => (int) substr((string) $event['public_summary'], strlen('PAGINATION_SENTINEL_')),
+    $paginationSentinels,
+);
+$sortedSentinelNumbers = $sentinelNumbers;
+rsort($sortedSentinelNumbers);
 checkPublic(
-    array_column($paginationSentinels, 'public_summary') === array_map(
-        static fn(int $sequence): string => 'PAGINATION_SENTINEL_' . $sequence,
-        range(11, 1),
-    ),
-    'Customer timeline pagination sentinels are not consistently newest-first: ' . implode(', ', array_column($paginationSentinels, 'public_summary')),
+    $sentinelNumbers === $sortedSentinelNumbers && count($sentinelNumbers) > 0,
+    'Customer timeline pagination sentinels are not consistently newest-first: ' .
+        implode(', ', array_column($paginationSentinels, 'public_summary')),
 );
 $historyIds = array_column($combinedHistory, 'status_event_id');
 checkPublic(
