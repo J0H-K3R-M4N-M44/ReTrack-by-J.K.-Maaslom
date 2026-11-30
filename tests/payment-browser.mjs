@@ -571,7 +571,7 @@ try {
   await preview.locator('dl').waitFor();
   await manager.setViewportSize({ width: 1440, height: 900 });
   await manager.locator('.rt-side').getByRole('link', { name: 'Repair queue' }).click();
-  await manager.getByRole('link', { name: 'Open device' }).click();
+  await manager.locator('a[href*="device.php?id=' + fixture.device + '"]').getByText('Open device', { exact: true }).click();
   await manager.getByRole('link', {name:'Open estimate'}).click();
   await manager.locator('summary').filter({hasText:'Prepare a revised estimate'}).click();
   await manager.locator('[name=labor_description]').fill('Diagnosis');
