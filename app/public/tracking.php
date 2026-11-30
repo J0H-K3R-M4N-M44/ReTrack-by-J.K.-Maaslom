@@ -32,13 +32,28 @@ function publicRepair(PDO $pdo, string $token, string $pin = '', string $history
     // List safe columns explicitly. Never return contacts, serials, evidence or private notes.
     $devices = $pdo->prepare("SELECT d.ticket_device_id, d.item_code,
         d.device_type_snapshot, d.make_snapshot, d.model_snapshot, d.repair_status,
-        d.custody_state, d.public_summary, b.branch_name AS location_branch
+        d.custody_state, d.public_summary, b.branch_name AS location_branch,
+        b.address AS location_address, b.latitude AS location_latitude,
+        b.longitude AS location_longitude
         FROM ticket_devices d
         LEFT JOIN storage_locations l ON l.location_id = d.physical_location_id
         LEFT JOIN branches b ON b.branch_id = l.branch_id
         WHERE d.ticket_id = ? ORDER BY d.child_sequence");
     $devices->execute([$repair['ticket_id']]);
     $repair['devices'] = $devices->fetchAll();
+
+    // A branch is a current location only while custody is recorded at that location.
+    foreach ($repair['devices'] as &$device) {
+        if (
+            $device['custody_state'] !== 'AT_LOCATION' ||
+            $device['location_latitude'] === null ||
+            $device['location_longitude'] === null
+        ) {
+            $device['location_latitude'] = null;
+            $device['location_longitude'] = null;
+        }
+    }
+    unset($device);
 
     // Resolve the newest revision only after private ticket access is validated.
     // Drafts, superseded prices and staff conversation evidence stay private.
