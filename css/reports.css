@@ -491,3 +491,9 @@
   color: var(--rt-text);
   font: inherit;
 }
+
+/* Structured demand breakdown */
+.report-demand-list { display: grid; gap: .45rem; margin: .75rem 0 0; }
+.report-demand-list > div { display: flex; justify-content: space-between; gap: 1rem; padding: .45rem 0; border-bottom: 1px solid var(--line, #dedbd4); }
+.report-demand-list dt { min-width: 0; }
+.report-demand-list dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
