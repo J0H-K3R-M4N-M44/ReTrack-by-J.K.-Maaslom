@@ -219,6 +219,14 @@ jobs:
             ${{ github.workspace }}/mvp-*-mobile.png
           if-no-files-found: warn
           retention-days: 7
+      - name: Upload technician part-request dialogue screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repairtrack-technician-part-request-dialogues
+          path: ${{ runner.temp }}/repair-part-request-dialogues/
+          if-no-files-found: warn
+          retention-days: 7
       - name: Upload customer interaction dialogue screenshots
         if: always()
         uses: actions/upload-artifact@v4
