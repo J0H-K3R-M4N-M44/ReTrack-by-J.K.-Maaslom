@@ -512,3 +512,26 @@
 .public-timeline-device { color:#854d0e; }
 .public-timeline time { color:#5b3215; }
 .public-card .public-device-label, .public-card .public-stage-label { color:#5b3215; }
+
+
+/* Customer branch map: retain a clear text-and-directions fallback. */
+.public-location-section {
+  margin-top: 12px;
+}
+.public-location-map {
+  width: 100%;
+  min-height: 260px;
+  border: 1px solid var(--steel-600);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--steel-900);
+}
+.public-location-map .public-location-fallback {
+  padding: 16px;
+}
+.public-location-section > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+}
