@@ -233,6 +233,7 @@ try {
   // Verify that actual staff form controls follow the selected theme, not legacy defaults.
   await page.locator('#rt-menu summary').click();
   await page.locator('[data-rt-setting="theme"]').selectOption('linen');
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'linen');
   await page.locator('#rt-menu summary').click();
   const themedSearch = await page.locator('#queue-search').evaluate(element => ({
     background: getComputedStyle(element).backgroundColor,
@@ -243,7 +244,7 @@ try {
     background: 'rgb(255, 254, 250)',
     color: 'rgb(36, 43, 51)',
     border: 'rgb(200, 205, 209)',
-  }, 'Staff queue search field does not follow the shared warm design tokens');
+  }, `Staff queue search field does not follow Linen tokens (theme=${await page.locator('html').getAttribute('data-theme')}, panel=${await page.locator('html').evaluate(element => getComputedStyle(element).getPropertyValue('--rt-panel').trim())})`);
   const themedFilter = await page.locator('#queue-status').evaluate(element => ({
     background: getComputedStyle(element).backgroundColor,
     color: getComputedStyle(element).color,
