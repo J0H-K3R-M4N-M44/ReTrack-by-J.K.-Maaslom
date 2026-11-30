@@ -166,10 +166,36 @@ if ($browserFixture) {
     $techId = stockRun($pdo, 'SELECT user_id FROM users WHERE email=?', [$emails['technician']])->fetchColumn();
     stockRun($pdo, "UPDATE ticket_devices SET repair_status='DIAGNOSING',assigned_technician_id=?
         WHERE ticket_device_id=?", [$techId,$device]);
+
+    // A separate ready-to-pick-up ticket supplies an unpaid bill for the void/reissue browser journey.
+    $voidCustomer = insertFixture($pdo,
+        'INSERT INTO customers (full_name,normalized_name) VALUES (?,?)',
+        ['Void browser test','void browser test']);
+    $voidTicket = insertFixture($pdo,
+        "INSERT INTO repair_tickets (ticket_code,record_stage,case_state,customer_id,intake_branch_id,
+            accountable_branch_id,accepted_by_user_id,arrival_method,intake_date,issued_at,
+            terms_accepted,terms_signature_path,terms_signed_at)
+         VALUES (?,'ISSUED','OPEN',?,?,?,?,'WALK_IN',UTC_DATE(),UTC_TIMESTAMP(),1,'fixture',UTC_TIMESTAMP())",
+        [$run . '-VOID', $voidCustomer, $branch, $branch, $manager['user_id']]);
+    $voidDevice = insertFixture($pdo,
+        "INSERT INTO ticket_devices (ticket_id,child_sequence,item_code,device_type_snapshot,reported_symptoms,
+            condition_notes,serial_number_snapshot,accessory_checklist_completed,repair_status,custody_state,physical_location_id)
+         VALUES (?,1,?,'Laptop','Charging fault','Checked',?,1,'READY_FOR_PICKUP','AT_LOCATION',?)",
+        [$voidTicket, $run . '-VOID-01', $run . '-VOID-SN', $location]);
+    $voidQuote = insertFixture($pdo,
+        "INSERT INTO repair_quotes (ticket_device_id,version_no,quote_status,labor_amount,total_amount,prepared_by_user_id)
+         VALUES (?,1,'APPROVED',125,125,?)", [$voidDevice, $manager['user_id']]);
+    $pdo->prepare("INSERT INTO repair_quote_items (quote_id,item_type,description,quantity,unit_price,line_total)
+        VALUES (?,'LABOR','Replacement browser test repair',1,125,125)")->execute([$voidQuote]);
+    $voidBillVersion = cashTicketVersion(cashPageTicket($pdo, $manager, $voidTicket));
+    $voidBill = cashIssueFinalBill($pdo, $manager['user_id'], $voidTicket, $voidBillVersion);
+
     echo json_encode($emails + [
         'password' => $password,
         'ticket' => $run,
         'device' => $device,
+        'void_bill' => $voidBill,
+        'void_ticket' => $voidTicket,
         'part' => $part,
         'stock_part' => $stockPart,
         'branch' => $branch,
