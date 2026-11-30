@@ -52,7 +52,7 @@ $branchId = (int)$pdo->query("SELECT branch_id FROM branches WHERE branch_code="
 branchCheck($branchId > 0, 'Branch was not created.');
 $created = branchLoad($pdo, $branchId);
 branchCheck($created['branch_name'] === $values['branch_name'], 'Created branch values differ.');
-$version = (string)$created['updated_at'];
+$version = branchVersion($created);
 $updated = array_replace($values, ['branch_name' => 'Updated Acceptance Branch']);
 branchSave($pdo, $adminId, $branchId, $version, $updated);
 $after = branchLoad($pdo, $branchId);
@@ -61,11 +61,11 @@ branchReject(
     fn() => branchSave($pdo, $adminId, $branchId, $version, $values),
     'Stale branch update was accepted.'
 );
-$version = (string)$after['updated_at'];
+$version = branchVersion($after);
 branchSetActive($pdo, $adminId, $branchId, $version, false);
 $inactive = branchLoad($pdo, $branchId);
 branchCheck((int)$inactive['is_active'] === 0, 'Branch deactivation failed.');
-branchSetActive($pdo, $adminId, $branchId, (string)$inactive['updated_at'], true);
+branchSetActive($pdo, $adminId, $branchId, branchVersion($inactive), true);
 $active = branchLoad($pdo, $branchId);
 branchCheck((int)$active['is_active'] === 1, 'Branch reactivation failed.');
 $duplicate = array_replace($values, ['branch_code' => $code]);
