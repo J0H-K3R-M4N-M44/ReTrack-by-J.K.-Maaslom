@@ -99,7 +99,7 @@ function auditHistoryPage(PDO $pdo, array $user, array $input): array
         UNION ALL
 
         SELECT e.audit_event_id, e.created_at AS event_at, e.action,
-            'Installed part' AS entity_label, CONCAT('Quote item #', qi.quote_item_id) AS reference,
+            'Repair part stock action' AS entity_label, CONCAT('Quote item #', qi.quote_item_id) AS reference,
             b.branch_name, b.branch_id, NULL AS related_branch_id, COALESCE(actor.full_name,
                 CASE e.actor_type WHEN 'SYSTEM' THEN 'System' WHEN 'CUSTOMER' THEN 'Customer'
                 ELSE 'Staff account unavailable' END) AS actor_name,
@@ -143,6 +143,29 @@ function auditHistoryPage(PDO $pdo, array $user, array $input): array
         FROM audit_events e
         JOIN inventory_transfer_items ti ON e.entity_type = 'inventory_transfer_item'
             AND e.entity_id = ti.inventory_transfer_item_id
+        JOIN inventory_transfers t ON t.inventory_transfer_id = ti.inventory_transfer_id
+        JOIN branches origin ON origin.branch_id = t.from_branch_id AND origin.is_active = 1
+        JOIN branches destination ON destination.branch_id = t.to_branch_id AND destination.is_active = 1
+        LEFT JOIN users actor ON actor.user_id = e.actor_user_id
+
+        UNION ALL
+
+        SELECT e.audit_event_id, e.created_at AS event_at, e.action,
+            'Inventory evidence access' AS entity_label, t.transfer_code AS reference,
+            CONCAT(origin.branch_name, ' → ', destination.branch_name) AS branch_name,
+            origin.branch_id, destination.branch_id AS related_branch_id,
+            COALESCE(actor.full_name,
+                CASE e.actor_type WHEN 'SYSTEM' THEN 'System' WHEN 'CUSTOMER' THEN 'Customer'
+                ELSE 'Staff account unavailable' END) AS actor_name,
+            'inventory' AS category
+        FROM audit_events e
+        JOIN stock_transfer_evidence evidence ON e.entity_type = 'stock_transfer_evidence'
+            AND e.entity_id = evidence.evidence_id
+        LEFT JOIN stock_transfer_recoveries recovery ON recovery.recovery_id = evidence.recovery_id
+        JOIN stock_transfer_loss_cases loss ON loss.loss_case_id =
+            COALESCE(evidence.loss_case_id, recovery.loss_case_id)
+        JOIN inventory_transfer_items ti
+            ON ti.inventory_transfer_item_id = loss.inventory_transfer_item_id
         JOIN inventory_transfers t ON t.inventory_transfer_id = ti.inventory_transfer_id
         JOIN branches origin ON origin.branch_id = t.from_branch_id AND origin.is_active = 1
         JOIN branches destination ON destination.branch_id = t.to_branch_id AND destination.is_active = 1
