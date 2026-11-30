@@ -10,6 +10,13 @@
   --rt-soft: #fde68a;
   --rt-sidebar: 264px;
   --rt-on-accent: #ffffff;
+  --rt-motion-press: 90ms;
+  --rt-motion-fast: 120ms;
+  --rt-motion-standard: 160ms;
+  --rt-motion-panel: 220ms;
+  --rt-ease-enter: cubic-bezier(0, 0, 0.2, 1);
+  --rt-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --rt-ease-standard: cubic-bezier(0.2, 0, 0, 1);
   color-scheme: light;
 }
 :root[data-theme="tide"] { --rt-bg:#0b0f1a; --rt-panel:#121828; --rt-glass:rgb(18 24 40 / .8); --rt-text:#eaf0ff; --rt-muted:#b9c5dd; --rt-accent:#7fa6ff; --rt-line:#52627c; --rt-soft:#202c41; --rt-on-accent:#101827; }
@@ -1009,36 +1016,56 @@ body.rt-layout { min-height:100vh; color:var(--rt-text); background:linear-gradi
   }
 }
 
-/* Visual refinement batch 01: restrained staff-shell interaction feedback. */
-.rt-layout .rt-side { transition: width 180ms ease; }
-.rt-layout .rt-top { transition: background-color 160ms ease, border-color 160ms ease; }
+/* Motion P1: consistent staff-shell feedback without animated layout geometry. */
+/* Rail width changes alter the content offset too, so both snap together. */
+.rt-layout .rt-side { transition: none; }
+.rt-layout .rt-top {
+  transition: background-color var(--rt-motion-standard) var(--rt-ease-standard),
+    border-color var(--rt-motion-standard) var(--rt-ease-standard);
+}
 .rt-layout .rt-side nav a,
 .rt-layout .rt-dock a,
 .rt-layout .rt-menu-body nav a {
-  transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+  transition: color var(--rt-motion-fast) var(--rt-ease-standard),
+    background-color var(--rt-motion-fast) var(--rt-ease-standard),
+    border-color var(--rt-motion-fast) var(--rt-ease-standard),
+    box-shadow var(--rt-motion-fast) var(--rt-ease-standard),
+    transform var(--rt-motion-fast) var(--rt-ease-standard);
 }
-.rt-layout .rt-side nav a:hover,
-.rt-layout .rt-menu-body nav a:hover { transform: translateX(2px); }
-.rt-layout .rt-dock a:active,
-.rt-layout .rt-side nav a:active,
-.rt-layout .rt-menu-body nav a:active { transform: translateY(1px); }
+@media (hover: hover) and (pointer: fine) {
+  .rt-layout .rt-side nav a:hover,
+  .rt-layout .rt-menu-body nav a:hover { transform: translateX(2px); }
+  .rt-layout .rt-dock a:active,
+  .rt-layout .rt-side nav a:active,
+  .rt-layout .rt-menu-body nav a:active { transform: translateY(1px); }
+}
 .rt-layout .rt-menu-body,
 .rt-layout .rt-page-head,
 .rt-layout .workspace-context,
 .rt-layout .workspace-trends,
 .rt-layout .rt-overview-card,
 .rt-layout .rt-overview-section {
-  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+  transition: border-color var(--rt-motion-standard) var(--rt-ease-standard),
+    box-shadow var(--rt-motion-standard) var(--rt-ease-standard),
+    background-color var(--rt-motion-standard) var(--rt-ease-standard);
 }
 .rt-layout .rt-overview-actions > a {
-  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+  transition: border-color var(--rt-motion-fast) var(--rt-ease-standard),
+    background-color var(--rt-motion-fast) var(--rt-ease-standard),
+    box-shadow var(--rt-motion-fast) var(--rt-ease-standard),
+    transform var(--rt-motion-fast) var(--rt-ease-standard);
 }
-.rt-layout .rt-overview-actions > a:hover {
-  box-shadow: 0 4px 14px rgb(0 0 0 / .08);
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .rt-layout .rt-overview-actions > a:hover {
+    box-shadow: 0 4px 14px rgb(0 0 0 / .08);
+    transform: translateY(-1px);
+  }
 }
 .rt-layout :is(button, input, select, textarea) {
-  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+  transition: color var(--rt-motion-standard) var(--rt-ease-standard),
+    background-color var(--rt-motion-standard) var(--rt-ease-standard),
+    border-color var(--rt-motion-standard) var(--rt-ease-standard),
+    box-shadow var(--rt-motion-standard) var(--rt-ease-standard);
 }
 .rt-layout :is(button, a, input, select, textarea):focus-visible { scroll-margin-block: 12px; }
 @media (prefers-reduced-motion: reduce) {
