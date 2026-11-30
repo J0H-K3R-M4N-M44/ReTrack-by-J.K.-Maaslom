@@ -197,7 +197,8 @@ jobs:
             SET @audit_device_id = (
               SELECT d.ticket_device_id FROM ticket_devices d
               JOIN repair_tickets t ON t.ticket_id = d.ticket_id
-              WHERE t.ticket_code = 'SIM-RT-001' LIMIT 1
+              JOIN repair_bills rb ON rb.ticket_id = t.ticket_id
+              WHERE rb.bill_number = 'DEMO-BILL-0001' LIMIT 1
             );
             SET @audit_branch_id = (
               SELECT accountable_branch_id FROM repair_tickets t
