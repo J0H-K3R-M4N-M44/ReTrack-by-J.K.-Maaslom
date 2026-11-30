@@ -31,6 +31,8 @@ try {
   await page.locator('[name=address]').fill('Sogod, Southern Leyte');
   await page.locator('[name=phone]').fill('+63 900 000 0000');
   await page.locator('[name=email]').fill('qa.branch@example.test');
+  await page.locator('[name=latitude]').fill('10.0000000');
+  await page.locator('[name=longitude]').fill('124.0000000');
   await page.screenshot({ path: 'branch-create-dialogue-1440.png', fullPage: true });
   await page.getByRole('button', { name: 'Review branch' }).click();
   await page.getByRole('heading', { name: 'Review branch profile' }).waitFor();
@@ -38,6 +40,11 @@ try {
   await page.getByRole('button', { name: 'Save branch profile' }).click();
   await page.getByRole('status').getByText('Branch created.').waitFor();
   await page.getByText(code).waitFor();
+  await page.getByRole('heading', { name: 'Branch map preview' }).waitFor();
+  const mapFrame = page.getByTitle('Google Maps preview for ' + name);
+  await mapFrame.waitFor();
+  assert((await mapFrame.getAttribute('src')).includes('10.0000000%2C124.0000000'));
+  await page.screenshot({ path: 'branch-google-map-preview-1440.png', fullPage: true });
   const row = page.locator('tr').filter({ hasText: code });
   await row.getByRole('link', { name: 'Edit' }).click();
   await page.locator('[name=branch_name]').fill(name + ' Updated');
@@ -54,6 +61,7 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     'Branch directory overflows at 390px');
+  assert(await mapFrame.isVisible(), 'Map preview is hidden on mobile');
   await page.screenshot({ path: 'branch-directory-mobile-390.png', fullPage: true });
   await page.setViewportSize({ width: 320, height: 780 });
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
