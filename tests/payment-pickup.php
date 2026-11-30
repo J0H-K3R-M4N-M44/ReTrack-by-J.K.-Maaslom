@@ -171,12 +171,15 @@ if ($browserFixture) {
     $voidCustomer = insertFixture($pdo,
         'INSERT INTO customers (full_name,normalized_name) VALUES (?,?)',
         ['Void browser test','void browser test']);
+    // Keep the void-test ticket code independent so a full-code cashier search
+    // cannot also match it as a substring of the primary fixture ticket.
+    $voidTicketCode = strtoupper(bin2hex(random_bytes(3)));
     $voidTicket = insertFixture($pdo,
         "INSERT INTO repair_tickets (ticket_code,record_stage,case_state,customer_id,intake_branch_id,
             accountable_branch_id,accepted_by_user_id,arrival_method,intake_date,issued_at,
             terms_accepted,terms_signature_path,terms_signed_at)
          VALUES (?,'ISSUED','OPEN',?,?,?,?,'WALK_IN',UTC_DATE(),UTC_TIMESTAMP(),1,'fixture',UTC_TIMESTAMP())",
-        [$run . '-VOID', $voidCustomer, $branch, $branch, $manager['user_id']]);
+        [$voidTicketCode, $voidCustomer, $branch, $branch, $manager['user_id']]);
     $voidDevice = insertFixture($pdo,
         "INSERT INTO ticket_devices (ticket_id,child_sequence,item_code,device_type_snapshot,reported_symptoms,
             condition_notes,serial_number_snapshot,accessory_checklist_completed,repair_status,custody_state,physical_location_id)
