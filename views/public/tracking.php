@@ -145,6 +145,9 @@
                                     default => 'Customer request',
                                 }) ?> · <?= h(str_replace('_', ' ', $thread['status'])) ?></strong>
                                 <p><?= h($thread['subject']) ?></p>
+                                <?php if ($thread['request_category'] !== null): ?>
+                                    <p class="report-note">Request area: <?= h(customerInteractionRequestCategories()[$thread['request_category']] ?? 'Other') ?></p>
+                                <?php endif; ?>
                             </header>
                             <ol class="public-thread-messages">
                                 <?php foreach ($thread['messages'] as $message): ?>
