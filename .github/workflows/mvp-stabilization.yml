@@ -30,6 +30,8 @@ on:
       - 'views/staff/branches.php'
       - 'tests/branch-management.php'
       - 'tests/branch-management-browser.mjs'
+      - 'docs/branch-management.md'
+      - 'docs/requirements-traceability.md'
       - 'views/staff/locations.php'
       - 'tests/storage-locations.php'
       - 'tests/storage-locations-browser.mjs'
@@ -223,6 +225,7 @@ jobs:
           php -l admin/branches.php
           php -l views/staff/branches.php
           php -l tests/branch-management.php
+          php -l tools/migration_support.php
           node --check tests/branch-management-browser.mjs
           php tests/branch-management.php
           php -l app/parts/requests.php
