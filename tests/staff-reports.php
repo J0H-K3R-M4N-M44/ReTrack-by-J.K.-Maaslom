@@ -28,7 +28,7 @@ $forBrowser = in_array('--browser-fixture', $argv, true);
 $run = bin2hex(random_bytes(4));
 $password = bin2hex(random_bytes(16));
 $hash = password_hash($password, PASSWORD_DEFAULT);
-checkReport(staffReportSelectedChoices("Selected: Cracked screen; Damaged port\\nDetails: rear port loose", intakeConditionChoices()) ===
+checkReport(staffReportSelectedChoices("Selected: Cracked screen; Damaged port\nDetails: rear port loose", intakeConditionChoices()) ===
     ['Cracked screen', 'Damaged port'], 'Structured damage selections are parsed without free-text details');
 checkReport(staffReportSelectedChoices('Customer says the screen is cracked', intakeConditionChoices()) === [],
     'Legacy free-text is not guessed into a damage category');
@@ -106,7 +106,7 @@ try {
     $first = $device($multi, 1, 'tech', '+1 day', '+3 days', 'COMPLETED');
     $second = $device($multi, 2, 'peer', '+1 day', '+3 days', 'COMPLETED');
     $pdo->prepare('UPDATE ticket_devices SET reported_symptoms = ?, condition_notes = ? WHERE ticket_device_id = ?')
-        ->execute(["Selected: Will not charge; Overheating\\nDetails: intermittent after startup",
+        ->execute(["Selected: Will not charge; Overheating\nDetails: intermittent after startup",
             'Selected: Cracked screen; Damaged port', $first]);
     $pdo->prepare("INSERT INTO customer_interaction_threads
         (ticket_device_id, thread_type, subject, opened_by) VALUES (?, 'UPGRADE', 'Larger SSD', 'CUSTOMER')")
