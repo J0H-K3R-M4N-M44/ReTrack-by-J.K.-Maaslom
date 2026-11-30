@@ -344,6 +344,8 @@ jobs:
             quote-*.png
             branch-*.png
             public-tracking-mobile.png
+            public-estimate-decision-mobile.png
+            public-estimate-approved-mobile.png
             home-mobile.png
             home-desktop.png
             public-tracking-timeline-mobile.png
