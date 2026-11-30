@@ -1,8 +1,10 @@
-# RepairTrack branch map
+# RepairTrack branch map — historical consolidation record
 
-Current release: 2026-11-15. The tested application through Database-Migrations is integrated into main. See [release notes](main-release.md). The branch descriptions below retain the earlier consolidation history; references to main being unchanged describe that earlier milestone.
+> **Historical snapshot, not the current branch map.** The table and notes below preserve the earlier November 2026 consolidation structure. They do not describe the present PHP workflow completeness, current branch heads, or current integration target. Do not use the legacy statements that features are “planned” or that `main` is unchanged to assess the current system.
+>
+> Current UAT candidate: `MVP-Cross-Role-Browser-Evidence-2026-11-29`, pinned application source `01e0068c36a89a935ba8a4a9573f9f9a42221984`. Current working audit and feature status: [Requirements traceability — working audit](requirements-traceability.md). The parallel development branch is separate and is not a UAT or release branch.
 
-`Simplified-System` is the integration branch. The category branches below start from the same tested, consolidated application. They are work areas for future changes, not separate applications or completed backend implementations. Existing features depend on shared authentication, database and UI files, so those files remain available in every branch.
+The historical branch names below document where earlier feature work originated. The integrated PHP application now contains the tested workflows described in the current requirements audit; a category name or historical branch description must not be treated as a separate active implementation.
 
 | Branch | Feature ownership | Existing sources consolidated | Main files |
 | --- | --- | --- | --- |
