@@ -527,7 +527,13 @@
   background: var(--steel-900);
 }
 .public-location-map .public-location-fallback {
+  display: flex;
+  align-items: center;
+  min-height: 260px;
+  margin: 0;
   padding: 16px;
+  color: #fff7ed;
+  background: #3b1d0c;
 }
 .public-location-section > a {
   display: inline-flex;
