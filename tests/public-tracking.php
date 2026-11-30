@@ -631,6 +631,24 @@ for ($index = 1; $index < count($combinedHistory); $index++) {
     );
 }
 
+// Prepare a synthetic, explicitly labelled branch location for the public browser test.
+// This database is disposable; the browser test verifies the no-API-key fallback and directions link.
+$mapBranchQuery = $pdo->prepare('SELECT accountable_branch_id FROM repair_tickets WHERE ticket_id = ?');
+$mapBranchQuery->execute([$ticketId]);
+$mapBranchId = (int) $mapBranchQuery->fetchColumn();
+$mapLocationCode = 'PUBLIC-BROWSER-MAP-' . (int) $fixture['device'];
+$pdo->prepare(
+    "INSERT INTO storage_locations (branch_id, location_code, location_name, location_type)
+     VALUES (?, ?, 'Synthetic public browser map location', 'BRANCH_BIN')",
+)->execute([$mapBranchId, $mapLocationCode]);
+$mapLocationId = (int) $pdo->lastInsertId();
+$pdo->prepare('UPDATE branches SET latitude = 10.0000000, longitude = 124.0000000 WHERE branch_id = ?')
+    ->execute([$mapBranchId]);
+$pdo->prepare(
+    "UPDATE ticket_devices SET physical_location_id = ?, custody_state = 'AT_LOCATION'
+     WHERE ticket_device_id = ?",
+)->execute([$mapLocationId, $fixture['device']]);
+
 $historyView = consoleDevices($pdo, $manager, ['view' => 'history', 'q' => $historyItemCode]);
 checkPublic(
     $historyView['page']['total'] === 1 &&
@@ -647,6 +665,7 @@ file_put_contents(
         'second_device_number' => $initialDeviceCount + 1,
         'history_item_code' => $historyItemCode,
         'device_count' => count($multiDeviceView['devices']),
+        'map_device_id' => (int) $fixture['device'],
     ]),
 );
 echo "PASS: public privacy, access revocation, estimate boundaries, multi-device grouping, long updates, role/branch boundaries and pagination.\n";
