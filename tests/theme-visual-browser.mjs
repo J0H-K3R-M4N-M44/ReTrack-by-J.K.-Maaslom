@@ -37,6 +37,14 @@ try {
     await page.goto(origin + '/admin/staff_home.php?view=queue');
     await page.locator('#rt-menu summary').click();
     await page.locator('[data-rt-setting="theme"]').selectOption(theme.name);
+    await page.waitForFunction(expected => {
+      const field = document.querySelector('#queue-search');
+      if (!field) return false;
+      const style = getComputedStyle(field);
+      return style.backgroundColor === expected.panel &&
+        style.color === expected.text &&
+        style.borderTopColor === expected.line;
+    }, theme);
     await page.locator('#rt-menu summary').click();
 
     const form = await page.locator('#queue-search').evaluate(element => ({
