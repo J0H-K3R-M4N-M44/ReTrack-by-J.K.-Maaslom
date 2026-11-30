@@ -2,7 +2,7 @@
 
 **Prepared:** 22 November 2026. **Updated:** 30 November 2026. **Status:** READY FOR HUMAN TESTING, **NOT** user-approved.
 
-**Application source to test:** `01e0068c36a89a935ba8a4a9573f9f9a42221984`. The later regression checkpoint `05af44346f16a7b20b7429874e5841f4bec77013` changes only workflow/documentation files relative to that application source and passed the latest dashboard/full-journey and payment/COD runs. See the [Windows/XAMPP handoff](mvp-windows-acceptance-handoff.md) for the exact checkout and evidence. These are test instructions, not claims that real customers or staff accepted the product.
+**Application source to test:** `01e0068c36a89a935ba8a4a9573f9f9a42221984`. The latest branch documentation/workflow checkpoint `f486fe5e64238d9cdd0a011509f76bcc91dac859` changes no application source relative to that application build. The dashboard/full-journey run [46350268506](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350268506) and payment/COD run [46350268509](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350268509) passed on that branch checkpoint. See the [Windows/XAMPP handoff](mvp-windows-acceptance-handoff.md) for the exact checkout and evidence. These are test instructions, not claims that real customers or staff accepted the product.
 
 ## Environment and evidence
 
