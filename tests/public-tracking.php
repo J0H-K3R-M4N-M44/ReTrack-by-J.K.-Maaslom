@@ -51,6 +51,94 @@ $code = replaceTrackingCode($pdo, $manager['user_id'], $ticketId, $query->fetchC
 $repair = publicRepair($pdo, $code);
 checkPublic($repair !== null, 'Private code opens issued repair');
 $initialDeviceCount = count($repair['devices']);
+
+// Exercise physical-branch location data using synthetic coordinates in the disposable DB.
+// The test location is deliberately distinct from the accountable branch when possible.
+$locationStateQuery = $pdo->prepare(
+    'SELECT d.physical_location_id, d.custody_state, t.accountable_branch_id
+     FROM ticket_devices d JOIN repair_tickets t ON t.ticket_id = d.ticket_id
+     WHERE d.ticket_device_id = ?',
+);
+$locationStateQuery->execute([$fixture['device']]);
+$originalLocationState = $locationStateQuery->fetch();
+$originalBranchQuery = $pdo->prepare(
+    'SELECT branch_id, latitude, longitude FROM branches WHERE branch_id = ?',
+);
+$otherBranchQuery = $pdo->prepare(
+    'SELECT branch_id FROM branches WHERE branch_id <> ? ORDER BY branch_id LIMIT 1',
+);
+$otherBranchQuery->execute([$originalLocationState['accountable_branch_id']]);
+$physicalBranchId = (int) ($otherBranchQuery->fetchColumn() ?: $originalLocationState['accountable_branch_id']);
+$originalBranchQuery->execute([$physicalBranchId]);
+$originalBranchCoordinates = $originalBranchQuery->fetch();
+$testLocationCode = 'PUBLIC-MAP-TEST-' . (int) $fixture['device'];
+$pdo->prepare(
+    'INSERT INTO storage_locations (branch_id, location_code, location_name, location_type)
+     VALUES (?, ?, ?, \'BRANCH_BIN\')',
+)->execute([$physicalBranchId, $testLocationCode, 'Synthetic public map test location']);
+$testLocationId = (int) $pdo->lastInsertId();
+$pdo->prepare('UPDATE branches SET latitude = 10.0000000, longitude = 124.0000000 WHERE branch_id = ?')
+    ->execute([$physicalBranchId]);
+$pdo->prepare(
+    "UPDATE ticket_devices SET physical_location_id = ?, custody_state = 'AT_LOCATION'
+     WHERE ticket_device_id = ?",
+)->execute([$testLocationId, $fixture['device']]);
+$mappedRepair = publicRepair($pdo, $code);
+$mappedDevice = $mappedRepair['devices'][0];
+$physicalBranchNameQuery = $pdo->prepare('SELECT branch_name FROM branches WHERE branch_id = ?');
+$physicalBranchNameQuery->execute([$physicalBranchId]);
+checkPublic(
+    $mappedDevice['location_branch'] === $physicalBranchNameQuery->fetchColumn(),
+    'Customer map location must follow physical custody, not the accountable ticket branch',
+);
+checkPublic(
+    (float) $mappedDevice['location_latitude'] === 10.0 &&
+    (float) $mappedDevice['location_longitude'] === 124.0,
+    'Recorded branch coordinates were not returned for a device at that location',
+);
+$pdo->prepare("UPDATE ticket_devices SET custody_state = 'IN_TRANSIT' WHERE ticket_device_id = ?")
+    ->execute([$fixture['device']]);
+$transitRepair = publicRepair($pdo, $code);
+checkPublic(
+    $transitRepair['devices'][0]['location_latitude'] === null &&
+    $transitRepair['devices'][0]['location_longitude'] === null,
+    'An in-transit device must not be shown at its previous branch',
+);
+$pdo->prepare("UPDATE ticket_devices SET custody_state = 'WITH_CUSTOMER' WHERE ticket_device_id = ?")
+    ->execute([$fixture['device']]);
+$customerHeldRepair = publicRepair($pdo, $code);
+checkPublic(
+    $customerHeldRepair['devices'][0]['location_latitude'] === null &&
+    $customerHeldRepair['devices'][0]['location_longitude'] === null,
+    'A device with the customer must not be shown at a branch',
+);
+$pdo->prepare("UPDATE ticket_devices SET custody_state = 'AT_LOCATION' WHERE ticket_device_id = ?")
+    ->execute([$fixture['device']]);
+$pdo->prepare('UPDATE branches SET latitude = NULL, longitude = NULL WHERE branch_id = ?')
+    ->execute([$physicalBranchId]);
+$noCoordinatesRepair = publicRepair($pdo, $code);
+checkPublic(
+    $noCoordinatesRepair['devices'][0]['location_latitude'] === null &&
+    $noCoordinatesRepair['devices'][0]['location_longitude'] === null,
+    'A branch without coordinates must not produce a map location',
+);
+
+// Restore the disposable fixture so later portal assertions retain their original custody data.
+$restoreLocation = $pdo->prepare(
+    'UPDATE ticket_devices SET physical_location_id = ?, custody_state = ? WHERE ticket_device_id = ?',
+);
+$restoreLocation->execute([
+    $originalLocationState['physical_location_id'],
+    $originalLocationState['custody_state'],
+    $fixture['device'],
+]);
+$pdo->prepare('UPDATE branches SET latitude = ?, longitude = ? WHERE branch_id = ?')
+    ->execute([
+        $originalBranchCoordinates['latitude'],
+        $originalBranchCoordinates['longitude'],
+        $physicalBranchId,
+    ]);
+$pdo->prepare('DELETE FROM storage_locations WHERE location_id = ?')->execute([$testLocationId]);
 checkPublic(
     publicRepair($pdo, $repair['ticket_code']) === null,
     'Receipt numbers do not grant access',
