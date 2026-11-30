@@ -85,6 +85,19 @@ customerInteractionReply(
     'One more detail: please contact me before changing the estimate.',
 );
 
+rejectInteraction(
+    fn() => customerInteractionCreate(
+        $pdo, $code, '', $deviceId, 'UPGRADE', 'Missing category', 'Please advise.',
+    ),
+    'Upgrade request without a controlled category was accepted.',
+);
+rejectInteraction(
+    fn() => customerInteractionCreate(
+        $pdo, $code, '', $deviceId, 'CANCELLATION', 'Wrong category', 'Please cancel.', 'STORAGE',
+    ),
+    'Non-upgrade request accepted an upgrade category.',
+);
+
 $upgrade = customerInteractionCreate(
     $pdo,
     $code,
@@ -93,6 +106,7 @@ $upgrade = customerInteractionCreate(
     'UPGRADE',
     'Larger SSD',
     'Please tell me the cost of a larger SSD before proceeding.',
+    'STORAGE',
 );
 rejectInteraction(
     fn() => customerInteractionCreate(
@@ -108,6 +122,7 @@ $customization = customerInteractionCreate(
     'CUSTOMIZATION',
     'Memory configuration',
     'Can the memory be upgraded to 16 GB?',
+    'MEMORY',
 );
 $cancellation = customerInteractionCreate(
     $pdo,
@@ -145,6 +160,11 @@ checkInteraction(
     consoleDevice($pdo, $manager, $deviceId)['repair_status'] === $beforeStatus,
     'Approving a customization or upgrade request must not silently change repair status.',
 );
+$categoryQuery = $pdo->prepare('SELECT request_category, subject FROM customer_interaction_threads WHERE thread_id = ?');
+$categoryQuery->execute([$upgrade]);
+$categoryRecord = $categoryQuery->fetch();
+checkInteraction($categoryRecord['request_category'] === 'STORAGE' && $categoryRecord['subject'] === 'Larger SSD',
+    'Upgrade category and optional details were not saved.');
 $staffData = customerInteractionStaffData($pdo, $manager, $deviceId);
 $upgradeView = null;
 foreach ($staffData['threads'] as $thread) {
