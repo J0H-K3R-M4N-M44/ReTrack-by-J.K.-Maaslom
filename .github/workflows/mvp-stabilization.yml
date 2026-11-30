@@ -22,6 +22,8 @@ on:
       - 'tests/quotes-browser.mjs'
       - 'tests/public-browser.mjs'
       - 'tests/theme-visual-browser.mjs'
+      - 'tests/staff-motion-static.mjs'
+      - 'tests/staff-motion-browser.mjs'
       - 'tests/quotes.php'
       - 'tests/public-tracking.php'
       - 'app/staff/locations.php'
@@ -333,7 +335,7 @@ jobs:
           node tests/workspace-browser.mjs
           case "${{ matrix.suite }}" in
             quotes) node tests/quotes-browser.mjs && node tests/storage-locations-browser.mjs && node tests/consoles-browser.mjs ;;
-            public) php tests/public-tracking.php && php tests/customer-interactions.php && node tests/theme-token-static.mjs && node tests/mvp-accessibility-browser.mjs && node tests/public-browser.mjs && node tests/theme-visual-browser.mjs && node tests/customer-interactions-browser.mjs && node tests/home-browser.mjs ;;
+            public) php tests/public-tracking.php && php tests/customer-interactions.php && node tests/theme-token-static.mjs && node tests/staff-motion-static.mjs && node tests/mvp-accessibility-browser.mjs && node tests/public-browser.mjs && node tests/theme-visual-browser.mjs && node tests/staff-motion-browser.mjs && node tests/customer-interactions-browser.mjs && node tests/home-browser.mjs ;;
             *) exit 2 ;;
           esac
       - name: Upload fictional quote/customer tracking screenshots
@@ -361,6 +363,7 @@ jobs:
             mvp-board-mobile.png
             mvp-history-mobile.png
             theme-*.png
+            staff-motion-*.png
             workspace-overview-*.png
             workspace-board-desktop.png
             workspace-board-mobile-*.png
