@@ -52,6 +52,12 @@ try {
     $insert->execute([$adminId, 'ticket_device', $deviceId, 'DEVICE_ASSIGNED']);
     $insert->execute([$adminId, 'repair_quote', $quoteId, 'QUOTE_PREPARED']);
     $insert->execute([$adminId, 'branch', $branchId, 'BRANCH_SETTINGS_UPDATED']);
+    $stocktakeEvent = $pdo->prepare("INSERT INTO audit_events
+        (actor_type, actor_user_id, entity_type, entity_id, action, after_data, reason, created_at)
+        VALUES ('USER', ?, 'branch', ?, 'STOCKTAKE_COUNT_RECORDED', ?, 'Private count reason must stay hidden.', UTC_TIMESTAMP())");
+    $stocktakeEvent->execute([$adminId, $branchId,
+        json_encode(['branch_id' => $branchId, 'stocktake_id' => 42, 'part_id' => 1,
+            'counted_on_hand' => 4, 'inventory_movement' => false], JSON_THROW_ON_ERROR)]);
 
     $unassignedBranch = seedRow($pdo, 'branches', [
         'branch_code' => 'AUDIT-OTHER',
@@ -93,15 +99,17 @@ try {
 
     $admin = ['role' => 'ADMIN', 'user_id' => $adminId];
     $all = auditHistoryPage($pdo, $admin, []);
-    auditExpect(9, $all['total'], 'only branch-resolvable supported events in assigned branches');
+    auditExpect(10, $all['total'], 'only branch-resolvable supported events in assigned branches');
     auditExpect(2, auditHistoryPage($pdo, $admin, ['category' => 'repairs'])['total'],
         'repair and device event category');
     auditExpect(1, auditHistoryPage($pdo, $admin, ['category' => 'estimates'])['total'],
         'estimate event category');
     auditExpect(1, auditHistoryPage($pdo, $admin, ['category' => 'branches'])['total'],
         'branch event category');
-    auditExpect(4, auditHistoryPage($pdo, $admin, ['category' => 'inventory'])['total'],
-        'inventory stock, acquisition-cost and transfer event category');
+    auditExpect(5, auditHistoryPage($pdo, $admin, ['category' => 'inventory'])['total'],
+        'inventory stock, acquisition-cost, transfer and stocktake event category');
+    auditExpect(1, auditHistoryPage($pdo, $admin, ['q' => 'Stocktake #42'])['total'],
+        'stocktake event search uses the recorded stocktake reference');
     auditExpect(1, auditHistoryPage($pdo, $admin, ['category' => 'staff'])['total'],
         'staff-account events resolve through current active branch assignments');
     auditExpect(1, auditHistoryPage($pdo, $admin, ['q' => 'audit.admin@example.test'])['total'],
