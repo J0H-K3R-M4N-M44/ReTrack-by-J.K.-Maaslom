@@ -182,3 +182,30 @@ jobs:
           php tests/public-tracking.php
           php -l tests/customer-interactions.php
           php tests/customer-interactions.php
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify customer upgrade request dialogue in isolated browser
+        run: |
+          set -euo pipefail
+          npm install --no-save --package-lock=false playwright-core@1.56.1
+          export REPAIRTRACK_TEST_URL="http://127.0.0.1:8742"
+          export REPAIRTRACK_TEST_SITE="$GITHUB_WORKSPACE"
+          export CHROME_PATH="$(command -v google-chrome)"
+          export REPAIRTRACK_SESSION_DIR="$RUNNER_TEMP/customer-sessions"
+          mkdir -p "$REPAIRTRACK_SESSION_DIR"
+          chmod 700 "$REPAIRTRACK_SESSION_DIR"
+          php -d session.save_path="$REPAIRTRACK_SESSION_DIR" -S 127.0.0.1:8742 > "$RUNNER_TEMP/customer-interactions-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; rm -f customer-interaction-*.png' EXIT
+          curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null "$REPAIRTRACK_TEST_URL/admin/login.php"
+          node --check tests/customer-interactions-browser.mjs
+          node tests/customer-interactions-browser.mjs
+      - name: Upload customer interaction dialogue screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repairtrack-customer-interaction-dialogues
+          path: ${{ github.workspace }}/customer-interaction-*.png
+          if-no-files-found: warn
+          retention-days: 7
