@@ -97,17 +97,35 @@ try {
     $insert->execute([$adminId, 'inventory_transfer', $transferId, 'PARTS_DISPATCHED']);
     $insert->execute([$adminId, 'inventory_transfer_item', $transferItemId, 'PARTS_RECEIVED']);
 
+    $insert->execute([$adminId, 'inventory_transfer_item', $transferItemId, 'PARTS_MISSING']);
+    $missingEventId = (int) $pdo->lastInsertId();
+    $pdo->prepare("INSERT INTO stock_transfer_loss_cases
+        (inventory_transfer_item_id, missing_audit_event_id, received_at_report,
+         missing_quantity, evidence_reference, report_reason, reported_by_user_id,
+         reported_at, status)
+        VALUES (?, ?, 0, 1, 'AUDIT-EVIDENCE-REF', 'Synthetic audit evidence fixture',
+            ?, UTC_TIMESTAMP(), 'PENDING')")
+        ->execute([$transferItemId, $missingEventId, $adminId]);
+    $lossId = (int) $pdo->lastInsertId();
+    $pdo->prepare("INSERT INTO stock_transfer_evidence
+        (loss_case_id, stored_name, original_filename, mime_type, file_bytes,
+         sha256, uploaded_by_user_id, uploaded_at)
+        VALUES (?, ?, 'audit-evidence.pdf', 'application/pdf', 100, ?, ?, UTC_TIMESTAMP())")
+        ->execute([$lossId, str_repeat('a', 48) . '.pdf', str_repeat('a', 64), $adminId]);
+    $evidenceId = (int) $pdo->lastInsertId();
+    $insert->execute([$adminId, 'stock_transfer_evidence', $evidenceId, 'STOCK_EVIDENCE_DOWNLOADED']);
+
     $admin = ['role' => 'ADMIN', 'user_id' => $adminId];
     $all = auditHistoryPage($pdo, $admin, []);
-    auditExpect(10, $all['total'], 'only branch-resolvable supported events in assigned branches');
+    auditExpect(11, $all['total'], 'only branch-resolvable supported events in assigned branches');
     auditExpect(2, auditHistoryPage($pdo, $admin, ['category' => 'repairs'])['total'],
         'repair and device event category');
     auditExpect(1, auditHistoryPage($pdo, $admin, ['category' => 'estimates'])['total'],
         'estimate event category');
     auditExpect(1, auditHistoryPage($pdo, $admin, ['category' => 'branches'])['total'],
         'branch event category');
-    auditExpect(5, auditHistoryPage($pdo, $admin, ['category' => 'inventory'])['total'],
-        'inventory stock, acquisition-cost, transfer and stocktake event category');
+    auditExpect(6, auditHistoryPage($pdo, $admin, ['category' => 'inventory'])['total'],
+        'inventory stock, acquisition-cost, transfer, evidence-access and stocktake event category');
     auditExpect(1, auditHistoryPage($pdo, $admin, ['q' => 'Stocktake #42'])['total'],
         'stocktake event search uses the recorded stocktake reference');
     auditExpect(1, auditHistoryPage($pdo, $admin, ['category' => 'staff'])['total'],
@@ -129,7 +147,7 @@ try {
     ]);
     $pdo->prepare('INSERT INTO user_branch_assignments (user_id, branch_id) VALUES (?, ?)')
         ->execute([$destinationAdminId, $unassignedBranch]);
-    auditExpect(2, auditHistoryPage($pdo,
+    auditExpect(4, auditHistoryPage($pdo,
         ['role' => 'ADMIN', 'user_id' => $destinationAdminId], ['category' => 'inventory'])['total'],
         'destination-branch administrator can see transfers addressed to their branch only');
 
