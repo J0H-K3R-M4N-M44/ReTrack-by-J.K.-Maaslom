@@ -146,6 +146,17 @@ require __DIR__ . '/../workspace/navigation.php';
                     in_array($user['role'], ['ADMIN', 'CASHIER'], true)): ?>
                     <a class="secondary-btn" href="cash.php?bill_id=<?= (int) $bill['bill_id'] ?>&amp;cash_action=refund">Record cash refund</a>
                 <?php endif; ?>
+                <?php if ($bill['bill_status'] === 'ISSUED' && $bill['case_state'] === 'OPEN' &&
+                    cashAmountCents((string) $bill['amount_paid']) === 0 && !$bill['changes'] &&
+                    in_array($user['role'], ['ADMIN', 'MANAGER'], true) &&
+                    !cashActiveDeliveryExists($pdo, (int) $bill['ticket_id'])): ?>
+                    <a class="secondary-btn" href="cash.php?bill_id=<?= (int) $bill['bill_id'] ?>&amp;cash_action=void">Void unpaid bill</a>
+                <?php endif; ?>
+                <?php if ($bill['bill_status'] === 'VOIDED' && $bill['case_state'] === 'OPEN' &&
+                    in_array($user['role'], ['ADMIN', 'MANAGER'], true)): ?>
+                    <p class="payments-note">This bill was voided. Its original lines and audit history are retained.</p>
+                    <a class="secondary-btn" href="cash.php?ticket_id=<?= (int) $bill['ticket_id'] ?>">Prepare replacement bill</a>
+                <?php endif; ?>
             </div>
         </section>
 
@@ -194,7 +205,28 @@ require __DIR__ . '/../workspace/navigation.php';
             </section>
         <?php endif; ?>
 
-        <?php if (in_array($pageAction, ['correction', 'refund'], true)): ?>
+        <?php if ($pageAction === 'void'): ?>
+            <section class="dashboard-card payments-next-action">
+                <h2>Void unpaid bill</h2>
+                <p>This action is only for an issued bill with no recorded payments or corrections. The original bill, line items and audit history will remain. A replacement bill can then be prepared from the current approved estimates.</p>
+                <form method="post" class="payments-action">
+                    <input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
+                    <input type="hidden" name="form_key" value="<?= h($formKey) ?>">
+                    <?php if ($review): ?>
+                        <p><strong>Reason:</strong> <?= h($formValues['reason']) ?></p>
+                        <button class="secondary-btn" name="intent" value="edit">Go back</button>
+                        <button class="logout-btn" name="intent" value="save">Confirm bill void</button>
+                    <?php else: ?>
+                        <label>Reason for voiding this bill
+                            <textarea name="reason" maxlength="500" required><?= h($formValues['reason'] ?? '') ?></textarea>
+                        </label>
+                        <label class="payments-check"><input type="checkbox" name="confirm" value="yes" required>
+                            I verified no cash has been recorded and this bill must be replaced.</label>
+                        <button class="logout-btn" name="intent" value="review">Review void</button>
+                    <?php endif; ?>
+                </form>
+            </section>
+        <?php elseif (in_array($pageAction, ['correction', 'refund'], true)): ?>
             <?php $isRefund = $pageAction === 'refund'; ?>
             <section class="dashboard-card payments-next-action">
                 <h2><?= $isRefund ? 'Record cash refund' : 'Correct paid bill' ?></h2>
