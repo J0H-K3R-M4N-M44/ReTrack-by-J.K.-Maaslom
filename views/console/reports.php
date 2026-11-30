@@ -181,7 +181,25 @@ require __DIR__ . '/../workspace/navigation.php';
               <div><dt>Upgrade requests</dt><dd><?= number_format($report['demand']['upgradeRequests']['UPGRADE']) ?></dd></div>
               <div><dt>Customization requests</dt><dd><?= number_format($report['demand']['upgradeRequests']['CUSTOMIZATION']) ?></dd></div>
             </dl>
-            <p class="report-note">Counts request types, not inferred hardware categories.</p>
+            <h4>Requested areas</h4>
+            <?php if (!$report['demand']['requestCategories']): ?>
+              <p class="report-note">No categorized upgrade or customization requests recorded.</p>
+            <?php else: ?><dl class="report-demand-list">
+              <?php foreach ($report['demand']['requestCategories'] as $category => $count): ?>
+                <div><dt><?= h(match ($category) {
+                    'MEMORY' => 'Memory / RAM',
+                    'STORAGE' => 'Storage / SSD',
+                    'BATTERY' => 'Battery / power',
+                    'DISPLAY' => 'Display / screen',
+                    'COOLING' => 'Cooling / fan',
+                    'NETWORK' => 'Network / connectivity',
+                    'SOFTWARE' => 'Software / operating system',
+                    'OTHER' => 'Other',
+                    default => 'Uncategorized',
+                }) ?></dt><dd><?= number_format($count) ?></dd></div>
+              <?php endforeach; ?>
+            </dl><?php endif; ?>
+            <p class="report-note">Older requests remain uncategorized; free-text subjects are not interpreted.</p>
           </div>
         </div>
       </section>
