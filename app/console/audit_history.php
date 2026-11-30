@@ -14,7 +14,7 @@ function auditHistoryPage(PDO $pdo, array $user, array $input): array
     }
 
     $category = requestText($input, 'category');
-    if (!in_array($category, ['', 'repairs', 'estimates', 'inventory', 'branches'], true)) {
+    if (!in_array($category, ['', 'repairs', 'estimates', 'inventory', 'staff', 'branches'], true)) {
         $category = '';
     }
     $search = mb_substr(trim(requestText($input, 'q')), 0, 100, 'UTF-8');
@@ -151,6 +151,28 @@ function auditHistoryPage(PDO $pdo, array $user, array $input): array
         UNION ALL
 
         SELECT e.audit_event_id, e.created_at AS event_at, e.action,
+            'Staff account' AS entity_label,
+            CONCAT(target.full_name, ' · ', target.email) AS reference,
+            GROUP_CONCAT(DISTINCT b.branch_name ORDER BY b.branch_name SEPARATOR ', ') AS branch_name,
+            MIN(b.branch_id) AS branch_id, NULL AS related_branch_id,
+            COALESCE(actor.full_name,
+                CASE e.actor_type WHEN 'SYSTEM' THEN 'System' WHEN 'CUSTOMER' THEN 'Customer'
+                ELSE 'Staff account unavailable' END) AS actor_name,
+            'staff' AS category
+        FROM audit_events e
+        JOIN users target ON e.entity_type = 'user' AND e.entity_id = target.user_id
+        JOIN user_branch_assignments target_assignment
+            ON target_assignment.user_id = target.user_id
+        JOIN branches b ON b.branch_id = target_assignment.branch_id AND b.is_active = 1
+        JOIN user_branch_assignments admin_assignment
+            ON admin_assignment.branch_id = b.branch_id AND admin_assignment.user_id = ?
+        LEFT JOIN users actor ON actor.user_id = e.actor_user_id
+        GROUP BY e.audit_event_id, e.created_at, e.action, target.full_name,
+            target.email, actor.full_name, e.actor_type
+
+        UNION ALL
+
+        SELECT e.audit_event_id, e.created_at AS event_at, e.action,
             'Branch' AS entity_label, b.branch_code AS reference,
             b.branch_name, b.branch_id, NULL AS related_branch_id, COALESCE(actor.full_name,
                 CASE e.actor_type WHEN 'SYSTEM' THEN 'System' WHEN 'CUSTOMER' THEN 'Customer'
@@ -172,7 +194,7 @@ function auditHistoryPage(PDO $pdo, array $user, array $input): array
         AND (history.reference LIKE ? ESCAPE '!' OR history.action LIKE ? ESCAPE '!'
             OR history.actor_name LIKE ? ESCAPE '!' OR history.branch_name LIKE ? ESCAPE '!')";
 
-    $parameters = [(int) $user['user_id'], $pattern, $pattern, $pattern, $pattern];
+    $parameters = [(int) $user['user_id'], (int) $user['user_id'], $pattern, $pattern, $pattern, $pattern];
     if ($category !== '') {
         $sql .= ' AND history.category = ?';
         $parameters[] = $category;
