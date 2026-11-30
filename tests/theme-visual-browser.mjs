@@ -114,6 +114,44 @@ try {
       assert(value >= 4.5, theme.name + ' ' + pair + ' contrast is below 4.5:1 (' + value.toFixed(2) + ')');
     }
 
+    const noticeStyles = await page.evaluate(() => {
+      const notice = document.createElement('p');
+      notice.className = 'staff-notice';
+      notice.setAttribute('role', 'status');
+      notice.textContent = 'Verified operation notice';
+      const error = document.createElement('p');
+      error.className = 'field-error';
+      error.setAttribute('role', 'alert');
+      error.textContent = 'Rejected operation notice';
+      document.body.append(notice, error);
+      const sample = element => {
+        const style = getComputedStyle(element);
+        const foreground = style.color.match(/[0-9.]+/g).slice(0, 3).map(Number);
+        const background = style.backgroundColor.match(/[0-9.]+/g).slice(0, 3).map(Number);
+        const luminance = channels => channels.map(channel => {
+          const value = channel / 255;
+          return value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4;
+        }).reduce((sum, value, index) => sum + value * [.2126, .7152, .0722][index], 0);
+        const fg = luminance(foreground);
+        const bg = luminance(background);
+        return {
+          color: style.color,
+          background: style.backgroundColor,
+          contrast: (Math.max(fg, bg) + .05) / (Math.min(fg, bg) + .05),
+        };
+      };
+      const result = { notice: sample(notice), error: sample(error) };
+      notice.remove();
+      error.remove();
+      return result;
+    });
+    for (const [kind, styles] of Object.entries(noticeStyles)) {
+      assert.equal(styles.color, theme.text, theme.name + ' ' + kind + ' notice text does not follow theme tokens');
+      assert.notEqual(styles.background, theme.panel, theme.name + ' ' + kind + ' notice lost its semantic surface tint');
+      assert(styles.contrast >= 4.5,
+        theme.name + ' ' + kind + ' notice contrast below 4.5:1 (' + styles.contrast.toFixed(2) + ')');
+    }
+
     for (const width of [1440, 1024, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
