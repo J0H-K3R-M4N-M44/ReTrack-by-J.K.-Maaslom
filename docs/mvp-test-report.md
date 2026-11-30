@@ -4,7 +4,7 @@
 
 ## Result and CI evidence
 
-**All targeted CI workflows passed on the current application/test checkpoint** `eb6c3e88539786ea0bad5d80c5acf4c6515a7aa7`. The dashboard/public/quote browser suite passed on preceding commit `4505c8101f998085f3acc288f354decef89d9cf9`; payment/pickup and staff activity passed on `eb6c3e88539786ea0bad5d80c5acf4c6515a7aa7`. The latter commit corrected stale mobile focus assertions to match the actual More-menu trigger; it changed test expectations, not PHP application behavior.
+**All targeted CI workflows passed on application source checkpoint** `01e0068c36a89a935ba8a4a9573f9f9a42221984`. The latest full dashboard/public/branch/full-journey workflow and payment/pickup/COD workflow both passed on checkpoint `05af44346f16a7b20b7429874e5841f4bec77013`; this checkpoint differs from the application source only in workflow/documentation files.
 
 | Area | Verification | Outcome |
 | --- | --- | --- |
