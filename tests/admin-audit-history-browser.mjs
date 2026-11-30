@@ -43,9 +43,23 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(origin + '/admin/audit-history.php');
   await page.getByRole('heading', { name: 'Audit history' }).waitFor();
-  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-    'Audit history must not overflow at 390px.');
+  const overflow = await page.evaluate(() => ({
+    viewport: innerWidth,
+    document: document.documentElement.scrollWidth,
+    offenders: [...document.querySelectorAll('body *')]
+      .map(element => {
+        const rect = element.getBoundingClientRect();
+        return { tag: element.tagName, id: element.id, className: String(element.className || ''),
+          left: Math.round(rect.left), right: Math.round(rect.right),
+          width: Math.round(rect.width), scrollWidth: element.scrollWidth,
+          text: (element.innerText || '').slice(0, 70) };
+      })
+      .filter(item => item.right > innerWidth + 1 || item.left < -1)
+      .slice(0, 12)
+  }));
   await page.screenshot({ path: screenshotDir + '/04-audit-history-mobile-390.png', fullPage: true });
+  assert(overflow.document <= overflow.viewport,
+    'Audit history mobile overflow: ' + JSON.stringify(overflow));
 
   await context.close();
   const viewerContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
