@@ -206,6 +206,47 @@ if (in_array('--cancel', $argv, true) || in_array('--cancel-free', $argv, true))
     exit();
 }
 
+// Void/reissue uses a separate ticket so the normal payment/pickup fixture stays independent.
+$voidTicket = insertFixture($pdo,
+    "INSERT INTO repair_tickets (ticket_code,record_stage,case_state,customer_id,intake_branch_id,
+        accountable_branch_id,accepted_by_user_id,arrival_method,intake_date,issued_at,
+        terms_accepted,terms_signature_path,terms_signed_at)
+     VALUES (?,'ISSUED','OPEN',?,?,?,?,'WALK_IN',UTC_DATE(),UTC_TIMESTAMP(),1,'fixture',UTC_TIMESTAMP())",
+    [$run . '-VOID', $customer, $branch, $branch, $manager['user_id']]);
+$voidDevice = insertFixture($pdo,
+    "INSERT INTO ticket_devices (ticket_id,child_sequence,item_code,device_type_snapshot,reported_symptoms,
+        condition_notes,serial_number_snapshot,accessory_checklist_completed,repair_status,custody_state,physical_location_id)
+     VALUES (?,1,?,'Laptop','Battery fault','Checked',?,1,'READY_FOR_PICKUP','AT_LOCATION',?)",
+    [$voidTicket, $run . '-VOID-01', $run . '-VOID-SN', $location]);
+$voidQuote = insertFixture($pdo,
+    "INSERT INTO repair_quotes (ticket_device_id,version_no,quote_status,labor_amount,total_amount,prepared_by_user_id)
+     VALUES (?,1,'APPROVED',75,75,?)", [$voidDevice, $manager['user_id']]);
+$pdo->prepare("INSERT INTO repair_quote_items (quote_id,item_type,description,quantity,unit_price,line_total)
+    VALUES (?,'LABOR','Battery diagnosis',1,75,75)")->execute([$voidQuote]);
+$voidVersion = cashTicketVersion(cashPageTicket($pdo, $manager, $voidTicket));
+$voidBill = cashIssueFinalBill($pdo, $manager['user_id'], $voidTicket, $voidVersion);
+$voidRecord = cashBillDetails($pdo, $first, $voidBill);
+$originalLineCount = count($voidRecord['items']);
+expectRefusal(fn() => cashVoidUnpaidBill($pdo, $first['user_id'], $voidBill,
+    $voidRecord['version'], 'Wrong amount', true), 'Only an administrator or manager');
+cashVoidUnpaidBill($pdo, $manager['user_id'], $voidBill, $voidRecord['version'],
+    'Incorrect approved estimate was selected; preparing corrected bill.', true);
+$voided = cashBillDetails($pdo, $first, $voidBill);
+expectResult($voided['bill_status'] === 'VOIDED' && count($voided['items']) === $originalLineCount &&
+    trim((string) $voided['void_reason']) !== '', 'Voiding must retain the original bill and line items.');
+expectRefusal(fn() => cashVoidUnpaidBill($pdo, $manager['user_id'], $voidBill,
+    $voided['version'], 'Duplicate void', true), 'bill changed');
+$replacementVersion = cashTicketVersion(cashPageTicket($pdo, $manager, $voidTicket));
+$replacementBill = cashIssueFinalBill($pdo, $manager['user_id'], $voidTicket, $replacementVersion);
+$replacement = cashBillDetails($pdo, $first, $replacementBill);
+expectResult($replacementBill !== $voidBill && $replacement['bill_status'] === 'ISSUED' &&
+    (int) $replacement['version_no'] > (int) $voided['version_no'] &&
+    count($replacement['items']) === $originalLineCount,
+    'Replacement bill must be a new version with copied line snapshots.');
+expectResult((int) $pdo->query('SELECT COUNT(*) FROM repair_bills WHERE ticket_id = ' .
+    (int) $voidTicket)->fetchColumn() === 2, 'Original and replacement bills must both remain.');
+echo "PASS: unpaid bill void, role denial, immutable original and replacement version.\\n";
+
 // Add a second device for the PHP regression while keeping the browser fixture single-device.
 $delayed = insertFixture($pdo,
     "INSERT INTO ticket_devices (ticket_id,child_sequence,item_code,device_type_snapshot,reported_symptoms,
