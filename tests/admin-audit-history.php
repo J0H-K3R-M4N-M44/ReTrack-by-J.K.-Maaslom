@@ -117,15 +117,15 @@ try {
 
     $admin = ['role' => 'ADMIN', 'user_id' => $adminId];
     $all = auditHistoryPage($pdo, $admin, []);
-    auditExpect(11, $all['total'], 'only branch-resolvable supported events in assigned branches');
+    auditExpect(12, $all['total'], 'only branch-resolvable supported events in assigned branches');
     auditExpect(2, auditHistoryPage($pdo, $admin, ['category' => 'repairs'])['total'],
         'repair and device event category');
     auditExpect(1, auditHistoryPage($pdo, $admin, ['category' => 'estimates'])['total'],
         'estimate event category');
     auditExpect(1, auditHistoryPage($pdo, $admin, ['category' => 'branches'])['total'],
         'branch event category');
-    auditExpect(6, auditHistoryPage($pdo, $admin, ['category' => 'inventory'])['total'],
-        'inventory stock, acquisition-cost, transfer, evidence-access and stocktake event category');
+    auditExpect(7, auditHistoryPage($pdo, $admin, ['category' => 'inventory'])['total'],
+        'inventory stock, acquisition-cost, transfer, loss, evidence-access and stocktake event category');
     auditExpect(1, auditHistoryPage($pdo, $admin, ['q' => 'Stocktake #42'])['total'],
         'stocktake event search uses the recorded stocktake reference');
     auditExpect(1, auditHistoryPage($pdo, $admin, ['category' => 'staff'])['total'],
