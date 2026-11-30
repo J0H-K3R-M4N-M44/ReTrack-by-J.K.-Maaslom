@@ -857,3 +857,82 @@ body.rt-layout { min-height:100vh; color:var(--rt-text); background:linear-gradi
     max-width: 100%;
   }
 }
+
+
+/* Visual refinement batch 01: restrained staff-shell interaction feedback.
+   No workflow, navigation target, permission, or data behavior is changed. */
+.rt-layout .rt-side {
+  transition: width 180ms ease;
+}
+.rt-layout .rt-top {
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+.rt-layout .rt-side nav a,
+.rt-layout .rt-dock a,
+.rt-layout .rt-menu-body nav a {
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
+}
+.rt-layout .rt-side nav a:hover,
+.rt-layout .rt-menu-body nav a:hover {
+  transform: translateX(2px);
+}
+.rt-layout .rt-dock a:active,
+.rt-layout .rt-side nav a:active,
+.rt-layout .rt-menu-body nav a:active {
+  transform: translateY(1px);
+}
+.rt-layout .rt-menu-body,
+.rt-layout .rt-page-head,
+.rt-layout .workspace-context,
+.rt-layout .workspace-trends,
+.rt-layout .rt-overview-card,
+.rt-layout .rt-overview-section {
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
+}
+.rt-layout .rt-overview-actions > a {
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
+}
+.rt-layout .rt-overview-actions > a:hover {
+  box-shadow: 0 4px 14px rgb(0 0 0 / .08);
+  transform: translateY(-1px);
+}
+.rt-layout :is(button, input, select, textarea) {
+  transition:
+    color 140ms ease,
+    background-color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+.rt-layout :is(button, a, input, select, textarea):focus-visible {
+  scroll-margin-block: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rt-layout .rt-side,
+  .rt-layout .rt-top,
+  .rt-layout .rt-side nav a,
+  .rt-layout .rt-dock a,
+  .rt-layout .rt-menu-body nav a,
+  .rt-layout .rt-menu-body,
+  .rt-layout .rt-page-head,
+  .rt-layout .workspace-context,
+  .rt-layout .workspace-trends,
+  .rt-layout .rt-overview-card,
+  .rt-layout .rt-overview-section,
+  .rt-layout .rt-overview-actions > a,
+  .rt-layout :is(button, input, select, textarea) {
+    transition: none !important;
+    transform: none !important;
+  }
+}
