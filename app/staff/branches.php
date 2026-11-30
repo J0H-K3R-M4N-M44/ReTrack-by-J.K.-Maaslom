@@ -145,6 +145,15 @@ function branchSetActive(PDO $pdo, int $adminId, int $branchId, string $version,
             if ((int)$open->fetchColumn() > 0) {
                 throw new DomainException('This branch still has open repair tickets. Complete or transfer them before deactivation.');
             }
+            $staff = $pdo->prepare(
+                'SELECT COUNT(*) FROM user_branch_assignments a
+                 JOIN users u ON u.user_id=a.user_id
+                 WHERE a.branch_id=? AND u.is_active=1',
+            );
+            $staff->execute([$branchId]);
+            if ((int)$staff->fetchColumn() > 0) {
+                throw new DomainException('This branch still has active staff assignments. Reassign or deactivate those accounts first.');
+            }
         }
         $pdo->prepare('UPDATE branches SET is_active=? WHERE branch_id=?')->execute([$active ? 1 : 0,$branchId]);
         $audit = $pdo->prepare(
