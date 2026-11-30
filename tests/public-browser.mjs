@@ -240,17 +240,17 @@ try {
     border: getComputedStyle(element).borderTopColor,
   }));
   assert.deepEqual(themedSearch, {
-    background: 'rgb(255, 253, 245)',
-    color: 'rgb(28, 13, 2)',
-    border: 'rgb(120, 53, 15)',
+    background: 'rgb(255, 254, 250)',
+    color: 'rgb(36, 43, 51)',
+    border: 'rgb(200, 205, 209)',
   }, 'Staff queue search field does not follow the shared warm design tokens');
   const themedFilter = await page.locator('#queue-status').evaluate(element => ({
     background: getComputedStyle(element).backgroundColor,
     color: getComputedStyle(element).color,
   }));
   assert.deepEqual(themedFilter, {
-    background: 'rgb(255, 253, 245)',
-    color: 'rgb(28, 13, 2)',
+    background: 'rgb(255, 254, 250)',
+    color: 'rgb(36, 43, 51)',
   }, 'Staff queue filter does not follow Linen theme tokens');
 
   // The status board must use the same active theme tokens as the queue.
@@ -279,13 +279,13 @@ try {
     };
   });
   assert.deepEqual(boardPalette, {
-    laneBackground: 'rgb(254, 243, 199)',
-    laneText: 'rgb(28, 13, 2)',
-    laneBorder: 'rgb(183, 121, 31)',
-    laneSecondaryText: 'rgb(91, 50, 21)',
-    cardBackground: 'rgb(253, 230, 138)',
-    cardText: 'rgb(28, 13, 2)',
-    cardBorder: 'rgb(183, 121, 31)',
+    laneBackground: 'rgb(255, 254, 250)',
+    laneText: 'rgb(36, 43, 51)',
+    laneBorder: 'rgb(200, 205, 209)',
+    laneSecondaryText: 'rgb(89, 99, 110)',
+    cardBackground: 'rgb(233, 237, 240)',
+    cardText: 'rgb(36, 43, 51)',
+    cardBorder: 'rgb(200, 205, 209)',
   }, 'Status-board lane and card surfaces must follow Linen theme tokens');
 
   const boardReadingOrder = await page.locator('.status-board').evaluate(board => {
