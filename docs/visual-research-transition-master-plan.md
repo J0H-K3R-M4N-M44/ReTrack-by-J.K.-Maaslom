@@ -1,0 +1,294 @@
+# RepairTrack Visual Research & Transition Improvement — Master Execution Plan
+
+**Document status:** Living control document  
+**Created:** 30 November 2026  
+**Project:** RepairTrack computer-repair shop management system  
+**Implementation branch:** `MVP-Visual-Implementation-2026-11-30`  
+**Frozen reference/UAT:** `MVP-Cross-Role-Browser-Evidence-2026-11-29` at application source checkpoint `01e0068c36a89a935ba8a4a9573f9f9a42221984`
+
+> **Purpose:** This is the persistent execution contract for all future work on the visual research and transition-improvement task. At the start of every continuation, read this document and the current branch state. Follow the next incomplete step. Do not silently change scope, skip gates, or modify the frozen UAT branch.
+
+---
+
+## 1. Mission and success definition
+
+Improve RepairTrack's visual quality and interaction transitions so it feels like a coherent, modern, dependable computer-repair management application. Prioritize clarity, speed, feedback, accessibility, responsiveness, and workflow confidence over decorative animation.
+
+Success means:
+- The research report is actually reviewed and its useful recommendations are traceably assessed.
+- Transition behavior is consistent across the customer portal and role-specific workspaces.
+- Existing business rules, permissions, financial logic, routes, data, and security boundaries remain unchanged unless a separate approved defect requires attention.
+- Changes are small, reviewable, reversible, and tested in real browser flows.
+- No unsupported claim of completion or passing tests is made.
+- The frozen UAT branch remains unchanged until the user explicitly authorizes otherwise.
+
+## 2. Non-negotiable operating rules
+
+1. **Read this plan first** on every continuation, then inspect the latest GitHub branch HEAD, recent commits, working changes represented in the branch, and relevant CI runs.
+2. **Research before implementation:** retrieve and review the Deep Research report from the prior conversation/task. If it is not accessible, explicitly record that blocker and request the report link/export. Never invent its findings or claim it was reviewed.
+3. Keep all visual work on `MVP-Visual-Implementation-2026-11-30` unless a deliberate, documented branch change is approved.
+4. Keep UAT frozen. Do not commit to, rebase, merge into, deploy, or otherwise alter the UAT branch.
+5. Do not merge, deploy, publish, or connect to production without explicit user approval.
+6. Preserve existing PHP/CSS/JavaScript architecture. Prefer native CSS and existing JavaScript. Add a dependency only when the research demonstrates a concrete benefit and compatibility, size, maintenance, and accessibility are justified.
+7. Do not change business logic, authorization, financial/custody behavior, database schema, customer privacy, or server workflows as part of visual polish.
+8. Never make a UI animation imply that an operation succeeded before the server confirms success. Do not delay, swallow, duplicate, or disable critical actions through animation.
+9. Respect `prefers-reduced-motion`, keyboard operation, visible focus, touch behavior, and contrast.
+10. Make small batches. Inspect the diff before committing. Do not overwrite unrelated work or use force pushes.
+11. Test the real affected pages and roles. A static check alone does not establish browser correctness.
+12. Report status accurately using **Done / Verified / Partial / Pending / Blocked / Failed / Not applicable**. Link CI runs and artifacts only after confirming they exist.
+13. Keep user updates concise, but do not omit material risks, test failures, or pending acceptance gates.
+
+## 3. Known baseline and current context
+
+### 3.1 Existing visual work to preserve and build upon
+
+- Visual reference board: `docs/visual-reference-board.md` and `docs/visual-reference-board.svg`
+- Visual specification: `docs/visual-design-spec.md`
+- Existing design system: `docs/design-system.md`
+- Prior UI/UX consistency notes, if present: `docs/ui-ux-consistency-refinement.md`
+- Existing implementation includes staff-shell micro-interactions, scoped staff typography, system appearance preference correction, theme-tokenized operational surfaces, distinct Linen palette, and three-theme regression checks.
+- Themes: Ember, Tide, Linen.
+- Staff UI styling is scoped under `.rt-layout` where intended; avoid unintended public/legacy page changes.
+- Existing semantic repair-status colors must remain meaningful and distinguishable.
+- Latest branch head observed when this plan was created: `5f3d925a86c530a90e42352df6f0d55bafb7b4c2`. **Re-fetch branch HEAD before every continuation; this SHA is historical context, not a permanent pin.**
+- Latest known CI history included timing-related theme assertions; verify current workflow state before deciding whether tests are still failing.
+
+### 3.2 Known protected baseline
+
+The UAT source checkpoint is `01e0068c36a89a935ba8a4a9573f9f9a42221984`. The UAT branch is not a target for this work. Do not assume a historical branch name or SHA is current without checking.
+
+## 4. Research retrieval and evidence review
+
+**Gate R0 — Must be completed before research-driven implementation.**
+
+1. Locate the Deep Research task/report from the previous conversation.
+2. Read the complete report, including citations, source URLs, tables, and any appendices.
+3. Extract:
+   - viable application references and what makes each relevant;
+   - reusable interface patterns;
+   - transition/motion examples and measured or recommended timing;
+   - technical options (CSS, vanilla JS, libraries) and compatibility;
+   - accessibility, reduced-motion, performance, and mobile guidance;
+   - limitations, trade-offs, and evidence quality.
+4. Verify important technical claims against primary documentation where appropriate.
+5. Create a traceability table in the project documentation with columns: finding, source, RepairTrack use case, decision, rationale, implementation target, validation method.
+6. If the report cannot be retrieved, stop research-dependent implementation and ask the user to provide its link or export. Existing documented work may still be audited, but must not be represented as research-validated.
+
+Decision labels:
+- **Adopt:** directly useful and compatible.
+- **Adapt:** useful after tailoring to RepairTrack.
+- **Investigate:** promising but needs a prototype or evidence.
+- **Reject:** unnecessary, incompatible, inaccessible, too costly, or visually distracting.
+
+## 5. Design principles
+
+1. Modern industrial SaaS: restrained technical character with polished operational clarity.
+2. Consistent interaction grammar across all roles, without forcing every role into identical layouts.
+3. Motion communicates hierarchy, cause/effect, state change, and feedback; it is not decoration.
+4. Prefer short, purposeful transitions. Avoid parallax, excessive blur, spring/bounce effects, animated backgrounds, and large travel distances in operational screens.
+5. Avoid layout shifts and content jumping. Prefer opacity and transform when suitable; use height/size animation only when it remains stable and accessible.
+6. Preserve readable density for queues, tickets, tables, and cashier screens.
+7. Ensure color is not the only signal for repair status or validation.
+8. Keep public tracking reassuring, simple, and privacy-conscious.
+9. Maintain all three themes with sufficient contrast and no hard-coded palette regressions.
+10. Honor reduced motion by removing nonessential movement while retaining state feedback.
+
+## 6. Transition catalogue to assess
+
+For each pattern, document trigger, start/end state, duration, easing, movement distance, interruption behavior, reduced-motion fallback, keyboard/touch behavior, and test evidence.
+
+| Area | Patterns to assess | Priority |
+|---|---|---|
+| Navigation | Sidebar expand/collapse, active item, submenu, mobile dock/drawer, route/page feedback | High |
+| Controls | Button hover/press, focus, input validation, select/dropdown, tabs, toggles | High |
+| Dialogues | Modal/drawer enter/exit, confirmation, focus management, escape/close behavior | High |
+| Feedback | Toasts, inline success/error, loading indicators, skeletons, empty states | High |
+| Repair operations | Queue filtering, status board updates, ticket detail, progress/timeline, parts-request state | Critical |
+| Technician workspace | Task acceptance, repair-stage feedback, report/parts-request submission, customer consultation | High |
+| Cashier | Bill review, payment confirmation, void/reissue, pickup/COD dialogue, remittance feedback | Critical |
+| Admin | Dashboard cards, filters, analytics charts, tables, staff/branch management feedback | Medium |
+| Customer portal | Tracking timeline, estimate decision, request submission, status refresh, mobile interactions | High |
+| Responsive behavior | Touch feedback, mobile navigation, overflow, orientation and compact layouts | High |
+
+Initial timing ranges are **hypotheses**, not hard-coded mandates. Validate them with the research and browser use:
+- hover/focus feedback: 100–160 ms;
+- press feedback: 80–120 ms;
+- simple state/color transition: 140–220 ms;
+- dropdown/popover: 140–200 ms;
+- modal/drawer: 180–260 ms;
+- toast entrance/exit: 160–240 ms;
+- chart/data transition: 220–360 ms.
+
+Prefer a consistent easing vocabulary (e.g. standard ease-out for entering, ease-in for leaving, ease-in-out for state morphing). Use no transition when immediate feedback is clearer or when motion would imply an unsafe operational state.
+
+## 7. Implementation roadmap and gates
+
+### Phase 0 — Re-establish repository state
+- Read this plan.
+- Fetch current implementation branch HEAD and recent commits.
+- Inspect current CI runs and failures.
+- Inspect diffs for files already changed in prior batches.
+- Confirm UAT branch has not been touched by this task.
+- Record the exact starting SHA in the work log.
+
+**Exit gate:** repository state and active blockers are known; no unreviewed changes will be overwritten.
+
+### Phase 1 — Review Deep Research
+- Complete Gate R0.
+- Build the finding/source/decision traceability table.
+- Rank patterns by user value, risk, complexity, and testability.
+- Reject unnecessary frameworks and high-distraction animation.
+
+**Exit gate:** evidence-backed adoption decisions are documented.
+
+### Phase 2 — Finalize motion specification
+- Define global durations/easing/tokens and component-specific behavior.
+- Define reduced-motion and focus/keyboard/touch alternatives.
+- Define interaction rules for loading, errors, success, and server-confirmed actions.
+- Map patterns to actual RepairTrack selectors/components/pages.
+- Identify conflicts with existing CSS and scripts.
+
+**Exit gate:** implementation targets and acceptance criteria are explicit before coding.
+
+### Phase 3 — Prototype the highest-value transitions
+Prototype on the implementation branch only. Recommended order:
+1. Shared navigation and staff shell.
+2. Buttons, inputs, dropdowns, tabs, and focus states.
+3. Modal/dialogue and notification behavior.
+4. Repair queue and status board.
+5. Technician task and request interactions.
+6. Cashier/payment/pickup/COD dialogues.
+7. Admin dashboard and analytics.
+8. Customer tracking portal.
+9. Mobile-specific transitions and final consistency.
+
+Do not implement all areas at once. Select the smallest useful pattern set based on the research and actual code structure.
+
+**Exit gate:** prototype is reviewed and no workflow or accessibility regression is observed.
+
+### Phase 4 — Incremental implementation
+For each batch:
+1. State the goal, files, risk, and expected behavior.
+2. Inspect relevant source and current CSS/JS cascade.
+3. Make the smallest scoped change.
+4. Inspect the complete diff for unintended edits.
+5. Run static checks and focused tests.
+6. Run browser tests for the real page and role.
+7. Capture desktop and mobile evidence.
+8. Test reduced motion and keyboard/focus behavior.
+9. Review browser console errors and horizontal overflow.
+10. Commit only after the batch is understood; record commit SHA and results.
+
+**Exit gate:** each batch has evidence, a clean diff, and a documented outcome.
+
+### Phase 5 — Regression and quality review
+Test at minimum:
+- 1440px desktop;
+- 1024px compact desktop/tablet;
+- 768px tablet;
+- 390px mobile;
+- 320px narrow mobile;
+- light and dark system preference where relevant;
+- Ember, Tide, and Linen;
+- reduced-motion enabled;
+- keyboard-only navigation and visible focus;
+- touch targets and mobile menu;
+- no unintended page overflow;
+- no console errors introduced by the changes.
+
+Run all relevant existing CI suites, including public/customer browser, dashboard, branch-management, single-ticket journey, payment/pickup/COD, and theme visual tests when applicable. Do not claim full regression success if a relevant job is missing or failing.
+
+**Exit gate:** all relevant tests pass or remaining failures are explicitly classified and accepted as blockers.
+
+### Phase 6 — Final review and handoff
+- Compare results with the research traceability table and visual reference board.
+- Review all modified files and commits.
+- Check CSS duplication, specificity creep, JavaScript listener cleanup, and unnecessary dependencies.
+- Provide before/after screenshots and direct artifact links.
+- List implemented, verified, partial, pending, failed, and rejected items.
+- Document residual risks and recommended next steps.
+- Ask for explicit approval before any merge or deployment.
+
+## 8. Definition of done for an individual transition
+
+A transition is complete only when:
+- Its purpose and trigger are clear.
+- It does not change business outcomes or permission behavior.
+- It does not imply server success before confirmation.
+- It is consistent across all three themes.
+- It does not create layout shift, clipping, or overflow.
+- It works with keyboard, pointer, and touch as applicable.
+- Reduced-motion behavior is verified.
+- Focus is visible and correctly managed for overlays.
+- Timing and easing are appropriate and consistent.
+- Browser tests or a documented manual verification exist.
+- Screenshots/evidence are linked where visual change warrants it.
+- The implementation is scoped and does not break adjacent pages.
+
+## 9. Risk register
+
+| Risk | Prevention / response |
+|---|---|
+| Research report unavailable | Stop research-led implementation; request report link/export. |
+| UAT branch accidentally changed | Always verify target branch before every write; never use default branch implicitly. |
+| Theme transition tests sample intermediate colors | Wait for stable final computed styles; avoid arbitrary sleeps where possible. |
+| Animation implies false success | Animate only after confirmed response; show pending state separately. |
+| Duplicate submissions | Keep existing submit locking/idempotency; do not add transition handlers that retrigger actions. |
+| Accessibility regression | Reduced-motion, keyboard, focus, contrast, and touch checks per batch. |
+| CSS cascade conflict | Inspect existing selectors and computed styles; keep selectors scoped. |
+| Dependency bloat | Prefer native CSS/JS; justify any new package with evidence. |
+| Browser-only test coverage gaps | Pair automated checks with role-based workflow and manual acceptance. |
+| Overdesign / distracting motion | Favor restrained, functional motion; reject effects without a clear usability purpose. |
+| Scope drift into business logic | Separate and document functional defects; obtain approval before expanding scope. |
+
+## 10. Required continuation protocol — use on every user prompt
+
+Before acting:
+- [ ] Re-read this master plan.
+- [ ] Identify the current phase and next incomplete checklist item.
+- [ ] Check the implementation branch HEAD and recent commits.
+- [ ] Check current CI state if a run is active or relevant.
+- [ ] Confirm the target is not the frozen UAT branch.
+- [ ] Check whether the Deep Research report has been reviewed and recorded.
+- [ ] Identify the smallest next action that advances the plan.
+
+While acting:
+- [ ] Do not skip a gate.
+- [ ] Do not broaden scope without explaining why.
+- [ ] Preserve existing user work.
+- [ ] Make changes only on the approved implementation branch.
+- [ ] Test and inspect before claiming completion.
+
+When reporting:
+- [ ] State the phase and batch.
+- [ ] State exactly what changed.
+- [ ] Separate verified results from assumptions.
+- [ ] Include commit SHA and CI links when applicable.
+- [ ] Link confirmed screenshots/artifacts.
+- [ ] State the next incomplete item.
+- [ ] State clearly that UAT remains frozen unless explicitly authorized otherwise.
+
+If the user says **“continue”, “next”, “go”, or “proceed”**, interpret it as permission to perform the next safe action in this plan, not permission to skip gates, merge, deploy, or alter UAT.
+
+## 11. Current progress ledger
+
+Update this section after every meaningful work session.
+
+| Item | Status at plan creation |
+|---|---|
+| Existing visual reference board/specification | Done (existing documentation; review before relying on it) |
+| Staff-shell micro-interactions | Implemented; re-audit during branch review |
+| Scoped staff typography | Implemented; re-audit during branch review |
+| System appearance preference correction | Implemented; verify current tests |
+| Theme-tokenized operational surfaces | Implemented; verify current tests |
+| Distinct Linen palette | Implemented; verify contrast/current tests |
+| Three-theme static/browser regression | Added; latest CI state must be checked |
+| Deep Research report retrieval and review | Pending |
+| Research adoption matrix | Pending |
+| Final motion specification | Pending |
+| Transition prototype batches | Pending |
+| Full cross-role transition regression | Pending |
+| Final visual handoff | Pending |
+| UAT integration/deployment | Not authorized; keep frozen |
+
+**Next action:** retrieve and review the Deep Research report from the previous conversation/task. If it is unavailable through the connected research app, ask the user for its share link or exported report. Do not start a new implementation batch until this evidence gate is satisfied.
