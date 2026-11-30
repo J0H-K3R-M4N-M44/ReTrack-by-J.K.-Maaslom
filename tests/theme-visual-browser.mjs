@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright-core';
+
+const origin = process.env.REPAIRTRACK_TEST_URL;
+const site = process.env.REPAIRTRACK_TEST_SITE;
+assert(origin && ['localhost', '127.0.0.1'].includes(new URL(origin).hostname));
+assert(site, 'REPAIRTRACK_TEST_SITE is required');
+
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH || process.cwd() + '/qa/chromium',
+  args: ['--no-sandbox'],
+  env: { ...process.env, LD_LIBRARY_PATH: process.cwd() + '/qa' },
+});
+
+const themes = [
+  { name: 'ember', panel: 'rgb(254, 243, 199)', text: 'rgb(28, 13, 2)', muted: 'rgb(91, 50, 21)', line: 'rgb(183, 121, 31)', soft: 'rgb(253, 230, 138)' },
+  { name: 'tide', panel: 'rgb(18, 24, 40)', text: 'rgb(234, 240, 255)', muted: 'rgb(185, 197, 221)', line: 'rgb(82, 98, 124)', soft: 'rgb(32, 44, 65)' },
+  { name: 'linen', panel: 'rgb(255, 254, 250)', text: 'rgb(36, 43, 51)', muted: 'rgb(89, 99, 110)', line: 'rgb(200, 205, 209)', soft: 'rgb(233, 237, 240)' },
+];
+
+try {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 960 } });
+  await context.route('**/*', route =>
+    route.request().url().startsWith(origin) ? route.continue() : route.abort()
+  );
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+
+  await page.goto(origin + '/admin/login.php');
+  await page.locator('[name=email]').fill('manager.console@example.test');
+  await page.locator('[name=password]').fill('ConsoleDemo2026!');
+  await page.getByRole('button', { name: 'Login', exact: true }).click();
+  await page.waitForURL('**/staff_home.php');
+
+  for (const theme of themes) {
+    await page.goto(origin + '/admin/staff_home.php?view=queue');
+    await page.locator('#rt-menu summary').click();
+    await page.locator('[data-rt-setting="theme"]').selectOption(theme.name);
+    await page.locator('#rt-menu summary').click();
+
+    const form = await page.locator('#queue-search').evaluate(element => ({
+      background: getComputedStyle(element).backgroundColor,
+      color: getComputedStyle(element).color,
+      border: getComputedStyle(element).borderTopColor,
+    }));
+    assert.deepEqual(form, {
+      background: theme.panel,
+      color: theme.text,
+      border: theme.line,
+    }, theme.name + ' queue search theme mismatch');
+
+    await page.goto(origin + '/admin/staff_home.php?view=board');
+    const board = await page.locator('.board-lane').first().evaluate(lane => {
+      const card = lane.querySelector('.board-card');
+      const secondary = lane.querySelector('h3 small');
+      if (!card || !secondary) return null;
+      return {
+        laneBackground: getComputedStyle(lane).backgroundColor,
+        laneText: getComputedStyle(lane).color,
+        laneBorder: getComputedStyle(lane).borderTopColor,
+        secondaryText: getComputedStyle(secondary).color,
+        cardBackground: getComputedStyle(card).backgroundColor,
+        cardText: getComputedStyle(card).color,
+        cardBorder: getComputedStyle(card).borderTopColor,
+      };
+    });
+    assert.deepEqual(board, {
+      laneBackground: theme.panel,
+      laneText: theme.text,
+      laneBorder: theme.line,
+      secondaryText: theme.muted,
+      cardBackground: theme.soft,
+      cardText: theme.text,
+      cardBorder: theme.line,
+    }, theme.name + ' status board theme mismatch');
+
+    const contrast = await page.evaluate(() => {
+      const root = getComputedStyle(document.documentElement);
+      const rgb = value => value.match(/[0-9.]+/g).slice(0, 3).map(Number).map(channel => {
+        const c = channel / 255;
+        return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+      });
+      const lum = value => {
+        const [r, g, b] = rgb(value);
+        return .2126 * r + .7152 * g + .0722 * b;
+      };
+      const fg = lum(root.getPropertyValue('--rt-on-accent'));
+      const bg = lum(root.getPropertyValue('--rt-accent'));
+      return (Math.max(fg, bg) + .05) / (Math.min(fg, bg) + .05);
+    });
+    assert(contrast >= 4.5, theme.name + ' primary button contrast is below 4.5:1');
+
+    for (const width of [1440, 1024, 768, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        theme.name + ' board horizontal overflow at ' + width + 'px');
+      if (width === 1440 || width === 390) {
+        await page.screenshot({
+          path: site + '/theme-' + theme.name + '-' + width + '.png',
+          fullPage: true,
+        });
+      }
+    }
+  }
+
+  await context.close();
+  assert.deepEqual(errors, []);
+  console.log('PASS: three staff themes, queue form and status board tokens, primary accent contrast, responsive widths, and screenshots.');
+} finally {
+  await browser.close();
+}
