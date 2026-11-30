@@ -11,9 +11,9 @@ const browser = await chromium.launch({
   args: ['--no-sandbox'],
   env: { ...process.env, LD_LIBRARY_PATH: process.cwd() + '/qa' },
 });
-const login = async (page) => {
+const login = async (page, role = 'manager') => {
   await page.goto(base + '/admin/login.php');
-  await page.locator('#email').fill('manager.console@example.test');
+  await page.locator('#email').fill(role + '.console@example.test');
   await page.locator('#password').fill('ConsoleDemo2026!');
   await page.getByRole('button', { name: 'Login', exact: true }).click();
   await page.waitForURL('**/staff_home.php');
@@ -156,6 +156,41 @@ try {
     fullPage: false
   });
 
+  // The assigned technician can answer the ongoing conversation without approving a request.
+  const technicianContext = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const technicianPage = await technicianContext.newPage();
+  technicianPage.on('pageerror', error => browserErrors.push(error.message));
+  await login(technicianPage, 'technician');
+  await technicianPage.goto(base + '/admin/device.php?id=' + fixture.device_id);
+  await technicianPage.getByRole('link', { name: 'Open customer interactions' }).click();
+  await technicianPage.getByRole('heading', { name: 'Customer conversations and requests' }).waitFor();
+  const technicianConversation = technicianPage.locator('.customer-thread-card').filter({
+    hasText: customerMessage
+  });
+  await technicianConversation.waitFor();
+  await technicianConversation.locator('textarea[name=message]').fill(
+    'I have checked the device and will update you after the diagnostic test.'
+  );
+  await technicianConversation.locator('select[name=status]').selectOption('OPEN');
+  await technicianConversation.getByRole('button', { name: 'Send reply and save status' }).click();
+  await technicianPage.waitForURL(/saved=1/);
+  await technicianConversation.getByText(
+    'I have checked the device and will update you after the diagnostic test.',
+    { exact: true }
+  ).waitFor();
+  await technicianPage.screenshot({
+    path: site + '/customer-interaction-technician-reply.png',
+    fullPage: false
+  });
+
+  // Customer sees the assigned technician's reply in the same conversation.
+  await customerPage.reload();
+  const technicianReply = card.locator('.public-thread').filter({ hasText: customerMessage });
+  await technicianReply.getByText(
+    'I have checked the device and will update you after the diagnostic test.',
+    { exact: true }
+  ).waitFor();
+
   for (const width of [1440, 768, 390, 320]) {
     await staffPage.setViewportSize({ width, height: 900 });
     assert(await staffPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
@@ -191,9 +226,10 @@ try {
 
   assert.deepEqual(browserErrors, []);
   console.log(
-    'PASS: customer message/request submission, safe text rendering, five-character code + PIN access, staff reply/status, customer reply and 320/390/768/1440 responsive layouts.'
+    'PASS: customer message/request submission, safe text rendering, five-character code + PIN access, manager and technician replies/status, customer reply and 320/390/768/1440 responsive layouts.'
   );
   await customerContext.close();
+  await technicianContext.close();
   await staffContext.close();
 } finally {
   await browser.close();
