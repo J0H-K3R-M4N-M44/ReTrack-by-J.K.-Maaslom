@@ -1,6 +1,6 @@
 # RepairTrack MVP — customer-to-pickup test report
 
-**Updated:** 29 November 2026. **Scope:** `MVP-Stabilization` application and focused UI/browser regression. **Environment:** independent GitHub-hosted Ubuntu/Chrome runners, disposable `repairtrack_test_*` MySQL databases, fictional users/records and temporary private evidence. No customer or production data.
+**Updated:** 30 November 2026. **Scope:** `MVP-Cross-Role-Browser-Evidence-2026-11-29` application and focused UI/browser regression. **Environment:** independent GitHub-hosted Ubuntu/Chrome runners, disposable `repairtrack_test_*` MySQL databases, fictional users/records and temporary private evidence. No customer or production data.
 
 ## Result and CI evidence
 
@@ -8,10 +8,10 @@
 
 | Area | Verification | Outcome |
 | --- | --- | --- |
-| Dashboard, public tracking, quote and responsive workspace browser checks | [MVP dashboard usability run 46137314701](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46137314701), commit `4505c810` | PASS |
+| Dashboard, public tracking, quote and responsive workspace browser checks | [MVP dashboard/full-journey run 46349738402](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46349738402), checkpoint `05af443` | PASS |
 | Full single-ticket journey and disposable SQL/private-evidence restore | Same run, `single-ticket-journey` | PASS |
-| Payment, billing, pickup, stock and checkout concurrency regressions | [PHP shop workflow run 46137737915](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46137737915), commit `eb6c3e88` | PASS |
-| Staff navigation, activity inbox, unread counts, intake/issuance, migrations and reports | [Staff activity run 46137737970](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46137737970), commit `eb6c3e88` | PASS |
+| Payment, billing, pickup, stock and checkout concurrency regressions | [PHP shop workflow run 46349738435](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46349738435), checkpoint `05af443` | PASS |
+| Staff navigation, activity inbox, unread counts, intake/issuance, migrations and reports | [Staff activity run 46348825204](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46348825204), current branch before the final traceability-only commits | PASS |
 
 ## Single-ticket end-to-end acceptance (service layer)
 
@@ -20,12 +20,12 @@
 1. Manager creates a draft and cannot issue without the signed acknowledgment. Issuance persists condition evidence and checklist records.
 2. Staff shares a private short tracking code secured by the customer contact PIN. The receipt number and an incorrect PIN cannot open the portal.
 3. Manager assigns a technician. A branch viewer can read, but cannot modify, device progress. Repair start without an approved quote is rejected.
-4. Manager prepares and shares a PHP 375.00 labor-only estimate, then records customer approval. Technician progresses through IN_PROGRESS, TESTING and READY_FOR_PICKUP.
+4. Manager prepares and shares a revised estimate; the customer approves or declines through the public portal using the short Ticket Code and Portal PIN. Approval releases the estimate gate but does not start repair; technician progresses only after explicitly starting work. The expanded journey includes a customer SSD upgrade request, technician parts request, manager approval/resolution and updated estimate.
 5. Customer tracking reflects the update without private technician notes.
 6. Manager issues a final bill. Cashier cannot hand over before full settlement: PHP 150.00 partial payment leaves PHP 225.00 due, then final counter cash clears the balance.
 7. Permitted handover closes the ticket, and the same private customer portal displays custody WITH_CUSTOMER. Intake gate records remain present.
 
-The script is CLI-only and refuses any database except `repairtrack_test_journey`. CI initializes the disposable schema and synthetic image evidence. This test does **not** simulate online customer self-approval, card payment or third-party delivery.
+The script is CLI-only and refuses any database except `repairtrack_test_journey`. CI initializes the disposable schema and synthetic image evidence. This test simulates a service-layer customer estimate decision; browser approval is independently exercised in the public tracking suite. It does **not** simulate card payment.
 
 ## Browser and regression boundaries
 
@@ -46,8 +46,8 @@ The first newly scheduled public browser check timed out when a no-JavaScript us
 
 - A complete **one-ticket PHP service-layer journey** passed. The browser flows were independently tested, not as one continuous browser session switching between every staff/customer role.
 - Not certified: production deployment or restore of an actual persistent installation, manual stakeholder acceptance, load testing, full accessibility audit, external integration or security penetration testing.
-- Still excluded: customer self-approval, secure chat, COD remittance, payment gateways, SMS/email, GPS and partial-device repair ownership.
+- Still excluded: persistent customer/technician chat beyond the existing request/comment workflow, payment gateways, SMS/email, GPS and partial-device repair ownership. COD delivery, collection and remittance are implemented and have their own current-branch PHP/Chrome regression.
 
-**Next practical work:** run exact application/test commit `eb6c3e88539786ea0bad5d80c5acf4c6515a7aa7` in the isolated Windows/XAMPP environment described in [the corrected handoff](mvp-windows-acceptance-handoff.md), execute UAT-01..34, complete screen-reader/keyboard/contrast review, and rehearse an authorized restore into a new schema and new private folders. No need to expand roles or partial branch transfers.
+**Next practical work:** run exact application source commit `01e0068c36a89a935ba8a4a9573f9f9a42221984` in the isolated Windows/XAMPP environment described in [the corrected handoff](mvp-windows-acceptance-handoff.md), execute UAT-01..34, complete screen-reader/keyboard/contrast review, and rehearse an authorized restore into a new schema and new private folders. No need to expand roles or partial branch transfers.
 
 [Stabilization scope](mvp-stabilization.md) · [Test workflow](../.github/workflows/mvp-stabilization.yml) · [Single-ticket script](../tests/mvp-single-ticket-journey.php) · [Deferred optional PR #55](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/pull/55).
