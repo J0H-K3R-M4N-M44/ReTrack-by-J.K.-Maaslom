@@ -38,6 +38,7 @@ on:
       - 'database/migrations/stock_approvals.sql'
       - 'app/inventory/**'
       - 'database/migrations/stock_reservations.sql'
+      - 'docs/requirements-traceability.md'
   workflow_dispatch:
 
 permissions:
