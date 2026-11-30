@@ -43,13 +43,13 @@
   <text x="310" y="635" fill="#1c0d02" font-family="Arial,sans-serif" font-size="15" font-weight="700">Operations overview</text>
   <text x="828" y="635" fill="#5b3215" font-family="Arial,sans-serif" font-size="12" text-anchor="end">Branch / Today</text>
   <g>
-    <rect x="286" y="674" width="148" height="88" rx="10" fill="#fff" stroke="#e4d5b5"/><text x="302" y="701" fill="#6b5a45" font-family="Arial,sans-serif" font-size="12">OPEN REPAIRS</text><text x="302" y="741" fill="#1c0d02" font-family="Arial,sans-serif" font-size="31" font-weight="700">24</text>
+    <rect x="286" y="674" width="148" height="88" rx="10" fill="#fff" stroke="#e4d5b5"/><text x="302" y="701" fill="#6b5a45" font-family="Arial,sans-serif" font-size="12">OPEN REPAIRS · SAMPLE</text><text x="302" y="741" fill="#1c0d02" font-family="Arial,sans-serif" font-size="31" font-weight="700">24</text>
     <rect x="448" y="674" width="148" height="88" rx="10" fill="#fff" stroke="#e4d5b5"/><text x="464" y="701" fill="#6b5a45" font-family="Arial,sans-serif" font-size="12">AWAITING PARTS</text><text x="464" y="741" fill="#1c0d02" font-family="Arial,sans-serif" font-size="31" font-weight="700">06</text>
     <rect x="610" y="674" width="148" height="88" rx="10" fill="#fff" stroke="#e4d5b5"/><text x="626" y="701" fill="#6b5a45" font-family="Arial,sans-serif" font-size="12">READY</text><text x="626" y="741" fill="#1c0d02" font-family="Arial,sans-serif" font-size="31" font-weight="700">09</text>
-    <rect x="772" y="674" width="152" height="88" rx="10" fill="#fff" stroke="#e4d5b5"/><text x="788" y="701" fill="#6b5a45" font-family="Arial,sans-serif" font-size="12">TODAY'S RECEIPTS</text><text x="788" y="741" fill="#1c0d02" font-family="Arial,sans-serif" font-size="27" font-weight="700">₱12.4k</text>
+    <rect x="772" y="674" width="152" height="88" rx="10" fill="#fff" stroke="#e4d5b5"/><text x="788" y="701" fill="#6b5a45" font-family="Arial,sans-serif" font-size="12">TODAY'S RECEIPTS · SAMPLE</text><text x="788" y="741" fill="#1c0d02" font-family="Arial,sans-serif" font-size="27" font-weight="700">₱12.4k</text>
   </g>
   <rect x="286" y="782" width="638" height="150" rx="10" fill="#fff" stroke="#e4d5b5"/>
-  <text x="306" y="811" fill="#1c0d02" font-family="Arial,sans-serif" font-size="15" font-weight="700">Repair queue / one primary list</text>
+  <text x="306" y="811" fill="#1c0d02" font-family="Arial,sans-serif" font-size="15" font-weight="700">Repair queue / one primary list · illustrative</text>
   <g font-family="Arial,sans-serif" font-size="12" fill="#554533">
     <text x="306" y="840">TICKET</text><text x="448" y="840">DEVICE</text><text x="604" y="840">STATUS</text><text x="786" y="840">UPDATED</text>
     <path d="M304 850H906 M304 886H906 M304 922H906" stroke="#eadfc9"/>
@@ -66,6 +66,7 @@
     <rect x="1028" y="630" width="132" height="32" rx="16" fill="#ede9fe"/><text x="1094" y="651" fill="#6d28d9" text-anchor="middle">In repair</text>
     <rect x="1172" y="630" width="132" height="32" rx="16" fill="#dcfce7"/><text x="1238" y="651" fill="#166534" text-anchor="middle">Ready</text>
     <rect x="1316" y="630" width="176" height="32" rx="16" fill="#ccfbf1"/><text x="1404" y="651" fill="#115e59" text-anchor="middle">Out for delivery</text>
+    <rect x="1028" y="674" width="176" height="32" rx="16" fill="#e5e7eb"/><text x="1116" y="695" fill="#374151" text-anchor="middle">Completed / Delivered</text>
   </g>
   <text x="1028" y="704" fill="#aebbc1" font-family="Arial,sans-serif" font-size="13">Always pair semantic color with a readable text label.</text>
 
