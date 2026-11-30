@@ -98,6 +98,8 @@ try {
   await sharedMap.waitFor();
   assert.equal(await sharedMap.getAttribute('data-branch-count'), String(initialMappedCount + 1));
   assert.equal(await page.locator('.branch-map-list li').count(), initialMappedCount + 1);
+  await page.waitForFunction((expected) =>
+    window.__branchMapState?.markers?.length === expected, initialMappedCount + 1);
   assert.equal(await page.evaluate(() => window.__branchMapState.markers.length), initialMappedCount + 1, 'Google map should initialize every verified branch marker');
   if (initialMappedCount === 0) {
     assert.equal(await page.evaluate(() => window.__branchMapState.zoom), 14,
@@ -144,6 +146,8 @@ try {
   await page.getByRole('status').getByText('Branch created.').waitFor();
   assert.equal(await sharedMap.getAttribute('data-branch-count'), String(initialMappedCount + 2));
   assert.equal(await page.locator('.branch-map-list li').count(), initialMappedCount + 2);
+  await page.waitForFunction((expected) =>
+    window.__branchMapState?.markers?.length === expected, initialMappedCount + 2);
   assert.equal(await page.evaluate(() => window.__branchMapState.markers.length), initialMappedCount + 2, 'Google map should initialize all branch markers');
   assert.equal(await page.evaluate(() => window.__branchMapState.fitBounds), 1, 'Multiple branches should fit within one map view');
   await page.screenshot({ path: 'branch-shared-map-multiple-1440.png', fullPage: true });
