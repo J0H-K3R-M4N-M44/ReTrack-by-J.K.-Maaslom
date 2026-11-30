@@ -18,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 
 $search = mb_substr(trim(requestText($_GET, 'q')), 0, 100, 'UTF-8');
 $category = requestText($_GET, 'category');
-if (!in_array($category, ['', 'repairs', 'estimates', 'inventory', 'staff', 'branches'], true)) {
+if (!in_array($category, ['', 'repairs', 'estimates', 'billing', 'inventory', 'staff', 'branches'], true)) {
     $category = '';
 }
 $link = static fn(int $number): string => '?' . http_build_query([
