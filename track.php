@@ -85,6 +85,7 @@ try {
                             requestText($_POST, 'interaction_type'),
                             requestText($_POST, 'subject'),
                             requestText($_POST, 'message'),
+                            requestText($_POST, 'request_category'),
                         );
                         $_SESSION['public_tracking_notice'] = 'Your message or request was sent to the service team.';
                     } else {
