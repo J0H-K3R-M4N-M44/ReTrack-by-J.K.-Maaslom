@@ -56,6 +56,37 @@ try {
   const longMessage = secondDeviceCard.locator('.public-message');
   assert((await longMessage.innerText()).length > 500,
     'Long customer-visible update was truncated');
+  const decisionCard = page.locator(
+    '.public-device-card[data-item-code="' + fixture.decision_item_code + '"]'
+  );
+  assert.equal(await decisionCard.count(), 1,
+    'Dedicated estimate decision device is missing from the customer portal');
+  const decisionEstimate = decisionCard.locator('.public-estimate');
+  assert((await decisionEstimate.innerText()).includes('375.00'),
+    'Customer cannot review the current estimate total');
+  assert((await decisionEstimate.innerText()).includes('Awaiting your response'),
+    'Current estimate is not presented as awaiting the customer');
+  const approvalButton = decisionEstimate.getByRole('button', { name: 'Approve estimate' });
+  const declineButton = decisionEstimate.getByRole('button', { name: 'Decline estimate' });
+  assert(await approvalButton.isVisible() && await declineButton.isVisible(),
+    'Customer estimate decision controls are not visible');
+  await decisionEstimate.locator('textarea[name=comment]')
+    .fill('I reviewed this estimate and approve the listed work.');
+  await page.setViewportSize({ width: 390, height: 900 });
+  await decisionEstimate.screenshot({ path: site + '/public-estimate-decision-mobile.png' });
+  await approvalButton.click();
+  await page.getByRole('status').filter({
+    hasText: 'Your approval was saved for this estimate'
+  }).waitFor();
+  await decisionEstimate.getByText(/Approved by you/).waitFor();
+  assert.equal(await decisionEstimate.getByRole('button', { name: 'Approve estimate' }).count(), 0,
+    'A second approval action remained available after the decision');
+  assert.equal(await decisionEstimate.getByRole('button', { name: 'Decline estimate' }).count(), 0,
+    'A decline action remained available after the decision');
+  assert((await decisionCard.locator('text=Next step').locator('..').innerText())
+    .includes('You approved the estimate'),
+    'Customer approval is not reflected in the repair next step');
+  await page.screenshot({ path: site + '/public-estimate-approved-mobile.png', fullPage: true });
   const timelineEntry = page.locator('.public-timeline-entry').first();
   assert(await timelineEntry.locator('.public-timeline-device').innerText().then(label => label.startsWith('Item ')),
     'Timeline update is missing its associated device label');
@@ -128,6 +159,7 @@ try {
   const visitor = await nojs.newPage();
   await visitor.goto(url + '/track.php');
   await visitor.locator('#tracking-code').fill(fixture.code);
+  await visitor.locator('#portal-pin').fill(fixture.pin);
   await visitor.getByRole('button', { name: 'View repair' }).click();
   assert(await visitor.getByRole('heading', { name: 'Your repair update' }).isVisible());
   assert((await visitor.locator('.public-estimate').first().innerText()).includes('99.00'));
