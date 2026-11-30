@@ -72,7 +72,7 @@ The UAT source checkpoint is `01e0068c36a89a935ba8a4a9573f9f9a42221984`. The UAT
    - limitations, trade-offs, and evidence quality.
 4. Verify important technical claims against primary documentation where appropriate.
 5. Create a traceability table in the project documentation with columns: finding, source, RepairTrack use case, decision, rationale, implementation target, validation method.
-6. If the report cannot be retrieved, stop research-dependent implementation and ask the user to provide its link or export. Existing documented work may still be audited, but must not be represented as research-validated.
+6. **Review completed 30 November 2026.** The user supplied *Deep Research Findings for RepairTrack UI/UX.docx* (7 pages). The report was reviewed and mapped in `docs/ui-ux-research-traceability.md`. Selected technical claims were independently checked against MDN and W3C primary documentation. The uploaded export contains numbered citation markers but omits the original bibliography/source URLs, so the original research sources cannot all be individually quality-assessed. This limitation is recorded; no unsupported claim of source-level verification is made.
 
 Decision labels:
 - **Adopt:** directly useful and compatible.
@@ -283,12 +283,14 @@ Update this section after every meaningful work session.
 | Theme-tokenized operational surfaces | Implemented; verify current tests |
 | Distinct Linen palette | Implemented; verify contrast/current tests |
 | Three-theme static/browser regression | Added; latest CI state must be checked |
-| Deep Research report retrieval and review | Pending |
-| Research adoption matrix | Pending |
-| Final motion specification | Pending |
+| Deep Research report retrieval and review | Done — user-uploaded 7-page report reviewed; original bibliography missing from export (limitation recorded) |
+| Research adoption matrix | Done — `docs/ui-ux-research-traceability.md` |
+| Final motion specification | In progress — next phase; existing motion inventory and gaps recorded in traceability doc |
 | Transition prototype batches | Pending |
 | Full cross-role transition regression | Pending |
 | Final visual handoff | Pending |
 | UAT integration/deployment | Not authorized; keep frozen |
 
-**Next action:** retrieve and review the Deep Research report from the previous conversation/task. If it is unavailable through the connected research app, ask the user for its share link or exported report. Do not start a new implementation batch until this evidence gate is satisfied.
+**Current checkpoint (30 November 2026):** implementation branch HEAD `bcd976a4fd4ecceba16e5fbd72b2ed164afa7eec`; latest application-code commit `c35f2935865d116cf857fd682fb126b12fe15b43`; latest completed regression run `46415920772` succeeded across branch-management, dashboard, public quote/tracking and single-ticket journey jobs. The branch tip commits after the application-code commit are documentation-only. Frozen UAT branch remains `f486fe5e64238d9cdd0a011509f76bcc91dac859`.
+
+**Next action:** Phase 2 — finalize the motion specification and map it to actual components. Audit customer portal, technician and cashier pages/scripts, define shared timing/easing/reduced-motion rules, and resolve the sidebar-width animation candidate. Do not start another implementation batch until the specification and target-page audit are complete.
