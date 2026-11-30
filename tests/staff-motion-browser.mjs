@@ -80,9 +80,8 @@ try {
   assert(hover.duration.includes('0.12s'), 'Navigation hover should use the shared fast duration');
   assert.notEqual(hover.transform, 'none');
 
-  await page.evaluate(() => {
-    if (document.activeElement !== document.body) document.activeElement.blur();
-  });
+  // A fresh document resets the browser's sequential-focus starting point after the rail-button clicks.
+  await page.goto(origin + '/admin/staff_home.php?view=queue');
   await page.keyboard.press('Tab');
   assert.equal(await page.evaluate(() => document.activeElement.className), 'rt-skip',
     'First keyboard stop should be the skip link');
