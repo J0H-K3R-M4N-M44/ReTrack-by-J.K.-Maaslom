@@ -294,6 +294,7 @@ Both batches are on `MVP-Visual-Implementation-2026-11-30`. They are implementat
 
 ### Batch 05 — Distinct Linen palette and remaining shared token overrides
 - Introduced a restrained neutral Linen palette (ivory surfaces, slate text and blue-gray accent) distinct from Ember's amber palette and Tide's dark palette.
+- Set Tide's on-accent foreground to a dark navy (`#101827`) so white-on-blue is not used for primary controls; a static WCAG contrast calculation for this foreground against Tide's `#7fa6ff` accent is approximately 7.45:1. This is a focused token-pair check, not a complete theme contrast audit.
 - Replaced the remaining hard-coded warm-theme override block in `workspace-design.css` with shared tokens for navigation, shell surfaces, page panels, forms, intake/issuance, cashier summaries, staff directory, queue controls and COD remittance cards.
 - Preserved purpose-specific success/error colors and the semantic repair-status palette; theme tokens do not flatten status meaning.
 - Changes remain scoped to the staff workspace. Public portal styling and legacy screens outside `.rt-layout` are not intentionally changed.
