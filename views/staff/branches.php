@@ -133,7 +133,7 @@ require __DIR__ . '/../workspace/navigation.php';
         <p>All branches with verified coordinates appear together. Map tiles are provided by OpenStreetMap; each branch also has a Google Maps link for navigation.</p>
         <?php if ($mappedBranches): ?>
             <div id="branch-shared-map" class="branch-shared-map" role="region" aria-label="Shared map of geocoded branches" data-branch-count="<?= count($mappedBranches) ?>">
-                <p class="branch-map-fallback">Interactive map unavailable. Use the branch links below to open locations in Google Maps.</p>
+                <p class="branch-map-fallback">Loading map tiles. If the map does not appear, use the branch links below to open locations in Google Maps.</p>
             </div>
             <ul class="branch-map-list" aria-label="Mapped branches">
                 <?php foreach ($mappedBranches as $row): ?>
@@ -154,10 +154,12 @@ require __DIR__ . '/../workspace/navigation.php';
                 if (!element || !dataElement || !window.L) return;
                 const branches = JSON.parse(dataElement.textContent);
                 const map = L.map(element, {scrollWheelZoom: false});
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                const tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                     maxZoom: 19,
                     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                }).addTo(map);
+                });
+                tiles.once('load', () => element.querySelector('.branch-map-fallback')?.remove());
+                tiles.addTo(map);
                 const markers = branches.map(branch => {
                     const marker = L.marker([branch.latitude, branch.longitude]).addTo(map);
                     const popup = document.createElement('div');
@@ -176,7 +178,6 @@ require __DIR__ . '/../workspace/navigation.php';
                 });
                 if (markers.length === 1) map.setView(markers[0].getLatLng(), 13);
                 else map.fitBounds(L.featureGroup(markers).getBounds().pad(0.15));
-                element.querySelector('.branch-map-fallback')?.remove();
             })();
             </script>
         <?php else: ?>
