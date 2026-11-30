@@ -101,6 +101,26 @@ try {
   assert.notEqual(focusedNavigation.outlineStyle, 'none');
   assert.equal(focusedNavigation.outlineWidth, '3px');
 
+  const operationalCard = page.locator('.dashboard-card').first();
+  const searchButton = page.locator('.console-search .secondary-btn');
+  assert(await operationalCard.count() > 0, 'Operational dashboard card fixture is missing');
+  assert(await searchButton.count() === 1, 'Search action fixture is missing');
+  const p2CardStyles = await operationalCard.evaluate(element => {
+    const style = getComputedStyle(element);
+    return { properties: style.transitionProperty, durations: style.transitionDuration };
+  });
+  assert.equal(p2CardStyles.properties, 'border-color, background-color, box-shadow');
+  assert(p2CardStyles.durations.split(',').every(value => value.trim() === '0.16s'));
+  const p2ButtonStyles = await searchButton.evaluate(element => {
+    const style = getComputedStyle(element);
+    return { properties: style.transitionProperty, durations: style.transitionDuration };
+  });
+  assert(p2ButtonStyles.properties.includes('filter'));
+  assert(p2ButtonStyles.durations.split(',').every(value => ['0.16s', '0.12s'].includes(value.trim())));
+  await searchButton.hover();
+  assert.equal(await searchButton.evaluate(element => getComputedStyle(element).transform), 'none',
+    'Operational search action must not jump on hover');
+
   await page.screenshot({ path: site + '/staff-motion-shell-desktop.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   assert(await page.locator('.rt-dock').isVisible());
@@ -124,6 +144,15 @@ try {
   assert(reducedStyles.duration.split(',').every(value => Number.parseFloat(value) === 0));
   assert.equal(reducedStyles.transform, 'none');
   assert(reducedStyles.railDuration.split(',').every(value => Number.parseFloat(value) === 0));
+  const reducedMotionStyles = await reduced.page.evaluate(() => ({
+    card: getComputedStyle(document.querySelector('.dashboard-card')).transitionDuration,
+    button: getComputedStyle(document.querySelector('.console-search .secondary-btn')).transitionDuration,
+    buttonTransform: getComputedStyle(document.querySelector('.console-search .secondary-btn')).transform,
+  }));
+  assert(reducedMotionStyles.card.split(',').every(value => Number.parseFloat(value) === 0));
+  assert(reducedMotionStyles.button.split(',').every(value => Number.parseFloat(value) === 0));
+  assert.equal(reducedMotionStyles.buttonTransform, 'none');
+
   await reduced.page.setViewportSize({ width: 390, height: 844 });
   const dockDuration = await reduced.page.locator('.rt-dock a').first()
     .evaluate(link => getComputedStyle(link).transitionDuration);
