@@ -48,7 +48,7 @@ try {
   await page.goto(origin + '/admin/audit-history.php?category=billing');
   await page.getByRole('combobox', { name: 'Event area' }).waitFor();
   assert.equal(await page.locator('select[name="category"]').inputValue(), 'billing');
-  await page.getByText('Bill', { exact: true }).first().waitFor();
+  await page.getByText('Bill · RTB-AUDIT-VOID', { exact: true }).waitFor();
   await page.screenshot({ path: screenshotDir + '/05-audit-history-billing-filter-1440.png', fullPage: true });
 
   await page.setViewportSize({ width: 390, height: 844 });
