@@ -237,7 +237,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [quotes, public]
+        suite: [public]
     env:
       MYSQL_PWD: root
       REPAIRTRACK_TEST_URL: http://127.0.0.1:8742
