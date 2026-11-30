@@ -32,7 +32,8 @@ $portal = json_decode(file_get_contents(__DIR__ . '/public-fixture.json'), true,
 $manager = $staff['accounts']['MANAGER'];
 $tech = $staff['accounts']['TECHNICIAN'];
 $deviceId = (int) $staff['device'];
-$code = (string) $portal['code']; // The preceding public test leaves a legacy private token active.
+$code = (string) $portal['code'];
+$pin = (string) $portal['pin']; // The preceding public test leaves the short-code PIN fixture active.
 $deviceRecord = consoleDevice($pdo, $manager, $deviceId);
 $phoneQuery = $pdo->prepare(
     "SELECT cc.normalized_value
@@ -59,8 +60,7 @@ file_put_contents(
 // The service accepts only a private ticket token and a device on that exact ticket.
 $first = customerInteractionCreate(
     $pdo,
-    $code,
-    '',
+    $code, $pin,
     $deviceId,
     'CONVERSATION',
     '',
@@ -68,8 +68,7 @@ $first = customerInteractionCreate(
 );
 $second = customerInteractionCreate(
     $pdo,
-    $code,
-    '',
+    $code, $pin,
     $deviceId,
     'CONVERSATION',
     'Ignored conversation subject',
@@ -78,8 +77,7 @@ $second = customerInteractionCreate(
 checkInteraction($first === $second, 'The device should keep one continuing conversation.');
 customerInteractionReply(
     $pdo,
-    $code,
-    '',
+    $code, $pin,
     $deviceId,
     $first,
     'One more detail: please contact me before changing the estimate.',
@@ -87,21 +85,20 @@ customerInteractionReply(
 
 rejectInteraction(
     fn() => customerInteractionCreate(
-        $pdo, $code, '', $deviceId, 'UPGRADE', 'Missing category', 'Please advise.',
+        $pdo, $code, $pin, $deviceId, 'UPGRADE', 'Missing category', 'Please advise.',
     ),
     'Upgrade request without a controlled category was accepted.',
 );
 rejectInteraction(
     fn() => customerInteractionCreate(
-        $pdo, $code, '', $deviceId, 'CANCELLATION', 'Wrong category', 'Please cancel.', 'STORAGE',
+        $pdo, $code, $pin, $deviceId, 'CANCELLATION', 'Wrong category', 'Please cancel.', 'STORAGE',
     ),
     'Non-upgrade request accepted an upgrade category.',
 );
 
 $upgrade = customerInteractionCreate(
     $pdo,
-    $code,
-    '',
+    $code, $pin,
     $deviceId,
     'UPGRADE',
     'Larger SSD',
@@ -110,14 +107,13 @@ $upgrade = customerInteractionCreate(
 );
 rejectInteraction(
     fn() => customerInteractionCreate(
-        $pdo, $code, '', $deviceId, 'UPGRADE', 'Second upgrade', 'Duplicate pending request.',
+        $pdo, $code, $pin, $deviceId, 'UPGRADE', 'Second upgrade', 'Duplicate pending request.',
     ),
     'Duplicate active upgrade request was accepted.',
 );
 $customization = customerInteractionCreate(
     $pdo,
-    $code,
-    '',
+    $code, $pin,
     $deviceId,
     'CUSTOMIZATION',
     'Memory configuration',
@@ -126,8 +122,7 @@ $customization = customerInteractionCreate(
 );
 $cancellation = customerInteractionCreate(
     $pdo,
-    $code,
-    '',
+    $code, $pin,
     $deviceId,
     'CANCELLATION',
     'Repair cancellation question',
@@ -182,7 +177,7 @@ checkInteraction(
 );
 
 // A customer may withdraw an unreviewed request; this does not cancel the repair.
-customerInteractionWithdraw($pdo, $code, '', $deviceId, $cancellation);
+customerInteractionWithdraw($pdo, $code, $pin, $deviceId, $cancellation);
 $portalThreads = customerInteractionPortalData($pdo, $deviceId);
 $withdrawn = false;
 foreach ($portalThreads as $thread) {
@@ -192,15 +187,14 @@ foreach ($portalThreads as $thread) {
 }
 checkInteraction($withdrawn, 'Customer withdrawal did not close the pending request.');
 rejectInteraction(
-    fn() => customerInteractionReply($pdo, $code, '', $deviceId, $cancellation, 'Reopen this request.'),
+    fn() => customerInteractionReply($pdo, $code, $pin, $deviceId, $cancellation, 'Reopen this request.'),
     'Reply to withdrawn request was accepted.',
 );
 
 // Approval of a cancellation request records a decision only; billing and repair closure remain separate.
 $secondCancellation = customerInteractionCreate(
     $pdo,
-    $code,
-    '',
+    $code, $pin,
     $deviceId,
     'CANCELLATION',
     'Cancellation review',
@@ -280,11 +274,11 @@ rejectInteraction(
     'Manager was allowed to read a device outside the assigned branch.',
 );
 rejectInteraction(
-    fn() => customerInteractionAccess($pdo, $code, '', (int) $staff['outside']),
+    fn() => customerInteractionAccess($pdo, $code, $pin, (int) $staff['outside']),
     'Private code opened a device from another ticket.',
 );
 rejectInteraction(
-    fn() => customerInteractionReply($pdo, $code, '', $deviceId, 999999, 'Unknown thread.'),
+    fn() => customerInteractionReply($pdo, $code, $pin, $deviceId, 999999, 'Unknown thread.'),
     'Unknown thread was accepted.',
 );
 
