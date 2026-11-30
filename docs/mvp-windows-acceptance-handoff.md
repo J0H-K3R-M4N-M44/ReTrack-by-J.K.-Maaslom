@@ -66,7 +66,7 @@ Before backing up, stop fictional shop activity for a maintenance window: a MySQ
 - Compare source and restored table names/counts, issued and closed tickets, paid bill totals, ticket status events and custody, referenced signature/condition-photo paths, inventory evidence references and SHA-256 hashes. Test HTTP denial of direct private file access.
 - Re-run a customer tracking code/PIN check and role-isolated staff access against only the restored environment, then record the actual elapsed time, errors and approved recovery objectives.
 
-The latest current-branch disposable CI rehearsal [run 46349738402](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46349738402), at checkpoint `05af44346f16a7b20b7429874e5841f4bec77013`, restored **56 tables** with matching names/counts, the closed ticket, PHP 3,025 ledger, returned custody, database-linked intake evidence and exact private-file hashes. This is a disposable Linux CI result; it does not prove that an arbitrary Windows machine or an actively used production database can be restored.
+The latest current-branch disposable CI rehearsal [run 46350268506](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350268506), at checkpoint `f486fe5e64238d9cdd0a011509f76bcc91dac859`, restored **56 tables** with matching names/counts, the closed ticket, PHP 3,025 ledger, returned custody, database-linked intake evidence and exact private-file hashes. This is a disposable Linux CI result; it does not prove that an arbitrary Windows machine or an actively used production database can be restored.
 
 ## 4. Human decision register
 
