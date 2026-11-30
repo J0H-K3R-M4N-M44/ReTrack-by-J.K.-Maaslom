@@ -304,7 +304,7 @@ Both batches are on `MVP-Visual-Implementation-2026-11-30`. They are implementat
 
 ### Batch 06 — Three-theme visual regression coverage
 - Added a static Node check for the Ember, Tide and Linen token declarations, shared staff form/board token use, and semantic repair-status selectors.
-- Added a Playwright browser check for queue form and status-board computed colors in all three themes, primary accent foreground contrast, and horizontal overflow at 1440, 1024, 768, 390 and 320px.
+- Added a Playwright browser check for queue form and status-board computed colors in all three themes, text-on-panel, muted-on-panel, text-on-soft-surface and primary accent foreground contrast, plus horizontal overflow at 1440, 1024, 768, 390 and 320px.
 - The browser check captures desktop and mobile status-board screenshots for each theme as workflow artifacts.
 - Updated the existing public browser test's expected Linen form and board colors to the new neutral palette; no existing customer-flow assertions were intentionally removed.
 - Added both checks to the existing MVP stabilization workflow for this branch.
