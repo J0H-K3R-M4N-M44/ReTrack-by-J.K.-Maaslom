@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/staff-activity.yml'
       - 'tests/*.php'
+      - 'tests/customer-interactions-browser.mjs'
+      - 'tests/public-browser.mjs'
       - 'tools/*.php'
       - 'admin/*.php'
       - 'database/*.sql'
