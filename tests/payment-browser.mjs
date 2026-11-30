@@ -44,8 +44,9 @@ async function checkWidth(page) {
 async function checkRole(role, destination) {
   const page = await login(role, 1440);
   if (role === 'admin') {
-    // Admin now starts in the shared overview; navigate directly to the requested workspace.
-    await page.getByRole('link', { name: destination, exact: true }).click();
+    // Admin starts in the overview; secondary destinations are inside the closed Menu.
+    await page.locator('#rt-menu summary').click();
+    await page.locator('#rt-menu').getByRole('link', { name: destination, exact: true }).click();
     await page.locator('#work-list').waitFor();
   }
   const screenshots = process.env.RUNNER_TEMP + '/workspace-screens';
