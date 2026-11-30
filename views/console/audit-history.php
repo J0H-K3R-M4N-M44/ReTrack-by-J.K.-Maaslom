@@ -13,7 +13,7 @@
 <?php
 $workspaceUser = $user;
 $currentSection = 'audit-history';
-require __DIR__ . '/../views/workspace/navigation.php';
+require __DIR__ . '/../workspace/navigation.php';
 ?>
 <main id="rt-main" class="rt-content report-page" tabindex="-1">
   <header class="report-header">
