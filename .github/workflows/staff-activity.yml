@@ -74,6 +74,9 @@ jobs:
           trap 'kill "$server_pid"; rm -f "$HANDOVER_BROWSER_FIXTURE"' EXIT
           curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null http://127.0.0.1:8742/admin/login.php
           node tests/device-handovers-browser.mjs
+          php -l app/console/reports.php
+          php -l views/console/reports.php
+          php -l tests/staff-reports.php
           php tests/staff-reports.php
           php tests/seeded-workflow.php
           php tests/migrations.php
