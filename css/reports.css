@@ -483,7 +483,9 @@
 .activity-list button,
 .report-filters input {
   min-height: 44px;
+  width: 100%;
   max-width: 100%;
+  box-sizing: border-box;
   padding: 8px 12px;
   border: 1px solid var(--rt-line);
   border-radius: 10px;
