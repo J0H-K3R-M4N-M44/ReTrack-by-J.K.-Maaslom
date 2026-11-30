@@ -234,6 +234,15 @@ try {
   await page.locator('#rt-menu summary').click();
   await page.locator('[data-rt-setting="theme"]').selectOption('linen');
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'linen');
+  // Theme changes animate form colors; wait for the final computed palette before asserting.
+  await page.waitForFunction(() => {
+    const field = document.querySelector('#queue-search');
+    if (!field) return false;
+    const style = getComputedStyle(field);
+    return style.backgroundColor === 'rgb(255, 254, 250)' &&
+      style.color === 'rgb(36, 43, 51)' &&
+      style.borderTopColor === 'rgb(200, 205, 209)';
+  });
   await page.locator('#rt-menu summary').click();
   const themedSearch = await page.locator('#queue-search').evaluate(element => ({
     background: getComputedStyle(element).backgroundColor,
