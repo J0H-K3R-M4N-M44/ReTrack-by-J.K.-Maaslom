@@ -12,6 +12,8 @@ const browser = await chromium.launch({
   env: { ...process.env, LD_LIBRARY_PATH: process.cwd() + '/qa' },
 });
 
+// Use the viewer fixture account so this extra visual test does not exhaust the
+// manager account's five-attempt login throttle before later workflow tests.
 async function login(context) {
   await context.route('**/*', route =>
     route.request().url().startsWith(origin) ? route.continue() : route.abort()
@@ -20,7 +22,7 @@ async function login(context) {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(origin + '/admin/login.php');
-  await page.locator('[name=email]').fill('manager.console@example.test');
+  await page.locator('[name=email]').fill('viewer.console@example.test');
   await page.locator('[name=password]').fill('ConsoleDemo2026!');
   await page.getByRole('button', { name: 'Login', exact: true }).click();
   await page.waitForURL('**/staff_home.php');
