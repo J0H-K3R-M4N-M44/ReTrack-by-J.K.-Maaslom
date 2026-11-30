@@ -49,6 +49,9 @@ require __DIR__ . '/../workspace/navigation.php';
                         default => 'Customer request',
                     }) ?></p>
                     <h2><?= h($thread['subject']) ?></h2>
+                    <?php if ($thread['request_category'] !== null): ?>
+                        <p class="eyebrow">Request area: <?= h(customerInteractionRequestCategories()[$thread['request_category']] ?? 'Other') ?></p>
+                    <?php endif; ?>
                 </div>
                 <span class="workspace-status"><?= h(str_replace('_', ' ', $thread['status'])) ?></span>
             </div>
