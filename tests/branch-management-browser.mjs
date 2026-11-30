@@ -18,7 +18,7 @@ try {
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(origin + '/admin/login.php');
   await page.locator('[name=email]').fill('admin@example.test');
-  await page.locator('[name=password]').fill('DemoRepair2026!');
+  await page.locator('[name=password]').fill('ConsoleDemo2026!');
   await page.getByRole('button', { name: 'Login', exact: true }).click();
   await page.waitForURL('**/dashboard.php');
   const branchesLink = page.getByRole('link', { name: 'Branches' }).first();
