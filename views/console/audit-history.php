@@ -18,7 +18,7 @@ require __DIR__ . '/../workspace/navigation.php';
 <main id="rt-main" class="rt-content report-page" tabindex="-1">
   <header class="report-header">
     <h1>Audit history</h1>
-    <p>Read-only record of supported repair, estimate and branch actions in your assigned active branches.</p>
+    <p>Read-only record of supported repair, estimate, inventory and branch actions in your assigned active branches.</p>
   </header>
   <form class="report-filters" method="get">
     <label><span id="audit-category-label">Event area</span>
@@ -26,6 +26,7 @@ require __DIR__ . '/../workspace/navigation.php';
         <option value="" <?= $category === '' ? 'selected' : '' ?>>All supported events</option>
         <option value="repairs" <?= $category === 'repairs' ? 'selected' : '' ?>>Repairs and devices</option>
         <option value="estimates" <?= $category === 'estimates' ? 'selected' : '' ?>>Estimates</option>
+        <option value="inventory" <?= $category === 'inventory' ? 'selected' : '' ?>>Inventory</option>
         <option value="branches" <?= $category === 'branches' ? 'selected' : '' ?>>Branches</option>
       </select>
     </label>
@@ -34,7 +35,7 @@ require __DIR__ . '/../workspace/navigation.php';
   </form>
   <section class="report-panel">
     <h2>Recorded events</h2>
-    <p>Event details and stored before/after data are not exposed on this list. Event types without a reliable branch link are intentionally excluded.</p>
+    <p>Event details and stored before/after data are not exposed on this list. Inventory transfers are shown only when at least one active endpoint branch is assigned to you. Event types without a reliable branch link are intentionally excluded.</p>
     <?php if (!$events['total']): ?>
       <p><?= $search !== '' || $category !== '' ? 'No matching audit entries.' : 'No supported audit entries are available for your assigned branches.' ?></p>
       <?php if ($search !== '' || $category !== ''): ?><a href="audit-history.php">Clear filters</a><?php endif; ?>
