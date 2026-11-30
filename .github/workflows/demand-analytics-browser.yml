@@ -1,0 +1,63 @@
+name: Demand analytics browser acceptance
+on:
+  push:
+    branches: [MVP-Cross-Role-Browser-Evidence-2026-11-29]
+    paths:
+      - '.github/workflows/demand-analytics-browser.yml'
+      - 'tests/staff-reports.php'
+      - 'tests/demand-report-browser.mjs'
+      - 'app/console/reports.php'
+      - 'views/console/reports.php'
+      - 'admin/reports.php'
+      - 'css/reports.css'
+      - 'app/intake/rules.php'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  disposable-report-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare disposable MySQL workspace
+        env:
+          MYSQL_PWD: root
+        run: |
+          set -euo pipefail
+          sudo systemctl start mysql
+          sed 's/^CREATE DATABASE IF NOT EXISTS repairtrack$/CREATE DATABASE IF NOT EXISTS repairtrack_test_demand/;s/^USE repairtrack;$/USE repairtrack_test_demand;/' database/schema.sql | mysql -h 127.0.0.1 -u root
+          cat > config/config.php <<'PHP'
+          <?php
+          return ['host' => '127.0.0.1', 'database' => 'repairtrack_test_demand',
+              'username' => 'root', 'password' => getenv('MYSQL_PWD')];
+          PHP
+      - name: Seed fixtures and run isolated browser checks
+        env:
+          MYSQL_PWD: root
+        run: |
+          set -euo pipefail
+          npm install --no-save --package-lock=false playwright-core@1.56.1
+          mkdir -p "$RUNNER_TEMP/repairtrack-report-screens"
+          export REPORT_FIXTURE="$RUNNER_TEMP/report-fixture.json"
+          export REPORT_SCREENSHOT_DIR="$RUNNER_TEMP/repairtrack-report-screens"
+          export REPAIRTRACK_TEST_URL="http://127.0.0.1:8742"
+          umask 077
+          php tests/staff-reports.php --browser-fixture > "$REPORT_FIXTURE"
+          php -S 127.0.0.1:8742 > "$RUNNER_TEMP/report-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; rm -f "$REPORT_FIXTURE"' EXIT
+          curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null "$REPAIRTRACK_TEST_URL/admin/login.php"
+          node --check tests/demand-report-browser.mjs
+          node tests/demand-report-browser.mjs
+      - name: Upload demand report screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repairtrack-demand-report-screenshots
+          path: ${{ runner.temp }}/repairtrack-report-screens/
+          if-no-files-found: warn
+          retention-days: 7
