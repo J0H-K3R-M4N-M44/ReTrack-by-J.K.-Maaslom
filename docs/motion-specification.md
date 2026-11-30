@@ -195,10 +195,23 @@ For each prototype:
 9. Evidence: desktop/mobile screenshots and reduced-motion result.
 10. Diff review: no PHP business logic, permissions, schema, routes or financial/custody behavior changed.
 
-## 10. Phase 2 completion record
+## 10. Phase 2 and P1 completion record
 
-**Done:** research-aligned timing/easing vocabulary, component behavior, reduced-motion rules, server-confirmation constraints, source mapping and prototype sequence are documented.
+**Phase 2 — Done:** research-aligned timing/easing vocabulary, component behavior, reduced-motion rules, server-confirmation constraints, source mapping and prototype sequence are documented.
 
-**Pending:** browser prototype and test implementation. No application source code changed in Phase 2.
+**Phase 3 / Batch P1 — Implemented and verified 30 November 2026:**
 
-**Next action:** Phase 3 / Batch P1 — shared staff-shell motion prototype, scoped to the sidebar rail and navigation/control feedback. Keep UAT frozen and do not merge/deploy.
+- `css/workspace-design.css` now defines shared motion duration/easing tokens.
+- Sidebar width animation was removed so the sidebar rail and content offset snap together without a layout transition.
+- Navigation and controls use explicit shared transition timing.
+- Small hover/press transforms are limited to devices that report hover and a fine pointer.
+- Reduced-motion behavior remains explicit and disables movement/transitions.
+- No PHP, database, route, permission, repair, payment, custody or customer-interaction logic changed.
+
+**Verification:** GitHub Actions run [46423044033](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46423044033) completed successfully. All four jobs passed: branch management, dashboard, public quote/tracking browser suite, and single-ticket journey/backup-restore rehearsal. The public browser suite reported passing staff motion static checks, rail snap/alignment, shared hover timing, keyboard focus, reduced motion and desktop/mobile screenshots. Screenshots are included in [artifact 15380376076](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46423044033/artifacts/15380376076).
+
+**Test-fixture correction:** the first full run showed that the extra staff-motion test logins could exhaust the fixture manager account's five-attempt login throttle before a later customer-interactions browser test. The motion browser test now uses the existing Viewer fixture account instead. The successful full regression confirms the downstream customer-interactions test also completes.
+
+**Pending:** Phase 3 / Batch P2 — harmonize control/button/card transitions across staff shell and legacy dashboard, with computed-style/reduced-motion regression checks. P3/P4 and full cross-role motion regression remain pending.
+
+Keep UAT frozen and do not merge/deploy.
