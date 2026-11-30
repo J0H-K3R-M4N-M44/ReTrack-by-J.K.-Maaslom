@@ -213,7 +213,7 @@ jobs:
           node tests/customer-interactions-browser.mjs
           node tests/repair-part-requests-browser.mjs
           node --check tests/admin-audit-history-browser.mjs
-          node tests/admin-audit-history-browser.mjs
+          node tests/admin-audit-history-browser.mjs || { cat "$RUNNER_TEMP/customer-interactions-server.log"; exit 1; }
       - name: Upload customer portal and cross-role browser screenshots
         if: always()
         uses: actions/upload-artifact@v4
