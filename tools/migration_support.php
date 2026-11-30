@@ -127,6 +127,8 @@ function migrationPending(PDO $pdo): array
     if (!migrationHasTable($pdo, 'customer_interaction_threads') ||
         !migrationHasTable($pdo, 'customer_interaction_messages')) {
         $pending[] = 'customer_interactions.sql';
+    } elseif (!migrationHasColumn($pdo, 'customer_interaction_threads', 'request_category')) {
+        $pending[] = 'customer_request_categories.sql';
     }
     $paymentMethod = $pdo->query("SELECT COLUMN_TYPE FROM information_schema.COLUMNS
         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'repair_bill_payments'
