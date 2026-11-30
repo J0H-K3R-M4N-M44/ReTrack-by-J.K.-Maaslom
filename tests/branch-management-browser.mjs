@@ -45,6 +45,8 @@ try {
   const branchResponse = await page.goto(origin + '/admin/branches.php');
   assert.equal(branchResponse?.status(), 200, 'Branch management route should return HTTP 200. Response: ' + (await branchResponse?.text() || 'no response body').slice(0, 1800));
   await page.getByRole('heading', { name: 'Branch management' }).waitFor({ timeout: 10000 });
+  const initialMappedCount = Number(await page.locator('#branch-shared-map').getAttribute('data-branch-count') || 0);
+  await page.waitForFunction(() => window.__branchMarkerCount === Number(document.querySelector('#branch-shared-map')?.dataset.branchCount || 0));
   const suffix = Date.now().toString(36).toUpperCase();
   const code = 'QA-' + suffix.slice(-8);
   const name = 'Browser Branch ' + suffix;
@@ -74,9 +76,9 @@ try {
   await page.getByRole('heading', { name: 'Branch map' }).waitFor();
   const sharedMap = page.locator('#branch-shared-map');
   await sharedMap.waitFor();
-  assert.equal(await sharedMap.getAttribute('data-branch-count'), '1');
-  assert.equal(await page.locator('.branch-map-list li').count(), 1);
-  assert.equal(await page.evaluate(() => window.__branchMarkerCount), 1, 'Shared map should initialize one marker');
+  assert.equal(await sharedMap.getAttribute('data-branch-count'), String(initialMappedCount + 1));
+  assert.equal(await page.locator('.branch-map-list li').count(), initialMappedCount + 1);
+  assert.equal(await page.evaluate(() => window.__branchMarkerCount), initialMappedCount + 1, 'Shared map should initialize every verified branch marker');
   await page.getByText('Loading map tiles.', { exact: false }).waitFor();
   assert((await page.locator('.branch-map-list').textContent()).includes(name));
   await page.screenshot({ path: 'branch-shared-map-single-1440.png', fullPage: true });
@@ -91,6 +93,7 @@ try {
   await page.getByRole('button', { name: 'Save branch profile' }).click();
   await page.getByRole('status').getByText('Branch created.').waitFor();
   await page.locator('tr').filter({ hasText: missingCode }).getByText('Map location not set').waitFor();
+  assert.equal(await sharedMap.getAttribute('data-branch-count'), String(initialMappedCount + 1), 'Unmapped branch must not add a marker');
   await page.screenshot({ path: 'branch-missing-coordinates-1440.png', fullPage: true });
   // A second verified branch must add a second marker/list entry to the same map.
   const secondCode = 'QA-' + (Date.now() + 2).toString(36).slice(-8).toUpperCase();
@@ -102,9 +105,9 @@ try {
   await page.getByRole('button', { name: 'Review branch' }).click();
   await page.getByRole('button', { name: 'Save branch profile' }).click();
   await page.getByRole('status').getByText('Branch created.').waitFor();
-  assert.equal(await sharedMap.getAttribute('data-branch-count'), '2');
-  assert.equal(await page.locator('.branch-map-list li').count(), 2);
-  assert.equal(await page.evaluate(() => window.__branchMarkerCount), 2, 'Shared map should initialize both branch markers');
+  assert.equal(await sharedMap.getAttribute('data-branch-count'), String(initialMappedCount + 2));
+  assert.equal(await page.locator('.branch-map-list li').count(), initialMappedCount + 2);
+  assert.equal(await page.evaluate(() => window.__branchMarkerCount), initialMappedCount + 2, 'Shared map should initialize all branch markers');
   await page.screenshot({ path: 'branch-shared-map-multiple-1440.png', fullPage: true });
   const row = page.locator('tr').filter({ hasText: code });
   await row.getByRole('link', { name: 'Edit' }).click();
