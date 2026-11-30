@@ -22,7 +22,7 @@ require __DIR__ . '/../views/workspace/navigation.php';
         <div>
             <p class="eyebrow">Administration · Organization</p>
             <h1>Branch management</h1>
-            <p>Create and maintain branch contact profiles. Open repair tickets prevent branch deactivation.</p>
+            <p>Create and maintain branch contact profiles. Active staff assignments or open repair tickets prevent branch deactivation.</p>
         </div>
         <a class="secondary-btn" href="dashboard.php">Back to dashboard</a>
     </header>
@@ -76,7 +76,7 @@ require __DIR__ . '/../views/workspace/navigation.php';
     </section>
     <section class="dashboard-card staff-directory" aria-labelledby="branch-list-heading">
         <h2 id="branch-list-heading">Branches</h2>
-        <p>Branch records are retained for historical tickets and audit records. Deactivation is blocked while open tickets remain.</p>
+        <p>Branch records are retained for historical tickets and audit records. Deactivation is blocked while open tickets or active staff assignments remain.</p>
         <div class="staff-table-wrap">
             <table class="staff-table">
                 <thead><tr><th scope="col">Branch</th><th scope="col">Contact</th><th scope="col">Active staff</th><th scope="col">Open tickets</th><th scope="col">State</th><th scope="col">Actions</th></tr></thead>
