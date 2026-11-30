@@ -36,6 +36,15 @@ try {
   await page.locator('[name=email]').fill('qa.branch@example.test');
   await page.locator('[name=latitude]').fill('10.0000000');
   await page.locator('[name=longitude]').fill('124.0000000');
+  // Bypass browser-only number constraints to exercise the server-side range validator.
+  await page.locator('form.staff-form').evaluate((form) => { form.noValidate = true; });
+  await page.locator('[name=latitude]').fill('91');
+  await page.locator('[name=longitude]').fill('124');
+  await page.getByRole('button', { name: 'Review branch' }).click();
+  await page.getByRole('alert').getByText('Latitude must be -90 to 90 and longitude -180 to 180.').waitFor();
+  await page.screenshot({ path: 'branch-invalid-coordinates-1440.png', fullPage: true });
+  await page.locator('[name=latitude]').fill('10.0000000');
+  await page.locator('[name=longitude]').fill('124.0000000');
   await page.screenshot({ path: 'branch-create-dialogue-1440.png', fullPage: true });
   await page.getByRole('button', { name: 'Review branch' }).click();
   await page.getByRole('heading', { name: 'Review branch profile' }).waitFor();
@@ -48,6 +57,18 @@ try {
   await mapFrame.waitFor();
   assert((await mapFrame.getAttribute('src')).includes('10.0000000%2C124.0000000'));
   await page.screenshot({ path: 'branch-google-map-preview-1440.png', fullPage: true });
+  // Branches without verified coordinates remain listed but are excluded from map pins.
+  const missingCode = 'QA-' + (Date.now() + 1).toString(36).slice(-8).toUpperCase();
+  await page.locator('[name=branch_code]').fill(missingCode);
+  await page.locator('[name=branch_name]').fill('Unmapped Branch');
+  await page.locator('[name=address]').fill('Sogod, Southern Leyte');
+  await page.locator('[name=latitude]').fill('');
+  await page.locator('[name=longitude]').fill('');
+  await page.getByRole('button', { name: 'Review branch' }).click();
+  await page.getByRole('button', { name: 'Save branch profile' }).click();
+  await page.getByRole('status').getByText('Branch created.').waitFor();
+  await page.locator('tr').filter({ hasText: missingCode }).getByText('Map location not set').waitFor();
+  await page.screenshot({ path: 'branch-missing-coordinates-1440.png', fullPage: true });
   const row = page.locator('tr').filter({ hasText: code });
   await row.getByRole('link', { name: 'Edit' }).click();
   await page.locator('[name=branch_name]').fill(name + ' Updated');
