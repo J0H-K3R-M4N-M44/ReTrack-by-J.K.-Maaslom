@@ -735,7 +735,7 @@ file_put_contents(
         'second_item_code' => $secondItemCode,
         'second_device_number' => $initialDeviceCount + 1,
         'history_item_code' => $historyItemCode,
-        'device_count' => count($multiDeviceView['devices']),
+        'device_count' => count($multiDeviceView['devices']) + 1, // Include the browser-only decision device seeded above.
     ]),
 );
 echo "PASS: public privacy, access revocation, estimate boundaries, multi-device grouping, long updates, role/branch boundaries and pagination.\n";
