@@ -164,7 +164,9 @@ try {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     'Branch directory overflows at 390px');
   assert(await sharedMap.isVisible(), 'Shared map is hidden on mobile');
-  await page.screenshot({ path: 'branch-directory-mobile-390.png', fullPage: true });
+  await page.screenshot({ path: 'branch-directory-mobile-390.png' });
+  await page.locator('.staff-directory').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'branch-directory-mobile-list-390.png' });
   await page.setViewportSize({ width: 320, height: 780 });
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     'Branch directory overflows at 320px');
