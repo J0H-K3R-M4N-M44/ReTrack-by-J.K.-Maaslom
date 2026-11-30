@@ -649,6 +649,58 @@ $pdo->prepare(
      WHERE ticket_device_id = ?",
 )->execute([$mapLocationId, $fixture['device']]);
 
+// Create a separate pending estimate for the real browser decision dialogue.
+$decisionSequenceQuery = $pdo->prepare(
+    'SELECT COALESCE(MAX(child_sequence), 0) + 1 FROM ticket_devices WHERE ticket_id = ?',
+);
+$decisionSequenceQuery->execute([$ticketId]);
+$decisionSequence = (int) $decisionSequenceQuery->fetchColumn();
+$decisionItemCode = 'PORTAL-DECISION-' . $ticketId . '-' . $decisionSequence;
+$pdo->prepare(
+    "INSERT INTO ticket_devices (
+        ticket_id, child_sequence, item_code, device_type_snapshot, make_snapshot,
+        model_snapshot, alternative_identifiers, reported_symptoms, condition_notes,
+        accessory_checklist_completed, repair_status, custody_state
+    ) VALUES (?, ?, ?, 'Laptop', 'RepairTrack Test', 'Estimate decision browser device',
+        'SYNTHETIC-PORTAL-DECISION', 'Synthetic browser estimate decision',
+        'Synthetic condition notes', 1, 'AWAITING_CUSTOMER_APPROVAL', 'AT_LOCATION')",
+)->execute([$ticketId, $decisionSequence, $decisionItemCode]);
+$decisionDeviceId = (int) $pdo->lastInsertId();
+$pdo->prepare(
+    "INSERT INTO repair_quotes
+    (ticket_device_id, version_no, quote_status, labor_amount, parts_amount,
+     other_amount, total_amount, prepared_by_user_id, sent_at, expires_at)
+    VALUES (?, 1, 'AWAITING_CUSTOMER', 250, 125, 0, 375, ?, UTC_TIMESTAMP(),
+        DATE_ADD(UTC_TIMESTAMP(), INTERVAL 7 DAY))",
+)->execute([$decisionDeviceId, $manager['user_id']]);
+$decisionQuoteId = (int) $pdo->lastInsertId();
+$pdo->prepare(
+    "INSERT INTO repair_quote_items
+    (quote_id, item_type, description, quantity, unit_price, line_total)
+    VALUES (?, 'LABOR', 'Synthetic browser diagnostic labor', 1, 250, 250),
+           (?, 'PART', 'Synthetic replacement component', 1, 125, 125)",
+)->execute([$decisionQuoteId, $decisionQuoteId]);
+
+$phoneQuery = $pdo->prepare(
+    "SELECT cc.normalized_value FROM customer_contacts cc
+     JOIN repair_tickets rt ON rt.customer_id = cc.customer_id
+     WHERE rt.ticket_id = ? AND cc.contact_type = 'PHONE'
+     ORDER BY cc.is_primary DESC, cc.contact_id DESC LIMIT 1",
+);
+$phoneQuery->execute([$ticketId]);
+$portalPin = substr(preg_replace('/[^0-9]/', '', (string) $phoneQuery->fetchColumn()), -4);
+$trackingHashQuery = $pdo->prepare(
+    'SELECT tracking_token_hash FROM repair_tickets WHERE ticket_id = ?',
+);
+$trackingHashQuery->execute([$ticketId]);
+$shortCode = replaceTrackingCode(
+    $pdo, $manager['user_id'], $ticketId, (string) $trackingHashQuery->fetchColumn(), true,
+);
+checkPublic(publicRepair($pdo, $shortCode, $portalPin) !== null,
+    'Short-code portal access failed with the recorded phone suffix');
+checkPublic(publicRepair($pdo, $shortCode, '0000') === null,
+    'Incorrect PIN opened customer tracking');
+
 $historyView = consoleDevices($pdo, $manager, ['view' => 'history', 'q' => $historyItemCode]);
 checkPublic(
     $historyView['page']['total'] === 1 &&
@@ -660,7 +712,10 @@ file_put_contents(
     __DIR__ . '/public-fixture.json',
     json_encode([
         'ticket' => $ticketId,
-        'code' => $newCode,
+        'code' => $shortCode,
+        'pin' => $portalPin,
+        'decision_item_code' => $decisionItemCode,
+        'decision_revision' => 1,
         'second_item_code' => $secondItemCode,
         'second_device_number' => $initialDeviceCount + 1,
         'history_item_code' => $historyItemCode,
