@@ -6,6 +6,7 @@ on:
       - '.github/workflows/staff-activity.yml'
       - 'tests/*.php'
       - 'tests/customer-interactions-browser.mjs'
+      - 'tests/admin-audit-history-browser.mjs'
       - 'tests/public-browser.mjs'
       - 'tools/*.php'
       - 'admin/*.php'
