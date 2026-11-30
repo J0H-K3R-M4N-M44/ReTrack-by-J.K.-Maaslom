@@ -10,6 +10,8 @@ function branchReadValues(array $input): array
         'address' => trim(requestText($input, 'address')),
         'phone' => trim(requestText($input, 'phone')),
         'email' => strtolower(trim(requestText($input, 'email'))),
+        'latitude' => trim(requestText($input, 'latitude')),
+        'longitude' => trim(requestText($input, 'longitude')),
     ];
 }
 
@@ -35,6 +37,24 @@ function branchValidate(PDO $pdo, array $values, int $editingId = 0): array
     if ($values['email'] !== '' && (!filter_var($values['email'], FILTER_VALIDATE_EMAIL) || strlen($values['email']) > 190)) {
         $errors['email'] = 'Enter a valid branch email address or leave it blank.';
     }
+    $hasLatitude = $values['latitude'] !== '';
+    $hasLongitude = $values['longitude'] !== '';
+    if ($hasLatitude !== $hasLongitude) {
+        $errors['coordinates'] = 'Enter both latitude and longitude, or leave both blank.';
+    } elseif ($hasLatitude) {
+        if (!is_numeric($values['latitude']) || !is_numeric($values['longitude'])) {
+            $errors['coordinates'] = 'Coordinates must be valid decimal numbers.';
+        } else {
+            $latitude = (float)$values['latitude'];
+            $longitude = (float)$values['longitude'];
+            if (!is_finite($latitude) || !is_finite($longitude) || $latitude < -90 || $latitude > 90 || $longitude < -180 || $longitude > 180) {
+                $errors['coordinates'] = 'Latitude must be -90 to 90 and longitude -180 to 180.';
+            } else {
+                $values['latitude'] = number_format($latitude, 7, '.', '');
+                $values['longitude'] = number_format($longitude, 7, '.', '');
+            }
+        }
+    }
     $query = $pdo->prepare('SELECT branch_id FROM branches WHERE branch_code=? AND branch_id<>? LIMIT 1');
     $query->execute([$values['branch_code'], $editingId]);
     if ($query->fetchColumn()) {
@@ -46,7 +66,7 @@ function branchValidate(PDO $pdo, array $values, int $editingId = 0): array
 function branchList(PDO $pdo): array
 {
     return $pdo->query(
-        'SELECT b.branch_id,b.branch_code,b.branch_name,b.address,b.phone,b.email,b.is_active,b.updated_at,
+        'SELECT b.branch_id,b.branch_code,b.branch_name,b.address,b.phone,b.email,b.latitude,b.longitude,b.is_active,b.updated_at,
          (SELECT COUNT(*) FROM user_branch_assignments a JOIN users u ON u.user_id=a.user_id
           WHERE a.branch_id=b.branch_id AND u.is_active=1) AS active_staff,
          (SELECT COUNT(*) FROM repair_tickets t WHERE t.accountable_branch_id=b.branch_id
@@ -57,7 +77,7 @@ function branchList(PDO $pdo): array
 
 function branchLoad(PDO $pdo, int $branchId): array
 {
-    $query = $pdo->prepare('SELECT branch_id,branch_code,branch_name,address,phone,email,is_active,updated_at FROM branches WHERE branch_id=?');
+    $query = $pdo->prepare('SELECT branch_id,branch_code,branch_name,address,phone,email,latitude,longitude,is_active,updated_at FROM branches WHERE branch_id=?');
     $query->execute([$branchId]);
     $branch = $query->fetch();
     if (!$branch) {
@@ -74,6 +94,8 @@ function branchVersion(array $branch): string
         $branch['address'],
         $branch['phone'],
         $branch['email'],
+        $branch['latitude'],
+        $branch['longitude'],
         (int)$branch['is_active'],
     ], JSON_THROW_ON_ERROR));
 }
@@ -92,18 +114,18 @@ function branchSave(PDO $pdo, int $adminId, int $branchId, string $version, arra
             throw new DomainException(implode(' ', $errors));
         }
         if ($branchId) {
-            $lock = $pdo->prepare('SELECT branch_code,branch_name,address,phone,email,is_active,updated_at FROM branches WHERE branch_id=? FOR UPDATE');
+            $lock = $pdo->prepare('SELECT branch_code,branch_name,address,phone,email,latitude,longitude,is_active,updated_at FROM branches WHERE branch_id=? FOR UPDATE');
             $lock->execute([$branchId]);
             $current = $lock->fetch();
             if (!$current || !hash_equals(branchVersion($current), $version)) {
                 throw new DomainException('This branch changed after you opened it. Reload before saving.');
             }
-            $save = $pdo->prepare('UPDATE branches SET branch_code=?,branch_name=?,address=?,phone=?,email=? WHERE branch_id=?');
-            $save->execute([$values['branch_code'],$values['branch_name'],$values['address'] ?: null,$values['phone'] ?: null,$values['email'] ?: null,$branchId]);
+            $save = $pdo->prepare('UPDATE branches SET branch_code=?,branch_name=?,address=?,phone=?,email=?,latitude=?,longitude=? WHERE branch_id=?');
+            $save->execute([$values['branch_code'],$values['branch_name'],$values['address'] ?: null,$values['phone'] ?: null,$values['email'] ?: null,$values['latitude'] !== '' ? $values['latitude'] : null,$values['longitude'] !== '' ? $values['longitude'] : null,$branchId]);
             $action = 'BRANCH_UPDATED';
         } else {
-            $save = $pdo->prepare('INSERT INTO branches (branch_code,branch_name,address,phone,email) VALUES (?,?,?,?,?)');
-            $save->execute([$values['branch_code'],$values['branch_name'],$values['address'] ?: null,$values['phone'] ?: null,$values['email'] ?: null]);
+            $save = $pdo->prepare('INSERT INTO branches (branch_code,branch_name,address,phone,email,latitude,longitude) VALUES (?,?,?,?,?,?,?)');
+            $save->execute([$values['branch_code'],$values['branch_name'],$values['address'] ?: null,$values['phone'] ?: null,$values['email'] ?: null,$values['latitude'] !== '' ? $values['latitude'] : null,$values['longitude'] !== '' ? $values['longitude'] : null]);
             $branchId = (int) $pdo->lastInsertId();
             $action = 'BRANCH_CREATED';
         }
