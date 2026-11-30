@@ -202,9 +202,9 @@ jobs:
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null "$REPAIRTRACK_TEST_URL/admin/login.php"
           node --check tests/customer-interactions-browser.mjs
-          node tests/customer-interactions-browser.mjs
           node --check tests/public-browser.mjs
           node tests/public-browser.mjs
+          node tests/customer-interactions-browser.mjs
       - name: Upload customer portal and cross-role browser screenshots
         if: always()
         uses: actions/upload-artifact@v4
