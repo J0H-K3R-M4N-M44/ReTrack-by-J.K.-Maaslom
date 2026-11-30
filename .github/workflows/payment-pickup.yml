@@ -165,6 +165,14 @@ jobs:
           export COD_FIXTURE="$RUNNER_TEMP/cod-delivery.json"
           php tests/cod-delivery.php --browser-fixture > "$COD_FIXTURE"
           node tests/cod-delivery-browser.mjs
+      - name: Save bill void and replacement dialogue screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bill-void-reissue-dialogue-screens
+          path: ${{ runner.temp }}/payment-correction-screens/
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Save COD delivery dialogue screenshots
         if: always()
         uses: actions/upload-artifact@v4
