@@ -39,6 +39,7 @@ $tickets = $pdo->query('SELECT COUNT(*) FROM repair_tickets')->fetchColumn();
 $pdo->exec('DROP TABLE IF EXISTS repair_qa_reviews');
 $pdo->exec('DROP TABLE IF EXISTS password_reset_tokens');
 $pdo->exec('DROP TABLE IF EXISTS repair_bill_payments');
+$pdo->exec('ALTER TABLE branches DROP COLUMN latitude, DROP COLUMN longitude');
 $pdo->exec(
     'ALTER TABLE repair_tickets DROP INDEX uq_portal_code, DROP COLUMN portal_code, DROP COLUMN portal_pin_hash',
 );
@@ -73,6 +74,8 @@ migrationAssert(migrationHasTable($pdo, 'delivery_runs'), 'COD delivery runs mis
 migrationAssert(migrationHasTable($pdo, 'delivery_run_items'), 'COD delivery items missing');
 migrationAssert(migrationHasTable($pdo, 'delivery_attempts'), 'COD delivery attempts missing');
 migrationAssert(migrationHasTable($pdo, 'delivery_cash_remittances'), 'COD remittances missing');
+migrationAssert(migrationHasColumn($pdo, 'branches', 'latitude'), 'Branch latitude missing');
+migrationAssert(migrationHasColumn($pdo, 'branches', 'longitude'), 'Branch longitude missing');
 migrationAssert(migrationHasColumn($pdo, 'repair_bill_payments', 'delivery_attempt_id'),
     'COD payment link missing');
 $paymentMethod = $pdo->query("SELECT COLUMN_TYPE FROM information_schema.COLUMNS
