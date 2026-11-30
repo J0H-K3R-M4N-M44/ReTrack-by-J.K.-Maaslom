@@ -219,7 +219,8 @@ function testTechnicianAssignmentRace(PDO $pdo, int $ticket, array $staff): void
 
 function testCheckoutRaces(PDO $pdo, int $ticket, int $device, array $staff): void
 {
-    testTechnicianAssignmentRace($pdo, $ticket, $staff);\n    [$manager, $firstCashier, $secondCashier, $otherManager, $technician] = $staff;
+    testTechnicianAssignmentRace($pdo, $ticket, $staff);
+    [$manager, $firstCashier, $secondCashier, $otherManager, $technician] = $staff;
     $pdo->prepare('UPDATE ticket_devices SET assigned_technician_id = ? WHERE ticket_device_id = ?')
         ->execute([$technician['user_id'], $device]);
     $version = consoleVersion(consoleDevice($pdo, $technician, $device));
