@@ -179,8 +179,11 @@ jobs:
           php -l tests/staff-consoles.php
           php -l tests/staff-workspace.php
           php tests/staff-consoles.php
+          php tests/repair-part-requests.php
           php tests/staff-workspace.php
           php -l tests/public-tracking.php
+          php -l tests/repair-part-requests.php
+          node --check tests/repair-part-requests-browser.mjs
           php tests/public-tracking.php
           php -l tests/customer-interactions.php
           php tests/customer-interactions.php
@@ -205,6 +208,7 @@ jobs:
           node --check tests/public-browser.mjs
           node tests/public-browser.mjs
           node tests/customer-interactions-browser.mjs
+          node tests/repair-part-requests-browser.mjs
       - name: Upload customer portal and cross-role browser screenshots
         if: always()
         uses: actions/upload-artifact@v4
