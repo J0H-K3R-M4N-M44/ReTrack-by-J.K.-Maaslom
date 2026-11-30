@@ -15,6 +15,7 @@ if ($rtWorkspaceRole === 'ADMIN') {
         'reports' => ['Reports', 'reports.php', 'chart'],
         'staff' => ['Staff accounts', 'staff.php', 'people'],
         'branches' => ['Branches', 'branches.php', 'locations'],
+        'audit-history' => ['Audit history', 'audit-history.php', 'history'],
     ];
 }
 if ($rtWorkspaceRole !== 'CASHIER') {
