@@ -11,22 +11,39 @@ const browser = await chromium.launch({
 });
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 960 } });
-  await context.route('**/*', (route) =>
-    route.request().url().startsWith(origin) ? route.continue() : route.abort()
-  );
-  const page = await context.newPage();
-  await page.addInitScript(() => {
-    window.__branchMarkerCount = 0;
-    window.L = {
-      map: () => ({ setView() {}, fitBounds() {} }),
-      tileLayer: () => ({ once() { return this; }, addTo() { return this; } }),
-      marker: () => {
-        window.__branchMarkerCount += 1;
-        return { addTo() { return this; }, bindPopup() {}, getLatLng() { return [0, 0]; } };
-      },
-      featureGroup: () => ({ getBounds() { return { pad() { return this; } }; } }),
-    };
+  await context.route('**/*', async (route) => {
+    const url = route.request().url();
+    if (url.startsWith(origin)) return route.continue();
+    if (url.startsWith('https://maps.googleapis.com/maps/api/js')) {
+      return route.fulfill({
+        contentType: 'application/javascript',
+        body: `
+          window.__branchMapState = { markers: [], infoWindows: [], fitBounds: 0, zoom: 0 };
+          window.google = { maps: {
+            Map: class {
+              constructor(element, options) { window.__branchMapState.mapOptions = options; }
+              setCenter(position) { window.__branchMapState.center = position; }
+              setZoom(zoom) { window.__branchMapState.zoom = zoom; }
+              fitBounds() { window.__branchMapState.fitBounds += 1; }
+            },
+            LatLngBounds: class { extend(position) { window.__branchMapState.bounds = (window.__branchMapState.bounds || 0) + 1; } },
+            InfoWindow: class {
+              setContent(content) { this.content = content; window.__branchMapState.lastPopup = content.textContent; }
+              open() {}
+            },
+            Marker: class {
+              constructor(options) { this.options = options; window.__branchMapState.markers.push(this); }
+              addListener(event, callback) { this.callback = callback; }
+              getPosition() { return this.options.position; }
+            }
+          }};
+          window.initRepairTrackBranchMap();
+        `,
+      });
+    }
+    return route.abort();
   });
+  const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(origin + '/admin/login.php');
@@ -78,7 +95,10 @@ try {
   await sharedMap.waitFor();
   assert.equal(await sharedMap.getAttribute('data-branch-count'), String(initialMappedCount + 1));
   assert.equal(await page.locator('.branch-map-list li').count(), initialMappedCount + 1);
-  assert.equal(await page.evaluate(() => window.__branchMarkerCount), initialMappedCount + 1, 'Shared map should initialize every verified branch marker');
+  assert.equal(await page.evaluate(() => window.__branchMapState.markers.length), initialMappedCount + 1, 'Google map should initialize every verified branch marker');
+  assert.equal(await page.evaluate(() => window.__branchMapState.zoom), 14, 'A single branch should use a readable zoom level');
+  await page.evaluate(() => window.__branchMapState.markers[0].callback());
+  assert((await page.evaluate(() => window.__branchMapState.lastPopup)).includes(name), 'Google Maps marker popup should show its branch name');
   await page.getByText('Loading map tiles.', { exact: false }).waitFor();
   assert((await page.locator('.branch-map-list').textContent()).includes(name));
   await page.screenshot({ path: 'branch-shared-map-single-1440.png', fullPage: true });
@@ -107,7 +127,8 @@ try {
   await page.getByRole('status').getByText('Branch created.').waitFor();
   assert.equal(await sharedMap.getAttribute('data-branch-count'), String(initialMappedCount + 2));
   assert.equal(await page.locator('.branch-map-list li').count(), initialMappedCount + 2);
-  assert.equal(await page.evaluate(() => window.__branchMarkerCount), initialMappedCount + 2, 'Shared map should initialize all branch markers');
+  assert.equal(await page.evaluate(() => window.__branchMapState.markers.length), initialMappedCount + 2, 'Google map should initialize all branch markers');
+  assert.equal(await page.evaluate(() => window.__branchMapState.fitBounds), 1, 'Multiple branches should fit within one map view');
   await page.screenshot({ path: 'branch-shared-map-multiple-1440.png', fullPage: true });
   const row = page.locator('tr').filter({ hasText: code });
   await row.getByRole('link', { name: 'Edit' }).click();
