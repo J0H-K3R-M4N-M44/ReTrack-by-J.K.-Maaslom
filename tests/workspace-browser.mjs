@@ -194,10 +194,19 @@ try {
 
   for (const width of [1440, 768, 390, 360, 320]) {
     await page.setViewportSize({ width, height: 900 });
-    assert(
-      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-      `Board overflow ${width}`
-    );
+    const boardOverflow = await page.evaluate(() => ({
+      viewport: innerWidth,
+      documentWidth: document.documentElement.scrollWidth,
+      offenders: [...document.body.querySelectorAll('*')].map((element) => {
+        const rect = element.getBoundingClientRect();
+        return { tag: element.tagName, id: element.id, className: typeof element.className === 'string' ? element.className : '', left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), scrollWidth: element.scrollWidth };
+      }).filter((item) => item.right > innerWidth + 1 || item.left < -1 || item.scrollWidth > item.width + 2).slice(0, 20),
+    }));
+    if (width === 320) {
+      await page.screenshot({ path: site + '/workspace-board-mobile-320-overflow.png', fullPage: true });
+    }
+    assert(boardOverflow.documentWidth <= boardOverflow.viewport,
+      `Board overflow ${width}: ${JSON.stringify(boardOverflow)}`);
     await assertVisualOrder(lanes, `Status lanes at ${width}px`);
     for (let index = 0; index < await lanes.count(); index++) {
       await assertVisualOrder(lanes.nth(index).locator('.board-card'), `Board cards at ${width}px`);
