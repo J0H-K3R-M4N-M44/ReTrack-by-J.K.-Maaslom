@@ -212,7 +212,7 @@ function auditHistoryPage(PDO $pdo, array $user, array $input): array
         UNION ALL
 
         SELECT e.audit_event_id, e.created_at AS event_at, e.action,
-            CASE thread.thread_type WHEN 'CONVERSATION' THEN 'Customer conversation'
+            CASE customer_thread.thread_type WHEN 'CONVERSATION' THEN 'Customer conversation'
                 ELSE 'Customer service request' END AS entity_label,
             CONCAT(t.ticket_code, ' / ', d.item_code) AS reference,
             b.branch_name, b.branch_id, NULL AS related_branch_id,
@@ -221,10 +221,10 @@ function auditHistoryPage(PDO $pdo, array $user, array $input): array
                 ELSE 'Staff account unavailable' END) AS actor_name,
             'requests' AS category
         FROM audit_events e
-        JOIN customer_interaction_threads thread ON e.entity_type = 'customer_interaction'
-            AND e.entity_id = thread.thread_id
+        JOIN customer_interaction_threads customer_thread ON e.entity_type = 'customer_interaction'
+            AND e.entity_id = customer_thread.thread_id
             AND e.action IN ('CUSTOMER_THREAD_CREATED', 'STAFF_THREAD_UPDATED')
-        JOIN ticket_devices d ON d.ticket_device_id = thread.ticket_device_id
+        JOIN ticket_devices d ON d.ticket_device_id = customer_thread.ticket_device_id
         JOIN repair_tickets t ON t.ticket_id = d.ticket_id AND t.record_stage = 'ISSUED'
         JOIN branches b ON b.branch_id = t.accountable_branch_id AND b.is_active = 1
         LEFT JOIN users actor ON actor.user_id = e.actor_user_id
