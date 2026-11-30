@@ -25,8 +25,10 @@ function branchReject(callable $action, string $message): void
     }
     throw new RuntimeException($message);
 }
-$fixture = json_decode(file_get_contents(__DIR__ . '/console-fixture.json'), true, 512, JSON_THROW_ON_ERROR);
-$adminId = (int)$fixture['accounts']['ADMIN']['user_id'];
+$adminId = (int)$pdo->query("SELECT user_id FROM users WHERE role='ADMIN' AND is_active=1 ORDER BY user_id LIMIT 1")->fetchColumn();
+if (!$adminId) {
+    throw new RuntimeException('Seed an active administrator before this test.');
+}
 $code = 'QA-' . strtoupper(bin2hex(random_bytes(4)));
 $values = branchReadValues([
     'branch_code' => strtolower($code),
