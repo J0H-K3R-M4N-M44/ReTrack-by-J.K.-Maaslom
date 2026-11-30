@@ -11,6 +11,12 @@ on:
       - 'admin/reports.php'
       - 'css/reports.css'
       - 'app/intake/rules.php'
+      - 'track.php'
+      - 'views/public/tracking.php'
+      - 'app/customer/interactions.php'
+      - 'database/schema.sql'
+      - 'database/migrations/customer_request_categories.sql'
+      - 'tools/migration_support.php'
   workflow_dispatch:
 permissions:
   contents: read
