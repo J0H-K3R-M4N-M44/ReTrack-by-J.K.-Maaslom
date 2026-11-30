@@ -150,6 +150,43 @@ require __DIR__ . '/../workspace/navigation.php';
       </section>
     </div>
 
+    <?php if ($role === 'ADMIN' || $role === 'MANAGER'): ?>
+      <section class="report-panel" aria-labelledby="demand-heading">
+        <div class="report-section-head">
+          <h2 id="demand-heading">Reported problems and service demand</h2>
+          <p>Issued devices and customer requests in the selected period</p>
+        </div>
+        <div class="report-panels">
+          <div>
+            <h3>Reported problems</h3>
+            <?php if (!$report['demand']['problems']): ?><p class="report-note">No structured problem selections recorded.</p>
+            <?php else: ?><dl class="report-demand-list">
+              <?php foreach ($report['demand']['problems'] as $label => $count): ?>
+                <div><dt><?= h($label) ?></dt><dd><?= number_format($count) ?></dd></div>
+              <?php endforeach; ?>
+            </dl><?php endif; ?>
+          </div>
+          <div>
+            <h3>Visible damage</h3>
+            <?php if (!$report['demand']['damage']): ?><p class="report-note">No structured damage selections recorded.</p>
+            <?php else: ?><dl class="report-demand-list">
+              <?php foreach ($report['demand']['damage'] as $label => $count): ?>
+                <div><dt><?= h($label) ?></dt><dd><?= number_format($count) ?></dd></div>
+              <?php endforeach; ?>
+            </dl><?php endif; ?>
+          </div>
+          <div>
+            <h3>Customer upgrade demand</h3>
+            <dl class="report-demand-list">
+              <div><dt>Upgrade requests</dt><dd><?= number_format($report['demand']['upgradeRequests']['UPGRADE']) ?></dd></div>
+              <div><dt>Customization requests</dt><dd><?= number_format($report['demand']['upgradeRequests']['CUSTOMIZATION']) ?></dd></div>
+            </dl>
+            <p class="report-note">Counts request types, not inferred hardware categories.</p>
+          </div>
+        </div>
+      </section>
+    <?php endif; ?>
+
     <?php if (max($report['totals']) > 0): ?>
       <section class="report-panel report-daily" id="daily" tabindex="-1" aria-labelledby="daily-heading">
         <div class="report-section-head"><h2 id="daily-heading">Daily breakdown</h2><p>Newest first · Philippine time</p></div>
