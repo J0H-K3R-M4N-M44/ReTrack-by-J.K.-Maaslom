@@ -53,9 +53,14 @@ try {
     $insert->execute([$adminId, 'repair_quote', $quoteId, 'QUOTE_PREPARED']);
     $insert->execute([$adminId, 'branch', $branchId, 'BRANCH_SETTINGS_UPDATED']);
 
+    $nextBillVersion = $pdo->prepare(
+        'SELECT COALESCE(MAX(version_no), 0) + 1 FROM repair_bills WHERE ticket_id = ?'
+    );
+    $nextBillVersion->execute([$ticketId]);
+    $firstBillVersion = (int) $nextBillVersion->fetchColumn();
     $voidBillId = seedRow($pdo, 'repair_bills', [
         'ticket_id' => $ticketId,
-        'version_no' => 1,
+        'version_no' => $firstBillVersion,
         'bill_number' => 'RTB-AUDIT-VOID',
         'bill_status' => 'VOIDED',
         'currency' => 'PHP',
@@ -68,7 +73,7 @@ try {
     ]);
     $paidBillId = seedRow($pdo, 'repair_bills', [
         'ticket_id' => $ticketId,
-        'version_no' => 2,
+        'version_no' => $firstBillVersion + 1,
         'bill_number' => 'RTB-AUDIT-PAID',
         'bill_status' => 'ISSUED',
         'currency' => 'PHP',
