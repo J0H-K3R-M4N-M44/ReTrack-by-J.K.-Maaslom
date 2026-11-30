@@ -16,6 +16,10 @@ return [
     // Use a real sender address accepted by your configured PHP mail server.
     'mail_from' => 'no-reply@example.com',
 
+    // Google Maps JavaScript API key. Restrict it to your website referrers in Google Cloud.
+    // Enable Maps JavaScript API and configure billing; leave blank to use navigation links only.
+    'google_maps_api_key' => '',
+
     // Issuance only: create this private folder outside htdocs and this project.
     // Example on Windows: C:/repairtrack-private/intake (give PHP write access).
     'intake_storage_path' => '',
