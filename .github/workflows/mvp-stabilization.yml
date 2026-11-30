@@ -221,7 +221,7 @@ jobs:
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null http://127.0.0.1:8742/admin/login.php
-          node tests/branch-management-browser.mjs
+          node tests/branch-management-browser.mjs || { cat "$RUNNER_TEMP/branch-server.log"; exit 1; }
       - name: Upload branch management screenshots
         if: always()
         uses: actions/upload-artifact@v4
