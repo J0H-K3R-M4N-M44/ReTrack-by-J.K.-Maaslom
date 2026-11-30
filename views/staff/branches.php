@@ -9,6 +9,8 @@
     <link rel="stylesheet" href="../css/staff.css">
     <link rel="stylesheet" href="../css/workspace.css">
     <link rel="stylesheet" href="../css/workspace-design.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
     <script src="../js/workspace-design.js" defer></script>
 </head>
 <body class="dashboard-body rt-layout">
@@ -115,30 +117,70 @@ require __DIR__ . '/../views/workspace/navigation.php';
             </table>
         </div>
     </section>
-    <section class="dashboard-card" aria-labelledby="branch-map-heading">
-        <h2 id="branch-map-heading">Branch map preview</h2>
-        <p>Only branches with verified coordinates appear as map pins. Select a branch to open its Google Maps location.</p>
-        <div class="staff-directory">
-            <?php foreach ($list as $row): ?>
-                <?php if ($row['latitude'] !== null && $row['longitude'] !== null): ?>
+    <?php
+    $mappedBranches = array_values(array_filter($list, static fn(array $row): bool => $row['latitude'] !== null && $row['longitude'] !== null));
+    $mapData = array_map(static fn(array $row): array => [
+        'name' => (string)$row['branch_name'],
+        'code' => (string)$row['branch_code'],
+        'address' => (string)($row['address'] ?? ''),
+        'latitude' => (float)$row['latitude'],
+        'longitude' => (float)$row['longitude'],
+        'url' => 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($row['latitude'] . ',' . $row['longitude']),
+    ], $mappedBranches);
+    ?>
+    <section class="dashboard-card branch-map-section" aria-labelledby="branch-map-heading">
+        <h2 id="branch-map-heading">Branch map</h2>
+        <p>All branches with verified coordinates appear together. Map tiles are provided by OpenStreetMap; each branch also has a Google Maps link for navigation.</p>
+        <?php if ($mappedBranches): ?>
+            <div id="branch-shared-map" class="branch-shared-map" role="region" aria-label="Shared map of geocoded branches" data-branch-count="<?= count($mappedBranches) ?>">
+                <p class="branch-map-fallback">Interactive map unavailable. Use the branch links below to open locations in Google Maps.</p>
+            </div>
+            <ul class="branch-map-list" aria-label="Mapped branches">
+                <?php foreach ($mappedBranches as $row): ?>
                     <?php $mapQuery = rawurlencode($row['latitude'] . ',' . $row['longitude']); ?>
-                    <article class="dashboard-card">
-                        <h3><?= h($row['branch_name']) ?> <small><?= h($row['branch_code']) ?></small></h3>
-                        <p><?= h($row['address'] ?: 'Address not provided') ?></p>
+                    <li>
+                        <div><strong><?= h($row['branch_name']) ?></strong> <small><?= h($row['branch_code']) ?></small>
+                            <span><?= h($row['address'] ?: 'Address not provided') ?></span>
+                        </div>
                         <a class="secondary-btn" href="https://www.google.com/maps/search/?api=1&amp;query=<?= $mapQuery ?>" target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
-                        <iframe
-                            title="Google Maps preview for <?= h($row['branch_name']) ?>"
-                            src="https://www.google.com/maps?q=<?= $mapQuery ?>&amp;output=embed"
-                            width="100%" height="260" loading="lazy"
-                            referrerpolicy="no-referrer"
-                            style="border:0;border-radius:12px;margin-top:12px"
-                            allowfullscreen></iframe>
-                    </article>
-                <?php endif; ?>
-            <?php endforeach; ?>
-        </div>
-        <?php if (!array_filter($list, static fn(array $row): bool => $row['latitude'] !== null && $row['longitude'] !== null)): ?>
-            <p>No verified map coordinates yet. Add coordinates to a branch profile to show its map preview.</p>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+            <script type="application/json" id="branch-map-data"><?= json_encode($mapData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?></script>
+            <script>
+            (() => {
+                const element = document.getElementById('branch-shared-map');
+                const dataElement = document.getElementById('branch-map-data');
+                if (!element || !dataElement || !window.L) return;
+                const branches = JSON.parse(dataElement.textContent);
+                const map = L.map(element, {scrollWheelZoom: false});
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                }).addTo(map);
+                const markers = branches.map(branch => {
+                    const marker = L.marker([branch.latitude, branch.longitude]).addTo(map);
+                    const popup = document.createElement('div');
+                    const heading = document.createElement('strong');
+                    heading.textContent = branch.name + ' (' + branch.code + ')';
+                    const address = document.createElement('p');
+                    address.textContent = branch.address || 'Address not provided';
+                    const link = document.createElement('a');
+                    link.href = branch.url;
+                    link.target = '_blank';
+                    link.rel = 'noopener noreferrer';
+                    link.textContent = 'Open in Google Maps';
+                    popup.append(heading, address, link);
+                    marker.bindPopup(popup);
+                    return marker;
+                });
+                if (markers.length === 1) map.setView(markers[0].getLatLng(), 13);
+                else map.fitBounds(L.featureGroup(markers).getBounds().pad(0.15));
+                element.querySelector('.branch-map-fallback')?.remove();
+            })();
+            </script>
+        <?php else: ?>
+            <p>No verified map coordinates yet. Add coordinates to a branch profile to show it on the shared map.</p>
         <?php endif; ?>
     </section>
 </main>
