@@ -37,7 +37,7 @@ function auditHistoryPage(PDO $pdo, array $user, array $input): array
 
         SELECT e.audit_event_id, e.created_at AS event_at, e.action,
             'Device' AS entity_label, d.item_code AS reference,
-            b.branch_name, COALESCE(actor.full_name,
+            b.branch_name, b.branch_id, COALESCE(actor.full_name,
                 CASE e.actor_type WHEN 'SYSTEM' THEN 'System' WHEN 'CUSTOMER' THEN 'Customer'
                 ELSE 'Staff account unavailable' END) AS actor_name,
             'repairs' AS category
@@ -52,7 +52,7 @@ function auditHistoryPage(PDO $pdo, array $user, array $input): array
 
         SELECT e.audit_event_id, e.created_at AS event_at, e.action,
             'Estimate' AS entity_label, CONCAT('Quote #', q.quote_id) AS reference,
-            b.branch_name, COALESCE(actor.full_name,
+            b.branch_name, b.branch_id, COALESCE(actor.full_name,
                 CASE e.actor_type WHEN 'SYSTEM' THEN 'System' WHEN 'CUSTOMER' THEN 'Customer'
                 ELSE 'Staff account unavailable' END) AS actor_name,
             'estimates' AS category
@@ -68,7 +68,7 @@ function auditHistoryPage(PDO $pdo, array $user, array $input): array
 
         SELECT e.audit_event_id, e.created_at AS event_at, e.action,
             'Branch' AS entity_label, b.branch_code AS reference,
-            b.branch_name, COALESCE(actor.full_name,
+            b.branch_name, b.branch_id, COALESCE(actor.full_name,
                 CASE e.actor_type WHEN 'SYSTEM' THEN 'System' WHEN 'CUSTOMER' THEN 'Customer'
                 ELSE 'Staff account unavailable' END) AS actor_name,
             'branches' AS category
