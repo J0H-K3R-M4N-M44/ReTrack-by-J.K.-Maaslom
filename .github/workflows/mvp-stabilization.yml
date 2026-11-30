@@ -197,6 +197,7 @@ jobs:
               'intake_storage_path' => getenv('RUNNER_TEMP') . '/branch-evidence',
               'inventory_evidence_path' => getenv('RUNNER_TEMP') . '/branch-stock',
               'intake_hmac_key' => str_repeat('ab', 32),
+              'google_maps_api_key' => 'browser-test-key',
           ];
           PHP
       - name: Verify branch rules and coordinate persistence
