@@ -1,6 +1,6 @@
 # RepairTrack Motion Specification
 
-**Status:** Phase 2 specification complete; ready for controlled prototypes  
+**Status:** Phase 2 complete; P1 implemented/verified; P2 implemented, awaiting CI verification  
 **Date:** 30 November 2026  
 **Branch:** `MVP-Visual-Implementation-2026-11-30`  
 **Research traceability:** `docs/ui-ux-research-traceability.md`
@@ -212,6 +212,17 @@ For each prototype:
 
 **Test-fixture correction:** the first full run showed that the extra staff-motion test logins could exhaust the fixture manager account's five-attempt login throttle before a later customer-interactions browser test. The motion browser test now uses the existing Viewer fixture account instead. The successful full regression confirms the downstream customer-interactions test also completes.
 
-**Pending:** Phase 3 / Batch P2 — harmonize control/button/card transitions across staff shell and legacy dashboard, with computed-style/reduced-motion regression checks. P3/P4 and full cross-role motion regression remain pending.
+**Phase 3 / Batch P2 — Implemented, verification pending:**
+
+- Added a scoped .rt-layout .dashboard-card transition using the shared 160ms standard timing for border, background and shadow feedback. This overrides the older 220ms legacy card transition only inside the staff/operational shell.
+- Added shared 160ms control feedback and 120ms filter feedback for .secondary-btn and .logout-btn inside .rt-layout.
+- Removed the 2px vertical hover lift from operational secondary/logout actions; hover feedback remains through existing color/filter changes, without moving the action target.
+- Added a reduced-motion override for these card and action transitions.
+- Extended tests/staff-motion-static.mjs and tests/staff-motion-browser.mjs to assert explicit transition properties/durations, no operational button lift, and zero motion under reduced-motion emulation.
+- Scope remains CSS and tests only. No PHP, database, route, permission, repair, payment, custody or customer-interaction logic changed.
+
+**Verification pending:** the P2 browser assertions and full workflow must run on this commit. P1's prior successful run [46423044033](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46423044033) does not verify P2.
+
+**Next:** inspect P2 CI logs and screenshot artifacts. If green, review screenshots and the complete diff, then proceed to P3 only. P3/P4 and full cross-role motion regression remain pending.
 
 Keep UAT frozen and do not merge/deploy.
