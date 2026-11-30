@@ -79,4 +79,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 $list = branchList($pdo);
+$actionKeys = [];
+foreach ($list as $row) {
+    $actionKeys[(int)$row['branch_id']] = bin2hex(random_bytes(24));
+    $_SESSION['branch_forms'][$actionKeys[(int)$row['branch_id']]] = [
+        'branch_id' => (int)$row['branch_id'],
+        'version' => (string)$row['updated_at'],
+        'expires' => time() + 1200,
+    ];
+}
 require __DIR__ . '/../views/staff/branches.php';
