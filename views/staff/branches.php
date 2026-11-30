@@ -148,7 +148,7 @@ require __DIR__ . '/../workspace/navigation.php';
             </ul>
             <script type="application/json" id="branch-map-data"><?= json_encode($mapData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?></script>
             <script>
-            (() => {
+            document.addEventListener('DOMContentLoaded', () => {
                 const element = document.getElementById('branch-shared-map');
                 const dataElement = document.getElementById('branch-map-data');
                 if (!element || !dataElement || !window.L) return;
@@ -178,7 +178,7 @@ require __DIR__ . '/../workspace/navigation.php';
                 });
                 if (markers.length === 1) map.setView(markers[0].getLatLng(), 13);
                 else map.fitBounds(L.featureGroup(markers).getBounds().pad(0.15));
-            })();
+            });
             </script>
         <?php else: ?>
             <p>No verified map coordinates yet. Add coordinates to a branch profile to show it on the shared map.</p>
