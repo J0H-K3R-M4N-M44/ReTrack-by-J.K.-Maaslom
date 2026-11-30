@@ -1,0 +1,86 @@
+<?php
+declare(strict_types=1);
+
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+require_once __DIR__ . '/../app/db.php';
+require_once __DIR__ . '/../app/console/audit_history.php';
+require_once __DIR__ . '/../tools/simulation_data.php';
+
+function auditExpect(mixed $expected, mixed $actual, string $case): void
+{
+    if ($actual !== $expected) {
+        throw new RuntimeException($case . ' failed: ' . json_encode($actual));
+    }
+    echo "PASS $case\n";
+}
+
+$pdo = getPDO();
+if ($pdo->query('SELECT DATABASE()')->fetchColumn() !== 'repairtrack_test_qa') {
+    throw new RuntimeException('Use the disposable repairtrack_test_qa database.');
+}
+
+$pdo->beginTransaction();
+try {
+    seedSimulation($pdo);
+    $branchId = (int) $pdo->query("SELECT branch_id FROM branches WHERE branch_code = 'SIM-SOGOD'")
+        ->fetchColumn();
+    $adminId = seedRow($pdo, 'users', [
+        'full_name' => 'Audit Administrator',
+        'email' => 'audit.admin@example.test',
+        'password_hash' => password_hash('AuditTest2026!', PASSWORD_DEFAULT),
+        'role' => 'ADMIN',
+    ]);
+    $pdo->prepare('INSERT INTO user_branch_assignments (user_id, branch_id) VALUES (?, ?)')
+        ->execute([$adminId, $branchId]);
+    $ticketId = (int) $pdo->query("SELECT ticket_id FROM repair_tickets WHERE ticket_code = 'SIM-RT-001'")
+        ->fetchColumn();
+    $deviceId = (int) $pdo->query("SELECT ticket_device_id FROM ticket_devices WHERE ticket_id = $ticketId LIMIT 1")
+        ->fetchColumn();
+    $quoteId = seedRow($pdo, 'repair_quotes', [
+        'ticket_device_id' => $deviceId,
+        'version_no' => 1,
+        'prepared_by_user_id' => $adminId,
+    ]);
+
+    $insert = $pdo->prepare("INSERT INTO audit_events
+        (actor_type, actor_user_id, entity_type, entity_id, action, created_at)
+        VALUES ('USER', ?, ?, ?, ?, UTC_TIMESTAMP())");
+    $insert->execute([$adminId, 'repair_ticket', $ticketId, 'TICKET_REVIEWED']);
+    $insert->execute([$adminId, 'ticket_device', $deviceId, 'DEVICE_ASSIGNED']);
+    $insert->execute([$adminId, 'repair_quote', $quoteId, 'QUOTE_PREPARED']);
+    $insert->execute([$adminId, 'branch', $branchId, 'BRANCH_SETTINGS_UPDATED']);
+
+    $unassignedBranch = seedRow($pdo, 'branches', [
+        'branch_code' => 'AUDIT-OTHER',
+        'branch_name' => 'Unassigned audit branch',
+    ]);
+    $insert->execute([$adminId, 'branch', $unassignedBranch, 'UNASSIGNED_BRANCH_CHANGE']);
+    $insert->execute([$adminId, 'user', $adminId, 'STAFF_ACCOUNT_CHANGED']);
+
+    $admin = ['role' => 'ADMIN', 'user_id' => $adminId];
+    $all = auditHistoryPage($pdo, $admin, []);
+    auditExpect(4, $all['total'], 'only branch-resolvable supported events in assigned branches');
+    auditExpect(2, auditHistoryPage($pdo, $admin, ['category' => 'repairs'])['total'],
+        'repair and device event category');
+    auditExpect(1, auditHistoryPage($pdo, $admin, ['category' => 'estimates'])['total'],
+        'estimate event category');
+    auditExpect(1, auditHistoryPage($pdo, $admin, ['category' => 'branches'])['total'],
+        'branch event category');
+    auditExpect(2, auditHistoryPage($pdo, $admin, ['q' => 'SIM-RT-001'])['total'],
+        'search matches ticket and device references');
+    auditExpect(0, auditHistoryPage($pdo, $admin, ['q' => 'UNASSIGNED'])['total'],
+        'search does not expose unassigned branch events');
+
+    $manager = ['role' => 'MANAGER', 'user_id' => $adminId];
+    try {
+        auditHistoryPage($pdo, $manager, []);
+        throw new RuntimeException('Non-admin audit access was not rejected.');
+    } catch (DomainException) {
+        echo "PASS non-admin audit access rejected\n";
+    }
+} finally {
+    $pdo->rollBack();
+}
