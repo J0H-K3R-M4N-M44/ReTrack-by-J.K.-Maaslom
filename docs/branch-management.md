@@ -10,7 +10,7 @@ The current implementation supports:
 - Review details before writing.
 - Edit an existing branch profile.
 - Activate or deactivate a branch without deleting its history.
-- Store optional verified latitude/longitude values and show a Google Maps embed preview plus an external Google Maps link for geocoded branches.
+- Store optional verified latitude/longitude values and show all geocoded branches together on one shared Leaflet/OpenStreetMap map, with a Google Maps navigation link for each branch.
 - Audit create, update, deactivate and reactivate actions.
 - Reject stale profile submissions using a fingerprint of the stored branch values.
 - Keep the page administrator-only and reject invalid CSRF or expired/replayed forms.
@@ -43,8 +43,8 @@ After an application-only rollback, verify that the previous application can loa
 
 ## Acceptance
 
-The disposable-database regression checks profile and coordinate validation, create/update, coordinate persistence, stale-write rejection, active-staff deactivation denial, deactivate/reactivate and audit history. The migration runner adds nullable coordinate columns to existing databases. The Playwright scenario exercises the administrator page, review/save flow, edit, deactivation/reactivation, a Google Maps preview for test coordinates, CSRF rejection and 390px/320px overflow checks. CI evidence is required before marking the milestone accepted.
+The disposable-database regression checks profile and coordinate validation, create/update, coordinate persistence, stale-write rejection, active-staff deactivation denial, deactivate/reactivate and audit history. The migration runner adds nullable coordinate columns to existing databases. The Playwright scenario exercises the administrator page, review/save flow, edit, deactivation/reactivation, invalid and missing coordinates, multiple markers on one shared map, CSRF rejection and 390px/320px overflow checks. The browser suite uses a controlled Leaflet stub because external requests are blocked in CI; this verifies map initialization and marker data, not live tile delivery. CI evidence is required before marking the milestone accepted.
 
 ## Remaining branch work
 
-Add real verified coordinates for the actual Sogod service locations once those locations are confirmed. Do not invent or reuse test coordinates as production branch data. Do not embed a Google Maps API key in source control. A Google Maps iframe depends on external network access and may be blocked by privacy extensions or network policy; the external map link remains available as a fallback.
+Add real verified coordinates for the actual Sogod service locations once those locations are confirmed. Do not invent or reuse test coordinates as production branch data. Do not embed a Google Maps API key in source control. The shared map uses Leaflet with OpenStreetMap tiles and requires external network access for the library and map tiles. The branch list and Google Maps links remain available if those requests are blocked. OpenStreetMap attribution is displayed on the interactive map. The Google Maps links open the selected branch coordinates; they do not embed a Google map.
