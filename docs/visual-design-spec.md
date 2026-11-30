@@ -300,3 +300,12 @@ Both batches are on `MVP-Visual-Implementation-2026-11-30`. They are implementat
 - Changes remain scoped to the staff workspace. Public portal styling and legacy screens outside `.rt-layout` are not intentionally changed.
 - No business logic, route, permission, schema or data behavior changed.
 - Static source review only. Browser screenshots, computed-style checks, contrast calculations across all themes, mobile review and XAMPP verification are still pending.
+
+
+### Batch 06 — Three-theme visual regression coverage
+- Added a static Node check for the Ember, Tide and Linen token declarations, shared staff form/board token use, and semantic repair-status selectors.
+- Added a Playwright browser check for queue form and status-board computed colors in all three themes, primary accent foreground contrast, and horizontal overflow at 1440, 1024, 768, 390 and 320px.
+- The browser check captures desktop and mobile status-board screenshots for each theme as workflow artifacts.
+- Updated the existing public browser test's expected Linen form and board colors to the new neutral palette; no existing customer-flow assertions were intentionally removed.
+- Added both checks to the existing MVP stabilization workflow for this branch.
+- The checks are committed but have not yet been observed running successfully in GitHub Actions. They do not replace manual visual review, screen-reader review or Windows/XAMPP acceptance.
