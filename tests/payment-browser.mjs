@@ -146,7 +146,10 @@ try {
   await reasonField.fill('Duplicate invoice generated during counter review; no cash collected.');
   await billingAdmin.screenshot({ path: correctionScreens + '/bill-void-entry-1440.png', fullPage: true });
   await press(billingAdmin, 'Review void');
-  await billingAdmin.getByText('Duplicate invoice generated during counter review; no cash collected.', { exact: true }).waitFor();
+  await billingAdmin.locator('.payments-next-action').getByText('Reason:', { exact: false }).waitFor();
+  assert((await billingAdmin.locator('.payments-next-action').innerText()).includes(
+    'Duplicate invoice generated during counter review; no cash collected.'),
+    'Void review did not retain the entered reason.');
   await billingAdmin.screenshot({ path: correctionScreens + '/bill-void-confirmation-1440.png', fullPage: true });
   await press(billingAdmin, 'Confirm bill void');
   await billingAdmin.getByText(/This bill was voided\. Its original lines and audit history are retained\./).waitFor();
