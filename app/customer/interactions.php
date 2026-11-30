@@ -299,7 +299,7 @@ function customerInteractionWithdraw(
 function customerInteractionPortalData(PDO $pdo, int $deviceId): array
 {
     $query = $pdo->prepare(
-        'SELECT thread_id, thread_type, subject, status, created_at, updated_at
+        'SELECT thread_id, thread_type, subject, request_category, status, created_at, updated_at
          FROM customer_interaction_threads
          WHERE ticket_device_id = ? ORDER BY updated_at DESC, thread_id DESC',
     );
