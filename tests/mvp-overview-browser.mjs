@@ -171,7 +171,7 @@ try {
   assert(new URL(page.url()).searchParams.get('tab') === 'workbench');
   assert(!(await page.locator('.analytics-grid').isVisible()),
     'Overview KPIs leaked into the workbench tab.');
-  await page.getByRole('navigation', { name: 'Workspace pages' }).getByRole('link', { name: 'Customers' }).click();
+  await page.locator('.rt-side nav a[aria-label="Customers"]').click();
   assert(!(await page.locator('.welcome-actions').isVisible()),
     'Quick actions leaked into the customer roster.');
   await page.goto(base + '/admin/dashboard.php');
