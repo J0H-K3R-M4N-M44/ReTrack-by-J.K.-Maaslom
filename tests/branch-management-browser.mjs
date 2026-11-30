@@ -70,7 +70,7 @@ try {
   await page.screenshot({ path: 'branch-review-dialogue-1440.png', fullPage: true });
   await page.getByRole('button', { name: 'Save branch profile' }).click();
   await page.getByRole('status').getByText('Branch created.').waitFor();
-  await page.getByText(code).waitFor();
+  await page.locator('tr').filter({ hasText: code }).waitFor();
   await page.getByRole('heading', { name: 'Branch map' }).waitFor();
   const sharedMap = page.locator('#branch-shared-map');
   await sharedMap.waitFor();
