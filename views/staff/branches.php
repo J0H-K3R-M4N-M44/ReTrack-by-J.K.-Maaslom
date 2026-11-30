@@ -17,7 +17,7 @@
 <?php
 $workspaceUser = $admin;
 $currentSection = 'branches';
-require __DIR__ . '/../views/workspace/navigation.php';
+require __DIR__ . '/../workspace/navigation.php';
 ?>
 <main id="rt-main" class="staff-page rt-content" tabindex="-1">
     <header class="staff-heading rt-page-head">
