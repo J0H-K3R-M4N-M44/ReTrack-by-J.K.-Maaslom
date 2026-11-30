@@ -128,6 +128,47 @@ async function checkRole(role, destination) {
 }
 
 try {
+  // Dedicated Admin browser journey: void an unpaid bill, retain its history, then issue a replacement.
+  const correctionScreens = process.env.RUNNER_TEMP + '/payment-correction-screens';
+  mkdirSync(correctionScreens, { recursive: true });
+  const billingAdmin = await login('admin', 1440);
+  await billingAdmin.goto(base + '/admin/cash.php?bill_id=' + fixture.void_bill);
+  await billingAdmin.getByRole('heading', { name: 'Bill items' }).waitFor();
+  await billingAdmin.getByText('Replacement browser test repair', { exact: true }).waitFor();
+  await billingAdmin.getByRole('link', { name: 'Void unpaid bill' }).click();
+  await billingAdmin.getByRole('heading', { name: 'Void unpaid bill' }).waitFor();
+  const voidForm = billingAdmin.locator('form.payments-action');
+  const reasonField = voidForm.locator('[name=reason]');
+  await voidForm.locator('[name=confirm]').check();
+  await press(billingAdmin, 'Review void');
+  assert.equal(await reasonField.evaluate(element => element.validity.valueMissing), true,
+    'Void form accepted an empty reason.');
+  await reasonField.fill('Duplicate invoice generated during counter review; no cash collected.');
+  await billingAdmin.screenshot({ path: correctionScreens + '/bill-void-entry-1440.png', fullPage: true });
+  await press(billingAdmin, 'Review void');
+  await billingAdmin.getByText('Duplicate invoice generated during counter review; no cash collected.', { exact: true }).waitFor();
+  await billingAdmin.screenshot({ path: correctionScreens + '/bill-void-confirmation-1440.png', fullPage: true });
+  await press(billingAdmin, 'Confirm bill void');
+  await billingAdmin.getByText(/This bill was voided\. Its original lines and audit history are retained\./).waitFor();
+  await billingAdmin.getByText('Replacement browser test repair', { exact: true }).waitFor();
+  await billingAdmin.screenshot({ path: correctionScreens + '/original-voided-bill-history-1440.png', fullPage: true });
+  await billingAdmin.getByRole('link', { name: 'Prepare replacement bill' }).click();
+  await billingAdmin.getByRole('heading', { name: 'Issue final bill' }).waitFor();
+  await billingAdmin.locator('[name=confirm]').check();
+  await press(billingAdmin, 'Review bill issuance');
+  await billingAdmin.screenshot({ path: correctionScreens + '/replacement-bill-review-1440.png', fullPage: true });
+  await press(billingAdmin, 'Issue final bill');
+  await billingAdmin.getByRole('heading', { name: 'Record counter cash' }).waitFor();
+  await billingAdmin.getByText('Replacement browser test repair', { exact: true }).waitFor();
+  const replacementUrl = billingAdmin.url();
+  assert(!replacementUrl.includes('bill_id=' + fixture.void_bill),
+    'Replacement action returned to the original voided bill.');
+  await billingAdmin.screenshot({ path: correctionScreens + '/replacement-issued-bill-1440.png', fullPage: true });
+  const replacementLink = await billingAdmin.locator('a[href*="bill_id="]').first().getAttribute('href').catch(() => null);
+  assert(replacementLink || replacementUrl.includes('bill_id='),
+    'Replacement bill page did not expose a bill record URL.');
+  await billingAdmin.context().close();
+
   const manager = await login('manager', 1440);
   // Exercise shelf quarantine and a verified count through the real manager UI.
   await manager.goto(base + '/admin/inventory.php?branch=' + fixture.branch);
