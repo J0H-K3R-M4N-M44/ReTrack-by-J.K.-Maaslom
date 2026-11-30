@@ -24,9 +24,9 @@ These are the values currently declared in `css/workspace-design.css`, not newly
 |---|---|---|---|---|---|
 | Ember (system default) | `#fffbeb` | `#fef3c7` | `#a16207` | `#1c0d02` | `#b7791f` |
 | Tide | `#0b0f1a` | `#121828` | `#7fa6ff` | `#eaf0ff` | `#52627c` |
-| Linen | `#fffbeb` | `#fef3c7` | `#a16207` | `#1c0d02` | `#b7791f` |
+| Linen | `#f4f2ed` | `#fffefa` | `#49677f` | `#242b33` | `#c8cdd1` |
 
-**Finding to resolve before a theme implementation:** the current stylesheet gives Ember and Linen the same declared colors; Ember is the root/default token set and Linen repeats it. The JavaScript maps the system preference to `data-theme="ember"`, while the CSS has no separate explicit Ember selector. The board therefore does not pretend these are three visually distinct palettes. A later approved design pass should decide whether Ember becomes the warm branded theme and Linen becomes a quieter neutral theme, while preserving user preferences and checking contrast.
+**Current implementation:** Ember is the warm amber identity, Tide is the dark blue theme, and Linen is a restrained neutral light theme. The shared staff workspace uses theme tokens for shell, form and operational surfaces. Repair-status colors remain semantic. Three-theme browser regression checks are now part of the visual implementation branch; their CI result and human visual review remain pending.
 
 ## Reference sources
 
