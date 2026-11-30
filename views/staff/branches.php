@@ -9,8 +9,6 @@
     <link rel="stylesheet" href="../css/staff.css">
     <link rel="stylesheet" href="../css/workspace.css">
     <link rel="stylesheet" href="../css/workspace-design.css">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
     <script src="../js/workspace-design.js" defer></script>
 </head>
 <body class="dashboard-body rt-layout">
@@ -125,15 +123,19 @@ require __DIR__ . '/../workspace/navigation.php';
         'address' => (string)($row['address'] ?? ''),
         'latitude' => (float)$row['latitude'],
         'longitude' => (float)$row['longitude'],
+        'active' => (int)$row['is_active'] === 1,
         'url' => 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($row['latitude'] . ',' . $row['longitude']),
     ], $mappedBranches);
     ?>
     <section class="dashboard-card branch-map-section" aria-labelledby="branch-map-heading">
         <h2 id="branch-map-heading">Branch map</h2>
-        <p>All branches with verified coordinates appear together. Map tiles are provided by OpenStreetMap; each branch also has a Google Maps link for navigation.</p>
+        <p>All branches with verified coordinates appear together on Google Maps. Select a marker for branch details or open its directions in Google Maps.</p>
         <?php if ($mappedBranches): ?>
-            <div id="branch-shared-map" class="branch-shared-map" role="region" aria-label="Shared map of geocoded branches" data-branch-count="<?= count($mappedBranches) ?>">
-                <p class="branch-map-fallback">Loading map tiles. If the map does not appear, use the branch links below to open locations in Google Maps.</p>
+            <div id="branch-shared-map" class="branch-shared-map" role="region"
+                 aria-label="Google map of repair branches"
+                 data-api-key="<?= h($googleMapsApiKey) ?>"
+                 data-branch-count="<?= count($mappedBranches) ?>">
+                <p class="branch-map-fallback" role="status">Google Maps is not configured. Use the branch links below to open locations and directions.</p>
             </div>
             <ul class="branch-map-list" aria-label="Mapped branches">
                 <?php foreach ($mappedBranches as $row): ?>
@@ -142,43 +144,91 @@ require __DIR__ . '/../workspace/navigation.php';
                         <div><strong><?= h($row['branch_name']) ?></strong> <small><?= h($row['branch_code']) ?></small>
                             <span><?= h($row['address'] ?: 'Address not provided') ?></span>
                         </div>
-                        <a class="secondary-btn" href="https://www.google.com/maps/search/?api=1&amp;query=<?= $mapQuery ?>" target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
+                        <a class="secondary-btn" href="https://www.google.com/maps/dir/?api=1&amp;destination=<?= $mapQuery ?>" target="_blank" rel="noopener noreferrer">Get directions</a>
                     </li>
                 <?php endforeach; ?>
             </ul>
             <script type="application/json" id="branch-map-data"><?= json_encode($mapData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?></script>
             <script>
-            document.addEventListener('DOMContentLoaded', () => {
+            (() => {
                 const element = document.getElementById('branch-shared-map');
                 const dataElement = document.getElementById('branch-map-data');
-                if (!element || !dataElement || !window.L) return;
+                if (!element || !dataElement) return;
+
+                const apiKey = element.dataset.apiKey;
+                if (!apiKey) return;
+
                 const branches = JSON.parse(dataElement.textContent);
-                const map = L.map(element, {scrollWheelZoom: false});
-                const tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    maxZoom: 19,
-                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                });
-                tiles.once('load', () => element.querySelector('.branch-map-fallback')?.remove());
-                tiles.addTo(map);
-                const markers = branches.map(branch => {
-                    const marker = L.marker([branch.latitude, branch.longitude]).addTo(map);
-                    const popup = document.createElement('div');
-                    const heading = document.createElement('strong');
-                    heading.textContent = branch.name + ' (' + branch.code + ')';
-                    const address = document.createElement('p');
-                    address.textContent = branch.address || 'Address not provided';
-                    const link = document.createElement('a');
-                    link.href = branch.url;
-                    link.target = '_blank';
-                    link.rel = 'noopener noreferrer';
-                    link.textContent = 'Open in Google Maps';
-                    popup.append(heading, address, link);
-                    marker.bindPopup(popup);
-                    return marker;
-                });
-                if (markers.length === 1) map.setView(markers[0].getLatLng(), 13);
-                else map.fitBounds(L.featureGroup(markers).getBounds().pad(0.15));
-            });
+                const fallback = element.querySelector('.branch-map-fallback');
+                const showFallback = (message) => {
+                    if (fallback) fallback.textContent = message;
+                };
+
+                window.initRepairTrackBranchMap = () => {
+                    if (!window.google?.maps) {
+                        showFallback('Google Maps could not be loaded. Use the branch links below for directions.');
+                        return;
+                    }
+
+                    const map = new google.maps.Map(element, {
+                        center: { lat: 10.0, lng: 124.0 },
+                        zoom: 10,
+                        mapTypeControl: false,
+                        streetViewControl: false,
+                        fullscreenControl: true,
+                        clickableIcons: false,
+                    });
+                    const bounds = new google.maps.LatLngBounds();
+                    const infoWindow = new google.maps.InfoWindow();
+                    const markers = branches.map((branch) => {
+                        const position = { lat: branch.latitude, lng: branch.longitude };
+                        const marker = new google.maps.Marker({
+                            map,
+                            position,
+                            title: branch.name + ' (' + branch.code + ')',
+                            label: branch.active ? undefined : 'I',
+                        });
+
+                        const content = document.createElement('div');
+                        const heading = document.createElement('strong');
+                        heading.textContent = branch.name + ' (' + branch.code + ')';
+                        const address = document.createElement('p');
+                        address.textContent = branch.address || 'Address not provided';
+                        const state = document.createElement('p');
+                        state.textContent = branch.active ? 'Active branch' : 'Inactive branch';
+                        const directions = document.createElement('a');
+                        directions.href = branch.url.replace('/search/?', '/dir/?');
+                        directions.target = '_blank';
+                        directions.rel = 'noopener noreferrer';
+                        directions.textContent = 'Get directions';
+                        content.append(heading, address, state, directions);
+
+                        marker.addListener('click', () => {
+                            infoWindow.setContent(content);
+                            infoWindow.open({ map, anchor: marker });
+                        });
+                        bounds.extend(position);
+                        return marker;
+                    });
+
+                    if (markers.length === 1) {
+                        map.setCenter(markers[0].getPosition());
+                        map.setZoom(14);
+                    } else if (markers.length > 1) {
+                        map.fitBounds(bounds, 48);
+                    }
+                    fallback?.remove();
+                };
+
+                const script = document.createElement('script');
+                script.src = 'https://maps.googleapis.com/maps/api/js?key=' +
+                    encodeURIComponent(apiKey) +
+                    '&callback=initRepairTrackBranchMap&loading=async&v=weekly';
+                script.async = true;
+                script.defer = true;
+                script.onerror = () => showFallback('Google Maps failed to load. Check the API key, enabled APIs, billing and allowed referrers. Use the branch links below for directions.');
+                document.head.append(script);
+            })();
             </script>
         <?php else: ?>
             <p>No verified map coordinates yet. Add coordinates to a branch profile to show it on the shared map.</p>
