@@ -121,11 +121,11 @@ function staffReportOpenBalances(PDO $pdo, string $scope, array $parameters): ar
 
 function staffReportSelectedChoices(string $summary, array $choices): array
 {
-    $summary = str_replace(["\\r\\n", "\\r"], "\\n", $summary);
+    $summary = str_replace(["\r\n", "\r"], "\n", $summary);
     if (!str_starts_with($summary, 'Selected: ')) {
         return [];
     }
-    $parts = explode("\\nDetails: ", substr($summary, 10), 2);
+    $parts = explode("\nDetails: ", substr($summary, 10), 2);
     $selected = explode('; ', $parts[0]);
     if (array_diff($selected, $choices)) {
         return [];
