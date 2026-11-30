@@ -57,6 +57,16 @@ function customerInteractionAccess(
     return ['ticket' => $ticket, 'device' => $device];
 }
 
+function customerInteractionRequestCategories(): array
+{
+    return [
+        'MEMORY' => 'Memory / RAM', 'STORAGE' => 'Storage / SSD',
+        'BATTERY' => 'Battery / power', 'DISPLAY' => 'Display / screen',
+        'COOLING' => 'Cooling / fan', 'NETWORK' => 'Network / connectivity',
+        'SOFTWARE' => 'Software / operating system', 'OTHER' => 'Other',
+    ];
+}
+
 function customerInteractionValidateMessage(string $message): string
 {
     $message = trim($message);
@@ -89,6 +99,7 @@ function customerInteractionCreate(
     string $type,
     string $subject,
     string $message,
+    string $category = '',
 ): int {
     $allowed = ['CONVERSATION', 'UPGRADE', 'CUSTOMIZATION', 'CANCELLATION'];
     if (!in_array($type, $allowed, true)) {
@@ -96,9 +107,25 @@ function customerInteractionCreate(
     }
     $message = customerInteractionValidateMessage($message);
     $subject = trim($subject);
+    $category = strtoupper(trim($category));
+    $requestCategories = customerInteractionRequestCategories();
+    if (in_array($type, ['UPGRADE', 'CUSTOMIZATION'], true)) {
+        if (!array_key_exists($category, $requestCategories)) {
+            throw new DomainException('Choose a category for this upgrade or customization request.');
+        }
+        if ($subject !== '' && mb_strlen($subject) > 160) {
+            throw new DomainException('Keep request details within 160 characters.');
+        }
+        if ($subject === '') {
+            $subject = $requestCategories[$category];
+        }
+    } elseif ($category !== '') {
+        throw new DomainException('A category is only used for upgrade or customization requests.');
+    }
     if ($type === 'CONVERSATION') {
         $subject = 'Conversation with the service team';
-    } elseif ($subject === '' || mb_strlen($subject) > 160) {
+    } elseif (!in_array($type, ['UPGRADE', 'CUSTOMIZATION'], true) &&
+        ($subject === '' || mb_strlen($subject) > 160)) {
         throw new DomainException('Enter a short subject (up to 160 characters) for this request.');
     }
 
@@ -150,9 +177,9 @@ function customerInteractionCreate(
 
         $pdo->prepare(
             'INSERT INTO customer_interaction_threads
-             (ticket_device_id, thread_type, subject, status, opened_by, opened_by_user_id, created_at, updated_at)
-             VALUES (?, ?, ?, \'OPEN\', \'CUSTOMER\', NULL, UTC_TIMESTAMP(), UTC_TIMESTAMP())',
-        )->execute([$deviceId, $type, $subject]);
+             (ticket_device_id, thread_type, subject, request_category, status, opened_by, opened_by_user_id, created_at, updated_at)
+             VALUES (?, ?, ?, ?, \'OPEN\', \'CUSTOMER\', NULL, UTC_TIMESTAMP(), UTC_TIMESTAMP())',
+        )->execute([$deviceId, $type, $subject, in_array($type, ['UPGRADE', 'CUSTOMIZATION'], true) ? $category : null]);
         $threadId = (int) $pdo->lastInsertId();
         customerInteractionInsertMessage($pdo, $threadId, 'CUSTOMER', null, $message);
         $pdo->prepare(
