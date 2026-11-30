@@ -475,7 +475,7 @@ $insertHistory = $pdo->prepare(
     "INSERT INTO ticket_status_events
      (ticket_device_id, from_status, to_status, actor_type, actor_user_id,
       public_summary, is_customer_visible, created_at)
-     VALUES (?, ?, ?, 'USER', ?, ?, 1, DATE_ADD(UTC_TIMESTAMP(), INTERVAL ? SECOND))",
+     VALUES (?, ?, ?, 'USER', ?, ?, 1, DATE_ADD('2099-01-01 00:00:00', INTERVAL ? SECOND))",
 );
 for ($sequence = 1; $sequence <= 11; $sequence++) {
     $insertHistory->execute([
@@ -503,7 +503,7 @@ checkPublic(
         static fn(int $sequence): string => 'PAGINATION_SENTINEL_' . $sequence,
         range(11, 1),
     ),
-    'Customer timeline pagination sentinels are not consistently newest-first',
+    'Customer timeline pagination sentinels are not consistently newest-first: ' . implode(', ', array_column($paginationSentinels, 'public_summary')),
 );
 $historyIds = array_column($combinedHistory, 'status_event_id');
 checkPublic(
