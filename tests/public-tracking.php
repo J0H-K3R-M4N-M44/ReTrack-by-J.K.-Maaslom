@@ -475,7 +475,7 @@ $insertHistory = $pdo->prepare(
     "INSERT INTO ticket_status_events
      (ticket_device_id, from_status, to_status, actor_type, actor_user_id,
       public_summary, is_customer_visible, created_at)
-     VALUES (?, ?, ?, 'USER', ?, ?, 1, DATE_SUB(UTC_TIMESTAMP(), INTERVAL ? SECOND))",
+     VALUES (?, ?, ?, 'USER', ?, ?, 1, DATE_ADD(UTC_TIMESTAMP(), INTERVAL ? SECOND))",
 );
 for ($sequence = 1; $sequence <= 11; $sequence++) {
     $insertHistory->execute([
