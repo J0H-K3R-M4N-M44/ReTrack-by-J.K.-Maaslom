@@ -10,6 +10,7 @@ The current implementation supports:
 - Review details before writing.
 - Edit an existing branch profile.
 - Activate or deactivate a branch without deleting its history.
+- Store optional verified latitude/longitude values and show a Google Maps embed preview plus an external Google Maps link for geocoded branches.
 - Audit create, update, deactivate and reactivate actions.
 - Reject stale profile submissions using a fingerprint of the stored branch values.
 - Keep the page administrator-only and reject invalid CSRF or expired/replayed forms.
@@ -21,12 +22,13 @@ The current implementation supports:
 - Existing repair, custody, payment and audit records are retained.
 - Deactivation does not automatically move tickets, staff, inventory or storage locations.
 - Staff must be reassigned/deactivated and open repairs completed/transferred before deactivation.
-- This does not yet provide a branch transfer wizard, branch-specific operating hours, service coverage, map coordinates or Google Maps display.
+- Coordinates are optional and must be confirmed from the actual shop location; the project does not guess a location from the town/address.
+- This does not yet provide a branch transfer wizard, branch-specific operating hours or service coverage.
 
 ## Acceptance
 
-The disposable-database regression checks profile validation, create/update, stale-write rejection, active-staff deactivation denial, deactivate/reactivate and audit history. The Playwright scenario exercises the administrator page, review/save flow, edit, deactivation/reactivation, CSRF rejection and 390px/320px overflow checks. CI evidence is required before marking the milestone accepted.
+The disposable-database regression checks profile and coordinate validation, create/update, coordinate persistence, stale-write rejection, active-staff deactivation denial, deactivate/reactivate and audit history. The migration runner adds nullable coordinate columns to existing databases. The Playwright scenario exercises the administrator page, review/save flow, edit, deactivation/reactivation, a Google Maps preview for test coordinates, CSRF rejection and 390px/320px overflow checks. CI evidence is required before marking the milestone accepted.
 
-## Next map milestone
+## Remaining branch work
 
-Add optional latitude/longitude fields with validation and a reversible schema migration. The branch directory can then display a local, non-secret location map and offer a Google Maps directions/search link. Do not embed a live Google Maps API key in source control. Until the coordinates and map UI are implemented and tested, the assigned Google Maps branch-simulation requirement remains incomplete.
+Add real verified coordinates for the actual Sogod service locations once those locations are confirmed. Do not invent or reuse test coordinates as production branch data. Do not embed a Google Maps API key in source control. A Google Maps iframe depends on external network access and may be blocked by privacy extensions or network policy; the external map link remains available as a fallback.
