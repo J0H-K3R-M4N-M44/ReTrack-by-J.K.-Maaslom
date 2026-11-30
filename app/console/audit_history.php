@@ -14,7 +14,7 @@ function auditHistoryPage(PDO $pdo, array $user, array $input): array
     }
 
     $category = requestText($input, 'category');
-    if (!in_array($category, ['', 'repairs', 'estimates', 'inventory', 'staff', 'branches'], true)) {
+    if (!in_array($category, ['', 'repairs', 'estimates', 'billing', 'inventory', 'staff', 'branches'], true)) {
         $category = '';
     }
     $search = mb_substr(trim(requestText($input, 'q')), 0, 100, 'UTF-8');
@@ -61,6 +61,26 @@ function auditHistoryPage(PDO $pdo, array $user, array $input): array
             AND e.entity_id = q.quote_id
         JOIN ticket_devices d ON d.ticket_device_id = q.ticket_device_id
         JOIN repair_tickets t ON t.ticket_id = d.ticket_id AND t.record_stage = 'ISSUED'
+        JOIN branches b ON b.branch_id = t.accountable_branch_id AND b.is_active = 1
+        LEFT JOIN users actor ON actor.user_id = e.actor_user_id
+
+        UNION ALL
+
+        SELECT e.audit_event_id, e.created_at AS event_at, e.action,
+            'Bill' AS entity_label, COALESCE(rb.bill_number, CONCAT('Bill #', rb.bill_id)) AS reference,
+            b.branch_name, b.branch_id, NULL AS related_branch_id,
+            COALESCE(actor.full_name,
+                CASE e.actor_type WHEN 'SYSTEM' THEN 'System' WHEN 'CUSTOMER' THEN 'Customer'
+                ELSE 'Staff account unavailable' END) AS actor_name,
+            'billing' AS category
+        FROM audit_events e
+        JOIN repair_bills rb ON e.entity_type = 'repair_bill'
+            AND e.entity_id = rb.bill_id
+            AND e.action IN (
+                'BILL_ISSUED', 'COUNTER_CASH_RECEIVED', 'BILL_VOIDED',
+                'CORRECTION_RECORDED', 'REFUND_RECORDED'
+            )
+        JOIN repair_tickets t ON t.ticket_id = rb.ticket_id AND t.record_stage = 'ISSUED'
         JOIN branches b ON b.branch_id = t.accountable_branch_id AND b.is_active = 1
         LEFT JOIN users actor ON actor.user_id = e.actor_user_id
 
