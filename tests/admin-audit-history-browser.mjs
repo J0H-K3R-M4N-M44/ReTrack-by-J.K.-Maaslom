@@ -19,9 +19,9 @@ try {
   const page = await context.newPage();
   await page.goto(origin + '/admin/login.php');
   await page.locator('#email').fill('admin@example.test');
-  await page.locator('#password').fill('ConsoleDemo2026!');
+  await page.locator('#password').fill('DemoRepair2026!');
   await page.getByRole('button', { name: 'Login', exact: true }).click();
-  await page.waitForURL('**/staff_home.php');
+  await page.waitForURL('**/admin/dashboard.php');
 
   await page.goto(origin + '/admin/audit-history.php');
   await page.getByRole('heading', { name: 'Audit history' }).waitFor();
@@ -55,7 +55,7 @@ try {
   const viewer = await viewerContext.newPage();
   await viewer.goto(origin + '/admin/login.php');
   await viewer.locator('#email').fill('demo.user6@example.test');
-  await viewer.locator('#password').fill('ConsoleDemo2026!');
+  await viewer.locator('#password').fill('DemoRepair2026!');
   await viewer.getByRole('button', { name: 'Login', exact: true }).click();
   await viewer.waitForURL('**/staff_home.php');
   const denied = await viewer.goto(origin + '/admin/audit-history.php');
