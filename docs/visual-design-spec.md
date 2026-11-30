@@ -232,7 +232,23 @@ Implement only after the direction is approved. Keep each batch small and indepe
 - Do not remove existing controls, filters, history, tables or role-specific functions to make screenshots look cleaner.
 - Keep the implementation student-readable and maintainable in the existing PHP/CSS structure.
 
-## 11. Related references
+## 11. Baseline implementation audit
+
+The following observations were checked against the current stylesheet and appearance script on this branch. They are implementation risks to address in small batches, not permission to change the design yet.
+
+| Area | Current source observation | Design implication |
+|---|---|---|
+| Global typography | `css/base.css` sets Georgia / Times New Roman globally. | The sans-serif direction remains a proposal. Compare representative screens before changing the global stack. |
+| Staff shell | `css/workspace-design.css` already supplies theme tokens, fixed desktop sidebar, sticky top bar, responsive mobile dock, solid/glass surface settings and reduced-motion/transparency fallbacks. | Refine this shared shell rather than introducing a second navigation or token layer. |
+| Theme differentiation | `css/workspace-design.css` declares the same light palette for Ember and Linen; `js/workspace-design.js` maps system preference to Ember. | Do not advertise Ember and Linen as distinct palettes until Linen receives a separately approved, contrast-tested palette. |
+| Status chips | `css/workspace.css` contains hard-coded pale status text and borders originally suited to dark surfaces. | Check cascade and contrast in Ember, Tide and Linen before changing chip colors. Preserve the semantic status mapping and visible labels. |
+| Public forms | `css/public.css` uses dark input surfaces and light-theme public page/card surfaces. | Review input, placeholder, focus and error states together; do not assume the staff theme tokens cover the public portal. |
+| Legacy dashboard | `css/dashboard.css` retains its own dark shell and hover treatments while some content is restyled through the staff workspace layer. | Treat admin dashboard integration as a separate screen-level pass; verify for conflicting legacy selectors. |
+| Motion | The shared workspace layer has reduced-motion and reduced-transparency fallbacks; base styles also suppress motion under reduced-motion preference. | Add transitions selectively and verify no duplicate or conflicting animation rules. |
+
+The visual reference board's dashboard counts and ticket rows are explicitly illustrative. They must never be copied into live views or tests as real business data.
+
+## 12. Related references
 
 - [Visual reference board](visual-reference-board.md)
 - [Shared design system baseline](design-system.md)
