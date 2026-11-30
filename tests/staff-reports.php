@@ -135,7 +135,13 @@ try {
     $pay($bill($ticket('market', '-4 days'), '300.00', 'USD'), '1.50', '+4 days');
     $bill($ticket('market', '-4 days'), '800.00', 'PHP', 'DRAFT');
     $station = $ticket('station', '+2 days');
-    $device($station, 1, 'tech', '+4 days', null, 'READY_FOR_PICKUP');
+    $stationDevice = $device($station, 1, 'tech', '+4 days', null, 'READY_FOR_PICKUP');
+    $pdo->prepare('UPDATE ticket_devices SET reported_symptoms = ?, condition_notes = ? WHERE ticket_device_id = ?')
+        ->execute(['Selected: Will not turn on', 'Selected: Scratched casing', $stationDevice]);
+    $pdo->prepare("INSERT INTO customer_interaction_threads
+        (ticket_device_id, thread_type, subject, request_category, opened_by)
+        VALUES (?, 'CUSTOMIZATION', 'More memory', 'MEMORY', 'CUSTOMER')")
+        ->execute([$stationDevice]);
     $pay($bill($station, '40.00'), '9.99', '+6 days');
     foreach (['inactive', 'outside'] as $key) {
         $hidden = $ticket($key, '+1 day', 'CLOSED');
@@ -159,6 +165,11 @@ try {
         'Demand report counts upgrade request types within branch scope');
     checkReport($ops['demand']['requestCategories'] === ['STORAGE' => 1],
         'Demand report counts only explicit request categories within branch scope');
+    checkReport(!isset($ops['demand']['problems']['Will not turn on']) &&
+        !isset($ops['demand']['damage']['Scratched casing']),
+        'Selected branch excludes structured demand from another assigned branch');
+    checkReport(!isset($ops['demand']['requestCategories']['MEMORY']),
+        'Selected branch excludes upgrade categories from another assigned branch');
     $pdo->exec('SAVEPOINT more_returns');
     $device($ticket('market', '-1 day', 'CLOSED'), 1, 'tech', null, '+0 seconds', 'COMPLETED');
     $device($ticket('market', '+3 days', 'CLOSED'), 1, 'tech', null, '+2 days', 'COMPLETED');
@@ -167,8 +178,17 @@ try {
         'Average weights devices, includes older intakes and excludes reversed date pairs');
     $pdo->exec('ROLLBACK TO SAVEPOINT more_returns');
     checkReport(loadStaffReport($pdo, $staff['manager'], $period, $market) === $ops, 'Manager and admin use the same branch rules');
-    checkReport(loadStaffReport($pdo, $staff['manager'], $period, null)['totals'] ===
+    $allAssigned = loadStaffReport($pdo, $staff['manager'], $period, null);
+    checkReport($allAssigned['totals'] ===
         ['received' => 4, 'started' => 4, 'returned' => 2], 'Only active assigned branches contribute');
+    checkReport($allAssigned['demand']['problems'] ===
+        ['Will not charge' => 1, 'Overheating' => 1, 'Will not turn on' => 1],
+        'All-branch demand includes structured problems from assigned active branches');
+    checkReport($allAssigned['demand']['damage'] ===
+        ['Cracked screen' => 1, 'Damaged port' => 1, 'Scratched casing' => 1],
+        'All-branch demand includes visible damage from assigned active branches');
+    checkReport($allAssigned['demand']['requestCategories'] === ['STORAGE' => 1, 'MEMORY' => 1],
+        'All-branch demand includes explicit customer request categories across assigned active branches');
     $tech = loadStaffReport($pdo, $staff['tech'], $period, $market);
     checkReport($tech['totals'] === ['started' => 2, 'tested' => 2, 'ready' => 1], 'Current technician scope, re-tests and notes');
     checkReport(array_sum(array_column($tech['statusCounts'], 'total')) === 2, 'Only active assigned workload');
