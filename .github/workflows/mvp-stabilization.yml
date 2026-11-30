@@ -29,6 +29,7 @@ on:
       - 'admin/branches.php'
       - 'views/staff/branches.php'
       - 'tests/branch-management.php'
+      - 'tests/branch-management-browser.mjs'
       - 'views/staff/locations.php'
       - 'tests/storage-locations.php'
       - 'tests/storage-locations-browser.mjs'
@@ -222,6 +223,7 @@ jobs:
           php -l admin/branches.php
           php -l views/staff/branches.php
           php -l tests/branch-management.php
+          node --check tests/branch-management-browser.mjs
           php tests/branch-management.php
           php -l app/parts/requests.php
           php -l admin/part_requests.php
@@ -245,7 +247,7 @@ jobs:
           curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null http://127.0.0.1:8742/admin/login.php
           node tests/workspace-browser.mjs
           case "${{ matrix.suite }}" in
-            quotes) node tests/quotes-browser.mjs && node tests/storage-locations-browser.mjs && node tests/consoles-browser.mjs ;;
+            quotes) node tests/quotes-browser.mjs && node tests/storage-locations-browser.mjs && node tests/branch-management-browser.mjs && node tests/consoles-browser.mjs ;;
             public) php tests/public-tracking.php && php tests/customer-interactions.php && node tests/mvp-accessibility-browser.mjs && node tests/public-browser.mjs && node tests/customer-interactions-browser.mjs && node tests/home-browser.mjs ;;
             *) exit 2 ;;
           esac
@@ -256,6 +258,7 @@ jobs:
           name: mvp-${{ matrix.suite }}-browser-screens
           path: |
             quote-*.png
+            branch-*.png
             public-tracking-mobile.png
             home-mobile.png
             home-desktop.png
