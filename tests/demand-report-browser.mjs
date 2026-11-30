@@ -28,7 +28,7 @@ async function capture(width, height, name) {
   const demand = page.locator('[aria-labelledby="demand-heading"]');
   for (const label of ['Reported problems', 'Will not charge', 'Overheating',
     'Visible damage', 'Cracked screen', 'Damaged port', 'Customer upgrade demand',
-    'Upgrade requests', 'Customization requests']) {
+    'Upgrade requests', 'Customization requests', 'Requested areas', 'Storage / SSD']) {
     await assertText(demand, label);
   }
   assert.equal(await demand.getByText('Larger SSD', { exact: true }).count(), 0,
