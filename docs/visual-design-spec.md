@@ -284,3 +284,11 @@ Both batches are on `MVP-Visual-Implementation-2026-11-30`. They are implementat
 - Do not change the Linen token values alone. First inventory and replace the staff-workspace hard-coded surface/text overrides with theme tokens, then check status colors separately so semantic state hues remain distinct.
 - The legacy admin dashboard and public pages require separate review; this staff-workspace batch must not silently restyle them.
 - No screenshot, browser, contrast or XAMPP test is claimed for this audit or Batch 03.
+
+### Batch 04 — Theme-tokenized operational surfaces
+- Replaced the final warm-theme hard-coded surface and text declarations in the shared workspace stylesheet with the existing `--rt-text`, `--rt-muted`, `--rt-panel`, `--rt-soft`, `--rt-line` and `--rt-accent` tokens.
+- Applied the token layer only beneath `.rt-layout` for tables, board lanes/cards, trend summaries/tooltips, empty states and estimate breakdown details.
+- Kept repair-status chips on their explicit semantic color palette (including delivery/transit states); labels remain visible and color is not the only status cue.
+- This is groundwork for theme differentiation, not the completed Linen palette. Other legacy selectors and role-specific screens still require review.
+- No business logic, permissions, routes or public-page styles were changed.
+- Browser screenshots, computed-style checks and per-theme contrast verification remain pending.
