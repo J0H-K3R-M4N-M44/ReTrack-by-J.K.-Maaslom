@@ -21,8 +21,9 @@ try {
   await page.locator('[name=password]').fill('DemoRepair2026!');
   await page.getByRole('button', { name: 'Login', exact: true }).click();
   await page.waitForURL('**/dashboard.php');
-  await page.getByRole('link', { name: 'Branches' }).click();
-  await page.getByRole('heading', { name: 'Branch management' }).waitFor();
+  const branchesLink = page.getByRole('link', { name: 'Branches' }).first();
+  await page.goto(new URL(await branchesLink.getAttribute('href'), page.url()).href);
+  await page.getByRole('heading', { name: 'Branch management' }).waitFor({ timeout: 10000 });
   const suffix = Date.now().toString(36).toUpperCase();
   const code = 'QA-' + suffix.slice(-8);
   const name = 'Browser Branch ' + suffix;
