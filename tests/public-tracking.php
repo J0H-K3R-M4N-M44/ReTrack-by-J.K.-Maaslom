@@ -700,6 +700,22 @@ checkPublic(publicRepair($pdo, $shortCode, $portalPin) !== null,
     'Short-code portal access failed with the recorded phone suffix');
 checkPublic(publicRepair($pdo, $shortCode, '0000') === null,
     'Incorrect PIN opened customer tracking');
+rejectPublic(
+    fn() => publicDecideQuote(
+        $pdo, $shortCode, '0000', $decisionDeviceId, 1, 'APPROVED',
+    ),
+);
+rejectPublic(
+    fn() => publicDecideQuote(
+        $pdo, $shortCode, $portalPin, (int) $fixture['outside'], 1, 'APPROVED',
+    ),
+);
+$pendingDecisionQuery = $pdo->prepare(
+    'SELECT quote_status FROM repair_quotes WHERE quote_id = ?',
+);
+$pendingDecisionQuery->execute([$decisionQuoteId]);
+checkPublic($pendingDecisionQuery->fetchColumn() === 'AWAITING_CUSTOMER',
+    'Rejected portal decision changed the estimate');
 
 $historyView = consoleDevices($pdo, $manager, ['view' => 'history', 'q' => $historyItemCode]);
 checkPublic(
