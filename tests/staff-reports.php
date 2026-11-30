@@ -105,6 +105,12 @@ try {
     $multi = $ticket('market', '+0 seconds', 'CLOSED');
     $first = $device($multi, 1, 'tech', '+1 day', '+3 days', 'COMPLETED');
     $second = $device($multi, 2, 'peer', '+1 day', '+3 days', 'COMPLETED');
+    $pdo->prepare('UPDATE ticket_devices SET reported_symptoms = ?, condition_notes = ? WHERE ticket_device_id = ?')
+        ->execute(['Selected: Will not charge; Overheating\\nDetails: intermittent after startup',
+            'Selected: Cracked screen; Damaged port', $first]);
+    $pdo->prepare("INSERT INTO customer_interaction_threads
+        (ticket_device_id, thread_type, subject, opened_by) VALUES (?, 'UPGRADE', 'Larger SSD', 'CUSTOMER')")
+        ->execute([$first]);
     foreach ([[$first, 'IN_PROGRESS', 'TESTING'], [$first, 'TESTING', 'TESTING'],
         [$first, 'TESTING', 'IN_PROGRESS'], [$first, 'IN_PROGRESS', 'TESTING'],
         [$first, 'TESTING', 'READY_FOR_PICKUP'], [$first, 'READY_FOR_PICKUP', 'READY_FOR_PICKUP'],
@@ -145,6 +151,12 @@ try {
     $ops = loadStaffReport($pdo, $staff['admin'], $period, $market);
     checkReport($ops['totals'] === ['received' => 3, 'started' => 3, 'returned' => 2], 'Multi-device operations totals');
     checkReport($ops['averageHours'] == 72.0 && $ops['timedReturns'] === 2, 'Turnaround uses valid device returns');
+    checkReport($ops['demand']['problems'] === ['Will not charge' => 1, 'Overheating' => 1],
+        'Demand report counts only selected controlled problem categories');
+    checkReport($ops['demand']['damage'] === ['Cracked screen' => 1, 'Damaged port' => 1],
+        'Demand report counts selected visible damage categories');
+    checkReport($ops['demand']['upgradeRequests'] === ['UPGRADE' => 1, 'CUSTOMIZATION' => 0],
+        'Demand report counts upgrade request types within branch scope');
     $pdo->exec('SAVEPOINT more_returns');
     $device($ticket('market', '-1 day', 'CLOSED'), 1, 'tech', null, '+0 seconds', 'COMPLETED');
     $device($ticket('market', '+3 days', 'CLOSED'), 1, 'tech', null, '+2 days', 'COMPLETED');
