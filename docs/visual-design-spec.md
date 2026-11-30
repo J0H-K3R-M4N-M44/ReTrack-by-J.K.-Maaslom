@@ -270,3 +270,17 @@ The visual reference board's dashboard counts and ticket rows are explicitly ill
 - No global font replacement or external asset dependency.
 
 Both batches are on `MVP-Visual-Implementation-2026-11-30`. They are implementation candidates pending browser screenshot, responsive and human visual review; they are not yet UAT-accepted.
+
+### Batch 03 — System appearance preference correction
+- Corrected the shared workspace appearance script so the `system` option resolves to Ember when the operating system prefers light mode and Tide when it prefers dark mode.
+- Retained explicit Ember, Tide and Linen selections; the operating-system change listener reapplies the system choice.
+- This changes only appearance selection. It does not alter routes, permissions, business logic or stored user settings.
+- Browser verification across light/dark OS preferences remains pending.
+
+### Theme differentiation audit — hold point
+- The current `workspace-design.css` declares identical Ember and Linen token palettes.
+- The shared appearance script now maps the system preference correctly, but that does not make Linen distinct.
+- The cascade audit found hard-coded warm-surface and text colors in `workspace.css`, legacy dashboard colors in `dashboard.css`, and form/table defaults in `staff.css`. Some Linen-only overrides already exist, but they do not form a complete, consistent theme layer.
+- Do not change the Linen token values alone. First inventory and replace the staff-workspace hard-coded surface/text overrides with theme tokens, then check status colors separately so semantic state hues remain distinct.
+- The legacy admin dashboard and public pages require separate review; this staff-workspace batch must not silently restyle them.
+- No screenshot, browser, contrast or XAMPP test is claimed for this audit or Batch 03.
