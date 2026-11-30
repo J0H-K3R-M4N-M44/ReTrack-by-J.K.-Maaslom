@@ -109,7 +109,7 @@ try {
         ->execute(["Selected: Will not charge; Overheating\nDetails: intermittent after startup",
             'Selected: Cracked screen; Damaged port', $first]);
     $pdo->prepare("INSERT INTO customer_interaction_threads
-        (ticket_device_id, thread_type, subject, opened_by) VALUES (?, 'UPGRADE', 'Larger SSD', 'CUSTOMER')")
+        (ticket_device_id, thread_type, subject, request_category, opened_by) VALUES (?, 'UPGRADE', 'Larger SSD', 'STORAGE', 'CUSTOMER')")
         ->execute([$first]);
     foreach ([[$first, 'IN_PROGRESS', 'TESTING'], [$first, 'TESTING', 'TESTING'],
         [$first, 'TESTING', 'IN_PROGRESS'], [$first, 'IN_PROGRESS', 'TESTING'],
@@ -157,6 +157,8 @@ try {
         'Demand report counts selected visible damage categories');
     checkReport($ops['demand']['upgradeRequests'] === ['UPGRADE' => 1, 'CUSTOMIZATION' => 0],
         'Demand report counts upgrade request types within branch scope');
+    checkReport($ops['demand']['requestCategories'] === ['STORAGE' => 1],
+        'Demand report counts only explicit request categories within branch scope');
     $pdo->exec('SAVEPOINT more_returns');
     $device($ticket('market', '-1 day', 'CLOSED'), 1, 'tech', null, '+0 seconds', 'COMPLETED');
     $device($ticket('market', '+3 days', 'CLOSED'), 1, 'tech', null, '+2 days', 'COMPLETED');
