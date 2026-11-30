@@ -52,6 +52,37 @@ try {
     $insert->execute([$adminId, 'ticket_device', $deviceId, 'DEVICE_ASSIGNED']);
     $insert->execute([$adminId, 'repair_quote', $quoteId, 'QUOTE_PREPARED']);
     $insert->execute([$adminId, 'branch', $branchId, 'BRANCH_SETTINGS_UPDATED']);
+
+    $voidBillId = seedRow($pdo, 'repair_bills', [
+        'ticket_id' => $ticketId,
+        'version_no' => 1,
+        'bill_number' => 'RTB-AUDIT-VOID',
+        'bill_status' => 'VOIDED',
+        'currency' => 'PHP',
+        'subtotal' => '125.00',
+        'total_amount' => '125.00',
+        'prepared_by_user_id' => $adminId,
+        'issued_at' => gmdate('Y-m-d H:i:s'),
+        'voided_at' => gmdate('Y-m-d H:i:s'),
+        'void_reason' => 'Private reason must not appear in the history list.',
+    ]);
+    $paidBillId = seedRow($pdo, 'repair_bills', [
+        'ticket_id' => $ticketId,
+        'version_no' => 2,
+        'bill_number' => 'RTB-AUDIT-PAID',
+        'bill_status' => 'ISSUED',
+        'currency' => 'PHP',
+        'subtotal' => '125.00',
+        'total_amount' => '125.00',
+        'prepared_by_user_id' => $adminId,
+        'issued_at' => gmdate('Y-m-d H:i:s'),
+    ]);
+    $insert->execute([$adminId, 'repair_bill', $voidBillId, 'BILL_ISSUED']);
+    $insert->execute([$adminId, 'repair_bill', $voidBillId, 'BILL_VOIDED']);
+    $insert->execute([$adminId, 'repair_bill', $paidBillId, 'BILL_ISSUED']);
+    $insert->execute([$adminId, 'repair_bill', $paidBillId, 'COUNTER_CASH_RECEIVED']);
+    $insert->execute([$adminId, 'repair_bill', $paidBillId, 'CORRECTION_RECORDED']);
+    $insert->execute([$adminId, 'repair_bill', $paidBillId, 'REFUND_RECORDED']);
     $stocktakeEvent = $pdo->prepare("INSERT INTO audit_events
         (actor_type, actor_user_id, entity_type, entity_id, action, after_data, reason, created_at)
         VALUES ('USER', ?, 'branch', ?, 'STOCKTAKE_COUNT_RECORDED', ?, 'Private count reason must stay hidden.', UTC_TIMESTAMP())");
@@ -117,17 +148,24 @@ try {
 
     $admin = ['role' => 'ADMIN', 'user_id' => $adminId];
     $all = auditHistoryPage($pdo, $admin, []);
-    auditExpect(12, $all['total'], 'only branch-resolvable supported events in assigned branches');
+    auditExpect(18, $all['total'], 'only branch-resolvable supported events in assigned branches');
     auditExpect(2, auditHistoryPage($pdo, $admin, ['category' => 'repairs'])['total'],
         'repair and device event category');
     auditExpect(1, auditHistoryPage($pdo, $admin, ['category' => 'estimates'])['total'],
         'estimate event category');
+    auditExpect(6, auditHistoryPage($pdo, $admin, ['category' => 'billing'])['total'],
+        'bill issuance, cash, void, correction and refund event category');
+    auditExpect(2, auditHistoryPage($pdo, $admin, ['q' => 'RTB-AUDIT-VOID'])['total'],
+        'bill search shows issuance and void events under the original bill number');
     auditExpect(1, auditHistoryPage($pdo, $admin, ['category' => 'branches'])['total'],
         'branch event category');
     auditExpect(7, auditHistoryPage($pdo, $admin, ['category' => 'inventory'])['total'],
         'inventory stock, acquisition-cost, transfer, loss, evidence-access and stocktake event category');
     auditExpect(1, auditHistoryPage($pdo, $admin, ['q' => 'Stocktake #42'])['total'],
         'stocktake event search uses the recorded stocktake reference');
+    $billingRows = auditHistoryPage($pdo, $admin, ['category' => 'billing'])['rows'];
+    auditExpect(false, array_key_exists('after_data', $billingRows[0]),
+        'billing history does not expose stored before/after data or private reasons');
     auditExpect(1, auditHistoryPage($pdo, $admin, ['category' => 'staff'])['total'],
         'staff-account events resolve through current active branch assignments');
     auditExpect(1, auditHistoryPage($pdo, $admin, ['q' => 'audit.admin@example.test'])['total'],
