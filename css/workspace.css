@@ -546,12 +546,14 @@
 }
 
 
-/* Repair status colors remain distinct and labeled on the light warm surface. */
-.workspace-table th { color: #451a03; }
-.workspace-table td, .workspace-table td small { color: #1c0d02; }
-.workspace-table tbody tr:nth-child(even) { background: #fde68a55; }
-.workspace-table tbody tr:hover { background: #fde68a; }
-.workspace-status { color: #1c0d02; background: #fffdf5; border-color: #78350f; }
+/* Theme-aware workspace surfaces. Status hues remain semantic and labeled. */
+.rt-layout .workspace-table th,
+.rt-layout .workspace-table td,
+.rt-layout .workspace-table td small { color: var(--rt-text); }
+.rt-layout .workspace-table tbody tr:nth-child(even) { background: color-mix(in srgb, var(--rt-soft) 38%, transparent); }
+.rt-layout .workspace-table tbody tr:hover { background: var(--rt-soft); }
+.rt-layout .workspace-status { color: var(--rt-text); background: var(--rt-panel); border-color: var(--rt-line); }
+
 .status-received { color: #17476a; background: #eaf4fb; border-color: #28618b; }
 .status-diagnosing, .status-awaiting_customer_approval { color: #674409; background: #fbf4e5; border-color: #875e16; }
 .status-awaiting_parts { color: #733710; background: #fff0e5; border-color: #99501e; }
@@ -559,18 +561,22 @@
 .status-testing { color: #145b53; background: #e9f6f3; border-color: #1b7168; }
 .status-ready_for_pickup { color: #265b38; background: #edf7ef; border-color: #357a4c; }
 .status-completed, .status-cancelled { color: #404b53; background: #f0f2f3; border-color: #59646c; }
-.board-lane { color: #1c0d02; background: #fde68a; border-color: #b7791f; }
-.board-lane h3 small, .trend-point summary { color: #5b3215; }
-.board-card { color: #1c0d02; background: #fef3c7; border-color: #b7791f; }
-.workspace-empty { color: #5b3215; border-color: #a16207; }
-.workspace-trends { color: #1c0d02; background: #fef3c7; border-color: #b7791f; }
-.trend-point summary { border-color: #b7791f; }
-.trend-point summary strong, .metric-tip summary, .quote-total strong { color: #854d0e; }
-.trend-tooltip { color: #1c0d02; background: #fffdf5; border-color: #78350f; }
-.quote-steps li { color: #3f2612; border-color: #b7791f; }
-.quote-steps [aria-current='step'] { color: #451a03; background: #fde68a; border-color: #a16207; }
-.quote-breakdown > div { border-color: #d6b77a; }
-.quote-breakdown dt small { color: #5b3215; }
-.next-action { border-left-color: #a16207 !important; }
+
+.rt-layout .board-lane { color: var(--rt-text); background: var(--rt-panel); border-color: var(--rt-line); }
+.rt-layout .board-lane h3 small,
+.rt-layout .trend-point summary,
+.rt-layout .quote-breakdown dt small { color: var(--rt-muted); }
+.rt-layout .board-card { color: var(--rt-text); background: var(--rt-soft); border-color: var(--rt-line); }
+.rt-layout .workspace-empty { color: var(--rt-muted); border-color: var(--rt-accent); }
+.rt-layout .workspace-trends { color: var(--rt-text); background: var(--rt-panel); border-color: var(--rt-line); }
+.rt-layout .trend-point summary { border-color: var(--rt-line); }
+.rt-layout .trend-point summary strong,
+.rt-layout .metric-tip summary,
+.rt-layout .quote-total strong { color: var(--rt-accent); }
+.rt-layout .trend-tooltip { color: var(--rt-text); background: var(--rt-panel); border-color: var(--rt-line); }
+.rt-layout .quote-steps li { color: var(--rt-text); border-color: var(--rt-line); }
+.rt-layout .quote-steps [aria-current='step'] { color: var(--rt-text); background: var(--rt-soft); border-color: var(--rt-accent); }
+.rt-layout .quote-breakdown > div { border-color: var(--rt-line); }
+.rt-layout .next-action { border-left-color: var(--rt-accent) !important; }
 
 .status-out_for_delivery, .status-in_transit { color:#115e59; background:#e6f4f1; border-color:#0f766e; }
