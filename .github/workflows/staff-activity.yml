@@ -183,6 +183,17 @@ jobs:
           php tests/repair-part-requests.php
           php -l tests/admin-audit-history.php
           php tests/admin-audit-history.php
+          mysql -h 127.0.0.1 -u root repairtrack_test_qa -e "
+            INSERT INTO audit_events
+              (actor_type, actor_user_id, entity_type, entity_id, action, created_at)
+            SELECT 'USER', u.user_id, 'repair_bill', rb.bill_id, 'BILL_ISSUED', UTC_TIMESTAMP()
+            FROM repair_bills rb
+            JOIN repair_tickets t ON t.ticket_id = rb.ticket_id AND t.record_stage = 'ISSUED'
+            JOIN users u ON u.email = 'admin@example.test' AND u.role = 'ADMIN'
+            WHERE rb.bill_number = 'DEMO-BILL-0001'
+            LIMIT 1;
+            SELECT ROW_COUNT() = 1 AS billing_audit_fixture_created;
+          " | grep -q '1'
           php tests/staff-workspace.php
           php -l tests/public-tracking.php
           php -l tests/repair-part-requests.php
