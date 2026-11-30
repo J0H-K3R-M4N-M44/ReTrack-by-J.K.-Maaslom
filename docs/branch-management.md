@@ -16,6 +16,22 @@ The current implementation supports:
 - Keep the page administrator-only and reject invalid CSRF or expired/replayed forms.
 - Block deactivation while the branch has open repair tickets or active staff assignments.
 
+## Coordinate migration rollback
+
+The coordinate migration adds two nullable columns and does not rewrite existing branch records. The preferred rollback is an **application rollback only**: restore the prior application revision while leaving `latitude` and `longitude` in the database. Older application code can ignore these nullable columns, and this preserves any coordinates entered after the migration.
+
+Do not drop either column as part of routine rollback. Dropping them destroys saved coordinates. If a schema-level rollback is specifically required, first take and verify a database backup, export the complete branch coordinate set keyed by `branch_id`, and verify the export row count and checksum. Only then, during a write-paused maintenance window, may an operator remove the columns. Retain the export with the backup and restore the columns plus values before deploying any revision that expects them. This is a manual recovery procedure, not an automatic down-migration.
+
+Example preservation query (run against the selected RepairTrack database and store the output securely):
+
+```sql
+SELECT branch_id, branch_code, latitude, longitude
+FROM branches
+ORDER BY branch_id;
+```
+
+After an application-only rollback, verify that the previous application can load the branch directory and that branch records, tickets, staff assignments and audit history remain intact. Do not use test coordinates as real branch data.
+
 ## Safety boundaries
 
 - Branch records are never physically deleted.
