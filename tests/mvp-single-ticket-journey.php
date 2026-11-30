@@ -13,6 +13,8 @@ require_once __DIR__ . '/../app/console/repository.php';
 require_once __DIR__ . '/../app/quotes/repository.php';
 require_once __DIR__ . '/../app/public/tracking.php';
 require_once __DIR__ . '/../app/payments/repository.php';
+require_once __DIR__ . '/../app/customer/interactions.php';
+require_once __DIR__ . '/../app/parts/requests.php';
 
 function journeyCheck(bool $ok, string $message): void
 {
@@ -126,6 +128,35 @@ try {
     $current = consoleDevice($pdo, $manager, $deviceId);
     consoleSave($pdo, $manager['user_id'], $deviceId, consoleVersion($current),
         ['action' => 'assign', 'technician' => (string) $technician['user_id']]);
+
+    // The customer requests a storage upgrade through the same private portal.
+    $upgradeThread = customerInteractionCreate(
+        $pdo, $portalCode, '4567', $deviceId, 'UPGRADE',
+        'Larger SSD', 'Please quote a 1 TB SSD upgrade.', 'STORAGE',
+    );
+    $staffThreads = customerInteractionStaffData($pdo, $technician, $deviceId)['threads'];
+    journeyCheck(count($staffThreads) === 1 &&
+        (int) $staffThreads[0]['thread_id'] === $upgradeThread,
+        'Assigned technician cannot see the customer upgrade request.');
+    customerInteractionStaffSave(
+        $pdo, $technician, $deviceId, $upgradeThread,
+        'I will confirm a compatible 1 TB SSD with the branch.', 'IN_REVIEW',
+    );
+    journeyDeny(fn() => customerInteractionStaffSave(
+        $pdo, $technician, $deviceId, $upgradeThread,
+        'The upgrade is approved.', 'APPROVED',
+    ), 'Technician approved a customer service request.');
+    customerInteractionStaffSave(
+        $pdo, $manager, $deviceId, $upgradeThread,
+        'The 1 TB SSD upgrade is approved for a revised estimate.', 'APPROVED',
+    );
+    $customerThreads = customerInteractionPortalData($pdo, $deviceId);
+    journeyCheck(($customerThreads[0]['status'] ?? '') === 'APPROVED' &&
+        count($customerThreads[0]['messages']) === 3,
+        'Customer portal did not show the staff-reviewed upgrade conversation.');
+    journeyCheck(consoleDevice($pdo, $manager, $deviceId)['repair_status'] === 'RECEIVED',
+        'Approving an upgrade request silently changed repair progress.');
+
     $viewerDevice = consoleDevice($pdo, $viewer, $deviceId);
     journeyCheck($viewerDevice['repair_status'] === 'RECEIVED',
         'Read-only branch viewer could not inspect repair status.');
@@ -141,17 +172,36 @@ try {
         consoleVersion($diagnosing), ['action' => 'progress', 'status' => 'IN_PROGRESS']),
         'Repair started without an approved quote.');
 
-    // 4. Estimate shared and customer decision recorded by staff; no self-approval claim.
+    // The technician's part request is a needs record, not an inventory movement.
+    $partRequest = partRequestCreate($pdo, $technician['user_id'], $deviceId,
+        partRequestValues([
+            'part_description' => '1 TB SSD for customer-approved upgrade',
+            'quantity' => '1',
+            'reason' => 'The approved customer upgrade requires a compatible storage drive.',
+        ]));
+    $request = partRequestLoad($pdo, $manager, $partRequest);
+    journeyCheck($request['status'] === 'OPEN', 'Technician part request was not opened.');
+    partRequestChange($pdo, $manager['user_id'], $partRequest,
+        partRequestVersion($request), 'acknowledge', 'Checking branch and supplier availability.');
+    $request = partRequestLoad($pdo, $manager, $partRequest);
+    partRequestChange($pdo, $manager['user_id'], $partRequest,
+        partRequestVersion($request), 'resolve', 'A compatible 1 TB SSD is available for the revised estimate.');
+    journeyCheck(partRequestLoad($pdo, $technician, $partRequest)['status'] === 'RESOLVED',
+        'Manager resolution of the technician part request was not visible.');
+    journeyCheck(consoleDevice($pdo, $technician, $deviceId)['repair_status'] === 'DIAGNOSING',
+        'Part request resolution silently changed repair progress.');
+
+    // 4. The revised estimate includes the customer-approved storage upgrade.
     $quoteInput = [
         'labor_description' => 'Battery connector labor',
         'labor_amount' => '375.00',
-        'parts_description' => '',
-        'parts_amount' => '0',
+        'parts_description' => '1 TB SSD upgrade',
+        'parts_amount' => '2650.00',
         'other_amount' => '0',
     ];
     quoteSave($pdo, $manager['user_id'], $deviceId, quoteVersion(null), 'draft', $quoteInput);
     $q = quoteLatest($pdo, $deviceId);
-    journeyCheck($q['total_amount'] === '375.00', 'Incorrect quote amount.');
+    journeyCheck($q['total_amount'] === '3025.00', 'Revised estimate does not include the approved SSD upgrade.');
     quoteSave($pdo, $manager['user_id'], $deviceId, quoteVersion($q), 'share', ['confirm' => '1']);
     $q = quoteLatest($pdo, $deviceId);
     quoteSave($pdo, $manager['user_id'], $deviceId, quoteVersion($q), 'decision', [
@@ -184,18 +234,18 @@ try {
     $billId = cashIssueFinalBill($pdo, $manager['user_id'], $ticketId,
         cashTicketVersion(cashPageTicket($pdo, $manager, $ticketId)));
     $bill = cashBillDetails($pdo, $cashier, $billId);
-    journeyCheck($bill['balance_cents'] === 37500, 'Bill does not match approved labor.');
+    journeyCheck($bill['balance_cents'] === 302500, 'Bill does not match the approved repair and SSD upgrade.');
     journeyDeny(fn() => cashCompleteHandover($pdo, $cashier['user_id'], $billId,
         $bill['version'], 'Journey Test Customer', 'CUSTOMER', 'yes'),
         'Unpaid device was released.');
     cashRecordPayment($pdo, $cashier['user_id'], $billId, $bill['version'], '150.00',
         bin2hex(random_bytes(32)));
     $partPaid = cashBillDetails($pdo, $cashier, $billId);
-    journeyCheck($partPaid['balance_cents'] === 22500, 'Partial payment not preserved.');
+    journeyCheck($partPaid['balance_cents'] === 287500, 'Partial payment not preserved.');
     journeyDeny(fn() => cashCompleteHandover($pdo, $cashier['user_id'], $billId,
         $partPaid['version'], 'Journey Test Customer', 'CUSTOMER', 'yes'),
         'Partially paid device was released.');
-    cashRecordPayment($pdo, $cashier['user_id'], $billId, $partPaid['version'], '225.00',
+    cashRecordPayment($pdo, $cashier['user_id'], $billId, $partPaid['version'], '2875.00',
         bin2hex(random_bytes(32)));
     $settled = cashBillDetails($pdo, $cashier, $billId);
     journeyCheck($settled['balance_cents'] === 0 && count($settled['payments']) === 2,
@@ -213,7 +263,7 @@ try {
     $stmt = $pdo->prepare('SELECT COUNT(*) FROM ticket_intake_gate_events WHERE ticket_id=?');
     $stmt->execute([$ticketId]);
     journeyCheck((int) $stmt->fetchColumn() >= 9, 'Intake evidence gates were lost.');
-    echo "PASS: ONE ticket: draft -> evidence issue -> PIN tracking -> diagnosis -> approved quote -> repair/QA -> unpaid denial -> partial/full counter cash -> handover/closed portal.\n";
+    echo "PASS: ONE ticket: intake -> PIN portal -> customer upgrade request -> technician review -> manager approval -> technician part request -> manager resolution -> revised estimate -> repair/QA -> cashier settlement -> customer handover.\n";
 } finally {
     // Only the disposable recovery job needs to retain genuine issued image
     // evidence until its independent backup/restore comparison completes.
