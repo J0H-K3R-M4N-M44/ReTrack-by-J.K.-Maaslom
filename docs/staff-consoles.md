@@ -9,7 +9,8 @@
 | Intake agent | Assigned-branch queue, new intake, draft editing, evidence checks and ticket issuance. |
 | Technician | Only assigned devices within active assigned branches. Review stage changes and save private work notes. |
 | Courier | Assigned delivery and item-level transfer workflows, limited to assigned runs and branches. Delivery records include private destination details only for the assigned courier. |
-| Cashier | Search bills, record counter cash, confirm paid counter handover, and receive/reconcile COD remittances within assigned branch scope. |\n| Viewer | Read-only device status and location for assigned branches. No customer contact, intake descriptions, signatures or private notes. |
+| Cashier | Search bills, record counter cash, confirm paid counter handover, and receive/reconcile COD remittances within assigned branch scope. |
+| Viewer | Read-only device status and location for assigned branches. No customer contact, intake descriptions, signatures or private notes. |
 
 Managers and administrators can issue a final bill after every device on the ticket is ready and has an approved estimate. Cashiers can search bills, record counter cash, finish a paid counter pickup and receive COD remittances. COD delivery includes manager assignment/reassignment, courier dispatch and delivery attempts, exact COD collection, cashier remittance and manager review. Separate branch-transfer dispatch/receipt workflows are also implemented; partial-ticket ownership and some exception paths remain limited.
 
