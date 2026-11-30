@@ -152,7 +152,7 @@ jobs:
 
   repair-qa-regression:
     runs-on: ubuntu-24.04
-    timeout-minutes: 6
+    timeout-minutes: 10
     env:
       MYSQL_PWD: root
     steps:
@@ -203,6 +203,18 @@ jobs:
           curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null "$REPAIRTRACK_TEST_URL/admin/login.php"
           node --check tests/customer-interactions-browser.mjs
           node tests/customer-interactions-browser.mjs
+          node --check tests/public-browser.mjs
+          node tests/public-browser.mjs
+      - name: Upload customer portal and cross-role browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repairtrack-public-and-cross-role-browser-evidence
+          path: |
+            ${{ github.workspace }}/public-tracking-*.png
+            ${{ github.workspace }}/mvp-*-mobile.png
+          if-no-files-found: warn
+          retention-days: 7
       - name: Upload customer interaction dialogue screenshots
         if: always()
         uses: actions/upload-artifact@v4
