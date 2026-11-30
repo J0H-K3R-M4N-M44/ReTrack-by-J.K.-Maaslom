@@ -1,6 +1,6 @@
 # RepairTrack Motion Specification
 
-**Status:** Phase 2 complete; P1 implemented/verified; P2 implemented, awaiting CI verification  
+**Status:** Phase 2 complete; P1 and P2 implemented and CI-verified  
 **Date:** 30 November 2026  
 **Branch:** `MVP-Visual-Implementation-2026-11-30`  
 **Research traceability:** `docs/ui-ux-research-traceability.md`
@@ -212,7 +212,7 @@ For each prototype:
 
 **Test-fixture correction:** the first full run showed that the extra staff-motion test logins could exhaust the fixture manager account's five-attempt login throttle before a later customer-interactions browser test. The motion browser test now uses the existing Viewer fixture account instead. The successful full regression confirms the downstream customer-interactions test also completes.
 
-**Phase 3 / Batch P2 — Implemented, verification pending:**
+**Phase 3 / Batch P2 — Implemented and CI-verified 30 November 2026:**
 
 - Added a scoped .rt-layout .dashboard-card transition using the shared 160ms standard timing for border, background and shadow feedback. This overrides the older 220ms legacy card transition only inside the staff/operational shell.
 - Added shared 160ms control feedback and 120ms filter feedback for .secondary-btn and .logout-btn inside .rt-layout.
@@ -221,8 +221,8 @@ For each prototype:
 - Extended tests/staff-motion-static.mjs and tests/staff-motion-browser.mjs to assert explicit transition properties/durations, no operational button lift, and zero motion under reduced-motion emulation.
 - Scope remains CSS and tests only. No PHP, database, route, permission, repair, payment, custody or customer-interaction logic changed.
 
-**Verification pending:** the P2 browser assertions and full workflow must run on this commit. P1's prior successful run [46423044033](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46423044033) does not verify P2.
+**Verification:** GitHub Actions run [46424755848](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46424755848) completed successfully. All four jobs passed: branch management, dashboard, public quote/tracking browser suite, and single-ticket journey/backup-restore rehearsal. The public browser job includes the extended staff-motion static/browser checks. Screenshots are included in [artifact 15380273165](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46424755848/artifacts/15380273165).
 
-**Next:** inspect P2 CI logs and screenshot artifacts. If green, review screenshots and the complete diff, then proceed to P3 only. P3/P4 and full cross-role motion regression remain pending.
+**Next:** review the P2 screenshots visually, then begin P3 only. P3/P4 and full cross-role motion regression remain pending.
 
 Keep UAT frozen and do not merge/deploy.
