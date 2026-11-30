@@ -288,13 +288,13 @@ Update this section after every meaningful work session.
 | Deep Research report retrieval and review | Done — user-uploaded 7-page report reviewed; original bibliography missing from export (limitation recorded) |
 | Research adoption matrix | Done — `docs/ui-ux-research-traceability.md` |
 | Final motion specification | Done — `docs/motion-specification.md`; source-mapped and acceptance criteria defined |
-| Transition prototype batches | Pending — Phase 3 / P1 shared staff shell |
-| Full cross-role transition regression | Pending |
+| Transition prototype batches | P1 Done and CI-verified; P2 pending — `css/workspace-design.css`, `tests/staff-motion-static.mjs`, `tests/staff-motion-browser.mjs` |
+| Full cross-role transition regression | Pending — P1 shell covered; P2–P4 remain |
 | Final visual handoff | Pending |
 | UAT integration/deployment | Not authorized; keep frozen |
 
 **Current checkpoint (30 November 2026):** implementation branch HEAD `bcd976a4fd4ecceba16e5fbd72b2ed164afa7eec`; latest application-code commit `c35f2935865d116cf857fd682fb126b12fe15b43`; latest completed regression run `46415920772` succeeded across branch-management, dashboard, public quote/tracking and single-ticket journey jobs. The branch tip commits after the application-code commit are documentation-only. Frozen UAT branch remains `f486fe5e64238d9cdd0a011509f76bcc91dac859`.
 
-**Current checkpoint (30 November 2026):** implementation branch HEAD before the motion-spec documentation update `61c4b76a0f65ccd37a6400d16ae7790f49ca3e0e`; frozen UAT branch remains `f486fe5e64238d9cdd0a011509f76bcc91dac859`. Phase 2 is complete. The source audit covered shared staff navigation, technician device review/save, cashier review/confirm, public tracking and landing-page motion. No application code changed during Phase 2.
+**Current checkpoint (30 November 2026):** implementation branch HEAD `5659b585b12bef0bfb1a5cca5831e65cb358478a`; frozen UAT branch remains `f486fe5e64238d9cdd0a011509f76bcc91dac859`. Phase 2 and Phase 3 / P1 are complete. Full regression run [46423044033](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46423044033) succeeded across branch-management, dashboard, public quote/tracking (including new staff-motion tests), and single-ticket journey/restore jobs. Staff-motion screenshots: [artifact 15380376076](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46423044033/artifacts/15380376076). No application workflow, business logic, permission, database or customer-facing status behavior was changed.
 
-**Next action:** Phase 3 / Batch P1 — prototype shared staff-shell motion only. First change candidate is removing the 180ms sidebar width transition so rail geometry snaps; normalize only the directly related hover/press feedback. Add reduced-motion and keyboard/focus browser assertions before considering P2. Do not modify UAT, merge or deploy.
+**Next action:** Phase 3 / Batch P2 — audit and harmonize explicit control/button/card transitions between `css/dashboard.css` and `css/workspace-design.css`; avoid duplicate/contradictory rules, keep focus immediate, and verify reduced motion and all three themes. Keep changes scoped and test the same real staff browser fixture. Do not modify UAT, merge or deploy.
