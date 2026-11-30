@@ -199,7 +199,7 @@ jobs:
           chmod 700 "$REPAIRTRACK_SESSION_DIR"
           php -d session.save_path="$REPAIRTRACK_SESSION_DIR" -S 127.0.0.1:8742 > "$RUNNER_TEMP/customer-interactions-server.log" 2>&1 &
           server_pid=$!
-          trap 'kill "$server_pid" 2>/dev/null || true; rm -f customer-interaction-*.png' EXIT
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null "$REPAIRTRACK_TEST_URL/admin/login.php"
           node --check tests/customer-interactions-browser.mjs
           node tests/customer-interactions-browser.mjs
