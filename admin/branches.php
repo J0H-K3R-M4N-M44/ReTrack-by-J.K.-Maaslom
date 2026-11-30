@@ -7,6 +7,7 @@ $admin = requireAdmin();
 header('Cache-Control: no-store, private');
 header('Referrer-Policy: no-referrer');
 $pdo = getPDO();
+$googleMapsApiKey = trim((string)(databaseConfig()['google_maps_api_key'] ?? ''));
 $errors = [];
 $review = false;
 $branchId = 0;
