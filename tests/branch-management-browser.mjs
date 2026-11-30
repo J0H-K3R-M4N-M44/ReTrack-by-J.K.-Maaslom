@@ -99,9 +99,22 @@ try {
   assert.equal(await sharedMap.getAttribute('data-branch-count'), String(initialMappedCount + 1));
   assert.equal(await page.locator('.branch-map-list li').count(), initialMappedCount + 1);
   assert.equal(await page.evaluate(() => window.__branchMapState.markers.length), initialMappedCount + 1, 'Google map should initialize every verified branch marker');
-  assert.equal(await page.evaluate(() => window.__branchMapState.zoom), 14, 'A single branch should use a readable zoom level');
-  await page.evaluate(() => window.__branchMapState.markers[0].callback());
-  assert((await page.evaluate(() => window.__branchMapState.lastPopup)).includes(name), 'Google Maps marker popup should show its branch name');
+  if (initialMappedCount === 0) {
+    assert.equal(await page.evaluate(() => window.__branchMapState.zoom), 14,
+      'A single mapped branch should use a readable zoom level');
+  } else {
+    assert.equal(await page.evaluate(() => window.__branchMapState.fitBounds), 1,
+      'Existing and newly created branches should share one fitted map view');
+  }
+  await page.evaluate((branchName) => {
+    const marker = window.__branchMapState.markers.find(item =>
+      item.options.title.includes(branchName)
+    );
+    if (!marker) throw new Error('Newly created branch marker was not found');
+    marker.callback();
+  }, name);
+  assert((await page.evaluate(() => window.__branchMapState.lastPopup)).includes(name),
+    'Google Maps marker popup should show the newly created branch name');
   await page.getByText('Loading map tiles.', { exact: false }).waitFor();
   assert((await page.locator('.branch-map-list').textContent()).includes(name));
   await page.screenshot({ path: 'branch-shared-map-single-1440.png', fullPage: true });
