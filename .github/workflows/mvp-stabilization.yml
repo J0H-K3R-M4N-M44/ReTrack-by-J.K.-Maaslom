@@ -28,6 +28,7 @@ on:
       - 'app/staff/branches.php'
       - 'admin/branches.php'
       - 'views/staff/branches.php'
+      - 'css/staff.css'
       - 'tests/branch-management.php'
       - 'tests/branch-management-browser.mjs'
       - 'docs/branch-management.md'
@@ -168,6 +169,68 @@ jobs:
           set -euo pipefail
           REPAIRTRACK_DISPOSABLE_RESTORE=I_CONFIRM_DISPOSABLE_CI bash tests/mvp-backup-restore.sh
 
+  branch-management-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      MYSQL_PWD: root
+      REPAIRTRACK_TEST_URL: http://127.0.0.1:8742
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare isolated branch-management database
+        run: |
+          set -euo pipefail
+          sudo systemctl start mysql
+          sed -e 's/^CREATE DATABASE IF NOT EXISTS repairtrack$/CREATE DATABASE IF NOT EXISTS repairtrack_test_branches/' \\
+              -e 's/^USE repairtrack;$/USE repairtrack_test_branches;/' database/schema.sql \\
+              | mysql -h 127.0.0.1 -u root
+          sed 's/repairtrack_demo/repairtrack_test_branches/g' tests/fixtures/demo/seed_demo.sql \\
+              | mysql -h 127.0.0.1 -u root
+          mkdir -p "$RUNNER_TEMP/branch-evidence" "$RUNNER_TEMP/branch-stock"
+          cat > config/config.php <<'PHP'
+          <?php
+          return [
+              'host' => '127.0.0.1',
+              'database' => 'repairtrack_test_branches',
+              'username' => 'root',
+              'password' => getenv('MYSQL_PWD'),
+              'intake_storage_path' => getenv('RUNNER_TEMP') . '/branch-evidence',
+              'inventory_evidence_path' => getenv('RUNNER_TEMP') . '/branch-stock',
+              'intake_hmac_key' => str_repeat('ab', 32),
+          ];
+          PHP
+      - name: Verify branch rules and coordinate persistence
+        run: |
+          set -euo pipefail
+          mysql -h 127.0.0.1 -u root repairtrack_test_branches \\
+            -e "DROP TABLE customer_interaction_messages; DROP TABLE customer_interaction_threads;"
+          php tools/migrate.php --apply --yes
+          php -l app/staff/branches.php
+          php -l admin/branches.php
+          php -l views/staff/branches.php
+          php -l tests/branch-management.php
+          node --check tests/branch-management-browser.mjs
+          php tests/branch-management.php
+      - name: Exercise shared branch map and administration in Chrome
+        run: |
+          set -euo pipefail
+          npm install --no-save --package-lock=false playwright-core@1.56.1
+          export REPAIRTRACK_TEST_SITE="$GITHUB_WORKSPACE"
+          export CHROME_PATH="$(command -v google-chrome)"
+          php -S 127.0.0.1:8742 > "$RUNNER_TEMP/branch-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null http://127.0.0.1:8742/admin/login.php
+          node tests/branch-management-browser.mjs
+      - name: Upload branch management screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: branch-management-browser-screens
+          path: branch-*.png
+          retention-days: 7
+          if-no-files-found: ignore
+
   quote-and-tracking-browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -250,7 +313,7 @@ jobs:
           curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null http://127.0.0.1:8742/admin/login.php
           node tests/workspace-browser.mjs
           case "${{ matrix.suite }}" in
-            quotes) node tests/quotes-browser.mjs && node tests/storage-locations-browser.mjs && node tests/branch-management-browser.mjs && node tests/consoles-browser.mjs ;;
+            quotes) node tests/quotes-browser.mjs && node tests/storage-locations-browser.mjs && node tests/consoles-browser.mjs ;;
             public) php tests/public-tracking.php && php tests/customer-interactions.php && node tests/mvp-accessibility-browser.mjs && node tests/public-browser.mjs && node tests/customer-interactions-browser.mjs && node tests/home-browser.mjs ;;
             *) exit 2 ;;
           esac
