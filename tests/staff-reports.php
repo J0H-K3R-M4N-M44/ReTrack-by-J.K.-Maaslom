@@ -28,6 +28,12 @@ $forBrowser = in_array('--browser-fixture', $argv, true);
 $run = bin2hex(random_bytes(4));
 $password = bin2hex(random_bytes(16));
 $hash = password_hash($password, PASSWORD_DEFAULT);
+checkReport(staffReportSelectedChoices('Selected: Cracked screen; Damaged port\\nDetails: rear port loose', intakeConditionChoices()) ===
+    ['Cracked screen', 'Damaged port'], 'Structured damage selections are parsed without free-text details');
+checkReport(staffReportSelectedChoices('Customer says the screen is cracked', intakeConditionChoices()) === [],
+    'Legacy free-text is not guessed into a damage category');
+checkReport(staffReportSelectedChoices('Selected: Not a valid category', intakeProblemChoices()) === [],
+    'Unknown or tampered categories are excluded from demand totals');
 $period = staffReportPeriod([]);
 $midnight = new DateTimeImmutable($period['fromUtc'], new DateTimeZone('UTC'));
 $at = static fn(string $offset): string => $midnight->modify($offset)->format('Y-m-d H:i:s');
