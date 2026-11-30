@@ -171,7 +171,9 @@ try {
   assert(new URL(page.url()).searchParams.get('tab') === 'workbench');
   assert(!(await page.locator('.analytics-grid').isVisible()),
     'Overview KPIs leaked into the workbench tab.');
-  await page.goto(base + '/admin/dashboard.php?tab=customers');
+  await page.getByRole('navigation', { name: 'Mobile shortcuts' })
+    .getByRole('link', { name: 'Customers', exact: true }).click();
+  assert(new URL(page.url()).searchParams.get('tab') === 'customers');
   assert(!(await page.locator('.welcome-actions').isVisible()),
     'Quick actions leaked into the customer roster.');
   await page.goto(base + '/admin/dashboard.php');
