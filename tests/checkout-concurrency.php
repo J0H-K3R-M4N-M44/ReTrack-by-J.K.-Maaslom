@@ -114,7 +114,7 @@ function testTechnicianAssignmentRace(PDO $pdo, int $ticket, array $staff): void
     $limit = technicianActiveLimit();
 
     $locationQuery = $pdo->prepare(
-        'SELECT physical_location_id FROM ticket_devices WHERE ticket_device_id = ?',
+        'SELECT physical_location_id FROM ticket_devices WHERE ticket_id = ? ORDER BY ticket_device_id LIMIT 1',
     );
     $locationQuery->execute([$ticket]);
     $locationId = $locationQuery->fetchColumn();
@@ -214,7 +214,7 @@ function testTechnicianAssignmentRace(PDO $pdo, int $ticket, array $staff): void
     expectResult((int) $targetCount->fetchColumn() === 1,
         'Both or neither competing devices were assigned to the technician.');
 
-    echo "PASS: concurrent manager assignments respect the configured technician capacity.\\n";
+    echo "PASS: concurrent manager assignments respect the configured technician capacity.\n";
 }
 
 function testCheckoutRaces(PDO $pdo, int $ticket, int $device, array $staff): void
