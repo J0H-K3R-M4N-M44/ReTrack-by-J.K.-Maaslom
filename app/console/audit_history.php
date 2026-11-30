@@ -14,7 +14,7 @@ function auditHistoryPage(PDO $pdo, array $user, array $input): array
     }
 
     $category = requestText($input, 'category');
-    if (!in_array($category, ['', 'repairs', 'estimates', 'branches'], true)) {
+    if (!in_array($category, ['', 'repairs', 'estimates', 'inventory', 'branches'], true)) {
         $category = '';
     }
     $search = mb_substr(trim(requestText($input, 'q')), 0, 100, 'UTF-8');
@@ -23,7 +23,7 @@ function auditHistoryPage(PDO $pdo, array $user, array $input): array
     $source = "
         SELECT e.audit_event_id, e.created_at AS event_at, e.action,
             'Repair ticket' AS entity_label, t.ticket_code AS reference,
-            b.branch_name, b.branch_id, COALESCE(actor.full_name,
+            b.branch_name, b.branch_id, NULL AS related_branch_id, COALESCE(actor.full_name,
                 CASE e.actor_type WHEN 'SYSTEM' THEN 'System' WHEN 'CUSTOMER' THEN 'Customer'
                 ELSE 'Staff account unavailable' END) AS actor_name,
             'repairs' AS category
@@ -37,7 +37,7 @@ function auditHistoryPage(PDO $pdo, array $user, array $input): array
 
         SELECT e.audit_event_id, e.created_at AS event_at, e.action,
             'Device' AS entity_label, d.item_code AS reference,
-            b.branch_name, b.branch_id, COALESCE(actor.full_name,
+            b.branch_name, b.branch_id, NULL AS related_branch_id, COALESCE(actor.full_name,
                 CASE e.actor_type WHEN 'SYSTEM' THEN 'System' WHEN 'CUSTOMER' THEN 'Customer'
                 ELSE 'Staff account unavailable' END) AS actor_name,
             'repairs' AS category
@@ -52,7 +52,7 @@ function auditHistoryPage(PDO $pdo, array $user, array $input): array
 
         SELECT e.audit_event_id, e.created_at AS event_at, e.action,
             'Estimate' AS entity_label, CONCAT('Quote #', q.quote_id) AS reference,
-            b.branch_name, b.branch_id, COALESCE(actor.full_name,
+            b.branch_name, b.branch_id, NULL AS related_branch_id, COALESCE(actor.full_name,
                 CASE e.actor_type WHEN 'SYSTEM' THEN 'System' WHEN 'CUSTOMER' THEN 'Customer'
                 ELSE 'Staff account unavailable' END) AS actor_name,
             'estimates' AS category
@@ -67,8 +67,92 @@ function auditHistoryPage(PDO $pdo, array $user, array $input): array
         UNION ALL
 
         SELECT e.audit_event_id, e.created_at AS event_at, e.action,
+            'Part stock' AS entity_label, p.sku AS reference,
+            b.branch_name, b.branch_id, NULL AS related_branch_id, COALESCE(actor.full_name,
+                CASE e.actor_type WHEN 'SYSTEM' THEN 'System' WHEN 'CUSTOMER' THEN 'Customer'
+                ELSE 'Staff account unavailable' END) AS actor_name,
+            'inventory' AS category
+        FROM audit_events e
+        JOIN parts p ON e.entity_type = 'branch_inventory' AND e.entity_id = p.part_id
+        JOIN branches b ON b.branch_id = COALESCE(
+            CAST(JSON_UNQUOTE(JSON_EXTRACT(e.after_data, '$.branch_id')) AS UNSIGNED),
+            CAST(JSON_UNQUOTE(JSON_EXTRACT(e.before_data, '$.branch_id')) AS UNSIGNED)
+        ) AND b.is_active = 1
+        LEFT JOIN users actor ON actor.user_id = e.actor_user_id
+
+        UNION ALL
+
+        SELECT e.audit_event_id, e.created_at AS event_at, e.action,
+            'Part record' AS entity_label, p.sku AS reference,
+            b.branch_name, b.branch_id, NULL AS related_branch_id, COALESCE(actor.full_name,
+                CASE e.actor_type WHEN 'SYSTEM' THEN 'System' WHEN 'CUSTOMER' THEN 'Customer'
+                ELSE 'Staff account unavailable' END) AS actor_name,
+            'inventory' AS category
+        FROM audit_events e
+        JOIN parts p ON e.entity_type = 'part' AND e.entity_id = p.part_id
+        JOIN branches b ON b.branch_id = COALESCE(
+            CAST(JSON_UNQUOTE(JSON_EXTRACT(e.after_data, '$.branch_id')) AS UNSIGNED),
+            CAST(JSON_UNQUOTE(JSON_EXTRACT(e.before_data, '$.branch_id')) AS UNSIGNED)
+        ) AND b.is_active = 1
+        LEFT JOIN users actor ON actor.user_id = e.actor_user_id
+
+        UNION ALL
+
+        SELECT e.audit_event_id, e.created_at AS event_at, e.action,
+            'Installed part' AS entity_label, CONCAT('Quote item #', qi.quote_item_id) AS reference,
+            b.branch_name, b.branch_id, NULL AS related_branch_id, COALESCE(actor.full_name,
+                CASE e.actor_type WHEN 'SYSTEM' THEN 'System' WHEN 'CUSTOMER' THEN 'Customer'
+                ELSE 'Staff account unavailable' END) AS actor_name,
+            'inventory' AS category
+        FROM audit_events e
+        JOIN repair_quote_items qi ON e.entity_type = 'quote_item'
+            AND e.entity_id = qi.quote_item_id
+        JOIN branches b ON b.branch_id = COALESCE(
+            CAST(JSON_UNQUOTE(JSON_EXTRACT(e.after_data, '$.branch_id')) AS UNSIGNED),
+            CAST(JSON_UNQUOTE(JSON_EXTRACT(e.before_data, '$.branch_id')) AS UNSIGNED)
+        ) AND b.is_active = 1
+        LEFT JOIN users actor ON actor.user_id = e.actor_user_id
+
+        UNION ALL
+
+        SELECT e.audit_event_id, e.created_at AS event_at, e.action,
+            'Parts transfer' AS entity_label, t.transfer_code AS reference,
+            CONCAT(origin.branch_name, ' → ', destination.branch_name) AS branch_name,
+            origin.branch_id, destination.branch_id AS related_branch_id,
+            COALESCE(actor.full_name,
+                CASE e.actor_type WHEN 'SYSTEM' THEN 'System' WHEN 'CUSTOMER' THEN 'Customer'
+                ELSE 'Staff account unavailable' END) AS actor_name,
+            'inventory' AS category
+        FROM audit_events e
+        JOIN inventory_transfers t ON e.entity_type = 'inventory_transfer'
+            AND e.entity_id = t.inventory_transfer_id
+        JOIN branches origin ON origin.branch_id = t.from_branch_id AND origin.is_active = 1
+        JOIN branches destination ON destination.branch_id = t.to_branch_id AND destination.is_active = 1
+        LEFT JOIN users actor ON actor.user_id = e.actor_user_id
+
+        UNION ALL
+
+        SELECT e.audit_event_id, e.created_at AS event_at, e.action,
+            'Transferred part' AS entity_label, t.transfer_code AS reference,
+            CONCAT(origin.branch_name, ' → ', destination.branch_name) AS branch_name,
+            origin.branch_id, destination.branch_id AS related_branch_id,
+            COALESCE(actor.full_name,
+                CASE e.actor_type WHEN 'SYSTEM' THEN 'System' WHEN 'CUSTOMER' THEN 'Customer'
+                ELSE 'Staff account unavailable' END) AS actor_name,
+            'inventory' AS category
+        FROM audit_events e
+        JOIN inventory_transfer_items ti ON e.entity_type = 'inventory_transfer_item'
+            AND e.entity_id = ti.inventory_transfer_item_id
+        JOIN inventory_transfers t ON t.inventory_transfer_id = ti.inventory_transfer_id
+        JOIN branches origin ON origin.branch_id = t.from_branch_id AND origin.is_active = 1
+        JOIN branches destination ON destination.branch_id = t.to_branch_id AND destination.is_active = 1
+        LEFT JOIN users actor ON actor.user_id = e.actor_user_id
+
+        UNION ALL
+
+        SELECT e.audit_event_id, e.created_at AS event_at, e.action,
             'Branch' AS entity_label, b.branch_code AS reference,
-            b.branch_name, b.branch_id, COALESCE(actor.full_name,
+            b.branch_name, b.branch_id, NULL AS related_branch_id, COALESCE(actor.full_name,
                 CASE e.actor_type WHEN 'SYSTEM' THEN 'System' WHEN 'CUSTOMER' THEN 'Customer'
                 ELSE 'Staff account unavailable' END) AS actor_name,
             'branches' AS category
@@ -83,7 +167,7 @@ function auditHistoryPage(PDO $pdo, array $user, array $input): array
         AND EXISTS (
             SELECT 1 FROM user_branch_assignments access
             JOIN branches allowed ON allowed.branch_id = access.branch_id AND allowed.is_active = 1
-            WHERE access.user_id = ? AND access.branch_id = history.branch_id
+            WHERE access.user_id = ? AND access.branch_id IN (history.branch_id, COALESCE(history.related_branch_id, history.branch_id))
         )
         AND (history.reference LIKE ? ESCAPE '!' OR history.action LIKE ? ESCAPE '!'
             OR history.actor_name LIKE ? ESCAPE '!' OR history.branch_name LIKE ? ESCAPE '!')";
