@@ -13,7 +13,7 @@
   color-scheme: light;
 }
 :root[data-theme="tide"] { --rt-bg:#0b0f1a; --rt-panel:#121828; --rt-glass:rgb(18 24 40 / .8); --rt-text:#eaf0ff; --rt-muted:#b9c5dd; --rt-accent:#7fa6ff; --rt-line:#52627c; --rt-soft:#202c41; }
-:root[data-theme="linen"] { --rt-bg:#fffbeb; --rt-panel:#fef3c7; --rt-glass:rgb(254 243 199 / .96); --rt-text:#1c0d02; --rt-muted:#5b3215; --rt-accent:#a16207; --rt-line:#b7791f; --rt-soft:#fde68a; color-scheme:light; --rt-on-accent:white; }
+:root[data-theme="linen"] { --rt-bg:#f4f2ed; --rt-panel:#fffefa; --rt-glass:rgb(255 254 250 / .96); --rt-text:#242b33; --rt-muted:#59636e; --rt-accent:#49677f; --rt-line:#c8cdd1; --rt-soft:#e9edf0; color-scheme:light; --rt-on-accent:#ffffff; }
 :root[data-surface="solid"] { --rt-glass:var(--rt-panel); }
 body.rt-layout { min-height:100vh; color:var(--rt-text); background:linear-gradient(135deg,var(--rt-bg),color-mix(in srgb,var(--rt-bg),var(--rt-accent) 9%)); }
 .rt-side { position:fixed; z-index:8; inset:0 auto 0 0; width:var(--rt-sidebar); padding:22px 16px; display:flex; flex-direction:column; gap:20px; background:var(--rt-panel); border-right:1px solid var(--rt-line); overflow:auto; }
@@ -716,87 +716,232 @@ body.rt-layout { min-height:100vh; color:var(--rt-text); background:linear-gradi
 }
 
 
-/* Warm dashboard surfaces: use contrast, not translucent light text on cream. */
-.rt-layout { color: #1c0d02; background: #fffbeb; }
-.rt-layout .rt-side, .rt-layout .rt-menu-body, .rt-layout .rt-dock { color: #1c0d02; background: #fef3c7; border-color: #78350f; }
-.rt-layout .rt-top { color: #1c0d02; background: rgb(254 243 199 / .96); border-color: #78350f; }
-.rt-layout .rt-top > span, .rt-layout .rt-page-head p, .rt-layout .workspace-context p, .rt-layout .workspace-trends p, .rt-layout .workspace-list p { color: #5b3215; }
-.rt-layout .rt-top > span b, .rt-layout .rt-brand, .rt-layout .rt-side nav a, .rt-layout .rt-menu-body nav a { color: #1c0d02; }
-.rt-layout .rt-side nav a[aria-current="page"], .rt-layout .rt-menu-body nav a[aria-current="page"], .rt-layout .rt-dock a[aria-current] { color: #451a03; background: #fde68a; }
-.rt-layout .rt-page-head, .rt-layout .workspace-context, .rt-layout .workspace-trends, .rt-layout .workspace-list, .rt-layout .dashboard-card { color: #1c0d02; background: #fef3c7; border-color: #b7791f; box-shadow: 0 4px 14px rgb(69 26 3 / .08); }
-.rt-layout .workspace-list a, .rt-layout .staff-page a, .rt-layout .report-page a { color: #854d0e; }
-.rt-layout :is(input, select, textarea) { color: #1c0d02; background-color: #fffdf5; border-color: #78350f; }
-.rt-layout :is(input, select, textarea)::placeholder { color: #6b4b32; opacity: 1; }
-.rt-layout :is(button, .primary-btn, .logout-btn) { border-radius: 8px; }
-.rt-layout :is(a, button, input, select, textarea, summary):focus-visible { outline: 3px solid #a16207; outline-offset: 3px; }
-.rt-layout .rt-menu-body fieldset { border-color: #78350f; }
-.rt-layout .rt-menu-body input, .rt-layout .rt-menu-body select, .rt-layout .rt-menu-body button { color: #1c0d02; background: #fffdf5; border-color: #78350f; }
-.rt-layout .rt-page-head .primary-btn { color: #fff !important; background: #a16207; }
-@media (prefers-reduced-transparency: reduce) { .rt-layout .rt-top { background: #fef3c7; } }
+/* Theme-tokenized operational overrides. Keep these scoped to the staff workspace. */
+.rt-layout {
+  color: var(--rt-text);
+  background: var(--rt-bg);
+}
+.rt-layout .rt-side,
+.rt-layout .rt-menu-body,
+.rt-layout .rt-dock {
+  color: var(--rt-text);
+  background: var(--rt-panel);
+  border-color: var(--rt-line);
+}
+.rt-layout .rt-top {
+  color: var(--rt-text);
+  background: var(--rt-glass);
+  border-color: var(--rt-line);
+}
+.rt-layout .rt-top > span,
+.rt-layout .rt-page-head p,
+.rt-layout .workspace-context p,
+.rt-layout .workspace-trends p,
+.rt-layout .workspace-list p {
+  color: var(--rt-muted);
+}
+.rt-layout .rt-top > span b,
+.rt-layout .rt-brand,
+.rt-layout .rt-side nav a,
+.rt-layout .rt-menu-body nav a {
+  color: var(--rt-text);
+}
+.rt-layout .rt-side nav a[aria-current="page"],
+.rt-layout .rt-menu-body nav a[aria-current="page"],
+.rt-layout .rt-dock a[aria-current="page"],
+.rt-layout .rt-dock a[aria-current] {
+  color: var(--rt-accent);
+  background: var(--rt-soft);
+}
+.rt-layout .rt-page-head,
+.rt-layout .workspace-context,
+.rt-layout .workspace-trends,
+.rt-layout .workspace-list,
+.rt-layout .dashboard-card {
+  color: var(--rt-text);
+  background: var(--rt-panel);
+  border-color: var(--rt-line);
+  box-shadow: 0 4px 14px rgb(0 0 0 / .06);
+}
+.rt-layout .workspace-list a,
+.rt-layout .staff-page a,
+.rt-layout .report-page a {
+  color: var(--rt-accent);
+}
+.rt-layout :is(input, select, textarea) {
+  color: var(--rt-text);
+  background-color: var(--rt-panel);
+  border-color: var(--rt-line);
+}
+.rt-layout :is(input, select, textarea)::placeholder {
+  color: var(--rt-muted);
+  opacity: 1;
+}
+.rt-layout :is(button, .primary-btn, .logout-btn) {
+  border-radius: 8px;
+}
+.rt-layout :is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--rt-accent);
+  outline-offset: 3px;
+}
+.rt-layout .rt-menu-body fieldset {
+  border-color: var(--rt-line);
+}
+.rt-layout .rt-menu-body input,
+.rt-layout .rt-menu-body select,
+.rt-layout .rt-menu-body button {
+  color: var(--rt-text);
+  background: var(--rt-panel);
+  border-color: var(--rt-line);
+}
+.rt-layout .rt-page-head .primary-btn {
+  color: var(--rt-on-accent) !important;
+  background: var(--rt-accent);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .rt-layout .rt-top {
+    background: var(--rt-panel);
+  }
+}
 
-
-/* Warm form surfaces shared by intake, issuance, quote and counter workflows. */
-.rt-layout .intake-wizard-card, .rt-layout .issuance-page .dashboard-card, .rt-layout .quote-editor, .rt-layout .payments-review { color:#1c0d02; background:#fef3c7; border-color:#b7791f; }
-.rt-layout .intake-step-count, .rt-layout .intake-step-marker, .rt-layout .intake-step > p, .rt-layout .intake-help-box { color:#5b3215; }
-.rt-layout .intake-step-marker.is-current { color:#451a03; }
-.rt-layout .intake-step-marker > span { border-color:#a16207; }
-.rt-layout .intake-step-marker.is-current > span, .rt-layout .intake-step-marker.is-complete > span { color:#fff; background:#a16207; border-color:#a16207; }
-.rt-layout .intake-search-panel, .rt-layout .intake-review > div, .rt-layout .intake-choice-grid label { color:#1c0d02; background:#fffdf5; border-color:#b7791f; }
-.rt-layout .intake-subheading, .rt-layout .receipt-details dt { color:#854d0e; }
-.rt-layout .intake-review dt, .rt-layout .intake-help-box, .rt-layout .receipt-details dd { color:#5b3215; }
-.rt-layout .intake-step-actions { border-color:#d6b77a; background:#fef3c7; }
-.rt-layout .issuance-form :is(input,select,textarea), .rt-layout .intake-form :is(input,select,textarea), .rt-layout .quote-form textarea { color:#1c0d02; background:#fffdf5; border-color:#78350f; }
-.rt-layout .issuance-form fieldset, .rt-layout .intake-choice-group { border-color:#b7791f; }
-.rt-layout .evidence-previews img { background:#fffdf5; }
-.rt-layout .tracking-qr-panel { background:#fffdf5; border-color:#b7791f; }
-.rt-layout .intake-note, .rt-layout .intake-success { color:#14532d; }
-
+/* Shared intake, issuance, quote and counter surfaces use the active theme. */
+.rt-layout .intake-wizard-card,
+.rt-layout .issuance-page .dashboard-card,
+.rt-layout .quote-editor,
+.rt-layout .payments-review {
+  color: var(--rt-text);
+  background: var(--rt-panel);
+  border-color: var(--rt-line);
+}
+.rt-layout .intake-step-count,
+.rt-layout .intake-step-marker,
+.rt-layout .intake-step > p,
+.rt-layout .intake-help-box,
+.rt-layout .intake-review dt,
+.rt-layout .receipt-details dd {
+  color: var(--rt-muted);
+}
+.rt-layout .intake-step-marker.is-current,
+.rt-layout .intake-subheading,
+.rt-layout .receipt-details dt {
+  color: var(--rt-accent);
+}
+.rt-layout .intake-step-marker > span {
+  border-color: var(--rt-accent);
+}
+.rt-layout .intake-step-marker.is-current > span,
+.rt-layout .intake-step-marker.is-complete > span {
+  color: var(--rt-on-accent);
+  background: var(--rt-accent);
+  border-color: var(--rt-accent);
+}
+.rt-layout .intake-search-panel,
+.rt-layout .intake-review > div,
+.rt-layout .intake-choice-grid label {
+  color: var(--rt-text);
+  background: var(--rt-soft);
+  border-color: var(--rt-line);
+}
+.rt-layout .intake-step-actions {
+  color: var(--rt-text);
+  background: var(--rt-panel);
+  border-color: var(--rt-line);
+}
+.rt-layout .issuance-form :is(input, select, textarea),
+.rt-layout .intake-form :is(input, select, textarea),
+.rt-layout .quote-form textarea {
+  color: var(--rt-text);
+  background: var(--rt-panel);
+  border-color: var(--rt-line);
+}
+.rt-layout .issuance-form fieldset,
+.rt-layout .intake-choice-group {
+  border-color: var(--rt-line);
+}
+.rt-layout .evidence-previews img {
+  background: var(--rt-soft);
+}
+.rt-layout .tracking-qr-panel {
+  background: var(--rt-soft);
+  border-color: var(--rt-line);
+}
+.rt-layout .intake-note,
+.rt-layout .intake-success {
+  color: #14532d;
+}
 
 /* Keep component radii inside the shared 4/8/12px scale. */
-.rt-layout .rt-page-head, .rt-layout .rt-menu-body, .rt-layout .workspace-context, .rt-layout .workspace-trends { border-radius:12px; }
-.rt-layout .workspace-list, .rt-layout .dashboard-card, .rt-layout .workspace-table, .rt-layout .workspace-pagination { border-radius:8px; }
-.rt-layout .rt-side nav a, .rt-layout .rt-dock a, .rt-layout .rt-menu-body :is(input,select,button) { border-radius:4px; }
-
-
-/* Staff tables, cashier summaries and compact notices stay readable in the light theme. */
-.rt-layout .staff-table th, .rt-layout .staff-review dt { color:#854d0e; }
-.rt-layout .staff-table td, .rt-layout .staff-review dd { color:#1c0d02; }
-.rt-layout .payments-summary > div, .rt-layout .payments-review { color:#1c0d02; background:#fffdf5; border-color:#b7791f; }
-.rt-layout .payments-summary span, .rt-layout .payments-note, .rt-layout .payments-table-wrap small { color:#5b3215; }
-.rt-layout .payments-note { background:#fde68a; border-color:#a16207; }
-.rt-layout .payments-table-wrap { border-color:#b7791f; }
-.rt-layout .staff-notice { color:#14532d; background:#dcfce7; border:1px solid #16a34a; }
-.rt-layout .field-error { color:#7f1d1d; background:#fee2e2; border-color:#dc2626; }
-
-
-/* Keep form controls visibly distinct from their warm card surfaces. */
-.rt-layout .rt-content :is(input,select,textarea),
-.rt-layout .rt-menu-body :is(input,select,textarea) {
-  color:#1c0d02;
-  background-color:#fffdf5;
-  border-color:#78350f;
+.rt-layout .rt-page-head,
+.rt-layout .rt-menu-body,
+.rt-layout .workspace-context,
+.rt-layout .workspace-trends {
+  border-radius: 12px;
 }
-.rt-layout .rt-content :is(input,select,textarea)::placeholder { color:#6b4b32; opacity:1; }
+.rt-layout .workspace-list,
+.rt-layout .dashboard-card,
+.rt-layout .workspace-table,
+.rt-layout .workspace-pagination {
+  border-radius: 8px;
+}
+.rt-layout .rt-side nav a,
+.rt-layout .rt-dock a,
+.rt-layout .rt-menu-body :is(input, select, button) {
+  border-radius: 4px;
+}
 
+/* Staff directory, cashier summaries and compact notices follow theme tokens. */
+.rt-layout .staff-table th,
+.rt-layout .staff-review dt {
+  color: var(--rt-accent);
+}
+.rt-layout .staff-table td,
+.rt-layout .staff-review dd {
+  color: var(--rt-text);
+}
+.rt-layout .payments-summary > div,
+.rt-layout .payments-review {
+  color: var(--rt-text);
+  background: var(--rt-panel);
+  border-color: var(--rt-line);
+}
+.rt-layout .payments-summary span,
+.rt-layout .payments-note,
+.rt-layout .payments-table-wrap small {
+  color: var(--rt-muted);
+}
+.rt-layout .payments-note {
+  background: var(--rt-soft);
+  border-color: var(--rt-line);
+}
+.rt-layout .payments-table-wrap {
+  border-color: var(--rt-line);
+}
+.rt-layout .staff-notice {
+  color: #14532d;
+  background: #dcfce7;
+  border: 1px solid #16a34a;
+}
+.rt-layout .field-error {
+  color: #7f1d1d;
+  background: #fee2e2;
+  border-color: #dc2626;
+}
 
-/* Queue controls need a stronger selector than legacy console-search rules. */
+/* Queue controls retain readable contrast on every theme. */
 .rt-layout .console-search #queue-search,
 .rt-layout .console-search #queue-status {
-  color: #1c0d02;
-  background-color: #fffdf5;
-  border-color: #78350f;
+  color: var(--rt-text);
+  background-color: var(--rt-panel);
+  border-color: var(--rt-line);
 }
 .rt-layout .console-search #queue-search::placeholder {
-  color: #6b4b32;
+  color: var(--rt-muted);
   opacity: 1;
 }
 
-
 /* COD remittance rows become labelled records on narrow screens. */
 @media (max-width: 767px) {
-  .rt-layout .delivery-remittance-table {
-    overflow: visible;
-  }
+  .rt-layout .delivery-remittance-table { overflow: visible; }
   .rt-layout .delivery-remittance-table table {
     display: block;
     width: 100%;
@@ -846,9 +991,7 @@ body.rt-layout { min-height:100vh; color:var(--rt-text); background:linear-gradi
     letter-spacing: .04em;
     text-transform: uppercase;
   }
-  .rt-layout .delivery-remittance-table tbody td:last-child {
-    border-bottom: 0;
-  }
+  .rt-layout .delivery-remittance-table tbody td:last-child { border-bottom: 0; }
   .rt-layout .delivery-remittance-table .console-form {
     min-width: 0;
     max-width: 100%;
@@ -858,66 +1001,38 @@ body.rt-layout { min-height:100vh; color:var(--rt-text); background:linear-gradi
   }
 }
 
-
-/* Visual refinement batch 01: restrained staff-shell interaction feedback.
-   No workflow, navigation target, permission, or data behavior is changed. */
-.rt-layout .rt-side {
-  transition: width 180ms ease;
-}
-.rt-layout .rt-top {
-  transition: background-color 160ms ease, border-color 160ms ease;
-}
+/* Visual refinement batch 01: restrained staff-shell interaction feedback. */
+.rt-layout .rt-side { transition: width 180ms ease; }
+.rt-layout .rt-top { transition: background-color 160ms ease, border-color 160ms ease; }
 .rt-layout .rt-side nav a,
 .rt-layout .rt-dock a,
 .rt-layout .rt-menu-body nav a {
-  transition:
-    color 150ms ease,
-    background-color 150ms ease,
-    border-color 150ms ease,
-    box-shadow 150ms ease,
-    transform 150ms ease;
+  transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 }
 .rt-layout .rt-side nav a:hover,
-.rt-layout .rt-menu-body nav a:hover {
-  transform: translateX(2px);
-}
+.rt-layout .rt-menu-body nav a:hover { transform: translateX(2px); }
 .rt-layout .rt-dock a:active,
 .rt-layout .rt-side nav a:active,
-.rt-layout .rt-menu-body nav a:active {
-  transform: translateY(1px);
-}
+.rt-layout .rt-menu-body nav a:active { transform: translateY(1px); }
 .rt-layout .rt-menu-body,
 .rt-layout .rt-page-head,
 .rt-layout .workspace-context,
 .rt-layout .workspace-trends,
 .rt-layout .rt-overview-card,
 .rt-layout .rt-overview-section {
-  transition:
-    border-color 160ms ease,
-    box-shadow 160ms ease,
-    background-color 160ms ease;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
 }
 .rt-layout .rt-overview-actions > a {
-  transition:
-    border-color 150ms ease,
-    background-color 150ms ease,
-    box-shadow 150ms ease,
-    transform 150ms ease;
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 }
 .rt-layout .rt-overview-actions > a:hover {
   box-shadow: 0 4px 14px rgb(0 0 0 / .08);
   transform: translateY(-1px);
 }
 .rt-layout :is(button, input, select, textarea) {
-  transition:
-    color 140ms ease,
-    background-color 140ms ease,
-    border-color 140ms ease,
-    box-shadow 140ms ease;
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
 }
-.rt-layout :is(button, a, input, select, textarea):focus-visible {
-  scroll-margin-block: 12px;
-}
+.rt-layout :is(button, a, input, select, textarea):focus-visible { scroll-margin-block: 12px; }
 @media (prefers-reduced-motion: reduce) {
   .rt-layout .rt-side,
   .rt-layout .rt-top,
@@ -937,8 +1052,7 @@ body.rt-layout { min-height:100vh; color:var(--rt-text); background:linear-gradi
   }
 }
 
-/* Visual refinement batch 02: scoped staff-workspace typography.
-   Public pages and legacy screens outside .rt-layout retain their existing stack. */
+/* Scoped typography for staff views; no external font dependency. */
 :root {
   --rt-font-ui: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --rt-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
@@ -948,9 +1062,7 @@ body.rt-layout {
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
-.rt-layout :is(button, input, select, textarea) {
-  font-family: inherit;
-}
+.rt-layout :is(button, input, select, textarea) { font-family: inherit; }
 .rt-layout :is(code, kbd, samp, .ticket-code, .tracking-code, .mono-value) {
   font-family: var(--rt-font-mono);
   font-variant-numeric: tabular-nums;
