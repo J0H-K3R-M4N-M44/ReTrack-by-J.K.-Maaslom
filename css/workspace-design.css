@@ -27,7 +27,9 @@ body.rt-layout { min-height:100vh; color:var(--rt-text); background:linear-gradi
 .rt-side svg,.rt-menu-body nav svg { width:20px; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 #rt-rail { margin-top:auto; min-height:44px; border:1px solid var(--rt-line); border-radius:10px; background:transparent; color:var(--rt-text); text-align:left; }
 .rt-top { position:sticky; top:0; z-index:7; min-height:64px; margin-left:var(--rt-sidebar); padding:8px clamp(16px,3vw,40px); display:flex; justify-content:space-between; align-items:center; gap:16px; background:var(--rt-glass); border-bottom:1px solid var(--rt-line); backdrop-filter:blur(16px) saturate(1.25); }
-.rt-top > span { color:var(--rt-muted); }
+.rt-top > span { min-width:0; color:var(--rt-muted); overflow-wrap:anywhere; }
+#rt-menu { flex:none; }
+.rt-top .rt-unread { flex:none; }
 .rt-top > span b { color:var(--rt-text); font-weight:600; }
 #rt-menu { position:relative; }
 #rt-menu summary { min-height:44px; min-width:100px; display:flex; align-items:center; justify-content:center; gap:12px; padding:8px 14px; border:1px solid var(--rt-line); border-radius:10px; list-style:none; cursor:pointer; }
