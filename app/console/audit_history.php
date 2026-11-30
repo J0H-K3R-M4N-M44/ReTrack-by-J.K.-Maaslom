@@ -14,7 +14,7 @@ function auditHistoryPage(PDO $pdo, array $user, array $input): array
     }
 
     $category = requestText($input, 'category');
-    if (!in_array($category, ['', 'repairs', 'estimates', 'billing', 'inventory', 'staff', 'branches'], true)) {
+    if (!in_array($category, ['', 'repairs', 'estimates', 'billing', 'requests', 'inventory', 'staff', 'branches'], true)) {
         $category = '';
     }
     $search = mb_substr(trim(requestText($input, 'q')), 0, 100, 'UTF-8');
@@ -207,6 +207,49 @@ function auditHistoryPage(PDO $pdo, array $user, array $input): array
                 'STOCKTAKE_OPENED', 'STOCKTAKE_COUNT_RECORDED', 'STOCKTAKE_SUBMITTED',
                 'STOCKTAKE_SIGNED_OFF', 'STOCKTAKE_RETURNED', 'STOCKTAKE_CANCELLED'
             ) AND b.is_active = 1
+        LEFT JOIN users actor ON actor.user_id = e.actor_user_id
+
+        UNION ALL
+
+        SELECT e.audit_event_id, e.created_at AS event_at, e.action,
+            CASE thread.thread_type WHEN 'CONVERSATION' THEN 'Customer conversation'
+                ELSE 'Customer service request' END AS entity_label,
+            CONCAT(t.ticket_code, ' / ', d.item_code) AS reference,
+            b.branch_name, b.branch_id, NULL AS related_branch_id,
+            COALESCE(actor.full_name,
+                CASE e.actor_type WHEN 'SYSTEM' THEN 'System' WHEN 'CUSTOMER' THEN 'Customer'
+                ELSE 'Staff account unavailable' END) AS actor_name,
+            'requests' AS category
+        FROM audit_events e
+        JOIN customer_interaction_threads thread ON e.entity_type = 'customer_interaction'
+            AND e.entity_id = thread.thread_id
+            AND e.action IN ('CUSTOMER_THREAD_CREATED', 'STAFF_THREAD_UPDATED')
+        JOIN ticket_devices d ON d.ticket_device_id = thread.ticket_device_id
+        JOIN repair_tickets t ON t.ticket_id = d.ticket_id AND t.record_stage = 'ISSUED'
+        JOIN branches b ON b.branch_id = t.accountable_branch_id AND b.is_active = 1
+        LEFT JOIN users actor ON actor.user_id = e.actor_user_id
+
+        UNION ALL
+
+        SELECT e.audit_event_id, e.created_at AS event_at, e.action,
+            'Technician part request' AS entity_label,
+            CONCAT(t.ticket_code, ' / ', d.item_code, ' / Request #', r.part_request_id) AS reference,
+            b.branch_name, b.branch_id, NULL AS related_branch_id,
+            COALESCE(actor.full_name,
+                CASE e.actor_type WHEN 'SYSTEM' THEN 'System' WHEN 'CUSTOMER' THEN 'Customer'
+                ELSE 'Staff account unavailable' END) AS actor_name,
+            'requests' AS category
+        FROM audit_events e
+        JOIN repair_part_requests r ON e.entity_type = 'repair_part_request'
+            AND e.entity_id = r.part_request_id
+            AND e.action IN (
+                'PART_REQUEST_CREATED', 'PART_REQUEST_ACKNOWLEDGE',
+                'PART_REQUEST_DECLINE', 'PART_REQUEST_RESOLVE'
+            )
+        JOIN ticket_devices d ON d.ticket_device_id = r.ticket_device_id
+        JOIN repair_tickets t ON t.ticket_id = d.ticket_id AND t.record_stage = 'ISSUED'
+            AND t.accountable_branch_id = r.branch_id
+        JOIN branches b ON b.branch_id = r.branch_id AND b.is_active = 1
         LEFT JOIN users actor ON actor.user_id = e.actor_user_id
 
         UNION ALL
