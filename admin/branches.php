@@ -19,6 +19,7 @@ foreach ($_SESSION['branch_forms'] ?? [] as $key => $state) {
         unset($_SESSION['branch_forms'][$key]);
     }
 }
+try {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!csrfIsValid(requestText($_POST, 'csrf_token'))) {
         unavailablePage('This form expired. Reload branch management.', 403);
@@ -77,6 +78,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (count($_SESSION['branch_forms']) > 12) {
         array_shift($_SESSION['branch_forms']);
     }
+}
+} catch (DomainException $error) {
+    $errors['general'] = $error->getMessage();
+    $review = false;
 }
 $list = branchList($pdo);
 $actionKeys = [];
