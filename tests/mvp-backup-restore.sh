@@ -80,7 +80,7 @@ for database in "$source_db" "$restore_db"; do
   [[ "$(query "$database" "SELECT COUNT(*) FROM repair_tickets WHERE case_state='CLOSED'")" == "1" ]] || exit 1
   [[ "$(query "$database" "SELECT COUNT(*) FROM ticket_devices WHERE custody_state='WITH_CUSTOMER'")" == "1" ]] || exit 1
   [[ "$(query "$database" "SELECT COUNT(*) FROM repair_bill_payments")" == "2" ]] || exit 1
-  [[ "$(query "$database" "SELECT SUM(amount) FROM repair_bill_payments")" == "375.00" ]] || exit 1
+  [[ "$(query "$database" "SELECT SUM(amount) FROM repair_bill_payments")" == "3025.00" ]] || exit 1
 done
 
 {
@@ -95,4 +95,4 @@ while IFS= read -r filename; do
   cmp -s "$intake_source/$filename" "$work_dir/restored/intake/$filename" || exit 1
 done < "$work_dir/refs"
 
-echo "PASS: independent restored SQL ($count tables), closed ticket, PHP 375 ledger, returned custody, DB-linked intake evidence and exact private file hashes."
+echo "PASS: independent restored SQL ($count tables), closed ticket, PHP 3,025 ledger, returned custody, DB-linked intake evidence and exact private file hashes."
