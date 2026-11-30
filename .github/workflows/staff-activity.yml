@@ -178,3 +178,7 @@ jobs:
           php -l tests/staff-workspace.php
           php tests/staff-consoles.php
           php tests/staff-workspace.php
+          php -l tests/public-tracking.php
+          php tests/public-tracking.php
+          php -l tests/customer-interactions.php
+          php tests/customer-interactions.php
