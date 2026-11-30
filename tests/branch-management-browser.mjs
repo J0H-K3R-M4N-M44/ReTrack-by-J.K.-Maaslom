@@ -43,7 +43,7 @@ try {
   const branchesLink = page.getByRole('link', { name: 'Branches' }).first();
   assert.equal(await branchesLink.getAttribute('href'), 'branches.php');
   const branchResponse = await page.goto(origin + '/admin/branches.php');
-  assert.equal(branchResponse?.status(), 200, 'Branch management route should return HTTP 200');
+  assert.equal(branchResponse?.status(), 200, 'Branch management route should return HTTP 200. Response: ' + (await branchResponse?.text() || 'no response body').slice(0, 1800));
   await page.getByRole('heading', { name: 'Branch management' }).waitFor({ timeout: 10000 });
   const suffix = Date.now().toString(36).toUpperCase();
   const code = 'QA-' + suffix.slice(-8);
