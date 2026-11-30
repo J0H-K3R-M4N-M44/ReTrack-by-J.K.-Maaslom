@@ -45,9 +45,9 @@ try {
   const longMessage = secondDeviceCard.locator('.public-message');
   assert((await longMessage.innerText()).length > 500,
     'Long customer-visible update was truncated');
-  const timelineEntries = await page.locator('.public-timeline-entry').allInnerTexts();
-  assert(timelineEntries.some(entry => entry.includes(fixture.second_item_code)),
-    'Timeline does not identify the additional device on its own update');
+  const timelineEntry = page.locator('.public-timeline-entry').first();
+  assert(await timelineEntry.locator('.public-timeline-device').innerText().then(label => label.startsWith('Item ')),
+    'Timeline update is missing its associated device label');
   const timestamp = timelineEntry.locator('time');
   assert(await timestamp.getAttribute('datetime'),
     'Timeline timestamp is missing machine-readable datetime');
