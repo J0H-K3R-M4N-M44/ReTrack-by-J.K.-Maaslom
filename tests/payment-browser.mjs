@@ -614,9 +614,15 @@ try {
     await press(tech,'Review progress');
     await tech.screenshot({ path: reviewScreens + '/technician-progress-' + status.toLowerCase() + '-360.png', fullPage: false });
     await press(tech,'Confirm change');
+    await tech.locator('.staff-notice[role="status"]')
+      .getByText('Device updated.', { exact: true }).waitFor();
     if (status === 'TESTING') {
       assert((await tech.locator('.staff-review').innerText()).includes('Testing'),
         'Technician did not successfully submit the device to Testing.');
+      await tech.screenshot({
+        path: reviewScreens + '/technician-progress-saved-testing-360.png',
+        fullPage: false,
+      });
     }
   }
   await stage('IN_PROGRESS');
@@ -748,6 +754,19 @@ try {
       element.getBoundingClientRect().height)) >= 44,
     'Cash amount field is below the 44px staff form baseline.'
   );
+  // A server-side balance rejection must leave the payment unrecorded and explain why.
+  await cashier.locator('#cash-amount').fill('999999.99');
+  await cashier.locator('[name=confirm]').check();
+  await press(cashier, 'Review payment');
+  await cashier.getByRole('alert').getByText(
+    'The amount cannot be greater than the current balance due.', { exact: true }
+  ).waitFor();
+  await cashier.screenshot({
+    path: screenshotDirectory + '/cashier-payment-rejected-360.png',
+    fullPage: false,
+  });
+
+  await cashier.locator('#cash-amount').fill('2750.00');
   await cashier.locator('[name=confirm]').check();
   await press(cashier, 'Review payment');
   await cashier.screenshot({
@@ -755,6 +774,12 @@ try {
     fullPage: false,
   });
   await press(cashier, 'Confirm cash received');
+  await cashier.locator('.staff-notice[role="status"]')
+    .getByText('Counter-cash payment recorded.', { exact: true }).waitFor();
+  await cashier.screenshot({
+    path: screenshotDirectory + '/cashier-payment-confirmed-360.png',
+    fullPage: false,
+  });
   await cashier.locator('#recipient').fill('Pickup Test');
   await cashier.locator('[name=condition_confirmed]').check();
   await press(cashier, 'Review handover');
@@ -764,6 +789,12 @@ try {
   });
   await press(cashier, 'Confirm handover and close ticket');
   await cashier.getByRole('heading', { name: 'Ticket closed' }).waitFor();
+  await cashier.locator('.staff-notice[role="status"]')
+    .getByText('Handover recorded and the ticket was closed.', { exact: true }).waitFor();
+  await cashier.screenshot({
+    path: screenshotDirectory + '/cashier-handover-confirmed-360.png',
+    fullPage: false,
+  });
   await checkWidth(cashier);
   console.log('PASS: manager billing at 1440px, cashier search, payment and pickup at 360px.');
   for (const [role, destination] of Object.entries({
