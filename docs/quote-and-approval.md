@@ -30,7 +30,7 @@ Role/branch/technician assignments are checked again on writes. Device and quote
 
 On a disposable `repairtrack_test_*` database, run `tests/staff-consoles.php` and `tests/public-tracking.php` first, then `tests/quotes.php`. The quote fixture deliberately resets its test device for browser testing; never run it against real data. Run `tests/quotes-browser.mjs` with Playwright and the same local environment variables documented in `staff-workspace.md`.
 
-Tests cover exact totals, invalid amounts, role/branch boundaries, stale edits, expiry, declined/approved repair gates, immutable decisions, review/edit/save, replay and CSRF rejection, escaped text, no-JavaScript access and widths from 320 to 1440 pixels. Local tests do not replace deployment checks on your XAMPP/MySQL version.
+Tests cover exact totals, invalid amounts, role/branch boundaries, stale edits, expiry, declined/approved repair gates, immutable decisions, review/edit/save, replay and CSRF rejection, escaped text, no-JavaScript access and widths from 320 to 1440 pixels. The public tracking browser suite also signs in with a five-character code and phone-suffix PIN, submits an estimate approval with a customer comment, verifies the saved customer-facing status and confirms the decision controls cannot be replayed. Invalid PIN and cross-ticket decision attempts are rejected in the disposable PHP test. The approval dialogue and resulting state are retained as separate mobile screenshots in the MVP stabilization artifact. Local tests do not replace deployment checks on your XAMPP/MySQL version.
 
 ## Next work
 
