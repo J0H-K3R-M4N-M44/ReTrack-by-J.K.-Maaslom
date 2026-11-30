@@ -278,6 +278,9 @@ $firstView = cashBillDetails($pdo,$first,$bill);
 $secondView = cashBillDetails($pdo,$second,$bill);
 $pay($first,$firstView['version'],'40.00');
 expectRefusal(fn() => $pay($second,$secondView['version'],'100.00'), 'bill changed');
+$partPaid = cashBillDetails($pdo, $manager, $bill);
+expectRefusal(fn() => cashVoidUnpaidBill($pdo, $manager['user_id'], $bill,
+    $partPaid['version'], 'Cannot void a bill after cash collection.', true), 'financial activity');
 $current = cashBillDetails($pdo,$second,$bill);
 expectResult($current['balance_cents'] === 16000, 'Expected a PHP 160 balance.');
 expectRefusal(fn() => $pickup($current['version']), 'full bill balance');
