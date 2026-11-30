@@ -125,6 +125,7 @@ function testTechnicianAssignmentRace(PDO $pdo, int $ticket, array $staff): void
     $sequenceQuery->execute([$ticket]);
     $sequence = (int) $sequenceQuery->fetchColumn();
 
+    $createdDevices = [];
     $insert = $pdo->prepare(
         "INSERT INTO ticket_devices (
             ticket_id, child_sequence, item_code, device_type_snapshot,
@@ -147,6 +148,7 @@ function testTechnicianAssignmentRace(PDO $pdo, int $ticket, array $staff): void
             $technician['user_id'],
             $locationId,
         ]);
+        $createdDevices[] = (int) $pdo->lastInsertId();
     }
 
     // Two independent managers now compete for the technician's final slot.
@@ -163,6 +165,7 @@ function testTechnicianAssignmentRace(PDO $pdo, int $ticket, array $staff): void
             $locationId,
         ]);
         $targets[] = (int) $pdo->lastInsertId();
+        $createdDevices[] = (int) $pdo->lastInsertId();
     }
 
     $firstVersion = consoleVersion(consoleDevice($pdo, $manager, $targets[0]));
@@ -213,6 +216,12 @@ function testTechnicianAssignmentRace(PDO $pdo, int $ticket, array $staff): void
     $targetCount->execute([$targets[0], $targets[1], $technician['user_id']]);
     expectResult((int) $targetCount->fetchColumn() === 1,
         'Both or neither competing devices were assigned to the technician.');
+
+    // Keep the shared billing fixture unchanged for the later checkout race.
+    $delete = $pdo->prepare('DELETE FROM ticket_devices WHERE ticket_device_id = ?');
+    foreach ($createdDevices as $createdDeviceId) {
+        $delete->execute([$createdDeviceId]);
+    }
 
     echo "PASS: concurrent manager assignments respect the configured technician capacity.\n";
 }
