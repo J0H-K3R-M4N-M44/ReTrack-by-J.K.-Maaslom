@@ -1,10 +1,10 @@
 # RepairTrack — Windows/XAMPP acceptance and recovery handoff
 
-**Prepared:** 22 November 2026. **Updated:** 29 November 2026. **Status:** INSTRUCTIONS ONLY — no Windows/XAMPP test or human UAT sign-off has been performed. This document complements the disposable Linux SQL/evidence restore and the [34-case manual UAT checklist](mvp-uat-checklist.md).
+**Prepared:** 22 November 2026. **Updated:** 30 November 2026. **Status:** INSTRUCTIONS ONLY — no Windows/XAMPP test or human UAT sign-off has been performed. This document complements the disposable Linux SQL/evidence restore and the [34-case manual UAT checklist](mvp-uat-checklist.md).
 
-**Exact application build to test:** branch `MVP-Stabilization`, application/test commit `eb6c3e88539786ea0bad5d80c5acf4c6515a7aa7`. This is the exact commit that passed the current payment/pickup and staff activity workflows; the immediately preceding application checkpoint passed dashboard, public tracking, quote and responsive workspace browser checks. Test this exact build only. If application code changes, stop and record/review the new SHA before testing.
+**Exact application build to test:** branch `MVP-Cross-Role-Browser-Evidence-2026-11-29`, application source commit `01e0068c36a89a935ba8a4a9573f9f9a42221984`. The latest regression checkpoint `05af44346f16a7b20b7429874e5841f4bec77013` is four commits ahead but changes only `.github/workflows/payment-pickup.yml` and the two requirements-traceability documents; no application source or test files differ. Full dashboard/public/branch/full-journey CI passed in [run 46349738402](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46349738402), and payment/pickup/COD CI passed in [run 46349738435](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46349738435), both at `05af44346f16a7b20b7429874e5841f4bec77013`. Test the exact application source commit below. If application code changes, stop and record/review the new SHA before testing.
 
-**Scope for this manual pass:** confirm the role-specific default overviews for Manager, Intake Agent, Technician, Courier, Cashier and Viewer; confirm Admin remains on its existing operations overview; check collapsed navigation labels and overview metric help on real pointer, keyboard and touch input. Keep the shell as the already reviewed screenshot baseline. Do not add layout redesign requests to this acceptance round unless an actual defect blocks a task.
+**Scope for this manual pass:** execute all 34 cases in the UAT checklist across customer intake/portal, technician repair and QA, estimate decisions, cashier/pickup, COD delivery/remittance, role and branch isolation, history/status board, mobile navigation and accessibility. Include role-specific overviews for Manager, Intake Agent, Technician, Courier, Cashier and Viewer; confirm Admin remains on its operations overview. Keep the shell as the reviewed screenshot baseline. Do not add layout redesign requests unless an actual defect blocks a task.
 
 ## 1. Prepare an isolated fictional installation
 
@@ -12,12 +12,12 @@ Use only a specifically authorized, disposable XAMPP setup. Use fictional device
 
 1. Create a **new** folder under `C:\xampp\htdocs\RepairTrack-UAT`, separate from every working project. In Git Bash:
    ```bash
-   git clone https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom.git /c/xampp/htdocs/RepairTrack-UAT
+   git clone --branch MVP-Cross-Role-Browser-Evidence-2026-11-29 https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom.git /c/xampp/htdocs/RepairTrack-UAT
    cd /c/xampp/htdocs/RepairTrack-UAT
-   git checkout --detach eb6c3e88539786ea0bad5d80c5acf4c6515a7aa7
+   git checkout --detach 01e0068c36a89a935ba8a4a9573f9f9a42221984
    git rev-parse HEAD
    ```
-   The last command **must** print that exact SHA. Do not test a moving branch head or reuse a real shop database.
+   The last command **must** print `01e0068c36a89a935ba8a4a9573f9f9a42221984`. This is the tested application-source checkpoint; later CI-only/documentation commits are deliberately not included in the local application checkout. Do not test a moving branch head or reuse a real shop database.
 2. Create private folders outside `htdocs`, for example `C:\repairtrack-private-test\intake` and `C:\repairtrack-private-test\inventory`. Give the PHP/Apache account write access. Do not put uploads or backups inside the project or web root.
 3. In MySQL Workbench, create a new empty schema named `repairtrack_test_xampp` and a test-only database user with privileges limited to that schema. Never point this process at an existing `repairtrack` or `repairtrack_test_operator` database.
 4. Open a **temporary copy** of `database/schema.sql` in Workbench. In that copy only, change the initial `CREATE DATABASE IF NOT EXISTS repairtrack` and `USE repairtrack` statements to `repairtrack_test_xampp`; execute the edited copy against the new schema. Do not commit the edited schema. Do not use `tools/setup-db.php` or `tools/setup-db.sh` here: they intentionally require the database name `repairtrack`. Do not run `tools/seed.php`: it also refuses any database other than `repairtrack`.
@@ -66,7 +66,7 @@ Before backing up, stop fictional shop activity for a maintenance window: a MySQ
 - Compare source and restored table names/counts, issued and closed tickets, paid bill totals, ticket status events and custody, referenced signature/condition-photo paths, inventory evidence references and SHA-256 hashes. Test HTTP denial of direct private file access.
 - Re-run a customer tracking code/PIN check and role-isolated staff access against only the restored environment, then record the actual elapsed time, errors and approved recovery objectives.
 
-The first passing Linux CI rehearsal verified **47 tables**. The latest branch-head run [45591077274](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/45591077274) verified **48 base tables with matching row counts**, two cash entries totaling PHP 375, customer custody, database-linked intake evidence and byte-identical private-file manifests. These are disposable CI results; they do not prove that an arbitrary real Windows machine or actively used production database can be restored.
+The latest current-branch disposable CI rehearsal [run 46349738402](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46349738402), at checkpoint `05af44346f16a7b20b7429874e5841f4bec77013`, restored **56 tables** with matching names/counts, the closed ticket, PHP 3,025 ledger, returned custody, database-linked intake evidence and exact private-file hashes. This is a disposable Linux CI result; it does not prove that an arbitrary Windows machine or an actively used production database can be restored.
 
 ## 4. Human decision register
 
