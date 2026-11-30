@@ -22,7 +22,9 @@ try {
   await page.getByRole('button', { name: 'Login', exact: true }).click();
   await page.waitForURL('**/dashboard.php');
   const branchesLink = page.getByRole('link', { name: 'Branches' }).first();
-  await page.goto(new URL(await branchesLink.getAttribute('href'), page.url()).href);
+  assert.equal(await branchesLink.getAttribute('href'), 'branches.php');
+  const branchResponse = await page.goto(origin + '/admin/branches.php');
+  assert.equal(branchResponse?.status(), 200, 'Branch management route should return HTTP 200');
   await page.getByRole('heading', { name: 'Branch management' }).waitFor({ timeout: 10000 });
   const suffix = Date.now().toString(36).toUpperCase();
   const code = 'QA-' + suffix.slice(-8);
