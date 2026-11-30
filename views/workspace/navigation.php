@@ -14,6 +14,7 @@ if ($rtWorkspaceRole === 'ADMIN') {
         'customers' => ['Customers', 'dashboard.php?tab=customers', 'people'],
         'reports' => ['Reports', 'reports.php', 'chart'],
         'staff' => ['Staff accounts', 'staff.php', 'people'],
+        'branches' => ['Branches', 'branches.php', 'locations'],
     ];
 }
 if ($rtWorkspaceRole !== 'CASHIER') {
