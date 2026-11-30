@@ -155,7 +155,7 @@ function branchSetActive(PDO $pdo, int $adminId, int $branchId, string $version,
         if (!$admin->fetchColumn()) {
             throw new DomainException('An active administrator is required.');
         }
-        $lock = $pdo->prepare('SELECT branch_code,branch_name,address,phone,email,is_active,updated_at FROM branches WHERE branch_id=? FOR UPDATE');
+        $lock = $pdo->prepare('SELECT branch_code,branch_name,address,phone,email,latitude,longitude,is_active,updated_at FROM branches WHERE branch_id=? FOR UPDATE');
         $lock->execute([$branchId]);
         $current = $lock->fetch();
         if (!$current || !hash_equals(branchVersion($current), $version)) {
