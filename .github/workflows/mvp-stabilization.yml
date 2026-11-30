@@ -181,10 +181,10 @@ jobs:
         run: |
           set -euo pipefail
           sudo systemctl start mysql
-          sed -e 's/^CREATE DATABASE IF NOT EXISTS repairtrack$/CREATE DATABASE IF NOT EXISTS repairtrack_test_branches/' \\
-              -e 's/^USE repairtrack;$/USE repairtrack_test_branches;/' database/schema.sql \\
+          sed -e 's/^CREATE DATABASE IF NOT EXISTS repairtrack$/CREATE DATABASE IF NOT EXISTS repairtrack_test_branches/' \
+              -e 's/^USE repairtrack;$/USE repairtrack_test_branches;/' database/schema.sql \
               | mysql -h 127.0.0.1 -u root
-          sed 's/repairtrack_demo/repairtrack_test_branches/g' tests/fixtures/demo/seed_demo.sql \\
+          sed 's/repairtrack_demo/repairtrack_test_branches/g' tests/fixtures/demo/seed_demo.sql \
               | mysql -h 127.0.0.1 -u root
           mkdir -p "$RUNNER_TEMP/branch-evidence" "$RUNNER_TEMP/branch-stock"
           cat > config/config.php <<'PHP'
@@ -202,7 +202,7 @@ jobs:
       - name: Verify branch rules and coordinate persistence
         run: |
           set -euo pipefail
-          mysql -h 127.0.0.1 -u root repairtrack_test_branches \\
+          mysql -h 127.0.0.1 -u root repairtrack_test_branches \
             -e "DROP TABLE customer_interaction_messages; DROP TABLE customer_interaction_threads;"
           php tools/migrate.php --apply --yes
           php -l app/staff/branches.php
