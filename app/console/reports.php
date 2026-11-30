@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/repository.php';
+require_once __DIR__ . '/../intake/rules.php';
 
 function staffReportDefinition(string $role): array
 {
@@ -118,6 +119,63 @@ function staffReportOpenBalances(PDO $pdo, string $scope, array $parameters): ar
     return ['bills' => (int) $row['bills'], 'cents' => (int) $row['cents']];
 }
 
+function staffReportSelectedChoices(string $summary, array $choices): array
+{
+    $summary = str_replace(["\\r\\n", "\\r"], "\\n", $summary);
+    if (!str_starts_with($summary, 'Selected: ')) {
+        return [];
+    }
+    $parts = explode("\\nDetails: ", substr($summary, 10), 2);
+    $selected = explode('; ', $parts[0]);
+    if (array_diff($selected, $choices)) {
+        return [];
+    }
+    return array_values(array_unique($selected));
+}
+
+/** Only manager/admin reports include demand analysis; old free-text is never guessed. */
+function staffReportDemandBreakdown(PDO $pdo, string $scope, array $parameters, array $period): array
+{
+    $query = $pdo->prepare(
+        "SELECT d.reported_symptoms, d.condition_notes
+         FROM ticket_devices d JOIN repair_tickets t ON t.ticket_id = d.ticket_id
+         WHERE $scope AND t.issued_at >= ? AND t.issued_at < ?",
+    );
+    $query->execute([...$parameters, $period['fromUtc'], $period['untilUtc']]);
+    $problems = [];
+    $damage = [];
+    foreach ($query->fetchAll() as $device) {
+        foreach (staffReportSelectedChoices((string) $device['reported_symptoms'], intakeProblemChoices()) as $choice) {
+            if ($choice !== 'Other') {
+                $problems[$choice] = ($problems[$choice] ?? 0) + 1;
+            }
+        }
+        foreach (staffReportSelectedChoices((string) $device['condition_notes'], intakeConditionChoices()) as $choice) {
+            if (!in_array($choice, ['Other', 'No visible damage'], true)) {
+                $damage[$choice] = ($damage[$choice] ?? 0) + 1;
+            }
+        }
+    }
+    arsort($problems);
+    arsort($damage);
+
+    $requests = $pdo->prepare(
+        "SELECT th.thread_type, COUNT(*) AS total
+         FROM customer_interaction_threads th
+         JOIN ticket_devices d ON d.ticket_device_id = th.ticket_device_id
+         JOIN repair_tickets t ON t.ticket_id = d.ticket_id
+         WHERE $scope AND th.thread_type IN ('UPGRADE', 'CUSTOMIZATION')
+           AND th.created_at >= ? AND th.created_at < ?
+         GROUP BY th.thread_type",
+    );
+    $requests->execute([...$parameters, $period['fromUtc'], $period['untilUtc']]);
+    $requestCounts = ['UPGRADE' => 0, 'CUSTOMIZATION' => 0];
+    foreach ($requests->fetchAll() as $row) {
+        $requestCounts[$row['thread_type']] = (int) $row['total'];
+    }
+    return ['problems' => $problems, 'damage' => $damage, 'upgradeRequests' => $requestCounts];
+}
+
 function loadStaffReport(PDO $pdo, array $user, array $period, ?int $branchId): array
 {
     $role = $user['role'];
@@ -203,6 +261,9 @@ function loadStaffReport(PDO $pdo, array $user, array $period, ?int $branchId): 
         'balance' => $balance,
         'timedReturns' => $timedReturns,
         'averageHours' => $timedReturns ? $returnSeconds / $timedReturns / 3600 : null,
+        'demand' => in_array($role, ['ADMIN', 'MANAGER'], true)
+            ? staffReportDemandBreakdown($pdo, $scope, $parameters, $period)
+            : null,
     ];
 }
 
