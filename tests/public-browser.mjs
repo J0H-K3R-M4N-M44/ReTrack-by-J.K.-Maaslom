@@ -21,6 +21,7 @@ try {
   await page.goto(url + '/track.php#code=' + fixture.code);
   assert.equal(await page.locator('#tracking-code').inputValue(), fixture.code);
   assert.equal(new URL(page.url()).hash, '');
+  await page.locator('input[name="portal_pin"]').fill(fixture.pin);
   await page.getByRole('button', { name: 'View repair' }).click();
   await page.getByRole('heading', { name: 'Your repair update' }).waitFor();
   await page.getByRole('link', { name: 'Refresh updates' }).click();
