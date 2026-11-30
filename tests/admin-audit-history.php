@@ -60,15 +60,50 @@ try {
     $insert->execute([$adminId, 'branch', $unassignedBranch, 'UNASSIGNED_BRANCH_CHANGE']);
     $insert->execute([$adminId, 'user', $adminId, 'STAFF_ACCOUNT_CHANGED']);
 
+    $partId = (int) $pdo->query('SELECT part_id FROM parts ORDER BY part_id LIMIT 1')->fetchColumn();
+    if ($partId <= 0) {
+        throw new RuntimeException('Simulation data must include at least one inventory part.');
+    }
+    $insert->execute([$adminId, 'branch_inventory', $partId, 'STOCK_COUNT_ADJUSTED']);
+    $pdo->prepare("UPDATE audit_events SET after_data = ?
+        WHERE entity_type = 'branch_inventory' AND entity_id = ? AND action = 'STOCK_COUNT_ADJUSTED'
+        ORDER BY audit_event_id DESC LIMIT 1")->execute([
+            json_encode(['branch_id' => $branchId, 'quantity_on_hand' => 4], JSON_THROW_ON_ERROR),
+            $partId,
+        ]);
+    $insert->execute([$adminId, 'part', $partId, 'ACQUISITION_COST_PROPOSED']);
+    $pdo->prepare("UPDATE audit_events SET after_data = ?
+        WHERE entity_type = 'part' AND entity_id = ? AND action = 'ACQUISITION_COST_PROPOSED'
+        ORDER BY audit_event_id DESC LIMIT 1")->execute([
+            json_encode(['branch_id' => $branchId, 'record_id' => 1], JSON_THROW_ON_ERROR),
+            $partId,
+        ]);
+
+    $pdo->prepare("INSERT INTO inventory_transfers
+        (transfer_code, from_branch_id, to_branch_id, status, initiated_by_user_id, dispatched_at)
+        VALUES ('AUDIT-XFER-01', ?, ?, 'IN_TRANSIT', ?, UTC_TIMESTAMP())")
+        ->execute([$branchId, $unassignedBranch, $adminId]);
+    $transferId = (int) $pdo->lastInsertId();
+    $pdo->prepare("INSERT INTO inventory_transfer_items
+        (inventory_transfer_id, part_id, quantity, item_status)
+        VALUES (?, ?, 2, 'IN_TRANSIT')")->execute([$transferId, $partId]);
+    $transferItemId = (int) $pdo->lastInsertId();
+    $insert->execute([$adminId, 'inventory_transfer', $transferId, 'PARTS_DISPATCHED']);
+    $insert->execute([$adminId, 'inventory_transfer_item', $transferItemId, 'PARTS_RECEIVED']);
+
     $admin = ['role' => 'ADMIN', 'user_id' => $adminId];
     $all = auditHistoryPage($pdo, $admin, []);
-    auditExpect(4, $all['total'], 'only branch-resolvable supported events in assigned branches');
+    auditExpect(8, $all['total'], 'only branch-resolvable supported events in assigned branches');
     auditExpect(2, auditHistoryPage($pdo, $admin, ['category' => 'repairs'])['total'],
         'repair and device event category');
     auditExpect(1, auditHistoryPage($pdo, $admin, ['category' => 'estimates'])['total'],
         'estimate event category');
     auditExpect(1, auditHistoryPage($pdo, $admin, ['category' => 'branches'])['total'],
         'branch event category');
+    auditExpect(4, auditHistoryPage($pdo, $admin, ['category' => 'inventory'])['total'],
+        'inventory stock, acquisition-cost and transfer event category');
+    auditExpect(2, auditHistoryPage($pdo, $admin, ['q' => 'AUDIT-XFER-01'])['total'],
+        'transfer and item events resolve through both transfer endpoints');
     auditExpect(2, auditHistoryPage($pdo, $admin, ['q' => 'SIM-RT-001'])['total'],
         'search matches ticket and device references');
     auditExpect(0, auditHistoryPage($pdo, $admin, ['q' => 'UNASSIGNED'])['total'],
