@@ -572,12 +572,13 @@ function cashVoidUnpaidBill(
         if (cashActiveDeliveryExists($pdo, (int) $bill['ticket_id'])) {
             throw new DomainException('Return the active delivery before voiding this bill.');
         }
-        $pdo->prepare(
+        $void = $pdo->prepare(
             "UPDATE repair_bills SET bill_status = 'VOIDED', voided_at = UTC_TIMESTAMP(),
                 void_reason = ?, updated_at = UTC_TIMESTAMP()
             WHERE bill_id = ? AND bill_status = 'ISSUED'",
-        )->execute([$reason, $billId]);
-        if ($pdo->rowCount() !== 1) {
+        );
+        $void->execute([$reason, $billId]);
+        if ($void->rowCount() !== 1) {
             throw new DomainException('The bill is no longer available to void.');
         }
         cashAudit($pdo, $actorId, 'repair_bill', $billId, 'BILL_VOIDED', [
