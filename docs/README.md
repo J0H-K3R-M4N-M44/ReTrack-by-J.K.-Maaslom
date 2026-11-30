@@ -15,6 +15,12 @@
 - [Focused accessibility review](mvp-accessibility-review.md): verified public keyboard/mobile checks, with remaining screen-reader/contrast work
 - [Database and private evidence recovery rehearsal](mvp-recovery-rehearsal.md): verified isolated restore and operational stop conditions
 
+## Visual design work (separate from UAT)
+
+- [Visual reference board](visual-reference-board.md): proposed Modern Industrial SaaS direction, theme comparison and inspiration sources
+- [Reusable visual design specification](visual-design-spec.md): tokens, layouts, motion, role-specific rules and acceptance gates
+- [SVG reference board](visual-reference-board.svg): visual palette and component composition board
+
 ## Functional modules and existing guides
 
 - [Staff consoles](staff-consoles.md), [staff workspace](staff-workspace.md), [ticket issuance](ticket-issuance.md)
