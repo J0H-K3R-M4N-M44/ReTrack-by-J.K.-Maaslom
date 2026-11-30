@@ -189,10 +189,13 @@ try {
   // Customer sees the assigned technician's reply in the same conversation.
   await customerPage.reload();
   const technicianReply = card.locator('.public-thread').filter({ hasText: customerMessage });
-  await technicianReply.getByText(
+  const technicianReplyInCustomerView = technicianReply.getByText(
     'I have checked the device and will update you after the diagnostic test.',
     { exact: true }
-  ).waitFor();
+  );
+  assert((await technicianReplyInCustomerView.count()) >= 1,
+    'The customer should see the technician reply.');
+  await technicianReplyInCustomerView.first().waitFor();
 
   for (const width of [1440, 768, 390, 320]) {
     await staffPage.setViewportSize({ width, height: 900 });
