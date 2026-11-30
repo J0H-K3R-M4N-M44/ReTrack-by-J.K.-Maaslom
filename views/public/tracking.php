@@ -60,6 +60,33 @@
                 </div>
                 <h4>Device location</h4>
                 <p><?= h(publicCustody($device)) ?></p>
+                <?php if (
+                    $device['custody_state'] === 'AT_LOCATION' &&
+                    $device['location_latitude'] !== null &&
+                    $device['location_longitude'] !== null
+                ): ?>
+                    <?php
+                    $locationQuery = rawurlencode($device['location_latitude'] . ',' . $device['location_longitude']);
+                    $locationMapData = [
+                        'name' => (string) ($device['location_branch'] ?: 'Recorded service branch'),
+                        'address' => (string) ($device['location_address'] ?? ''),
+                        'latitude' => (float) $device['location_latitude'],
+                        'longitude' => (float) $device['location_longitude'],
+                    ];
+                    ?>
+                    <section class="public-location-section" aria-label="Recorded branch location">
+                        <p><strong>Recorded branch location</strong> — this marks the branch recorded for device custody, not the device's live position.</p>
+                        <div id="public-device-map-<?= $deviceIndex + 1 ?>" class="public-location-map"
+                             role="region" aria-label="Map of the recorded branch location"
+                             data-api-key="<?= h($googleMapsApiKey) ?>">
+                            <p class="public-location-fallback" role="status">Interactive map is unavailable. Use the directions link below.</p>
+                        </div>
+                        <p><?= h($device['location_branch']) ?><?= $device['location_address'] ? ' · ' . h($device['location_address']) : '' ?></p>
+                        <a href="https://www.google.com/maps/dir/?api=1&amp;destination=<?= $locationQuery ?>"
+                           target="_blank" rel="noopener noreferrer">Get directions to this branch</a>
+                        <script type="application/json" id="public-device-map-data-<?= $deviceIndex + 1 ?>"><?= json_encode($locationMapData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?></script>
+                    </section>
+                <?php endif; ?>
                 <?php if (!empty($device['delivery'])): ?>
                 <section class="public-delivery-progress" aria-labelledby="delivery-heading-<?= $deviceIndex + 1 ?>">
                     <h4 id="delivery-heading-<?= $deviceIndex + 1 ?>">Delivery progress</h4>
@@ -281,6 +308,52 @@
     <?php endif; ?>
     <p><a href="index.php">Back to public home</a></p>
 </main>
+<script>
+(() => {
+    const maps = Array.from(document.querySelectorAll('.public-location-map[data-api-key]'));
+    const configured = maps.filter((element) => element.dataset.apiKey);
+    if (!configured.length) return;
+
+    window.initRepairTrackPublicLocationMaps = () => {
+        if (!window.google?.maps) {
+            configured.forEach((element) => {
+                const fallback = element.querySelector('.public-location-fallback');
+                if (fallback) fallback.textContent = 'Google Maps could not be loaded. Use the directions link below.';
+            });
+            return;
+        }
+
+        configured.forEach((element) => {
+            const dataElement = document.getElementById(element.id.replace('public-device-map-', 'public-device-map-data-'));
+            if (!dataElement) return;
+            const location = JSON.parse(dataElement.textContent);
+            const position = { lat: location.latitude, lng: location.longitude };
+            const map = new google.maps.Map(element, {
+                center: position,
+                zoom: 15,
+                mapTypeControl: false,
+                streetViewControl: false,
+                fullscreenControl: true,
+                clickableIcons: false,
+            });
+            new google.maps.Marker({ map, position, title: location.name });
+            element.querySelector('.public-location-fallback')?.remove();
+        });
+    };
+
+    const script = document.createElement('script');
+    script.src = 'https://maps.googleapis.com/maps/api/js?key=' +
+        encodeURIComponent(configured[0].dataset.apiKey) +
+        '&callback=initRepairTrackPublicLocationMaps&loading=async&v=weekly';
+    script.async = true;
+    script.defer = true;
+    script.onerror = () => configured.forEach((element) => {
+        const fallback = element.querySelector('.public-location-fallback');
+        if (fallback) fallback.textContent = 'Google Maps could not be loaded. Use the directions link below.';
+    });
+    document.head.append(script);
+})();
+</script>
 <script src="js/public-tracking.js"></script>
 </body>
 </html>
