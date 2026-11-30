@@ -88,6 +88,24 @@ try {
     fullPage: false
   });
 
+  // Upgrade requests use a controlled category; additional details may be left blank.
+  await createForm.locator('[name=interaction_type]').selectOption('UPGRADE');
+  await createForm.locator('[name=request_category]').selectOption('STORAGE');
+  await createForm.locator('[name=subject]').fill('');
+  await createForm.locator('[name=message]').fill(
+    'Please show available storage upgrade options and their prices before I decide.'
+  );
+  await createForm.getByRole('button', { name: 'Send to the service team' }).click();
+  const upgrade = card.locator('.public-thread').filter({ hasText: 'Storage / SSD' });
+  await upgrade.waitFor();
+  assert((await upgrade.innerText()).includes('Request area: Storage / SSD'));
+  assert((await upgrade.innerText()).includes('Please show available storage upgrade options'));
+  await upgrade.evaluate(element => element.scrollIntoView({ block: 'start' }));
+  await customerPage.screenshot({
+    path: site + '/customer-interaction-upgrade-category-mobile.png',
+    fullPage: false
+  });
+
   // The standard responsive portal remains usable at narrow widths.
   for (const width of [1440, 768, 390, 320]) {
     await customerPage.setViewportSize({ width, height: 900 });
