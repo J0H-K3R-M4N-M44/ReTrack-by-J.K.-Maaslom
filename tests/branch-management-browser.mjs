@@ -198,8 +198,17 @@ try {
   await page.locator('.staff-directory').scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'branch-directory-mobile-list-390.png' });
   await page.setViewportSize({ width: 320, height: 780 });
-  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-    'Branch directory overflows at 320px');
+  const narrowOverflow = await page.evaluate(() => ({
+    viewport: innerWidth,
+    documentWidth: document.documentElement.scrollWidth,
+    offenders: [...document.body.querySelectorAll('*')].map((element) => {
+      const rect = element.getBoundingClientRect();
+      return { tag: element.tagName, id: element.id, className: typeof element.className === 'string' ? element.className : '', left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), scrollWidth: element.scrollWidth };
+    }).filter((item) => item.right > innerWidth + 1 || item.left < -1 || item.scrollWidth > item.width + 2).slice(0, 20),
+  }));
+  await page.screenshot({ path: 'branch-directory-mobile-320-overflow.png' });
+  assert(narrowOverflow.documentWidth <= narrowOverflow.viewport,
+    'Branch directory overflows at 320px: ' + JSON.stringify(narrowOverflow));
   assert.deepEqual(errors, []);
   const invalid = await page.request.post(origin + '/admin/branches.php', {
     form: { csrf_token: 'invalid', intent: 'review' },
