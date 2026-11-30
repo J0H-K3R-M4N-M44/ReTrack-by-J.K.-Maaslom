@@ -161,8 +161,34 @@ try {
   await inactiveRow.getByRole('button', { name: 'Reactivate' }).click();
   await page.getByRole('status').getByText('Branch status updated.').waitFor();
   await page.setViewportSize({ width: 390, height: 844 });
-  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-    'Branch directory overflows at 390px');
+  const mobileOverflow = await page.evaluate(() => {
+    const viewport = document.documentElement.clientWidth;
+    return {
+      viewport,
+      documentWidth: document.documentElement.scrollWidth,
+      offenders: [...document.querySelectorAll('body *')]
+        .map((element) => {
+          const rect = element.getBoundingClientRect();
+          const style = getComputedStyle(element);
+          return {
+            tag: element.tagName.toLowerCase(),
+            id: element.id,
+            className: typeof element.className === 'string' ? element.className : '',
+            text: (element.innerText || '').trim().slice(0, 70),
+            left: Math.round(rect.left),
+            right: Math.round(rect.right),
+            width: Math.round(rect.width),
+            scrollWidth: element.scrollWidth,
+            overflowX: style.overflowX,
+            position: style.position,
+          };
+        })
+        .filter((item) => item.right > viewport + 1 || item.left < -1 || item.scrollWidth > item.width + 2)
+        .slice(0, 25),
+    };
+  });
+  assert(mobileOverflow.documentWidth <= mobileOverflow.viewport,
+    'Branch directory overflows at 390px: ' + JSON.stringify(mobileOverflow));
   assert(await sharedMap.isVisible(), 'Shared map is hidden on mobile');
   await page.screenshot({ path: 'branch-directory-mobile-390.png' });
   await page.locator('.staff-directory').scrollIntoViewIfNeeded();
