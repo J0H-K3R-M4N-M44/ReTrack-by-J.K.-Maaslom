@@ -80,6 +80,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 );
                 $_SESSION['cash_saved'] = 'Counter-cash payment recorded.';
                 $billId = $pageId;
+            } elseif ($pageAction === 'void') {
+                cashVoidUnpaidBill(
+                    $pdo, (int) $user['user_id'], $pageId, $formState['version'],
+                    $formValues['reason'], $formValues['confirm'] === 'yes',
+                );
+                $_SESSION['cash_saved'] = 'Unpaid bill voided. Original bill and line items remain in history.';
+                $billId = $pageId;
             } elseif (in_array($pageAction, ['correction', 'refund'], true)) {
                 cashRecordBillChange(
                     $pdo, (int) $user['user_id'], $pageId, $formState['version'],
@@ -158,7 +165,11 @@ try {
             cashAmountCents((string) $bill['amount_paid']) > 0;
         $canRefund = in_array($user['role'], ['ADMIN', 'CASHIER'], true) && $bill['refund_due_cents'] > 0;
         if ($bill['bill_status'] === 'ISSUED') {
-            if ($requested === 'correction' && $canCorrect) {
+            if ($requested === 'void' && in_array($user['role'], ['ADMIN', 'MANAGER'], true) &&
+                cashAmountCents((string) $bill['amount_paid']) === 0 && !$bill['changes'] &&
+                !cashActiveDeliveryExists($pdo, (int) $bill['ticket_id']) && $bill['case_state'] === 'OPEN') {
+                $pageAction = 'void';
+            } elseif ($requested === 'correction' && $canCorrect) {
                 $pageAction = 'correction';
                 $formValues['amount'] = cashAmountText($bill['corrected_cents']);
             } elseif ($requested === 'refund' && $canRefund) {
@@ -235,6 +246,10 @@ function cashPostedValues(string $action, array $input): array
             'reason' => trim(requestText($input, 'reason')),
             'confirm' => requestText($input, 'confirm'),
         ],
+        'void' => [
+            'reason' => trim(requestText($input, 'reason')),
+            'confirm' => requestText($input, 'confirm'),
+        ],
         'handover' => [
             'recipient' => trim(requestText($input, 'recipient')),
             'relationship' => requestText($input, 'relationship'),
@@ -259,6 +274,10 @@ function cashValidateReview(string $action, array $values): void
         if ($values['confirm'] !== 'yes') {
             throw new DomainException('Confirm that you counted the physical cash received.');
         }
+    }
+    if ($action === 'void' && ($values['reason'] === '' || mb_strlen($values['reason']) > 500 ||
+        $values['confirm'] !== 'yes')) {
+        throw new DomainException('Enter a reason and confirm the unpaid bill void.');
     }
     if (in_array($action, ['correction', 'refund'], true)) {
         cashAmountCents($values['amount']);
