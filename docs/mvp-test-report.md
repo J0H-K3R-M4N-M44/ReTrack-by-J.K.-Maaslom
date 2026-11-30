@@ -8,9 +8,9 @@
 
 | Area | Verification | Outcome |
 | --- | --- | --- |
-| Dashboard, public tracking, quote and responsive workspace browser checks | [MVP dashboard/full-journey run 46350268506](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350089072), checkpoint `b77f0e0` | PASS |
+| Dashboard, public tracking, quote and responsive workspace browser checks | [MVP dashboard/full-journey run 46350268506](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350268506), checkpoint `f486fe5` | PASS |
 | Full single-ticket journey and disposable SQL/private-evidence restore | Same run, `single-ticket-journey` | PASS |
-| Payment, billing, pickup, stock and checkout concurrency regressions | [PHP shop workflow run 46350268509](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350089086), checkpoint `05af443` | PASS |
+| Payment, billing, pickup, stock and checkout concurrency regressions | [PHP shop workflow run 46350268509](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350268509), checkpoint `f486fe5` | PASS |
 | Staff navigation, activity inbox, unread counts, intake/issuance, migrations and reports | [Staff activity run 46348825204](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46348825204), current branch before the final traceability-only commits | PASS |
 
 ## Single-ticket end-to-end acceptance (service layer)
@@ -35,15 +35,15 @@ The first newly scheduled public browser check timed out when a no-JavaScript us
 
 ## Latest branch browser evidence
 
-- [Dashboard/public/branch/full-journey run 46350089072](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350089072) passed all four jobs. Screenshots: [public browser dialogues](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350089072/artifacts/15346170942), [branch management](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350089072/artifacts/15345802086), [dashboard mobile](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350089072/artifacts/15345074877).
-- [Payment/pickup/COD run 46350089086](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350089086) passed. Screenshots: [COD dialogues](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350089086/artifacts/15345708315), [bill correction dialogues](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350089086/artifacts/15345723296), [staff workspace](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350089086/artifacts/15346495177).
+- [Dashboard/public/branch/full-journey run 46350268506](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350268506) passed all four jobs. Screenshots: [public browser dialogues](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350268506/artifacts/15346170942), [branch management](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350268506/artifacts/15345802086), [dashboard mobile](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350268506/artifacts/15345074877).
+- [Payment/pickup/COD run 46350268509](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350268509) passed. Screenshots: [COD dialogues](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350268509/artifacts/15345708315), [bill correction dialogues](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350268509/artifacts/15345723296), [staff workspace](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350268509/artifacts/15346495177).
 
 ## Additional accessibility and recovery verification
 
 - **PASS:** [Run 44996725360](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/44996725360) with all four jobs green at `2821057e`. The public browser job now checks keyboard skip focus, correctly labelled tracking inputs, 44px interaction height, reduced motion, no-JavaScript support and 320–1440px overflow.
 - **PASS:** [Staff/intake run 44996725335](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/44996725335) and [payment/pickup run 44996725374](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/44996725374), same application checkpoint.
 - **PASS — first rehearsal:** [Run 44996590305](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/44996590305) restored 47 base tables with matching counts, PHP 375.00 cash ledger, closed ticket, customer custody, database-linked intake files and matching private-directory hashes.
-- **PASS — latest current branch:** [Run 46349738402](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46349738402) passed all four MVP jobs at `05af44346f16a7b20b7429874e5841f4bec77013`; its restore rehearsal verified 56 tables with matching names/counts, a closed ticket, returned custody, PHP 3,025 payment ledger, DB-linked intake evidence and exact private-file hashes. This is a disposable CI rehearsal, not a Windows/XAMPP or production backup/restore.
+- **PASS — latest current branch:** [Run 46350268506](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350268506) passed all four MVP jobs at `f486fe5e64238d9cdd0a011509f76bcc91dac859`; its restore rehearsal verified 56 tables with matching names/counts, a closed ticket, returned custody, PHP 3,025 payment ledger, DB-linked intake evidence and exact private-file hashes. This is a disposable CI rehearsal, not a Windows/XAMPP or production backup/restore.
 - **PREPARED, NOT EXECUTED BY PEOPLE:** [Manual UAT checklist](mvp-uat-checklist.md) includes 34 role-specific acceptance cases with actual-result and approval fields.
 - Scope and gaps: [Accessibility review](mvp-accessibility-review.md) · [Recovery rehearsal](mvp-recovery-rehearsal.md).
 
