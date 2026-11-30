@@ -83,7 +83,7 @@ $pdo->prepare(
     "UPDATE ticket_devices SET physical_location_id = ?, custody_state = 'AT_LOCATION'
      WHERE ticket_device_id = ?",
 )->execute([$testLocationId, $fixture['device']]);
-$mappedRepair = publicRepair($pdo, $code);
+$mappedRepair = publicRepair($pdo, $newCode);
 $mappedDevice = $mappedRepair['devices'][0];
 $physicalBranchNameQuery = $pdo->prepare('SELECT branch_name FROM branches WHERE branch_id = ?');
 $physicalBranchNameQuery->execute([$physicalBranchId]);
@@ -98,7 +98,7 @@ checkPublic(
 );
 $pdo->prepare("UPDATE ticket_devices SET custody_state = 'IN_TRANSIT' WHERE ticket_device_id = ?")
     ->execute([$fixture['device']]);
-$transitRepair = publicRepair($pdo, $code);
+$transitRepair = publicRepair($pdo, $newCode);
 checkPublic(
     $transitRepair['devices'][0]['location_latitude'] === null &&
     $transitRepair['devices'][0]['location_longitude'] === null,
@@ -106,7 +106,7 @@ checkPublic(
 );
 $pdo->prepare("UPDATE ticket_devices SET custody_state = 'WITH_CUSTOMER' WHERE ticket_device_id = ?")
     ->execute([$fixture['device']]);
-$customerHeldRepair = publicRepair($pdo, $code);
+$customerHeldRepair = publicRepair($pdo, $newCode);
 checkPublic(
     $customerHeldRepair['devices'][0]['location_latitude'] === null &&
     $customerHeldRepair['devices'][0]['location_longitude'] === null,
@@ -116,7 +116,7 @@ $pdo->prepare("UPDATE ticket_devices SET custody_state = 'AT_LOCATION' WHERE tic
     ->execute([$fixture['device']]);
 $pdo->prepare('UPDATE branches SET latitude = NULL, longitude = NULL WHERE branch_id = ?')
     ->execute([$physicalBranchId]);
-$noCoordinatesRepair = publicRepair($pdo, $code);
+$noCoordinatesRepair = publicRepair($pdo, $newCode);
 checkPublic(
     $noCoordinatesRepair['devices'][0]['location_latitude'] === null &&
     $noCoordinatesRepair['devices'][0]['location_longitude'] === null,
