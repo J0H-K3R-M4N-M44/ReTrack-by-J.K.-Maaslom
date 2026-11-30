@@ -309,3 +309,14 @@ Both batches are on `MVP-Visual-Implementation-2026-11-30`. They are implementat
 - Updated the existing public browser test's expected Linen form and board colors to the new neutral palette; no existing customer-flow assertions were intentionally removed.
 - Added both checks to the existing MVP stabilization workflow for this branch.
 - The checks are committed but have not yet been observed running successfully in GitHub Actions. They do not replace manual visual review, screen-reader review or Windows/XAMPP acceptance.
+
+
+### Batch 06 — 320px responsive corrections and three-theme browser regression
+- Added narrow-viewport diagnostics to the status-board and branch-directory browser checks. The first regression run exposed a 3px staff-header overflow and an intrinsically wide branch-directory table row at 320px.
+- Constrained the staff header breadcrumb/menu flex items, reduced header spacing at widths up to 360px, and constrained mobile staff-directory table rows to a single minmax(0, 1fr) grid column.
+- Captured and reviewed 320px status-board and branch-directory screenshots after the fixes. Both views now remain within the viewport; the branch directory preserves labelled record-card content.
+- Added static theme-token checks and a Playwright theme visual regression for Ember, Tide and Linen. The browser suite checks queue form controls, status-board lane/card surfaces, secondary text, primary accent contrast, and responsive widths of 1440, 1024, 768, 390 and 320px.
+- The three-theme browser test passed. It checks text-on-panel, muted-on-panel, text-on-soft and primary-button contrast against a 4.5:1 threshold. Screenshots are captured at 1440px and 390px for each theme.
+- The full MVP stabilization workflow passed on the visual implementation branch: dashboard, branch-management browser, quote/customer tracking browser (including the three-theme regression) and single-ticket lifecycle/restore rehearsal.
+- Run evidence: [MVP visual regression run 46415920772](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46415920772); [theme and browser screenshots](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46415920772/artifacts/15376746103); [branch-directory screenshots](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46415920772/artifacts/15376426527).
+- This is automated CI evidence on disposable Ubuntu/MySQL/Chrome fixtures. It does not replace manual keyboard/screen-reader review, Windows/XAMPP testing or human visual acceptance. No merge or deployment was performed.
