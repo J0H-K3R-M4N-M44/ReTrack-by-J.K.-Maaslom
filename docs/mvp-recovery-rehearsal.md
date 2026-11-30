@@ -1,6 +1,6 @@
 # RepairTrack MVP — backup and recovery rehearsal
 
-**Date:** 22 November 2026. **Status:** DISPOSABLE CI REHEARSAL VERIFIED; production disaster-recovery readiness is NOT certified.
+**Date:** 30 November 2026. **Status:** DISPOSABLE CI REHEARSAL VERIFIED; Windows/XAMPP and production disaster-recovery readiness are NOT certified.
 
 ## What was restored
 
