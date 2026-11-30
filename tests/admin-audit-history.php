@@ -88,6 +88,60 @@ try {
     $insert->execute([$adminId, 'repair_bill', $paidBillId, 'COUNTER_CASH_RECEIVED']);
     $insert->execute([$adminId, 'repair_bill', $paidBillId, 'CORRECTION_RECORDED']);
     $insert->execute([$adminId, 'repair_bill', $paidBillId, 'REFUND_RECORDED']);
+
+    $technicianQuery = $pdo->prepare(
+        'SELECT u.user_id FROM users u JOIN user_branch_assignments a ON a.user_id = u.user_id
+         WHERE u.role = \'TECHNICIAN\' AND a.branch_id = ? LIMIT 1'
+    );
+    $technicianQuery->execute([$branchId]);
+    $technicianId = (int) $technicianQuery->fetchColumn();
+    if ($technicianId <= 0) {
+        throw new RuntimeException('Simulation data must include an assigned technician.');
+    }
+    $threadId = seedRow($pdo, 'customer_interaction_threads', [
+        'ticket_device_id' => $deviceId,
+        'thread_type' => 'UPGRADE',
+        'subject' => 'Audit SSD upgrade',
+        'request_category' => 'STORAGE',
+        'status' => 'APPROVED',
+        'opened_by' => 'CUSTOMER',
+    ]);
+    $pdo->prepare("INSERT INTO customer_interaction_messages
+        (thread_id, sender_type, sender_user_id, message_body)
+        VALUES (?, 'CUSTOMER', NULL, ?)")->execute([
+            $threadId, 'PRIVATE_AUDIT_CUSTOMER_MESSAGE_DO_NOT_DISPLAY',
+        ]);
+    $customerEvent = $pdo->prepare("INSERT INTO audit_events
+        (actor_type, actor_user_id, entity_type, entity_id, action, after_data, created_at)
+        VALUES (?, ?, 'customer_interaction', ?, ?, ?, UTC_TIMESTAMP())");
+    $customerEvent->execute(['CUSTOMER', null, $threadId, 'CUSTOMER_THREAD_CREATED',
+        json_encode(['ticket_device_id' => $deviceId, 'thread_type' => 'UPGRADE',
+            'subject' => 'Audit SSD upgrade'], JSON_THROW_ON_ERROR)]);
+    $customerEvent->execute(['USER', $adminId, $threadId, 'STAFF_THREAD_UPDATED',
+        json_encode(['ticket_device_id' => $deviceId, 'status' => 'APPROVED'], JSON_THROW_ON_ERROR)]);
+
+    $partRequestId = seedRow($pdo, 'repair_part_requests', [
+        'ticket_device_id' => $deviceId,
+        'branch_id' => $branchId,
+        'part_description' => 'Audit SSD request',
+        'quantity' => '1.000',
+        'reason' => 'Private technician request reason must not appear.',
+        'status' => 'RESOLVED',
+        'requested_by_user_id' => $technicianId,
+        'reviewed_by_user_id' => $adminId,
+        'review_note' => 'Private review note must not appear.',
+        'reviewed_at' => gmdate('Y-m-d H:i:s'),
+        'resolved_by_user_id' => $adminId,
+        'resolution_note' => 'Private resolution note must not appear.',
+        'resolved_at' => gmdate('Y-m-d H:i:s'),
+        'version_no' => 3,
+    ]);
+    $partRequestEvent = $pdo->prepare("INSERT INTO audit_events
+        (actor_type, actor_user_id, entity_type, entity_id, action, created_at)
+        VALUES ('USER', ?, 'repair_part_request', ?, ?, UTC_TIMESTAMP())");
+    $partRequestEvent->execute([$technicianId, $partRequestId, 'PART_REQUEST_CREATED']);
+    $partRequestEvent->execute([$adminId, $partRequestId, 'PART_REQUEST_RESOLVE']);
+
     $stocktakeEvent = $pdo->prepare("INSERT INTO audit_events
         (actor_type, actor_user_id, entity_type, entity_id, action, after_data, reason, created_at)
         VALUES ('USER', ?, 'branch', ?, 'STOCKTAKE_COUNT_RECORDED', ?, 'Private count reason must stay hidden.', UTC_TIMESTAMP())");
@@ -153,13 +207,15 @@ try {
 
     $admin = ['role' => 'ADMIN', 'user_id' => $adminId];
     $all = auditHistoryPage($pdo, $admin, []);
-    auditExpect(18, $all['total'], 'only branch-resolvable supported events in assigned branches');
+    auditExpect(22, $all['total'], 'only branch-resolvable supported events in assigned branches');
     auditExpect(2, auditHistoryPage($pdo, $admin, ['category' => 'repairs'])['total'],
         'repair and device event category');
     auditExpect(1, auditHistoryPage($pdo, $admin, ['category' => 'estimates'])['total'],
         'estimate event category');
     auditExpect(6, auditHistoryPage($pdo, $admin, ['category' => 'billing'])['total'],
         'bill issuance, cash, void, correction and refund event category');
+    auditExpect(4, auditHistoryPage($pdo, $admin, ['category' => 'requests'])['total'],
+        'customer conversation and technician part-request event category');
     auditExpect(2, auditHistoryPage($pdo, $admin, ['q' => 'RTB-AUDIT-VOID'])['total'],
         'bill search shows issuance and void events under the original bill number');
     auditExpect(1, auditHistoryPage($pdo, $admin, ['category' => 'branches'])['total'],
@@ -171,14 +227,27 @@ try {
     $billingRows = auditHistoryPage($pdo, $admin, ['category' => 'billing'])['rows'];
     auditExpect(false, array_key_exists('after_data', $billingRows[0]),
         'billing history does not expose stored before/after data or private reasons');
+    $requestRows = auditHistoryPage($pdo, $admin, ['category' => 'requests'])['rows'];
+    $requestJson = json_encode($requestRows, JSON_THROW_ON_ERROR);
+    auditExpect(false, array_key_exists('after_data', $requestRows[0]),
+        'request history does not expose stored before/after data');
+    foreach (['PRIVATE_AUDIT_CUSTOMER_MESSAGE_DO_NOT_DISPLAY',
+        'Private technician request reason must not appear.',
+        'Private review note must not appear.',
+        'Private resolution note must not appear.'] as $privateValue) {
+        auditExpect(false, str_contains($requestJson, $privateValue),
+            'request history omits private message and internal notes');
+    }
     auditExpect(1, auditHistoryPage($pdo, $admin, ['category' => 'staff'])['total'],
         'staff-account events resolve through current active branch assignments');
     auditExpect(1, auditHistoryPage($pdo, $admin, ['q' => 'audit.admin@example.test'])['total'],
         'staff-account search includes the target account email');
     auditExpect(4, auditHistoryPage($pdo, $admin, ['q' => 'AUDIT-XFER-01'])['total'],
         'transfer and item events resolve through both transfer endpoints');
-    auditExpect(2, auditHistoryPage($pdo, $admin, ['q' => 'SIM-RT-001'])['total'],
-        'search matches ticket and device references');
+    auditExpect(6, auditHistoryPage($pdo, $admin, ['q' => 'SIM-RT-001'])['total'],
+        'search matches ticket, device, customer request and technician part-request references');
+    auditExpect(0, auditHistoryPage($pdo, $admin, ['q' => 'PRIVATE_AUDIT_CUSTOMER_MESSAGE_DO_NOT_DISPLAY'])['total'],
+        'private customer message body is not searchable in audit history');
     auditExpect(0, auditHistoryPage($pdo, $admin, ['q' => 'UNASSIGNED_BRANCH_CHANGE'])['total'],
         'search does not expose events owned only by an unassigned branch');
 
