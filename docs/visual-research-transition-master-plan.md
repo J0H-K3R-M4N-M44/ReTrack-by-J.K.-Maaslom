@@ -148,7 +148,9 @@ Prefer a consistent easing vocabulary (e.g. standard ease-out for entering, ease
 - Map patterns to actual RepairTrack selectors/components/pages.
 - Identify conflicts with existing CSS and scripts.
 
-**Exit gate:** implementation targets and acceptance criteria are explicit before coding.
+**Completed 30 November 2026:** `docs/motion-specification.md` records the timing/easing vocabulary, component behavior catalogue, technician/cashier/customer server-confirmation constraints, source audit, explicit deferrals, prototype sequence and acceptance tests. Key findings include an unnecessary 180ms sidebar-width animation that should snap, existing reduced-motion coverage in `css/base.css` and the staff shell, no transitions in the customer tracking stylesheet, and legacy 200–220ms dashboard transitions. No application source code changed in Phase 2.
+
+**Exit gate: COMPLETE.** Implementation targets and acceptance criteria are explicit before coding.
 
 ### Phase 3 — Prototype the highest-value transitions
 Prototype on the implementation branch only. Recommended order:
@@ -285,12 +287,14 @@ Update this section after every meaningful work session.
 | Three-theme static/browser regression | Added; latest CI state must be checked |
 | Deep Research report retrieval and review | Done — user-uploaded 7-page report reviewed; original bibliography missing from export (limitation recorded) |
 | Research adoption matrix | Done — `docs/ui-ux-research-traceability.md` |
-| Final motion specification | In progress — next phase; existing motion inventory and gaps recorded in traceability doc |
-| Transition prototype batches | Pending |
+| Final motion specification | Done — `docs/motion-specification.md`; source-mapped and acceptance criteria defined |
+| Transition prototype batches | Pending — Phase 3 / P1 shared staff shell |
 | Full cross-role transition regression | Pending |
 | Final visual handoff | Pending |
 | UAT integration/deployment | Not authorized; keep frozen |
 
 **Current checkpoint (30 November 2026):** implementation branch HEAD `bcd976a4fd4ecceba16e5fbd72b2ed164afa7eec`; latest application-code commit `c35f2935865d116cf857fd682fb126b12fe15b43`; latest completed regression run `46415920772` succeeded across branch-management, dashboard, public quote/tracking and single-ticket journey jobs. The branch tip commits after the application-code commit are documentation-only. Frozen UAT branch remains `f486fe5e64238d9cdd0a011509f76bcc91dac859`.
 
-**Next action:** Phase 2 — finalize the motion specification and map it to actual components. Audit customer portal, technician and cashier pages/scripts, define shared timing/easing/reduced-motion rules, and resolve the sidebar-width animation candidate. Do not start another implementation batch until the specification and target-page audit are complete.
+**Current checkpoint (30 November 2026):** implementation branch HEAD before the motion-spec documentation update `61c4b76a0f65ccd37a6400d16ae7790f49ca3e0e`; frozen UAT branch remains `f486fe5e64238d9cdd0a011509f76bcc91dac859`. Phase 2 is complete. The source audit covered shared staff navigation, technician device review/save, cashier review/confirm, public tracking and landing-page motion. No application code changed during Phase 2.
+
+**Next action:** Phase 3 / Batch P1 — prototype shared staff-shell motion only. First change candidate is removing the 180ms sidebar width transition so rail geometry snaps; normalize only the directly related hover/press feedback. Add reduced-motion and keyboard/focus browser assertions before considering P2. Do not modify UAT, merge or deploy.
