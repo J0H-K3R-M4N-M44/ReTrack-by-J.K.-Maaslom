@@ -13,6 +13,12 @@
 | Payment, billing, pickup, stock and checkout concurrency regressions | [PHP shop workflow run 46350268509](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350268509), checkpoint `f486fe5` | PASS |
 | Staff navigation, activity inbox, unread counts, intake/issuance, migrations and reports | [Staff activity run 46348825204](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46348825204), current branch before the final traceability-only commits | PASS |
 
+## Parallel integrity regression — technician assignment race
+
+The separate development branch `MVP-Parallel-Integrity-Review-2026-11-30` adds a disposable-MySQL race test to `tests/checkout-concurrency.php`. Two independent manager sessions attempt to assign different devices to the same technician when only one capacity slot remains. The test requires exactly one success, an explicit active-device-limit refusal for the other request, and a final active count equal to the configured limit. Test fixtures are deleted before the existing billing/pickup race continues.
+
+**PASS:** [PHP shop workflow run 46361691868](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46361691868). This is additional automated evidence on the parallel development branch; it does not change the pinned UAT application source or replace Windows/XAMPP UAT.
+
 ## Single-ticket end-to-end acceptance (service layer)
 
 `tests/mvp-single-ticket-journey.php` exercises **one fictional ticket** across module boundaries:
