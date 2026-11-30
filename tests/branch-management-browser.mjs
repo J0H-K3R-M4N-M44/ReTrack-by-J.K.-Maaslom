@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright-core';
+
+const origin = process.env.REPAIRTRACK_TEST_URL;
+assert(origin && ['localhost', '127.0.0.1'].includes(new URL(origin).hostname));
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH || process.cwd() + '/qa/chromium',
+  args: ['--no-sandbox'],
+  env: { ...process.env, LD_LIBRARY_PATH: process.cwd() + '/qa' },
+});
+try {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 960 } });
+  await context.route('**/*', (route) =>
+    route.request().url().startsWith(origin) ? route.continue() : route.abort()
+  );
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(origin + '/admin/login.php');
+  await page.locator('[name=email]').fill('admin@example.test');
+  await page.locator('[name=password]').fill('DemoRepair2026!');
+  await page.getByRole('button', { name: 'Login', exact: true }).click();
+  await page.waitForURL('**/dashboard.php');
+  await page.getByRole('link', { name: 'Branches' }).click();
+  await page.getByRole('heading', { name: 'Branch management' }).waitFor();
+  const suffix = Date.now().toString(36).toUpperCase();
+  const code = 'QA-' + suffix.slice(-8);
+  const name = 'Browser Branch ' + suffix;
+  await page.locator('[name=branch_code]').fill(code);
+  await page.locator('[name=branch_name]').fill(name);
+  await page.locator('[name=address]').fill('Sogod, Southern Leyte');
+  await page.locator('[name=phone]').fill('+63 900 000 0000');
+  await page.locator('[name=email]').fill('qa.branch@example.test');
+  await page.screenshot({ path: 'branch-create-dialogue-1440.png', fullPage: true });
+  await page.getByRole('button', { name: 'Review branch' }).click();
+  await page.getByRole('heading', { name: 'Review branch profile' }).waitFor();
+  await page.screenshot({ path: 'branch-review-dialogue-1440.png', fullPage: true });
+  await page.getByRole('button', { name: 'Save branch profile' }).click();
+  await page.getByRole('status').getByText('Branch created.').waitFor();
+  await page.getByText(code).waitFor();
+  const row = page.locator('tr').filter({ hasText: code });
+  await row.getByRole('link', { name: 'Edit' }).click();
+  await page.locator('[name=branch_name]').fill(name + ' Updated');
+  await page.getByRole('button', { name: 'Review branch' }).click();
+  await page.getByRole('button', { name: 'Save branch profile' }).click();
+  await page.getByRole('status').getByText('Branch profile updated.').waitFor();
+  const updatedRow = page.locator('tr').filter({ hasText: code });
+  await updatedRow.getByRole('button', { name: 'Deactivate' }).click();
+  await page.getByRole('status').getByText('Branch status updated.').waitFor();
+  await page.getByText('Inactive', { exact: true }).waitFor();
+  const inactiveRow = page.locator('tr').filter({ hasText: code });
+  await inactiveRow.getByRole('button', { name: 'Reactivate' }).click();
+  await page.getByRole('status').getByText('Branch status updated.').waitFor();
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    'Branch directory overflows at 390px');
+  await page.screenshot({ path: 'branch-directory-mobile-390.png', fullPage: true });
+  await page.setViewportSize({ width: 320, height: 780 });
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    'Branch directory overflows at 320px');
+  assert.deepEqual(errors, []);
+  const invalid = await page.request.post(origin + '/admin/branches.php', {
+    form: { csrf_token: 'invalid', intent: 'review' },
+  });
+  assert.equal(invalid.status(), 403);
+  console.log('PASS: admin branch create/review/update/deactivate/reactivate, CSRF and mobile layout.');
+} finally {
+  await browser.close();
+}
