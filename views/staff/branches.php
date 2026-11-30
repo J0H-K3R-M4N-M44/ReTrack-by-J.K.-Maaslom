@@ -39,6 +39,8 @@ require __DIR__ . '/../views/workspace/navigation.php';
                 <div><dt>Address</dt><dd><?= h($values['address'] ?: 'Not provided') ?></dd></div>
                 <div><dt>Phone</dt><dd><?= h($values['phone'] ?: 'Not provided') ?></dd></div>
                 <div><dt>Email</dt><dd><?= h($values['email'] ?: 'Not provided') ?></dd></div>
+                <div><dt>Latitude</dt><dd><?= h($values['latitude'] ?: 'Not provided') ?></dd></div>
+                <div><dt>Longitude</dt><dd><?= h($values['longitude'] ?: 'Not provided') ?></dd></div>
             </dl>
             <form method="post">
                 <input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
@@ -67,6 +69,15 @@ require __DIR__ . '/../views/workspace/navigation.php';
                 <label>Contact email
                     <input name="email" type="email" maxlength="190" value="<?= h($values['email']) ?>">
                 </label>
+                <label>Latitude (optional)
+                    <input name="latitude" type="number" min="-90" max="90" step="0.0000001" inputmode="decimal" value="<?= h($values['latitude']) ?>" placeholder="10."
+                        aria-describedby="branch-coordinate-help">
+                </label>
+                <label>Longitude (optional)
+                    <input name="longitude" type="number" min="-180" max="180" step="0.0000001" inputmode="decimal" value="<?= h($values['longitude']) ?>" placeholder="124."
+                        aria-describedby="branch-coordinate-help">
+                </label>
+                <p id="branch-coordinate-help" class="staff-wide">Add coordinates from a verified branch location. Leave both blank if the exact location has not been confirmed.</p>
                 <div class="staff-actions staff-wide">
                     <button class="logout-btn" name="intent" value="review">Review branch</button>
                     <?php if ($branchId): ?><a class="secondary-btn" href="branches.php">Cancel editing</a><?php endif; ?>
@@ -84,7 +95,7 @@ require __DIR__ . '/../views/workspace/navigation.php';
                 <?php foreach ($list as $row): $rowKey = $actionKeys[(int)$row['branch_id']]; ?>
                     <tr>
                         <td><strong><?= h($row['branch_name']) ?></strong><br><small><?= h($row['branch_code']) ?></small></td>
-                        <td><?= h($row['address'] ?: 'No address') ?><br><?= h($row['phone'] ?: '') ?><br><?= h($row['email'] ?: '') ?></td>
+                        <td><?= h($row['address'] ?: 'No address') ?><br><?= h($row['phone'] ?: '') ?><br><?= h($row['email'] ?: '') ?><br><?= $row['latitude'] !== null && $row['longitude'] !== null ? h($row['latitude'] . ', ' . $row['longitude']) : 'Map location not set' ?></td>
                         <td><?= (int)$row['active_staff'] ?></td>
                         <td><?= (int)$row['open_tickets'] ?></td>
                         <td><?= (int)$row['is_active'] ? 'Active' : 'Inactive' ?></td>
@@ -103,6 +114,32 @@ require __DIR__ . '/../views/workspace/navigation.php';
                 </tbody>
             </table>
         </div>
+    </section>
+    <section class="dashboard-card" aria-labelledby="branch-map-heading">
+        <h2 id="branch-map-heading">Branch map preview</h2>
+        <p>Only branches with verified coordinates appear as map pins. Select a branch to open its Google Maps location.</p>
+        <div class="staff-directory">
+            <?php foreach ($list as $row): ?>
+                <?php if ($row['latitude'] !== null && $row['longitude'] !== null): ?>
+                    <?php $mapQuery = rawurlencode($row['latitude'] . ',' . $row['longitude']); ?>
+                    <article class="dashboard-card">
+                        <h3><?= h($row['branch_name']) ?> <small><?= h($row['branch_code']) ?></small></h3>
+                        <p><?= h($row['address'] ?: 'Address not provided') ?></p>
+                        <a class="secondary-btn" href="https://www.google.com/maps/search/?api=1&amp;query=<?= $mapQuery ?>" target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
+                        <iframe
+                            title="Google Maps preview for <?= h($row['branch_name']) ?>"
+                            src="https://www.google.com/maps?q=<?= $mapQuery ?>&amp;output=embed"
+                            width="100%" height="260" loading="lazy"
+                            referrerpolicy="no-referrer"
+                            style="border:0;border-radius:12px;margin-top:12px"
+                            allowfullscreen></iframe>
+                    </article>
+                <?php endif; ?>
+            <?php endforeach; ?>
+        </div>
+        <?php if (!array_filter($list, static fn(array $row): bool => $row['latitude'] !== null && $row['longitude'] !== null)): ?>
+            <p>No verified map coordinates yet. Add coordinates to a branch profile to show its map preview.</p>
+        <?php endif; ?>
     </section>
 </main>
 </body>
