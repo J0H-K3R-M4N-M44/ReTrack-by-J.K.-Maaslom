@@ -537,6 +537,64 @@ function cashLoadBillChanges(PDO $pdo, array &$bill, bool $lock = false): void
     $bill['refund_due_cents'] = max(0, -$difference);
 }
 
+// Void only an unpaid issued bill. Paid bills must use the audited correction/refund workflow.
+function cashVoidUnpaidBill(
+    PDO $pdo,
+    int $actorId,
+    int $billId,
+    string $expectedVersion,
+    string $reason,
+    bool $confirmed,
+): void {
+    $reason = trim($reason);
+    if (!$confirmed || $reason === '' || mb_strlen($reason) > 500) {
+        throw new DomainException('Enter a reason and confirm the unpaid bill void.');
+    }
+    $pdo->beginTransaction();
+    try {
+        $actor = cashLockActor($pdo, $actorId);
+        if (!in_array($actor['role'], ['ADMIN', 'MANAGER'], true)) {
+            throw new DomainException('Only an administrator or manager can void an unpaid bill.');
+        }
+        $bill = cashBillForUpdate($pdo, $actor, $billId);
+        cashRefreshPaymentTotals($pdo, $bill);
+        cashLoadBillChanges($pdo, $bill, true);
+        if (!hash_equals(cashBillVersion($bill), $expectedVersion)) {
+            throw new DomainException('The bill changed. Reopen it before voiding.');
+        }
+        if ($bill['bill_status'] !== 'ISSUED' || $bill['case_state'] !== 'OPEN') {
+            throw new DomainException('Only an issued bill on an open ticket can be voided.');
+        }
+        if ((int) $bill['latest_payment_id'] > 0 || cashAmountCents((string) $bill['amount_paid']) > 0 ||
+            $bill['changes']) {
+            throw new DomainException('This bill has financial activity. Use the correction/refund workflow instead.');
+        }
+        if (cashActiveDeliveryExists($pdo, (int) $bill['ticket_id'])) {
+            throw new DomainException('Return the active delivery before voiding this bill.');
+        }
+        $pdo->prepare(
+            "UPDATE repair_bills SET bill_status = 'VOIDED', voided_at = UTC_TIMESTAMP(),
+                void_reason = ?, updated_at = UTC_TIMESTAMP()
+            WHERE bill_id = ? AND bill_status = 'ISSUED'",
+        )->execute([$reason, $billId]);
+        if ($pdo->rowCount() !== 1) {
+            throw new DomainException('The bill is no longer available to void.');
+        }
+        cashAudit($pdo, $actorId, 'repair_bill', $billId, 'BILL_VOIDED', [
+            'ticket_code' => $bill['ticket_code'],
+            'bill_number' => $bill['bill_number'],
+            'reason' => $reason,
+            'total_amount' => $bill['total_amount'],
+        ]);
+        $pdo->commit();
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $error;
+    }
+}
+
 function cashRecordBillChange(
     PDO $pdo,
     int $actorId,
