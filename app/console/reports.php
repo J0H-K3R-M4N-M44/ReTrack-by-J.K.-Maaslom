@@ -159,6 +159,22 @@ function staffReportDemandBreakdown(PDO $pdo, string $scope, array $parameters, 
     arsort($problems);
     arsort($damage);
 
+    $categoryQuery = $pdo->prepare(
+        "SELECT th.request_category, COUNT(*) AS total
+         FROM customer_interaction_threads th
+         JOIN ticket_devices d ON d.ticket_device_id = th.ticket_device_id
+         JOIN repair_tickets t ON t.ticket_id = d.ticket_id
+         WHERE $scope AND th.thread_type IN ('UPGRADE', 'CUSTOMIZATION')
+           AND th.request_category IS NOT NULL
+           AND th.created_at >= ? AND th.created_at < ?
+         GROUP BY th.request_category",
+    );
+    $categoryQuery->execute([...$parameters, $period['fromUtc'], $period['untilUtc']]);
+    $requestCategories = [];
+    foreach ($categoryQuery->fetchAll() as $row) {
+        $requestCategories[$row['request_category']] = (int) $row['total'];
+    }
+
     $requests = $pdo->prepare(
         "SELECT th.thread_type, COUNT(*) AS total
          FROM customer_interaction_threads th
@@ -173,7 +189,8 @@ function staffReportDemandBreakdown(PDO $pdo, string $scope, array $parameters, 
     foreach ($requests->fetchAll() as $row) {
         $requestCounts[$row['thread_type']] = (int) $row['total'];
     }
-    return ['problems' => $problems, 'damage' => $damage, 'upgradeRequests' => $requestCounts];
+    return ['problems' => $problems, 'damage' => $damage, 'upgradeRequests' => $requestCounts,
+        'requestCategories' => $requestCategories];
 }
 
 function loadStaffReport(PDO $pdo, array $user, array $period, ?int $branchId): array
