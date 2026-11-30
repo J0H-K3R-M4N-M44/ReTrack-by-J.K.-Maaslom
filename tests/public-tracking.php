@@ -52,6 +52,37 @@ $repair = publicRepair($pdo, $code);
 checkPublic($repair !== null, 'Private code opens issued repair');
 $initialDeviceCount = count($repair['devices']);
 
+
+checkPublic(
+    publicRepair($pdo, $repair['ticket_code']) === null,
+    'Receipt numbers do not grant access',
+);
+checkPublic(publicRepair($pdo, str_repeat('0', 64)) === null, 'Unknown token denied');
+foreach ([$fixture['accounts']['VIEWER'], $tech] as $deniedUser) {
+    rejectPublic(
+        fn() => replaceTrackingCode($pdo, $deniedUser['user_id'], $ticketId, hash('sha256', $code)),
+    );
+}
+$outside = $pdo
+    ->query(
+        'SELECT ticket_id, tracking_token_hash FROM repair_tickets WHERE ticket_id = (SELECT ticket_id FROM ticket_devices WHERE ticket_device_id = ' .
+            (int) $fixture['outside'] .
+            ')',
+    )
+    ->fetch();
+rejectPublic(
+    fn() => replaceTrackingCode(
+        $pdo,
+        $manager['user_id'],
+        (int) $outside['ticket_id'],
+        $outside['tracking_token_hash'],
+    ),
+);
+$newCode = replaceTrackingCode($pdo, $manager['user_id'], $ticketId, hash('sha256', $code));
+checkPublic(publicRepair($pdo, $code) === null, 'Old tracking code revoked');
+rejectPublic(
+    fn() => replaceTrackingCode($pdo, $manager['user_id'], $ticketId, hash('sha256', $code)),
+);
 // Exercise physical-branch location data using synthetic coordinates in the disposable DB.
 // The test location is deliberately distinct from the accountable branch when possible.
 $locationStateQuery = $pdo->prepare(
@@ -139,36 +170,7 @@ $pdo->prepare('UPDATE branches SET latitude = ?, longitude = ? WHERE branch_id =
         $physicalBranchId,
     ]);
 $pdo->prepare('DELETE FROM storage_locations WHERE location_id = ?')->execute([$testLocationId]);
-checkPublic(
-    publicRepair($pdo, $repair['ticket_code']) === null,
-    'Receipt numbers do not grant access',
-);
-checkPublic(publicRepair($pdo, str_repeat('0', 64)) === null, 'Unknown token denied');
-foreach ([$fixture['accounts']['VIEWER'], $tech] as $deniedUser) {
-    rejectPublic(
-        fn() => replaceTrackingCode($pdo, $deniedUser['user_id'], $ticketId, hash('sha256', $code)),
-    );
-}
-$outside = $pdo
-    ->query(
-        'SELECT ticket_id, tracking_token_hash FROM repair_tickets WHERE ticket_id = (SELECT ticket_id FROM ticket_devices WHERE ticket_device_id = ' .
-            (int) $fixture['outside'] .
-            ')',
-    )
-    ->fetch();
-rejectPublic(
-    fn() => replaceTrackingCode(
-        $pdo,
-        $manager['user_id'],
-        (int) $outside['ticket_id'],
-        $outside['tracking_token_hash'],
-    ),
-);
-$newCode = replaceTrackingCode($pdo, $manager['user_id'], $ticketId, hash('sha256', $code));
-checkPublic(publicRepair($pdo, $code) === null, 'Old tracking code revoked');
-rejectPublic(
-    fn() => replaceTrackingCode($pdo, $manager['user_id'], $ticketId, hash('sha256', $code)),
-);
+
 $device = consoleDevice($pdo, $tech, $fixture['device']);
 consoleSave($pdo, $tech['user_id'], $fixture['device'], consoleVersion($device), [
     'action' => 'progress',
