@@ -45,8 +45,7 @@ foreach ([
 ] as $bad) {
     branchCheck(branchValidate($pdo, array_replace($values, $bad)) !== [], 'Invalid branch profile accepted.');
 }
-$locationId = branchSave($pdo, $adminId, 0, '', $values);
-$created = branchLoad($pdo, $locationId ?: (int)$pdo->lastInsertId());
+branchSave($pdo, $adminId, 0, '', $values);
 $branchId = (int)$pdo->query("SELECT branch_id FROM branches WHERE branch_code=" . $pdo->quote($code))->fetchColumn();
 branchCheck($branchId > 0, 'Branch was not created.');
 $created = branchLoad($pdo, $branchId);
