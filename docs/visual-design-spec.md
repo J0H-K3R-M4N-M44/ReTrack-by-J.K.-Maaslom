@@ -255,3 +255,18 @@ The visual reference board's dashboard counts and ticket rows are explicitly ill
 - [UI/UX consistency refinement history](ui-ux-consistency-refinement.md)
 - [Accessibility checkpoint](mvp-accessibility-review.md)
 - [Role overview and tooltip patterns](role-overviews-and-tooltip-interactions.md)
+
+## 13. Implemented visual refinement batches
+
+### Batch 01 — Staff-shell micro-interactions
+- Added restrained hover, press and focus-scroll feedback to shared staff navigation, overview actions and form controls.
+- Added explicit reduced-motion overrides for the new transitions.
+- CSS-only; no routes, actions, permissions or data behavior changed.
+
+### Batch 02 — Scoped staff-workspace typography
+- Added a local system sans-serif stack to `.rt-layout` only, with Inter used when already available and no external font download.
+- Added a monospace stack for semantic code elements and common code-value hooks.
+- Kept public pages and legacy views outside the staff workspace on their existing typography.
+- No global font replacement or external asset dependency.
+
+Both batches are on `MVP-Visual-Implementation-2026-11-30`. They are implementation candidates pending browser screenshot, responsive and human visual review; they are not yet UAT-accepted.
