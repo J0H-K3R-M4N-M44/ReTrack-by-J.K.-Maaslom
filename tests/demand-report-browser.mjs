@@ -22,7 +22,7 @@ async function capture(width, height, name) {
   await page.getByLabel('Email', { exact: true }).fill(fixture.emails.admin);
   await page.locator('#password').fill(fixture.password);
   await page.getByRole('button', { name: 'Login', exact: true }).click();
-  await page.waitForURL('**/staff_home.php');
+  await page.waitForURL('**/dashboard.php');
   await page.goto(base + '/admin/reports.php?days=7&branch=' + fixture.branches.market);
   await page.getByRole('heading', { name: 'Reported problems and service demand' }).waitFor();
   const demand = page.locator('[aria-labelledby="demand-heading"]');
