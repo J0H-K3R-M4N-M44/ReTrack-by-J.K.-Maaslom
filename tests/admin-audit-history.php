@@ -113,6 +113,18 @@ try {
     auditExpect(0, auditHistoryPage($pdo, $admin, ['q' => 'UNASSIGNED_BRANCH_CHANGE'])['total'],
         'search does not expose events owned only by an unassigned branch');
 
+    $destinationAdminId = seedRow($pdo, 'users', [
+        'full_name' => 'Destination Administrator',
+        'email' => 'audit.destination@example.test',
+        'password_hash' => password_hash('AuditTest2026!', PASSWORD_DEFAULT),
+        'role' => 'ADMIN',
+    ]);
+    $pdo->prepare('INSERT INTO user_branch_assignments (user_id, branch_id) VALUES (?, ?)')
+        ->execute([$destinationAdminId, $unassignedBranch]);
+    auditExpect(2, auditHistoryPage($pdo,
+        ['role' => 'ADMIN', 'user_id' => $destinationAdminId], ['category' => 'inventory'])['total'],
+        'destination-branch administrator can see transfers addressed to their branch only');
+
     $manager = ['role' => 'MANAGER', 'user_id' => $adminId];
     try {
         auditHistoryPage($pdo, $manager, []);
