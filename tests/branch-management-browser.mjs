@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { chromium } from 'playwright-core';
 
 const origin = process.env.REPAIRTRACK_TEST_URL;
@@ -18,9 +19,15 @@ try {
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(origin + '/admin/login.php');
   await page.locator('[name=email]').fill('admin@example.test');
-  await page.locator('[name=password]').fill('ConsoleDemo2026!');
+  const demoGuide = fs.readFileSync(new URL('../docs/database-demo.md', import.meta.url), 'utf8');
+  const demoPassword = demoGuide.match(/- Password: `([^`]+)`/)?.[1];
+  assert(demoPassword, 'Documented demo administrator password is missing');
+  await page.locator('[name=password]').fill(demoPassword);
   await page.getByRole('button', { name: 'Login', exact: true }).click();
-  await page.waitForURL('**/dashboard.php');
+  await page.waitForURL('**/dashboard.php', { timeout: 10000 }).catch(async () => {
+    const message = await page.locator('[role=alert]').textContent().catch(() => 'No login message displayed');
+    throw new Error('Seeded admin login did not reach the dashboard: ' + message.trim());
+  });
   const branchesLink = page.getByRole('link', { name: 'Branches' }).first();
   assert.equal(await branchesLink.getAttribute('href'), 'branches.php');
   const branchResponse = await page.goto(origin + '/admin/branches.php');
