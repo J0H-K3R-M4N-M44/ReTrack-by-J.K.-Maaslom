@@ -38,7 +38,21 @@ $values = branchReadValues([
     'email' => 'branch@example.test',
 ]);
 branchCheck($values['branch_code'] === $code, 'Branch code normalization failed.');
+$values['latitude'] = '10.0000000';
+$values['longitude'] = '124.0000000';
 branchCheck(branchValidate($pdo, $values) === [], 'Valid branch profile rejected.');
+branchCheck(
+    branchValidate($pdo, array_replace($values, ['latitude' => '', 'longitude' => '124'])) !== [],
+    'Partial coordinates were accepted.',
+);
+branchCheck(
+    branchValidate($pdo, array_replace($values, ['latitude' => '91', 'longitude' => '124'])) !== [],
+    'Out-of-range coordinates were accepted.',
+);
+branchCheck(
+    branchValidate($pdo, array_replace($values, ['latitude' => 'north', 'longitude' => '124'])) !== [],
+    'Non-numeric coordinates were accepted.',
+);
 foreach ([
     ['branch_code' => 'x'],
     ['branch_code' => 'BAD/CODE'],
@@ -52,11 +66,13 @@ $branchId = (int)$pdo->query("SELECT branch_id FROM branches WHERE branch_code="
 branchCheck($branchId > 0, 'Branch was not created.');
 $created = branchLoad($pdo, $branchId);
 branchCheck($created['branch_name'] === $values['branch_name'], 'Created branch values differ.');
+branchCheck((string)$created['latitude'] === '10.0000000' && (string)$created['longitude'] === '124.0000000', 'Branch coordinates were not stored.');
 $version = branchVersion($created);
 $updated = array_replace($values, ['branch_name' => 'Updated Acceptance Branch']);
 branchSave($pdo, $adminId, $branchId, $version, $updated);
 $after = branchLoad($pdo, $branchId);
 branchCheck($after['branch_name'] === 'Updated Acceptance Branch', 'Branch update failed.');
+branchCheck((string)$after['latitude'] === '10.0000000' && (string)$after['longitude'] === '124.0000000', 'Branch coordinates were lost during update.');
 branchReject(
     fn() => branchSave($pdo, $adminId, $branchId, $version, $values),
     'Stale branch update was accepted.'
@@ -87,4 +103,4 @@ $audit->execute([$branchId, $adminId]);
 branchCheck((int)$audit->fetchColumn() >= 4, 'Branch create/update/active audit history missing.');
 $listed = branchList($pdo);
 branchCheck(in_array($branchId, array_map('intval', array_column($listed, 'branch_id')), true), 'Branch missing from directory.');
-echo "PASS: branch profile validation, create/update, stale-write rejection, deactivate/reactivate and audit history.\n";
+echo "PASS: branch profile and coordinate validation, create/update, stale-write rejection, deactivate/reactivate and audit history.\n";
