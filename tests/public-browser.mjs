@@ -33,6 +33,17 @@ try {
   assert.equal(await page.locator('.public-device-card').count(), fixture.device_count,
     'Customer portal must keep each device in its own card');
   assert(await page.getByRole('heading', { name: 'Devices on this ticket' }).isVisible());
+  const recordedLocation = page.locator('.public-location-section');
+  assert.equal(await recordedLocation.count(), 1,
+    'Customer portal must show the recorded branch map for the synthetic at-location device');
+  const recordedMap = recordedLocation.locator('.public-location-map');
+  assert.equal(await recordedMap.getAttribute('data-map-latitude'), '10');
+  assert.equal(await recordedMap.getAttribute('data-map-longitude'), '124');
+  assert(await recordedMap.getByRole('status').innerText().then(text => text.includes('Interactive map is unavailable')),
+    'Map fallback must remain readable when no Google Maps key is configured');
+  assert(await recordedLocation.getByRole('link', { name: 'Get directions to this branch' }).getAttribute('href')
+    .then(href => href.includes('google.com/maps/dir/?api=1&destination=')),
+    'Recorded branch directions link is missing');
   assert((await page.locator('.public-device-card').first().locator('.public-device-label').innerText())
     .includes('Device 1 of ' + fixture.device_count));
   const secondDeviceCard = page.locator(
