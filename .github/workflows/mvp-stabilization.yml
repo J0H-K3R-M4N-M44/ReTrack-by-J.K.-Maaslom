@@ -25,6 +25,10 @@ on:
       - 'tests/public-tracking.php'
       - 'app/staff/locations.php'
       - 'admin/locations.php'
+      - 'app/staff/branches.php'
+      - 'admin/branches.php'
+      - 'views/staff/branches.php'
+      - 'tests/branch-management.php'
       - 'views/staff/locations.php'
       - 'tests/storage-locations.php'
       - 'tests/storage-locations-browser.mjs'
@@ -214,6 +218,11 @@ jobs:
           php -l views/staff/locations.php
           php -l tests/storage-locations.php
           php tests/storage-locations.php
+          php -l app/staff/branches.php
+          php -l admin/branches.php
+          php -l views/staff/branches.php
+          php -l tests/branch-management.php
+          php tests/branch-management.php
           php -l app/parts/requests.php
           php -l admin/part_requests.php
           php -l views/parts/requests.php
