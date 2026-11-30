@@ -142,10 +142,34 @@ try {
   assert.equal(new URL(page.url()).searchParams.get('status'), 'DIAGNOSING');
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
-    assert(
-      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-      `Console overflow at ${width}`
-    );
+    const overflow = await page.evaluate(() => {
+      const viewport = document.documentElement.clientWidth;
+      return {
+        viewport,
+        documentWidth: document.documentElement.scrollWidth,
+        offenders: [...document.querySelectorAll('body *')]
+          .map((element) => {
+            const rect = element.getBoundingClientRect();
+            const style = getComputedStyle(element);
+            return {
+              tag: element.tagName.toLowerCase(),
+              id: element.id,
+              className: typeof element.className === 'string' ? element.className : '',
+              text: (element.innerText || '').trim().slice(0, 70),
+              left: Math.round(rect.left),
+              right: Math.round(rect.right),
+              width: Math.round(rect.width),
+              scrollWidth: element.scrollWidth,
+              overflowX: style.overflowX,
+              position: style.position,
+            };
+          })
+          .filter((item) => item.right > viewport + 1 || item.left < -1 || item.scrollWidth > item.width + 2)
+          .slice(0, 25),
+      };
+    });
+    assert(overflow.documentWidth <= overflow.viewport,
+      `Console overflow at ${width}: ` + JSON.stringify(overflow));
   }
   await page.locator('#queue-status').selectOption('');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
