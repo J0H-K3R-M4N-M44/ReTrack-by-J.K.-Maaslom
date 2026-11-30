@@ -734,7 +734,10 @@ try {
     }
   }
   await cashier.setViewportSize({ width: 360, height: 900 });
-  await cashier.getByRole('link', { name: 'Open cash record' }).click();
+  const matchingCashRow = cashierList.locator('tbody tr').filter({ hasText: fixture.ticket });
+  assert.equal(await matchingCashRow.count(), 1,
+    'Cashier search should isolate the requested ticket before opening its cash record');
+  await matchingCashRow.getByRole('link', { name: 'Open cash record' }).click();
   await cashier.getByRole('heading', { name: 'Record counter cash' }).waitFor();
   await cashier.waitForLoadState('load');
   await checkWidth(cashier);
