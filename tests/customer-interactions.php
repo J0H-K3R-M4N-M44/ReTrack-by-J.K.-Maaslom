@@ -251,10 +251,11 @@ foreach ($techData['threads'] as $thread) {
         break;
     }
 }
+$lastMessage = $conversation['messages'][count($conversation['messages']) - 1] ?? [];
 checkInteraction(
     $conversation !== null &&
-    end($conversation['messages'])['sender_type'] === 'STAFF' &&
-    end($conversation['messages'])['message_body'] ===
+    ($lastMessage['sender_type'] ?? '') === 'STAFF' &&
+    ($lastMessage['message_body'] ?? '') ===
         'I have checked the device and will update you after the diagnostic test.',
     'Assigned technician could not reply to the customer conversation.',
 );
