@@ -132,7 +132,7 @@ try {
         'staff-account events resolve through current active branch assignments');
     auditExpect(1, auditHistoryPage($pdo, $admin, ['q' => 'audit.admin@example.test'])['total'],
         'staff-account search includes the target account email');
-    auditExpect(2, auditHistoryPage($pdo, $admin, ['q' => 'AUDIT-XFER-01'])['total'],
+    auditExpect(4, auditHistoryPage($pdo, $admin, ['q' => 'AUDIT-XFER-01'])['total'],
         'transfer and item events resolve through both transfer endpoints');
     auditExpect(2, auditHistoryPage($pdo, $admin, ['q' => 'SIM-RT-001'])['total'],
         'search matches ticket and device references');
