@@ -15,6 +15,18 @@ try {
     route.request().url().startsWith(origin) ? route.continue() : route.abort()
   );
   const page = await context.newPage();
+  await page.addInitScript(() => {
+    window.__branchMarkerCount = 0;
+    window.L = {
+      map: () => ({ setView() {}, fitBounds() {} }),
+      tileLayer: () => ({ addTo() {} }),
+      marker: () => {
+        window.__branchMarkerCount += 1;
+        return { addTo() { return this; }, bindPopup() {}, getLatLng() { return [0, 0]; } };
+      },
+      featureGroup: () => ({ getBounds() { return { pad() { return this; } }; } }),
+    };
+  });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(origin + '/admin/login.php');
@@ -64,6 +76,7 @@ try {
   await sharedMap.waitFor();
   assert.equal(await sharedMap.getAttribute('data-branch-count'), '1');
   assert.equal(await page.locator('.branch-map-list li').count(), 1);
+  assert.equal(await page.evaluate(() => window.__branchMarkerCount), 1, 'Shared map should initialize one marker');
   assert((await page.locator('.branch-map-list').textContent()).includes(name));
   await page.screenshot({ path: 'branch-shared-map-single-1440.png', fullPage: true });
   // Branches without verified coordinates remain listed but are excluded from map pins.
@@ -90,6 +103,7 @@ try {
   await page.getByRole('status').getByText('Branch created.').waitFor();
   assert.equal(await sharedMap.getAttribute('data-branch-count'), '2');
   assert.equal(await page.locator('.branch-map-list li').count(), 2);
+  assert.equal(await page.evaluate(() => window.__branchMarkerCount), 2, 'Shared map should initialize both branch markers');
   await page.screenshot({ path: 'branch-shared-map-multiple-1440.png', fullPage: true });
   const row = page.locator('tr').filter({ hasText: code });
   await row.getByRole('link', { name: 'Edit' }).click();
