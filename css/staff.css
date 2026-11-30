@@ -187,9 +187,13 @@
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
     overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
   }
-  .staff-directory .staff-table tbody { display: grid; gap: 12px; }
+  .staff-directory .staff-table tbody {
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px;
+    width: 100%; min-width: 0;
+  }
   .staff-directory .staff-table tbody tr {
-    display: grid; min-width: 0; padding: 10px 14px;
+    display: grid; grid-template-columns: minmax(0, 1fr);
+    width: 100%; min-width: 0; padding: 10px 14px;
     border: 1px solid #b7791f; border-radius: 10px; background: #fffdf5;
   }
   .staff-directory .staff-table tbody td {
