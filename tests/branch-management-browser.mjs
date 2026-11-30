@@ -115,7 +115,8 @@ try {
   }, name);
   assert((await page.evaluate(() => window.__branchMapState.lastPopup)).includes(name),
     'Google Maps marker popup should show the newly created branch name');
-  await page.getByText('Loading map tiles.', { exact: false }).waitFor();
+  assert.equal(await page.locator('.branch-shared-map .branch-map-fallback').count(), 0,
+    'Successful map initialization should remove the fallback message');
   assert((await page.locator('.branch-map-list').textContent()).includes(name));
   await page.screenshot({ path: 'branch-shared-map-single-1440.png', fullPage: true });
   // Branches without verified coordinates remain listed but are excluded from map pins.
