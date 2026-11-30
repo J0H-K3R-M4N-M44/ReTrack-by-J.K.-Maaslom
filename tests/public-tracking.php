@@ -665,7 +665,6 @@ file_put_contents(
         'second_device_number' => $initialDeviceCount + 1,
         'history_item_code' => $historyItemCode,
         'device_count' => count($multiDeviceView['devices']),
-        'map_device_id' => (int) $fixture['device'],
     ]),
 );
 echo "PASS: public privacy, access revocation, estimate boundaries, multi-device grouping, long updates, role/branch boundaries and pagination.\n";
