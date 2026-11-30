@@ -931,15 +931,16 @@ body.rt-layout { min-height:100vh; color:var(--rt-text); background:linear-gradi
 .rt-layout .payments-table-wrap {
   border-color: var(--rt-line);
 }
+/* Existing server-confirmed notices use the active workspace surface palette. */
 .rt-layout .staff-notice {
-  color: #14532d;
-  background: #dcfce7;
-  border: 1px solid #16a34a;
+  color: var(--rt-text);
+  background: color-mix(in srgb, #16a34a 14%, var(--rt-panel));
+  border: 1px solid color-mix(in srgb, #16a34a 50%, var(--rt-line));
 }
 .rt-layout .field-error {
-  color: #7f1d1d;
-  background: #fee2e2;
-  border-color: #dc2626;
+  color: var(--rt-text);
+  background: color-mix(in srgb, #dc2626 12%, var(--rt-panel));
+  border-color: color-mix(in srgb, #dc2626 55%, var(--rt-line));
 }
 
 /* Queue controls retain readable contrast on every theme. */
