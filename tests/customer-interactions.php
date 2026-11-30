@@ -251,7 +251,8 @@ foreach ($techData['threads'] as $thread) {
         break;
     }
 }
-$lastMessage = $conversation['messages'][count($conversation['messages']) - 1] ?? [];
+$messages = $conversation['messages'] ?? [];
+$lastMessage = $messages[count($messages) - 1] ?? [];
 checkInteraction(
     $conversation !== null &&
     ($lastMessage['sender_type'] ?? '') === 'STAFF' &&
