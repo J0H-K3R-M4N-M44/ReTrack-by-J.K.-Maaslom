@@ -54,8 +54,10 @@ try {
   await page.goto(origin + '/admin/audit-history.php?category=requests');
   await page.getByRole('combobox', { name: 'Event area' }).waitFor();
   assert.equal(await page.locator('select[name="category"]').inputValue(), 'requests');
-  await page.getByText('Customer service request', { exact: true }).waitFor();
-  await page.getByText('Technician part request', { exact: true }).waitFor();
+  const customerRequestRow = page.locator('.activity-list li').filter({ hasText: 'Customer service request' }).first();
+  const technicianRequestRow = page.locator('.activity-list li').filter({ hasText: 'Technician part request' }).first();
+  await customerRequestRow.waitFor();
+  await technicianRequestRow.waitFor();
   await page.screenshot({ path: screenshotDir + '/06-audit-history-requests-filter-1440.png', fullPage: true });
 
   await page.setViewportSize({ width: 390, height: 844 });
