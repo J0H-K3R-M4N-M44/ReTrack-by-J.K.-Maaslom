@@ -19,7 +19,7 @@ try {
     window.__branchMarkerCount = 0;
     window.L = {
       map: () => ({ setView() {}, fitBounds() {} }),
-      tileLayer: () => ({ addTo() {} }),
+      tileLayer: () => ({ once() { return this; }, addTo() { return this; } }),
       marker: () => {
         window.__branchMarkerCount += 1;
         return { addTo() { return this; }, bindPopup() {}, getLatLng() { return [0, 0]; } };
@@ -77,6 +77,7 @@ try {
   assert.equal(await sharedMap.getAttribute('data-branch-count'), '1');
   assert.equal(await page.locator('.branch-map-list li').count(), 1);
   assert.equal(await page.evaluate(() => window.__branchMarkerCount), 1, 'Shared map should initialize one marker');
+  await page.getByText('Loading map tiles.', { exact: false }).waitFor();
   assert((await page.locator('.branch-map-list').textContent()).includes(name));
   await page.screenshot({ path: 'branch-shared-map-single-1440.png', fullPage: true });
   // Branches without verified coordinates remain listed but are excluded from map pins.
