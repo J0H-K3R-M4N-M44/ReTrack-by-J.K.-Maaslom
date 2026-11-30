@@ -235,7 +235,7 @@ $voided = cashBillDetails($pdo, $first, $voidBill);
 expectResult($voided['bill_status'] === 'VOIDED' && count($voided['items']) === $originalLineCount &&
     trim((string) $voided['void_reason']) !== '', 'Voiding must retain the original bill and line items.');
 expectRefusal(fn() => cashVoidUnpaidBill($pdo, $manager['user_id'], $voidBill,
-    $voided['version'], 'Duplicate void', true), 'bill changed');
+    $voided['version'], 'Duplicate void', true), 'Only an issued bill');
 $replacementVersion = cashTicketVersion(cashPageTicket($pdo, $manager, $voidTicket));
 $replacementBill = cashIssueFinalBill($pdo, $manager['user_id'], $voidTicket, $replacementVersion);
 $replacement = cashBillDetails($pdo, $first, $replacementBill);
