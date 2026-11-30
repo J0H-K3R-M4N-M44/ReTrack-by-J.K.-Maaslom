@@ -129,6 +129,9 @@ require __DIR__ . '/../workspace/navigation.php';
                 <div><p class="eyebrow"><?= h($bill['branch_name']) ?> · <?= h($bill['ticket_code']) ?></p><h2><?= h($bill['bill_number'] ?: 'Unnumbered bill') ?></h2></div>
                 <span class="workspace-status"><?= h(ucfirst(strtolower($bill['bill_status']))) ?></span>
             </div>
+            <?php if ($bill['bill_status'] === 'VOIDED'): ?>
+                <p class="payments-note">Voided <?= h(workspaceDate($bill['voided_at'])) ?> · <?= h($bill['void_reason']) ?></p>
+            <?php endif; ?>
             <div class="payments-summary">
                 <div><span>Original bill total</span><strong>PHP <?= number_format((float) $bill['total_amount'], 2) ?></strong></div>
                 <div><span>Cash recorded</span><strong>PHP <?= number_format((float) $bill['amount_paid'], 2) ?></strong></div>
