@@ -59,11 +59,13 @@ try {
   await page.getByRole('button', { name: 'Save branch profile' }).click();
   await page.getByRole('status').getByText('Branch created.').waitFor();
   await page.getByText(code).waitFor();
-  await page.getByRole('heading', { name: 'Branch map preview' }).waitFor();
-  const mapFrame = page.getByTitle('Google Maps preview for ' + name);
-  await mapFrame.waitFor();
-  assert((await mapFrame.getAttribute('src')).includes('10.0000000%2C124.0000000'));
-  await page.screenshot({ path: 'branch-google-map-preview-1440.png', fullPage: true });
+  await page.getByRole('heading', { name: 'Branch map' }).waitFor();
+  const sharedMap = page.locator('#branch-shared-map');
+  await sharedMap.waitFor();
+  assert.equal(await sharedMap.getAttribute('data-branch-count'), '1');
+  assert.equal(await page.locator('.branch-map-list li').count(), 1);
+  assert((await page.locator('.branch-map-list').textContent()).includes(name));
+  await page.screenshot({ path: 'branch-shared-map-single-1440.png', fullPage: true });
   // Branches without verified coordinates remain listed but are excluded from map pins.
   const missingCode = 'QA-' + (Date.now() + 1).toString(36).slice(-8).toUpperCase();
   await page.locator('[name=branch_code]').fill(missingCode);
@@ -76,6 +78,19 @@ try {
   await page.getByRole('status').getByText('Branch created.').waitFor();
   await page.locator('tr').filter({ hasText: missingCode }).getByText('Map location not set').waitFor();
   await page.screenshot({ path: 'branch-missing-coordinates-1440.png', fullPage: true });
+  // A second verified branch must add a second marker/list entry to the same map.
+  const secondCode = 'QA-' + (Date.now() + 2).toString(36).slice(-8).toUpperCase();
+  await page.locator('[name=branch_code]').fill(secondCode);
+  await page.locator('[name=branch_name]').fill('Second Mapped Branch');
+  await page.locator('[name=address]').fill('Southern Leyte');
+  await page.locator('[name=latitude]').fill('10.0100000');
+  await page.locator('[name=longitude]').fill('124.0100000');
+  await page.getByRole('button', { name: 'Review branch' }).click();
+  await page.getByRole('button', { name: 'Save branch profile' }).click();
+  await page.getByRole('status').getByText('Branch created.').waitFor();
+  assert.equal(await sharedMap.getAttribute('data-branch-count'), '2');
+  assert.equal(await page.locator('.branch-map-list li').count(), 2);
+  await page.screenshot({ path: 'branch-shared-map-multiple-1440.png', fullPage: true });
   const row = page.locator('tr').filter({ hasText: code });
   await row.getByRole('link', { name: 'Edit' }).click();
   await page.locator('[name=branch_name]').fill(name + ' Updated');
@@ -92,7 +107,7 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     'Branch directory overflows at 390px');
-  assert(await mapFrame.isVisible(), 'Map preview is hidden on mobile');
+  assert(await sharedMap.isVisible(), 'Shared map is hidden on mobile');
   await page.screenshot({ path: 'branch-directory-mobile-390.png', fullPage: true });
   await page.setViewportSize({ width: 320, height: 780 });
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
@@ -102,7 +117,7 @@ try {
     form: { csrf_token: 'invalid', intent: 'review' },
   });
   assert.equal(invalid.status(), 403);
-  console.log('PASS: admin branch create/review/update/deactivate/reactivate, CSRF and mobile layout.');
+  console.log('PASS: admin branch create/review/update/deactivate/reactivate, coordinate validation, shared multi-branch map, CSRF and mobile layout.');
 } finally {
   await browser.close();
 }
