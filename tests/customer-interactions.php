@@ -235,6 +235,29 @@ checkInteraction(
 // A technician can see/reply only where normal device assignment scope permits.
 $techData = customerInteractionStaffData($pdo, $tech, $deviceId);
 checkInteraction(is_array($techData['threads']), 'Assigned technician cannot read customer messages.');
+customerInteractionStaffSave(
+    $pdo,
+    $tech,
+    $deviceId,
+    $first,
+    'I have checked the device and will update you after the diagnostic test.',
+    'OPEN',
+);
+$techData = customerInteractionStaffData($pdo, $tech, $deviceId);
+$conversation = null;
+foreach ($techData['threads'] as $thread) {
+    if ((int) $thread['thread_id'] === $first) {
+        $conversation = $thread;
+        break;
+    }
+}
+checkInteraction(
+    $conversation !== null &&
+    end($conversation['messages'])['sender_type'] === 'STAFF' &&
+    end($conversation['messages'])['message_body'] ===
+        'I have checked the device and will update you after the diagnostic test.',
+    'Assigned technician could not reply to the customer conversation.',
+);
 rejectInteraction(
     fn() => customerInteractionStaffSave(
         $pdo,
