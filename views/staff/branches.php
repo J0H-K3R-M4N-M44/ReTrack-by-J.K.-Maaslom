@@ -94,12 +94,12 @@ require __DIR__ . '/../workspace/navigation.php';
                 <tbody>
                 <?php foreach ($list as $row): $rowKey = $actionKeys[(int)$row['branch_id']]; ?>
                     <tr>
-                        <td><strong><?= h($row['branch_name']) ?></strong><br><small><?= h($row['branch_code']) ?></small></td>
-                        <td><?= h($row['address'] ?: 'No address') ?><br><?= h($row['phone'] ?: '') ?><br><?= h($row['email'] ?: '') ?><br><?= $row['latitude'] !== null && $row['longitude'] !== null ? h($row['latitude'] . ', ' . $row['longitude']) : 'Map location not set' ?></td>
-                        <td><?= (int)$row['active_staff'] ?></td>
-                        <td><?= (int)$row['open_tickets'] ?></td>
-                        <td><?= (int)$row['is_active'] ? 'Active' : 'Inactive' ?></td>
-                        <td>
+                        <td data-label="Branch"><strong><?= h($row['branch_name']) ?></strong><br><small><?= h($row['branch_code']) ?></small></td>
+                        <td data-label="Contact and map"><?= h($row['address'] ?: 'No address') ?><br><?= h($row['phone'] ?: '') ?><br><?= h($row['email'] ?: '') ?><br><?= $row['latitude'] !== null && $row['longitude'] !== null ? h($row['latitude'] . ', ' . $row['longitude']) : 'Map location not set' ?></td>
+                        <td data-label="Active staff"><?= (int)$row['active_staff'] ?></td>
+                        <td data-label="Open tickets"><?= (int)$row['open_tickets'] ?></td>
+                        <td data-label="State"><?= (int)$row['is_active'] ? 'Active' : 'Inactive' ?></td>
+                        <td data-label="Actions">
                             <a class="secondary-btn" href="branches.php?id=<?= (int)$row['branch_id'] ?>">Edit</a>
                             <form method="post" class="staff-actions">
                                 <input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
