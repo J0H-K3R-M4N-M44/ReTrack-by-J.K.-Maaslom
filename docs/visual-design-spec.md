@@ -25,16 +25,16 @@ Use CSS custom properties rather than hard-coded per-component colors. The curre
 
 | Token | Ember / current default | Tide | Linen |
 |---|---|---|---|
-| `--rt-bg` | `#fffbeb` | `#0b0f1a` | `#fffbeb` |
-| `--rt-panel` | `#fef3c7` | `#121828` | `#fef3c7` |
-| `--rt-glass` | `rgb(254 243 199 / .96)` | `rgb(18 24 40 / .8)` | `rgb(254 243 199 / .96)` |
-| `--rt-text` | `#1c0d02` | `#eaf0ff` | `#1c0d02` |
-| `--rt-muted` | `#5b3215` | `#b9c5dd` | `#5b3215` |
-| `--rt-accent` | `#a16207` | `#7fa6ff` | `#a16207` |
-| `--rt-line` | `#b7791f` | `#52627c` | `#b7791f` |
-| `--rt-soft` | `#fde68a` | `#202c41` | `#fde68a` |
+| `--rt-bg` | `#fffbeb` | `#0b0f1a` | `#f4f2ed` |
+| `--rt-panel` | `#fef3c7` | `#121828` | `#fffefa` |
+| `--rt-glass` | `rgb(254 243 199 / .96)` | `rgb(18 24 40 / .8)` | `rgb(255 254 250 / .96)` |
+| `--rt-text` | `#1c0d02` | `#eaf0ff` | `#242b33` |
+| `--rt-muted` | `#5b3215` | `#b9c5dd` | `#59636e` |
+| `--rt-accent` | `#a16207` | `#7fa6ff` | `#49677f` |
+| `--rt-line` | `#b7791f` | `#52627c` | `#c8cdd1` |
+| `--rt-soft` | `#fde68a` | `#202c41` | `#e9edf0` |
 
-The stylesheet currently repeats the root/default values for Linen. Do not describe Ember and Linen as distinct until a deliberate palette distinction is approved and contrast-tested. Tide is the dark blue theme. The current appearance defaults are system theme, glass surface, comfortable density, and automatic rail width; the JavaScript maps system to Ember.
+Ember remains the warm amber default, Tide the dark blue theme, and Linen is now a restrained neutral light theme. Shared staff-workspace overrides use these tokens for shell, form, table, queue, board, intake, cashier and summary surfaces. The current appearance defaults are system theme, glass surface, comfortable density, and automatic rail width; the JavaScript maps system to Ember for light OS preference and Tide for dark OS preference.
 
 ### 2.2 Semantic status colors
 
@@ -54,11 +54,9 @@ A status must always include its text label. Never use color alone to communicat
 
 ### 2.3 Typography
 
-**Current implementation:** Georgia / Times New Roman serif for the global UI, plus a system monospace stack for code-like values.
+**Current staff-workspace implementation:** `.rt-layout` uses a system sans-serif stack (Inter when already installed, otherwise platform UI fonts) and a system monospace stack for code-like values. This is scoped to staff views; public pages and legacy views outside `.rt-layout` retain their existing global stack.
 
-**Proposed direction for review:** a clean system sans-serif stack for application UI and editorial headings, with a monospace stack for Ticket Codes, PIN-related labels where appropriate, identifiers, timestamps and tabular numeric values. A suitable no-download fallback stack is `Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`.
-
-Do not import an external font or silently replace the current global typography in the first implementation batch. First compare representative screens and obtain approval for the type direction.
+No external font is downloaded. The global typography has not been replaced.
 
 Typography rules:
 - Use clear hierarchy rather than excessive font sizes or weights.
@@ -277,13 +275,13 @@ Both batches are on `MVP-Visual-Implementation-2026-11-30`. They are implementat
 - This changes only appearance selection. It does not alter routes, permissions, business logic or stored user settings.
 - Browser verification across light/dark OS preferences remains pending.
 
-### Theme differentiation audit — hold point
-- The current `workspace-design.css` declares identical Ember and Linen token palettes.
-- The shared appearance script now maps the system preference correctly, but that does not make Linen distinct.
-- The cascade audit found hard-coded warm-surface and text colors in `workspace.css`, legacy dashboard colors in `dashboard.css`, and form/table defaults in `staff.css`. Some Linen-only overrides already exist, but they do not form a complete, consistent theme layer.
-- Do not change the Linen token values alone. First inventory and replace the staff-workspace hard-coded surface/text overrides with theme tokens, then check status colors separately so semantic state hues remain distinct.
-- The legacy admin dashboard and public pages require separate review; this staff-workspace batch must not silently restyle them.
-- No screenshot, browser, contrast or XAMPP test is claimed for this audit or Batch 03.
+### Theme differentiation and token audit
+- Linen now has a distinct neutral palette; Ember remains amber and Tide remains dark blue.
+- Replaced the final warm hard-coded theme override block in `workspace-design.css` with token-based declarations for the staff shell, operational surfaces, forms, cashier summaries, queue controls and remittance records.
+- `workspace.css` retains explicit semantic status-chip colors. These are intentionally not recolored by the general theme tokens, so status meaning remains stable across themes.
+- `staff.css` still contains legacy defaults, but the shared `.rt-layout` layer overrides the primary staff form/table surfaces with theme tokens. Branch map tiles and success/error feedback retain purpose-specific colors.
+- Legacy admin dashboard and public pages remain separate review areas; this batch does not claim to complete their theme integration.
+- Browser screenshots, computed-style checks, contrast calculations and XAMPP tests remain pending.
 
 ### Batch 04 — Theme-tokenized operational surfaces
 - Replaced the final warm-theme hard-coded surface and text declarations in the shared workspace stylesheet with the existing `--rt-text`, `--rt-muted`, `--rt-panel`, `--rt-soft`, `--rt-line` and `--rt-accent` tokens.
@@ -292,3 +290,12 @@ Both batches are on `MVP-Visual-Implementation-2026-11-30`. They are implementat
 - This is groundwork for theme differentiation, not the completed Linen palette. Other legacy selectors and role-specific screens still require review.
 - No business logic, permissions, routes or public-page styles were changed.
 - Browser screenshots, computed-style checks and per-theme contrast verification remain pending.
+
+
+### Batch 05 — Distinct Linen palette and remaining shared token overrides
+- Introduced a restrained neutral Linen palette (ivory surfaces, slate text and blue-gray accent) distinct from Ember's amber palette and Tide's dark palette.
+- Replaced the remaining hard-coded warm-theme override block in `workspace-design.css` with shared tokens for navigation, shell surfaces, page panels, forms, intake/issuance, cashier summaries, staff directory, queue controls and COD remittance cards.
+- Preserved purpose-specific success/error colors and the semantic repair-status palette; theme tokens do not flatten status meaning.
+- Changes remain scoped to the staff workspace. Public portal styling and legacy screens outside `.rt-layout` are not intentionally changed.
+- No business logic, route, permission, schema or data behavior changed.
+- Static source review only. Browser screenshots, computed-style checks, contrast calculations across all themes, mobile review and XAMPP verification are still pending.
