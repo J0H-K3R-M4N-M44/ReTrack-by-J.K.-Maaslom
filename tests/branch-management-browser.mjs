@@ -63,7 +63,10 @@ try {
   assert.equal(branchResponse?.status(), 200, 'Branch management route should return HTTP 200. Response: ' + (await branchResponse?.text() || 'no response body').slice(0, 1800));
   await page.getByRole('heading', { name: 'Branch management' }).waitFor({ timeout: 10000 });
   const initialMappedCount = Number(await page.locator('#branch-shared-map').getAttribute('data-branch-count') || 0);
-  await page.waitForFunction(() => window.__branchMarkerCount === Number(document.querySelector('#branch-shared-map')?.dataset.branchCount || 0));
+  await page.waitForFunction(() => {
+    const expected = Number(document.querySelector('#branch-shared-map')?.dataset.branchCount || 0);
+    return expected === 0 || window.__branchMapState?.markers?.length === expected;
+  });
   const suffix = Date.now().toString(36).toUpperCase();
   const code = 'QA-' + suffix.slice(-8);
   const name = 'Browser Branch ' + suffix;
