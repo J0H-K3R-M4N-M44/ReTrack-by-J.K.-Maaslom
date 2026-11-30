@@ -4,13 +4,13 @@
 
 ## Result and CI evidence
 
-**All targeted CI workflows passed on application source checkpoint** `01e0068c36a89a935ba8a4a9573f9f9a42221984`. The latest full dashboard/public/branch/full-journey workflow and payment/pickup/COD workflow both passed on checkpoint `05af44346f16a7b20b7429874e5841f4bec77013`; this checkpoint differs from the application source only in workflow/documentation files.
+**All targeted CI workflows passed on application source checkpoint** `01e0068c36a89a935ba8a4a9573f9f9a42221984`. The latest full dashboard/public/branch/full-journey workflow and payment/pickup/COD workflow both passed on workflow checkpoint `b77f0e0764f4aaabb3f4dcc148a71b55419e2010`; these commits differ from the application source only in workflow/documentation files.
 
 | Area | Verification | Outcome |
 | --- | --- | --- |
-| Dashboard, public tracking, quote and responsive workspace browser checks | [MVP dashboard/full-journey run 46349738402](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46349738402), checkpoint `05af443` | PASS |
+| Dashboard, public tracking, quote and responsive workspace browser checks | [MVP dashboard/full-journey run 46350089072](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350089072), checkpoint `b77f0e0` | PASS |
 | Full single-ticket journey and disposable SQL/private-evidence restore | Same run, `single-ticket-journey` | PASS |
-| Payment, billing, pickup, stock and checkout concurrency regressions | [PHP shop workflow run 46349738435](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46349738435), checkpoint `05af443` | PASS |
+| Payment, billing, pickup, stock and checkout concurrency regressions | [PHP shop workflow run 46350089086](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350089086), checkpoint `05af443` | PASS |
 | Staff navigation, activity inbox, unread counts, intake/issuance, migrations and reports | [Staff activity run 46348825204](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46348825204), current branch before the final traceability-only commits | PASS |
 
 ## Single-ticket end-to-end acceptance (service layer)
@@ -32,6 +32,11 @@ The script is CLI-only and refuses any database except `repairtrack_test_journey
 Existing regression suites also exercise escaped customer/quote content, stale/replayed submissions, CSRF and unauthorized operations, invalid intake evidence, no-JavaScript fallback, role/branch isolation, multi-device pickup readiness, paid-bill correction/refund controls, parts ledger and migration rehearsal. The overview browser checks 320/390/768/1440px and an injected, temporary dashboard query error.
 
 The first newly scheduled public browser check timed out when a no-JavaScript user attempted to activate the animated **View repair** button. Removing the unnecessary 240ms entry animation from `css/public.css` made the tracking form stationary; the unchanged browser test passed in [run 44996054209](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/44996054209). Public tracking credentials and authorization were not changed.
+
+## Latest branch browser evidence
+
+- [Dashboard/public/branch/full-journey run 46350089072](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350089072) passed all four jobs. Screenshots: [public browser dialogues](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350089072/artifacts/15345533831), [branch management](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350089072/artifacts/15345114579), [dashboard mobile](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350089072/artifacts/15345951285).
+- [Payment/pickup/COD run 46350089086](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350089086) passed. Screenshots: [COD dialogues](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350089086/artifacts/15345074699), [bill correction dialogues](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350089086/artifacts/15345189528), [staff workspace](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350089086/artifacts/15345039857).
 
 ## Additional accessibility and recovery verification
 
