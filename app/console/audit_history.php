@@ -151,6 +151,24 @@ function auditHistoryPage(PDO $pdo, array $user, array $input): array
         UNION ALL
 
         SELECT e.audit_event_id, e.created_at AS event_at, e.action,
+            'Physical stocktake' AS entity_label,
+            CONCAT('Stocktake #', JSON_UNQUOTE(JSON_EXTRACT(e.after_data, '$.stocktake_id'))) AS reference,
+            b.branch_name, b.branch_id, NULL AS related_branch_id,
+            COALESCE(actor.full_name,
+                CASE e.actor_type WHEN 'SYSTEM' THEN 'System' WHEN 'CUSTOMER' THEN 'Customer'
+                ELSE 'Staff account unavailable' END) AS actor_name,
+            'inventory' AS category
+        FROM audit_events e
+        JOIN branches b ON e.entity_type = 'branch' AND e.entity_id = b.branch_id
+            AND e.action IN (
+                'STOCKTAKE_OPENED', 'STOCKTAKE_COUNT_RECORDED', 'STOCKTAKE_SUBMITTED',
+                'STOCKTAKE_SIGNED_OFF', 'STOCKTAKE_RETURNED', 'STOCKTAKE_CANCELLED'
+            ) AND b.is_active = 1
+        LEFT JOIN users actor ON actor.user_id = e.actor_user_id
+
+        UNION ALL
+
+        SELECT e.audit_event_id, e.created_at AS event_at, e.action,
             'Staff account' AS entity_label,
             CONCAT(target.full_name, ' · ', target.email) AS reference,
             GROUP_CONCAT(DISTINCT b.branch_name ORDER BY b.branch_name SEPARATOR ', ') AS branch_name,
@@ -181,6 +199,10 @@ function auditHistoryPage(PDO $pdo, array $user, array $input): array
         FROM audit_events e
         JOIN branches b ON e.entity_type = 'branch' AND e.entity_id = b.branch_id
             AND b.is_active = 1
+            AND e.action NOT IN (
+                'STOCKTAKE_OPENED', 'STOCKTAKE_COUNT_RECORDED', 'STOCKTAKE_SUBMITTED',
+                'STOCKTAKE_SIGNED_OFF', 'STOCKTAKE_RETURNED', 'STOCKTAKE_CANCELLED'
+            )
         LEFT JOIN users actor ON actor.user_id = e.actor_user_id
     ";
 
