@@ -66,7 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $branchId = (int)$rawId;
     if ($branchId) {
         $branch = branchLoad($pdo, $branchId);
-        $version = (string)$branch['updated_at'];
+        $version = branchVersion($branch);
         $values = branchReadValues($branch);
     }
     $key = bin2hex(random_bytes(24));
@@ -89,7 +89,7 @@ foreach ($list as $row) {
     $actionKeys[(int)$row['branch_id']] = bin2hex(random_bytes(24));
     $_SESSION['branch_forms'][$actionKeys[(int)$row['branch_id']]] = [
         'branch_id' => (int)$row['branch_id'],
-        'version' => (string)$row['updated_at'],
+        'version' => branchVersion($row),
         'expires' => time() + 1200,
     ];
 }
