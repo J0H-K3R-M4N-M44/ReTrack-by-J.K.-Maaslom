@@ -83,9 +83,10 @@ try {
     'A second approval action remained available after the decision');
   assert.equal(await decisionEstimate.getByRole('button', { name: 'Decline estimate' }).count(), 0,
     'A decline action remained available after the decision');
-  assert((await decisionCard.locator('text=Next step').locator('..').innerText())
-    .includes('You approved the estimate'),
-    'Customer approval is not reflected in the repair next step');
+  assert(await decisionCard.getByText(
+    'You approved the estimate. The branch can arrange the repair.',
+    { exact: true }
+  ).isVisible(), 'Customer approval is not reflected in the repair next step');
   await page.screenshot({ path: site + '/public-estimate-approved-mobile.png', fullPage: true });
   const timelineEntry = page.locator('.public-timeline-entry').first();
   assert(await timelineEntry.locator('.public-timeline-device').innerText().then(label => label.startsWith('Item ')),
