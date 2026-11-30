@@ -96,7 +96,7 @@ try {
     'Please show available storage upgrade options and their prices before I decide.'
   );
   await createForm.getByRole('button', { name: 'Send to the service team' }).click();
-  const upgrade = card.locator('.public-thread').filter({ hasText: 'Storage / SSD' });
+  const upgrade = card.locator('.public-thread').filter({ hasText: 'Please show available storage upgrade options' });
   await upgrade.waitFor();
   assert((await upgrade.innerText()).includes('Request area: Storage / SSD'));
   assert((await upgrade.innerText()).includes('Please show available storage upgrade options'));
