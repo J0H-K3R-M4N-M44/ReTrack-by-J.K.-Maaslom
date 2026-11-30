@@ -211,6 +211,8 @@ jobs:
           node tests/public-browser.mjs
           node tests/customer-interactions-browser.mjs
           node tests/repair-part-requests-browser.mjs
+          node --check tests/admin-audit-history-browser.mjs
+          node tests/admin-audit-history-browser.mjs
       - name: Upload customer portal and cross-role browser screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -227,6 +229,14 @@ jobs:
         with:
           name: repairtrack-technician-part-request-dialogues
           path: ${{ runner.temp }}/repair-part-request-dialogues/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Upload admin audit history screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repairtrack-admin-audit-history-dialogues
+          path: ${{ runner.temp }}/repairtrack-admin-audit-history/
           if-no-files-found: warn
           retention-days: 7
       - name: Upload customer interaction dialogue screenshots
