@@ -66,6 +66,19 @@ function branchLoad(PDO $pdo, int $branchId): array
     return $branch;
 }
 
+function branchVersion(array $branch): string
+{
+    return hash('sha256', json_encode([
+        $branch['branch_code'],
+        $branch['branch_name'],
+        $branch['address'],
+        $branch['phone'],
+        $branch['email'],
+        (int)$branch['is_active'],
+        $branch['updated_at'],
+    ], JSON_THROW_ON_ERROR));
+}
+
 function branchSave(PDO $pdo, int $adminId, int $branchId, string $version, array $values): void
 {
     $pdo->beginTransaction();
@@ -80,10 +93,10 @@ function branchSave(PDO $pdo, int $adminId, int $branchId, string $version, arra
             throw new DomainException(implode(' ', $errors));
         }
         if ($branchId) {
-            $lock = $pdo->prepare('SELECT updated_at FROM branches WHERE branch_id=? FOR UPDATE');
+            $lock = $pdo->prepare('SELECT branch_code,branch_name,address,phone,email,is_active,updated_at FROM branches WHERE branch_id=? FOR UPDATE');
             $lock->execute([$branchId]);
-            $current = $lock->fetchColumn();
-            if (!$current || !hash_equals((string) $current, $version)) {
+            $current = $lock->fetch();
+            if (!$current || !hash_equals(branchVersion($current), $version)) {
                 throw new DomainException('This branch changed after you opened it. Reload before saving.');
             }
             $save = $pdo->prepare('UPDATE branches SET branch_code=?,branch_name=?,address=?,phone=?,email=? WHERE branch_id=?');
@@ -121,10 +134,10 @@ function branchSetActive(PDO $pdo, int $adminId, int $branchId, string $version,
         if (!$admin->fetchColumn()) {
             throw new DomainException('An active administrator is required.');
         }
-        $lock = $pdo->prepare('SELECT is_active,updated_at FROM branches WHERE branch_id=? FOR UPDATE');
+        $lock = $pdo->prepare('SELECT branch_code,branch_name,address,phone,email,is_active,updated_at FROM branches WHERE branch_id=? FOR UPDATE');
         $lock->execute([$branchId]);
         $current = $lock->fetch();
-        if (!$current || !hash_equals((string)$current['updated_at'], $version)) {
+        if (!$current || !hash_equals(branchVersion($current), $version)) {
             throw new DomainException('This branch changed after you opened it. Reload before saving.');
         }
         if (!$active) {
