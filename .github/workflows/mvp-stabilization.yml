@@ -333,7 +333,7 @@ jobs:
           node tests/workspace-browser.mjs
           case "${{ matrix.suite }}" in
             quotes) node tests/quotes-browser.mjs && node tests/storage-locations-browser.mjs && node tests/consoles-browser.mjs ;;
-            public) php tests/public-tracking.php && php tests/customer-interactions.php && node tests/mvp-accessibility-browser.mjs && node tests/public-browser.mjs && node tests/theme-visual-browser.mjs && node tests/customer-interactions-browser.mjs && node tests/home-browser.mjs ;;
+            public) php tests/public-tracking.php && php tests/customer-interactions.php && node tests/theme-token-static.mjs && node tests/mvp-accessibility-browser.mjs && node tests/public-browser.mjs && node tests/theme-visual-browser.mjs && node tests/customer-interactions-browser.mjs && node tests/home-browser.mjs ;;
             *) exit 2 ;;
           esac
       - name: Upload fictional quote/customer tracking screenshots
