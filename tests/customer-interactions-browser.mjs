@@ -174,10 +174,13 @@ try {
   await technicianConversation.locator('select[name=status]').selectOption('OPEN');
   await technicianConversation.getByRole('button', { name: 'Send reply and save status' }).click();
   await technicianPage.waitForURL(/saved=1/);
-  await technicianConversation.getByText(
+  const technicianReplyInStaffView = technicianConversation.getByText(
     'I have checked the device and will update you after the diagnostic test.',
     { exact: true }
-  ).waitFor();
+  );
+  assert((await technicianReplyInStaffView.count()) >= 1,
+    'The technician reply should be visible in the conversation.');
+  await technicianReplyInStaffView.first().waitFor();
   await technicianPage.screenshot({
     path: site + '/customer-interaction-technician-reply.png',
     fullPage: false
