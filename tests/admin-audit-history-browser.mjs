@@ -45,6 +45,12 @@ try {
   assert.equal(await page.locator('select[name="category"]').inputValue(), 'inventory');
   await page.screenshot({ path: screenshotDir + '/04-audit-history-inventory-filter-1440.png', fullPage: true });
 
+  await page.goto(origin + '/admin/audit-history.php?category=billing');
+  await page.getByRole('combobox', { name: 'Event area' }).waitFor();
+  assert.equal(await page.locator('select[name="category"]').inputValue(), 'billing');
+  await page.getByText('Bill', { exact: true }).first().waitFor();
+  await page.screenshot({ path: screenshotDir + '/05-audit-history-billing-filter-1440.png', fullPage: true });
+
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(origin + '/admin/audit-history.php');
   await page.getByRole('heading', { name: 'Audit history' }).waitFor();
@@ -62,7 +68,7 @@ try {
       .filter(item => item.right > innerWidth + 1 || item.left < -1)
       .slice(0, 12)
   }));
-  await page.screenshot({ path: screenshotDir + '/05-audit-history-mobile-390.png', fullPage: true });
+  await page.screenshot({ path: screenshotDir + '/06-audit-history-mobile-390.png', fullPage: true });
   assert(overflow.document <= overflow.viewport,
     'Audit history mobile overflow: ' + JSON.stringify(overflow));
 
@@ -80,7 +86,7 @@ try {
   const denied = await viewer.goto(origin + '/admin/audit-history.php');
   assert.equal(denied.status(), 403, 'Viewer must not access administrator audit history.');
   await viewerContext.close();
-  console.log('PASS: admin audit history search, branch and inventory filters, private-data omission, mobile layout and viewer denial.');
+  console.log('PASS: admin audit history search, branch, billing and inventory filters, private-data omission, mobile layout and viewer denial.');
 } finally {
   await browser.close();
 }
