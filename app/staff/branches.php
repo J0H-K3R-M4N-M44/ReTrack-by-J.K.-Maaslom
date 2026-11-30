@@ -75,7 +75,6 @@ function branchVersion(array $branch): string
         $branch['phone'],
         $branch['email'],
         (int)$branch['is_active'],
-        $branch['updated_at'],
     ], JSON_THROW_ON_ERROR));
 }
 
