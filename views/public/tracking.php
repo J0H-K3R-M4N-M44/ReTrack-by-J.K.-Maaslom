@@ -195,7 +195,14 @@
                                     <option value="CANCELLATION">Request repair cancellation</option>
                                 <?php endif; ?>
                             </select>
-                            <label for="interaction-subject-<?= $deviceIndex + 1 ?>">Subject <span>(for requests)</span></label>
+                            <label for="interaction-category-<?= $deviceIndex + 1 ?>">Upgrade / customization area</label>
+                            <select id="interaction-category-<?= $deviceIndex + 1 ?>" name="request_category">
+                                <option value="">Choose a category when requesting an upgrade or customization</option>
+                                <?php foreach (customerInteractionRequestCategories() as $value => $label): ?>
+                                    <option value="<?= h($value) ?>"><?= h($label) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <label for="interaction-subject-<?= $deviceIndex + 1 ?>">Additional details <span>(optional for upgrades and customization)</span></label>
                             <input id="interaction-subject-<?= $deviceIndex + 1 ?>" name="subject" maxlength="160">
                             <label for="interaction-message-<?= $deviceIndex + 1 ?>">Message</label>
                             <textarea id="interaction-message-<?= $deviceIndex + 1 ?>" name="message" rows="3" maxlength="2000" required></textarea>
