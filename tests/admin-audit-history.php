@@ -93,7 +93,7 @@ try {
 
     $admin = ['role' => 'ADMIN', 'user_id' => $adminId];
     $all = auditHistoryPage($pdo, $admin, []);
-    auditExpect(8, $all['total'], 'only branch-resolvable supported events in assigned branches');
+    auditExpect(9, $all['total'], 'only branch-resolvable supported events in assigned branches');
     auditExpect(2, auditHistoryPage($pdo, $admin, ['category' => 'repairs'])['total'],
         'repair and device event category');
     auditExpect(1, auditHistoryPage($pdo, $admin, ['category' => 'estimates'])['total'],
@@ -102,6 +102,10 @@ try {
         'branch event category');
     auditExpect(4, auditHistoryPage($pdo, $admin, ['category' => 'inventory'])['total'],
         'inventory stock, acquisition-cost and transfer event category');
+    auditExpect(1, auditHistoryPage($pdo, $admin, ['category' => 'staff'])['total'],
+        'staff-account events resolve through current active branch assignments');
+    auditExpect(1, auditHistoryPage($pdo, $admin, ['q' => 'audit.admin@example.test'])['total'],
+        'staff-account search includes the target account email');
     auditExpect(2, auditHistoryPage($pdo, $admin, ['q' => 'AUDIT-XFER-01'])['total'],
         'transfer and item events resolve through both transfer endpoints');
     auditExpect(2, auditHistoryPage($pdo, $admin, ['q' => 'SIM-RT-001'])['total'],
