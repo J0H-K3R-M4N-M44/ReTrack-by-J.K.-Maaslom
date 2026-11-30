@@ -23,7 +23,7 @@ function auditHistoryPage(PDO $pdo, array $user, array $input): array
     $source = "
         SELECT e.audit_event_id, e.created_at AS event_at, e.action,
             'Repair ticket' AS entity_label, t.ticket_code AS reference,
-            b.branch_name, COALESCE(actor.full_name,
+            b.branch_name, b.branch_id, COALESCE(actor.full_name,
                 CASE e.actor_type WHEN 'SYSTEM' THEN 'System' WHEN 'CUSTOMER' THEN 'Customer'
                 ELSE 'Staff account unavailable' END) AS actor_name,
             'repairs' AS category
@@ -83,11 +83,7 @@ function auditHistoryPage(PDO $pdo, array $user, array $input): array
         AND EXISTS (
             SELECT 1 FROM user_branch_assignments access
             JOIN branches allowed ON allowed.branch_id = access.branch_id AND allowed.is_active = 1
-            WHERE access.user_id = ? AND access.branch_id = (
-                SELECT branch_id FROM branches owned
-                WHERE owned.branch_name = history.branch_name
-                LIMIT 1
-            )
+            WHERE access.user_id = ? AND access.branch_id = history.branch_id
         )
         AND (history.reference LIKE ? ESCAPE '!' OR history.action LIKE ? ESCAPE '!'
             OR history.actor_name LIKE ? ESCAPE '!' OR history.branch_name LIKE ? ESCAPE '!')";
