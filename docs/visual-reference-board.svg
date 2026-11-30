@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1100" viewBox="0 0 1600 1100" role="img" aria-labelledby="title desc">
+  <title id="title">RepairTrack visual reference board</title>
+  <desc id="desc">A design direction board showing the Modern Industrial SaaS concept, current Ember, Tide and Linen theme colors, interface samples, status colors and motion principles.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#111b22"/><stop offset="1" stop-color="#1c2a31"/></linearGradient>
+    <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a16207"/><stop offset="1" stop-color="#d97706"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000" flood-opacity=".18"/></filter>
+  </defs>
+  <rect width="1600" height="1100" fill="#0b1117"/>
+  <rect x="32" y="32" width="1536" height="1036" rx="28" fill="url(#bg)" stroke="#3c4a52"/>
+  <text x="76" y="94" fill="#e7cd8b" font-family="Arial,sans-serif" font-size="16" font-weight="700" letter-spacing="4">REPAIRTRACK / PRODUCT DESIGN</text>
+  <text x="76" y="158" fill="#f4f6f8" font-family="Arial,sans-serif" font-size="58" font-weight="700" letter-spacing="-2">Modern Industrial SaaS</text>
+  <text x="78" y="198" fill="#aebbc1" font-family="Arial,sans-serif" font-size="21">Workshop character. Operational clarity. Restrained motion.</text>
+  <rect x="1240" y="78" width="270" height="44" rx="22" fill="#293b42" stroke="#52636a"/>
+  <circle cx="1267" cy="100" r="6" fill="#e7cd8b"/>
+  <text x="1284" y="106" fill="#e8edf0" font-family="Arial,sans-serif" font-size="14" font-weight="700">VISUAL DIRECTION / 2026</text>
+
+  <rect x="76" y="244" width="1448" height="250" rx="20" fill="#18262d" stroke="#41515a"/>
+  <text x="104" y="282" fill="#f4f6f8" font-family="Arial,sans-serif" font-size="20" font-weight="700">01 / SIGNATURE PALETTE</text>
+  <text x="104" y="309" fill="#aebbc1" font-family="Arial,sans-serif" font-size="14">Current shared workspace tokens — not proposed replacement values</text>
+  <g font-family="Arial,sans-serif">
+    <rect x="104" y="334" width="218" height="88" rx="12" fill="#a16207"/><text x="122" y="370" fill="#fff" font-size="17" font-weight="700">EMBER / ACCENT</text><text x="122" y="399" fill="#fff" font-size="15">#A16207</text>
+    <rect x="338" y="334" width="218" height="88" rx="12" fill="#fef3c7"/><text x="356" y="370" fill="#1c0d02" font-size="17" font-weight="700">PANEL</text><text x="356" y="399" fill="#1c0d02" font-size="15">#FEF3C7</text>
+    <rect x="572" y="334" width="218" height="88" rx="12" fill="#fffbeb"/><text x="590" y="370" fill="#1c0d02" font-size="17" font-weight="700">CANVAS</text><text x="590" y="399" fill="#1c0d02" font-size="15">#FFFBEB</text>
+    <rect x="806" y="334" width="218" height="88" rx="12" fill="#0b0f1a" stroke="#52627c"/><text x="824" y="370" fill="#eaf0ff" font-size="17" font-weight="700">TIDE / BG</text><text x="824" y="399" fill="#eaf0ff" font-size="15">#0B0F1A</text>
+    <rect x="1040" y="334" width="218" height="88" rx="12" fill="#7fa6ff"/><text x="1058" y="370" fill="#0b0f1a" font-size="17" font-weight="700">TIDE / ACCENT</text><text x="1058" y="399" fill="#0b0f1a" font-size="15">#7FA6FF</text>
+    <rect x="1274" y="334" width="218" height="88" rx="12" fill="#1c0d02"/><text x="1292" y="370" fill="#fff" font-size="17" font-weight="700">INK</text><text x="1292" y="399" fill="#fff" font-size="15">#1C0D02</text>
+  </g>
+  <text x="104" y="461" fill="#e7cd8b" font-family="Arial,sans-serif" font-size="14">Note: current CSS declares Ember and Linen with identical values; theme differentiation needs an explicit design decision.</text>
+
+  <rect x="76" y="522" width="900" height="470" rx="20" fill="#18262d" stroke="#41515a"/>
+  <text x="104" y="560" fill="#f4f6f8" font-family="Arial,sans-serif" font-size="20" font-weight="700">02 / APPLICATION COMPOSITION</text>
+  <rect x="104" y="584" width="844" height="374" rx="14" fill="#fffbeb" filter="url(#shadow)"/>
+  <rect x="104" y="584" width="164" height="374" rx="14" fill="#fef3c7"/>
+  <rect x="252" y="584" width="16" height="374" fill="#fef3c7"/>
+  <rect x="126" y="608" width="32" height="32" rx="9" fill="url(#amber)"/>
+  <text x="171" y="630" fill="#1c0d02" font-family="Arial,sans-serif" font-size="16" font-weight="700">RepairTrack</text>
+  <g font-family="Arial,sans-serif" font-size="13" fill="#5b3215">
+    <rect x="122" y="664" width="128" height="34" rx="8" fill="#fde68a"/><text x="136" y="686" font-weight="700">▦ Overview</text>
+    <text x="136" y="729">▤ Repair queue</text><text x="136" y="768">◷ History</text><text x="136" y="807">⚙ Inventory</text><text x="136" y="846">▣ Reports</text>
+  </g>
+  <rect x="286" y="604" width="638" height="50" rx="10" fill="#fef3c7" stroke="#b7791f"/>
+  <text x="310" y="635" fill="#1c0d02" font-family="Arial,sans-serif" font-size="15" font-weight="700">Operations overview</text>
+  <text x="828" y="635" fill="#5b3215" font-family="Arial,sans-serif" font-size="12" text-anchor="end">Branch / Today</text>
+  <g>
+    <rect x="286" y="674" width="148" height="88" rx="10" fill="#fff" stroke="#e4d5b5"/><text x="302" y="701" fill="#6b5a45" font-family="Arial,sans-serif" font-size="12">OPEN REPAIRS</text><text x="302" y="741" fill="#1c0d02" font-family="Arial,sans-serif" font-size="31" font-weight="700">24</text>
+    <rect x="448" y="674" width="148" height="88" rx="10" fill="#fff" stroke="#e4d5b5"/><text x="464" y="701" fill="#6b5a45" font-family="Arial,sans-serif" font-size="12">AWAITING PARTS</text><text x="464" y="741" fill="#1c0d02" font-family="Arial,sans-serif" font-size="31" font-weight="700">06</text>
+    <rect x="610" y="674" width="148" height="88" rx="10" fill="#fff" stroke="#e4d5b5"/><text x="626" y="701" fill="#6b5a45" font-family="Arial,sans-serif" font-size="12">READY</text><text x="626" y="741" fill="#1c0d02" font-family="Arial,sans-serif" font-size="31" font-weight="700">09</text>
+    <rect x="772" y="674" width="152" height="88" rx="10" fill="#fff" stroke="#e4d5b5"/><text x="788" y="701" fill="#6b5a45" font-family="Arial,sans-serif" font-size="12">TODAY'S RECEIPTS</text><text x="788" y="741" fill="#1c0d02" font-family="Arial,sans-serif" font-size="27" font-weight="700">₱12.4k</text>
+  </g>
+  <rect x="286" y="782" width="638" height="150" rx="10" fill="#fff" stroke="#e4d5b5"/>
+  <text x="306" y="811" fill="#1c0d02" font-family="Arial,sans-serif" font-size="15" font-weight="700">Repair queue / one primary list</text>
+  <g font-family="Arial,sans-serif" font-size="12" fill="#554533">
+    <text x="306" y="840">TICKET</text><text x="448" y="840">DEVICE</text><text x="604" y="840">STATUS</text><text x="786" y="840">UPDATED</text>
+    <path d="M304 850H906 M304 886H906 M304 922H906" stroke="#eadfc9"/>
+    <text x="306" y="875">A91F2</text><text x="448" y="875">Laptop</text><rect x="600" y="858" width="94" height="22" rx="11" fill="#dbeafe"/><text x="647" y="873" fill="#1d4ed8" text-anchor="middle">Received</text><text x="786" y="875">10:42 AM</text>
+    <text x="306" y="911">0B72C</text><text x="448" y="911">Desktop</text><rect x="600" y="894" width="94" height="22" rx="11" fill="#ffedd5"/><text x="647" y="909" fill="#9a3412" text-anchor="middle">Parts wait</text><text x="786" y="911">09:18 AM</text>
+  </g>
+
+  <rect x="1000" y="522" width="524" height="218" rx="20" fill="#18262d" stroke="#41515a"/>
+  <text x="1028" y="560" fill="#f4f6f8" font-family="Arial,sans-serif" font-size="20" font-weight="700">03 / STATUS LANGUAGE</text>
+  <g font-family="Arial,sans-serif" font-size="13" font-weight="700">
+    <rect x="1028" y="584" width="132" height="32" rx="16" fill="#dbeafe"/><text x="1094" y="605" fill="#1d4ed8" text-anchor="middle">Received</text>
+    <rect x="1172" y="584" width="132" height="32" rx="16" fill="#fef3c7"/><text x="1238" y="605" fill="#92400e" text-anchor="middle">Diagnosing</text>
+    <rect x="1316" y="584" width="176" height="32" rx="16" fill="#ffedd5"/><text x="1404" y="605" fill="#9a3412" text-anchor="middle">Awaiting parts</text>
+    <rect x="1028" y="630" width="132" height="32" rx="16" fill="#ede9fe"/><text x="1094" y="651" fill="#6d28d9" text-anchor="middle">In repair</text>
+    <rect x="1172" y="630" width="132" height="32" rx="16" fill="#dcfce7"/><text x="1238" y="651" fill="#166534" text-anchor="middle">Ready</text>
+    <rect x="1316" y="630" width="176" height="32" rx="16" fill="#ccfbf1"/><text x="1404" y="651" fill="#115e59" text-anchor="middle">Out for delivery</text>
+  </g>
+  <text x="1028" y="704" fill="#aebbc1" font-family="Arial,sans-serif" font-size="13">Always pair semantic color with a readable text label.</text>
+
+  <rect x="1000" y="762" width="524" height="230" rx="20" fill="#18262d" stroke="#41515a"/>
+  <text x="1028" y="800" fill="#f4f6f8" font-family="Arial,sans-serif" font-size="20" font-weight="700">04 / MOTION &amp; DETAIL</text>
+  <g font-family="Arial,sans-serif">
+    <rect x="1028" y="824" width="140" height="44" rx="9" fill="#a16207"/><text x="1098" y="852" fill="#fff" font-size="14" font-weight="700" text-anchor="middle">Primary action</text>
+    <rect x="1184" y="824" width="140" height="44" rx="9" fill="#263943" stroke="#65757d"/><text x="1254" y="852" fill="#e8edf0" font-size="14" text-anchor="middle">Secondary</text>
+    <rect x="1340" y="824" width="152" height="44" rx="9" fill="#273a43" stroke="#e7cd8b"/><text x="1416" y="852" fill="#e7cd8b" font-size="14" text-anchor="middle">Quiet overlay</text>
+    <text x="1028" y="905" fill="#e7cd8b" font-size="16" font-weight="700">120–240ms</text><text x="1152" y="905" fill="#aebbc1" font-size="14">short, purposeful transitions</text>
+    <text x="1028" y="934" fill="#aebbc1" font-size="13">Prefer opacity / transform; honor reduced-motion and transparency.</text>
+    <text x="1028" y="962" fill="#aebbc1" font-size="13">Solid for dense data; glass for top bars, menus and overlays.</text>
+  </g>
+  <text x="78" y="1032" fill="#aebbc1" font-family="Arial,sans-serif" font-size="13">REFERENCE ONLY · No production UI changed · Verify all screens at 1440 / 1024 / 768 / 390 / 320px</text>
+  <text x="1520" y="1032" fill="#e7cd8b" font-family="Arial,sans-serif" font-size="13" text-anchor="end">REPAIRTRACK / DESIGN BOARD 01</text>
+</svg>
