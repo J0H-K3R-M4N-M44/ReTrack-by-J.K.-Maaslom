@@ -180,6 +180,8 @@ jobs:
           php -l tests/staff-workspace.php
           php tests/staff-consoles.php
           php tests/repair-part-requests.php
+          php -l tests/admin-audit-history.php
+          php tests/admin-audit-history.php
           php tests/staff-workspace.php
           php -l tests/public-tracking.php
           php -l tests/repair-part-requests.php
