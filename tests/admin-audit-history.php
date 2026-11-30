@@ -110,8 +110,8 @@ try {
         'transfer and item events resolve through both transfer endpoints');
     auditExpect(2, auditHistoryPage($pdo, $admin, ['q' => 'SIM-RT-001'])['total'],
         'search matches ticket and device references');
-    auditExpect(0, auditHistoryPage($pdo, $admin, ['q' => 'UNASSIGNED'])['total'],
-        'search does not expose unassigned branch events');
+    auditExpect(0, auditHistoryPage($pdo, $admin, ['q' => 'UNASSIGNED_BRANCH_CHANGE'])['total'],
+        'search does not expose events owned only by an unassigned branch');
 
     $manager = ['role' => 'MANAGER', 'user_id' => $adminId];
     try {
