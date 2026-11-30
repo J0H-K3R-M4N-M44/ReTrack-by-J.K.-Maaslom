@@ -179,6 +179,15 @@ try {
     http_response_code(503);
     $error = 'Repair updates are temporarily unavailable. Please try again or contact your branch.';
 }
+$googleMapsApiKey = '';
+if ($repair) {
+    try {
+        $googleMapsApiKey = trim((string) (databaseConfig()['google_maps_api_key'] ?? ''));
+    } catch (Throwable $problem) {
+        // Customer tracking remains usable when Maps is not configured.
+        $googleMapsApiKey = '';
+    }
+}
 $interactionStorageReady = true;
 if ($repair) {
     try {
