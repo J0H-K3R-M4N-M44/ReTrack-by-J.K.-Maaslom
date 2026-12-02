@@ -84,8 +84,12 @@ try {
   assert(buttonMotion.properties.includes('background-color') &&
     buttonMotion.properties.includes('filter'),
     'Customer action buttons are missing explicit, scoped feedback transitions');
-  assert(buttonMotion.durations.every(value => value === '160ms'),
-    'Customer action button feedback timing is inconsistent');
+  const durationMs = value => {
+    const number = Number.parseFloat(value);
+    return value.trim().endsWith('ms') ? number : number * 1000;
+  };
+  assert(buttonMotion.durations.every(value => Math.abs(durationMs(value) - 160) < 0.01),
+    'Customer action button feedback timing is inconsistent: ' + buttonMotion.durations.join(', '));
   assert.equal(buttonMotion.timelineDuration, '0s',
     'Customer repair timeline must remain static');
 
