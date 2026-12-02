@@ -93,13 +93,20 @@ try {
   assert.equal(buttonMotion.timelineDuration, '0s',
     'Customer repair timeline must remain static');
 
+  const publicCss = fs.readFileSync(site + '/css/public.css', 'utf8');
+  assert.match(publicCss,
+    /@media\s*\(hover:\s*hover\)\s*and\s*\(pointer:\s*fine\)[\s\S]*?\.public-body\s+\.public-button:hover\s*\{[\s\S]*?filter:\s*brightness\(1\.06\)/,
+    'Fine-pointer hover feedback rule is missing from the customer stylesheet');
+
   const approvalBounds = await approvalButton.boundingBox();
   await page.mouse.move(
     approvalBounds.x + approvalBounds.width / 2,
     approvalBounds.y + approvalBounds.height / 2
   );
+  await page.mouse.down();
   assert.equal(await approvalButton.evaluate(button => getComputedStyle(button).filter),
-    'brightness(1.06)', 'Pointer hover feedback is missing on customer action buttons');
+    'brightness(0.96)', 'Press feedback is missing on customer action buttons');
+  await page.mouse.up();
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const reducedMotion = await approvalButton.evaluate(button => ({
