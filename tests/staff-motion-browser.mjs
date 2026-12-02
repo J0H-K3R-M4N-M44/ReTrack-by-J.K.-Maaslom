@@ -67,6 +67,27 @@ try {
   assert.equal(wide.width, '264px');
   assert.equal(wide.contentOffset, '264px');
 
+  // Phase 5: verify the staff shell at every target viewport, not just desktop/mobile.
+  for (const width of [1440, 1024, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    const layout = await page.evaluate(() => ({
+      documentWidth: document.documentElement.scrollWidth,
+      viewportWidth: innerWidth,
+      sideDisplay: getComputedStyle(document.querySelector('.rt-side')).display,
+      dockDisplay: getComputedStyle(document.querySelector('.rt-dock')).display,
+    }));
+    assert(layout.documentWidth <= layout.viewportWidth,
+      'Staff shell overflows at ' + width + 'px');
+    if (width <= 767) {
+      assert.equal(layout.sideDisplay, 'none', 'Mobile sidebar should be hidden at ' + width + 'px');
+      assert.notEqual(layout.dockDisplay, 'none', 'Mobile dock should be visible at ' + width + 'px');
+    } else {
+      assert.notEqual(layout.sideDisplay, 'none', 'Desktop/tablet sidebar should remain visible at ' + width + 'px');
+      assert.equal(layout.dockDisplay, 'none', 'Mobile dock should be hidden at ' + width + 'px');
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 960 });
+
   const firstLink = page.locator('.rt-side nav a').first();
   await firstLink.hover();
   await page.waitForFunction(() => {
