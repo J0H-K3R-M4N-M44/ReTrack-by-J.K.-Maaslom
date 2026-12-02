@@ -115,6 +115,26 @@ try {
     'Customer hover/press effects must be disabled for reduced motion');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
 
+  // Phase 5: check the actual estimate controls at the full target viewport set.
+  for (const width of [1440, 1024, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    const layout = await page.evaluate(() => ({
+      documentWidth: document.documentElement.scrollWidth,
+      viewportWidth: innerWidth,
+      buttons: [...document.querySelectorAll('.public-estimate-buttons button')].map(button => {
+        const rect = button.getBoundingClientRect();
+        return { left: rect.left, right: rect.right, width: rect.width, height: rect.height };
+      }),
+    }));
+    assert(layout.documentWidth <= layout.viewportWidth,
+      'Estimate decision page overflows at ' + width + 'px');
+    assert(layout.buttons.length === 2 && layout.buttons.every(button =>
+      button.width > 0 && button.height >= 44 &&
+      button.left >= -1 && button.right <= width + 1),
+      'Estimate decision controls are clipped or too small at ' + width + 'px: ' +
+      JSON.stringify(layout.buttons));
+  }
+
   await decisionEstimate.locator('textarea[name=comment]')
     .fill('I reviewed this estimate and approve the listed work.');
   await page.setViewportSize({ width: 390, height: 900 });
@@ -169,7 +189,7 @@ try {
     0,
     'Customer message became executable'
   );
-  for (const width of [1440, 768, 390, 320]) {
+  for (const width of [1440, 1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     assert(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
