@@ -1,6 +1,6 @@
 # RepairTrack Motion Specification
 
-**Status:** Phase 2 complete; P1 and P2 implemented and CI-verified  
+**Status:** Phase 2 complete; P1–P4 implemented and focused CI-verified; Phase 5 cross-role quality review pending  
 **Date:** 30 November 2026  
 **Branch:** `MVP-Visual-Implementation-2026-11-30`  
 **Research traceability:** `docs/ui-ux-research-traceability.md`
@@ -11,7 +11,7 @@ This specification defines how motion should communicate navigation, interaction
 
 This is a visual/interaction specification only. It does not authorize changes to repair state, quote approval, payment, refunds, custody, COD, role permissions, branch scoping, audit records, database schema or server-side workflow.
 
-**No implementation changes are included in this phase.** The next phase prototypes the smallest safe set of CSS-only interactions on the implementation branch.
+The specification phase is complete. The implementation record below documents the subsequent CSS-only batches and their verification evidence.
 
 ## 2. Shared motion tokens
 
@@ -178,7 +178,7 @@ Reviewed against implementation branch HEAD `3cea3437841d58060939823b4836938be9a
 - Only add subtle, nonessential control feedback if a clear benefit is demonstrated.
 - Verify PIN, quote decision, stale revision and customer-interaction behavior remain unchanged.
 
-**Phase 3 entry gate:** implement P1 only after reviewing its minimal diff and exact affected selectors. Do not begin P2–P4 in the same batch.
+**Phase 3 entry gate:** complete. P1–P4 were implemented in separate, reviewable batches. Do not expand the motion scope without evidence from the Phase 5 regression review.
 
 ## 9. Test plan
 
@@ -241,8 +241,16 @@ Evidence artifacts:
 
 The notice contrast test is automated across all three themes; screenshots are available for workflow states. Human review of every artifact remains advisable before final visual handoff.
 
-**Next:** begin P4 only after checking the public tracking markup and its existing browser coverage. Preserve the static customer timeline, PIN/quote decision behavior, and server-rendered messages. P4 must remain a small, nonessential control-feedback-only batch.
+**Phase 3 / Batch P4 — Implemented and CI-verified 2 December 2026:**
 
-Keep UAT frozen and do not merge/deploy.
+- Added scoped `.public-body .public-button` feedback in `css/public.css`: explicit 160ms color, background-color, border-color and filter transitions; fine-pointer-only hover brightness; and a pressed-state brightness treatment.
+- Added a `prefers-reduced-motion: reduce` override that removes transitions and hover/press filters.
+- Extended `tests/public-browser.mjs` to verify the computed transition properties and 160ms timing, assert that the customer timeline remains static, check the declared hover/press rules, and emulate reduced motion to verify zero-duration transitions and no filter effect.
+- The browser test reads the press/hover declarations from the stylesheet rather than requiring a physical pointer in headless CI; actual device-specific tactile feel remains a manual review item.
+- No PHP, customer PIN, estimate approval/decline, stale-revision, customer-message, route, permission, database, payment, repair or custody logic changed.
+
+**Verification:** GitHub Actions run [46814056540](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46814056540) completed successfully at commit `82a8097ee070e0930b81c2153ebf33395b0e1176`. All four jobs passed: single-ticket journey, dashboard, public quote/tracking browser, and branch-management browser. The public browser screenshot artifact is [15573020332](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46814056540/artifacts/15573020332). The run also verifies the corrected Chromium `color(srgb ...)` parsing in the three-theme contrast test.
+
+**Next:** Phase 5 regression and quality review. Complete the full viewport/theme/reduced-motion/keyboard/touch/overflow/console matrix and manually inspect the available screenshots. Do not infer that the full manual matrix is complete from the four passing CI jobs alone.
 
 Keep UAT frozen and do not merge/deploy.
