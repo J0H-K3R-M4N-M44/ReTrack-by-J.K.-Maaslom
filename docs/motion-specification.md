@@ -223,6 +223,26 @@ For each prototype:
 
 **Verification:** GitHub Actions run [46424755848](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46424755848) completed successfully. All four jobs passed: branch management, dashboard, public quote/tracking browser suite, and single-ticket journey/backup-restore rehearsal. The public browser job includes the extended staff-motion static/browser checks. Screenshots are included in [artifact 15380273165](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46424755848/artifacts/15380273165).
 
-**Next:** review the P2 screenshots visually, then begin P3 only. P3/P4 and full cross-role motion regression remain pending.
+**Phase 3 / Batch P3 — Implemented and CI-verified 2 December 2026:**
+
+- Updated existing `.rt-layout .staff-notice` and `.rt-layout .field-error` surfaces in `css/workspace-design.css` to blend their semantic green/red tints with the active `--rt-panel` and `--rt-line` tokens, while using `--rt-text` for foreground text. This preserves success/error meaning while adapting to Ember, Tide and Linen.
+- Extended `tests/theme-visual-browser.mjs` to sample success and error notice computed colors in each theme and assert foreground contrast of at least 4.5:1.
+- Extended `tests/payment-browser.mjs` to assert the technician's server-confirmed progress-save notice, cashier excessive-payment rejection, counter-cash confirmation and handover confirmation. Added screenshots for the technician saved state and cashier rejected/confirmed states.
+- No optimistic success, toast framework, new dependency, PHP, database, route, permission, financial, custody or repair workflow changes were introduced.
+
+**Verification:** both relevant GitHub Actions runs completed successfully:
+- [MVP dashboard usability regression — run 46427788158](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46427788158): all four jobs passed. The public browser job ran the theme-token static check, staff-motion checks, accessibility browser, public browser, theme visual browser, customer-interactions browser and home browser tests.
+- [PHP shop workflow checks — run 46427803062](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46427803062): payment/pickup PHP checks and the Chrome billing, pickup, bill void/reissue and COD delivery walkthrough all passed.
+
+Evidence artifacts:
+- [Payment workflow staff workspace screenshots — artifact 15382996399](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46427803062/artifacts/15382996399)
+- [MVP public browser screenshots — artifact 15382916465](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46427788158/artifacts/15382916465)
+- [MVP dashboard mobile screenshots — artifact 15383905122](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46427788158/artifacts/15383905122)
+
+The notice contrast test is automated across all three themes; screenshots are available for workflow states. Human review of every artifact remains advisable before final visual handoff.
+
+**Next:** begin P4 only after checking the public tracking markup and its existing browser coverage. Preserve the static customer timeline, PIN/quote decision behavior, and server-rendered messages. P4 must remain a small, nonessential control-feedback-only batch.
+
+Keep UAT frozen and do not merge/deploy.
 
 Keep UAT frozen and do not merge/deploy.
