@@ -123,7 +123,9 @@ try {
       error.className = 'field-error';
       error.setAttribute('role', 'alert');
       error.textContent = 'Rejected operation notice';
-      document.body.append(notice, error);
+      const workspace = document.querySelector('.rt-layout');
+      if (!workspace) throw new Error('Staff notice test requires the real workspace theme scope');
+      workspace.append(notice, error);
       const sample = element => {
         const style = getComputedStyle(element);
         const foreground = style.color.match(/[0-9.]+/g).slice(0, 3).map(Number);
