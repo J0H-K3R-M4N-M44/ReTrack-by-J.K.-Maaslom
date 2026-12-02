@@ -128,8 +128,16 @@ try {
       workspace.append(notice, error);
       const sample = element => {
         const style = getComputedStyle(element);
-        const foreground = style.color.match(/[0-9.]+/g).slice(0, 3).map(Number);
-        const background = style.backgroundColor.match(/[0-9.]+/g).slice(0, 3).map(Number);
+        const channels = value => {
+          const values = value.match(/[0-9.]+/g).slice(0, 3).map(Number);
+          // Chromium may serialize color-mix() as color(srgb r g b), whose
+          // channels are normalized 0–1 rather than legacy RGB 0–255.
+          return value.trim().startsWith('color(srgb')
+            ? values.map(channel => channel * 255)
+            : values;
+        };
+        const foreground = channels(style.color);
+        const background = channels(style.backgroundColor);
         const luminance = channels => channels.map(channel => {
           const value = channel / 255;
           return value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4;
