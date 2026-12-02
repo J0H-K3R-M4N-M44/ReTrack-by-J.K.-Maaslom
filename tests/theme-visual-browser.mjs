@@ -179,6 +179,10 @@ try {
         });
       }
     }
+    await page.evaluate(() => {
+      document.querySelectorAll('.theme-test-notice, .theme-test-error')
+        .forEach(element => element.remove());
+    });
   }
 
   await context.close();
