@@ -541,3 +541,29 @@
   min-height: 44px;
   font-weight: 700;
 }
+
+/* Customer actions: restrained feedback only; never animate the repair timeline. */
+.public-body .public-button {
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease,
+    filter 160ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .public-body .public-button:hover {
+    filter: brightness(1.06);
+  }
+}
+.public-body .public-button:active {
+  filter: brightness(0.96);
+}
+@media (prefers-reduced-motion: reduce) {
+  .public-body .public-button {
+    transition: none;
+  }
+  .public-body .public-button:hover,
+  .public-body .public-button:active {
+    filter: none;
+  }
+}
