@@ -71,6 +71,43 @@ try {
   const declineButton = decisionEstimate.getByRole('button', { name: 'Decline estimate' });
   assert(await approvalButton.isVisible() && await declineButton.isVisible(),
     'Customer estimate decision controls are not visible');
+
+  // P4: feedback is limited to actionable controls; the customer timeline stays static.
+  const buttonMotion = await approvalButton.evaluate(button => {
+    const style = getComputedStyle(button);
+    return {
+      properties: style.transitionProperty.split(',').map(value => value.trim()),
+      durations: style.transitionDuration.split(',').map(value => value.trim()),
+      timelineDuration: getComputedStyle(document.querySelector('.public-timeline')).transitionDuration,
+    };
+  });
+  assert(buttonMotion.properties.includes('background-color') &&
+    buttonMotion.properties.includes('filter'),
+    'Customer action buttons are missing explicit, scoped feedback transitions');
+  assert(buttonMotion.durations.every(value => value === '160ms'),
+    'Customer action button feedback timing is inconsistent');
+  assert.equal(buttonMotion.timelineDuration, '0s',
+    'Customer repair timeline must remain static');
+
+  const approvalBounds = await approvalButton.boundingBox();
+  await page.mouse.move(
+    approvalBounds.x + approvalBounds.width / 2,
+    approvalBounds.y + approvalBounds.height / 2
+  );
+  assert.equal(await approvalButton.evaluate(button => getComputedStyle(button).filter),
+    'brightness(1.06)', 'Pointer hover feedback is missing on customer action buttons');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const reducedMotion = await approvalButton.evaluate(button => ({
+    transition: getComputedStyle(button).transitionDuration,
+    filter: getComputedStyle(button).filter,
+  }));
+  assert(reducedMotion.transition.split(',').every(value => value.trim() === '0s'),
+    'Customer action button transitions must be disabled for reduced motion');
+  assert.equal(reducedMotion.filter, 'none',
+    'Customer hover/press effects must be disabled for reduced motion');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+
   await decisionEstimate.locator('textarea[name=comment]')
     .fill('I reviewed this estimate and approve the listed work.');
   await page.setViewportSize({ width: 390, height: 900 });
