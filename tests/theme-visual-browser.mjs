@@ -116,11 +116,11 @@ try {
 
     const noticeStyles = await page.evaluate(() => {
       const notice = document.createElement('p');
-      notice.className = 'staff-notice';
+      notice.className = 'staff-notice theme-test-notice';
       notice.setAttribute('role', 'status');
       notice.textContent = 'Verified operation notice';
       const error = document.createElement('p');
-      error.className = 'field-error';
+      error.className = 'field-error theme-test-error';
       error.setAttribute('role', 'alert');
       error.textContent = 'Rejected operation notice';
       const workspace = document.querySelector('.rt-layout');
@@ -150,10 +150,7 @@ try {
           contrast: (Math.max(fg, bg) + .05) / (Math.min(fg, bg) + .05),
         };
       };
-      const result = { notice: sample(notice), error: sample(error) };
-      notice.remove();
-      error.remove();
-      return result;
+      return { notice: sample(notice), error: sample(error) };
     });
     for (const [kind, styles] of Object.entries(noticeStyles)) {
       assert.equal(styles.color, theme.text, theme.name + ' ' + kind + ' notice text does not follow theme tokens');
@@ -166,6 +163,15 @@ try {
       await page.setViewportSize({ width, height: 900 });
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
         theme.name + ' board horizontal overflow at ' + width + 'px');
+      const noticeBounds = await page.evaluate(() =>
+        [...document.querySelectorAll('.theme-test-notice, .theme-test-error')].map(element => {
+          const rect = element.getBoundingClientRect();
+          return { left: rect.left, right: rect.right, width: rect.width };
+        })
+      );
+      assert.equal(noticeBounds.length, 2, theme.name + ' notice fixtures disappeared');
+      assert(noticeBounds.every(rect => rect.width > 0 && rect.left >= -1 && rect.right <= width + 1),
+        theme.name + ' notice surfaces are clipped at ' + width + 'px: ' + JSON.stringify(noticeBounds));
       if (width === 1440 || width === 390) {
         await page.screenshot({
           path: site + '/theme-' + theme.name + '-' + width + '.png',
