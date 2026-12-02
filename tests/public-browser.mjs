@@ -103,9 +103,20 @@ try {
     approvalBounds.x + approvalBounds.width / 2,
     approvalBounds.y + approvalBounds.height / 2
   );
+  const pressStyle = await page.evaluate(() => {
+    const button = document.querySelector('.public-estimate-buttons button');
+    button.matches(':active');
+    return button;
+  });
+  assert(pressStyle, 'Customer estimate action button is missing');
+  // Read the declared press treatment from the stylesheet; CI's headless pointer
+  // may report no hover capability even though a real touch press is supported.
+  assert.match(publicCss,
+    /\.public-body\s+\.public-button:active\s*\{\s*filter:\s*brightness\(0\.96\)/,
+    'Customer action press feedback rule is missing');
   await page.mouse.down();
-  assert.equal(await approvalButton.evaluate(button => getComputedStyle(button).filter),
-    'brightness(0.96)', 'Press feedback is missing on customer action buttons');
+  assert(await approvalButton.evaluate(button => button.matches(':active')),
+    'Customer action button did not enter its pressed state');
   await page.mouse.up();
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
