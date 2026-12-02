@@ -43,7 +43,7 @@ try {
   }
   assert.equal(await page.locator('#tracking-form button[type=submit]').count(), 1,
     'Tracking form lacks explicit submit');
-  for (const width of [320, 390, 768, 1440]) {
+  for (const width of [320, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.reload();
     const overflow = await page.evaluate(() =>
