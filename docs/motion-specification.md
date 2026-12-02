@@ -1,7 +1,7 @@
 # RepairTrack Motion Specification
 
 **Status:** Phase 2 complete; P1–P4 implemented and focused CI-verified; Phase 5 cross-role quality review pending  
-**Date:** 30 November 2026  
+**Date:** 2 December 2026  
 **Branch:** `MVP-Visual-Implementation-2026-11-30`  
 **Research traceability:** `docs/ui-ux-research-traceability.md`
 
@@ -251,6 +251,16 @@ The notice contrast test is automated across all three themes; screenshots are a
 
 **Verification:** GitHub Actions run [46814056540](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46814056540) completed successfully at commit `82a8097ee070e0930b81c2153ebf33395b0e1176`. All four jobs passed: single-ticket journey, dashboard, public quote/tracking browser, and branch-management browser. The public browser screenshot artifact is [15573020332](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46814056540/artifacts/15573020332). The run also verifies the corrected Chromium `color(srgb ...)` parsing in the three-theme contrast test.
 
-**Next:** Phase 5 regression and quality review. Complete the full viewport/theme/reduced-motion/keyboard/touch/overflow/console matrix and manually inspect the available screenshots. Do not infer that the full manual matrix is complete from the four passing CI jobs alone.
+**Phase 5 responsive regression — automated subset passed 2 December 2026:**
+
+- Expanded `tests/public-browser.mjs` to check customer estimate action visibility, clipping, document overflow and minimum 44px height at 1440, 1024, 768, 390 and 320px. The public tracking page overflow sweep now includes 1024px.
+- Expanded `tests/mvp-accessibility-browser.mjs` to include 1024px in the responsive, touch-target and navigation checks.
+- Expanded `tests/staff-motion-browser.mjs` to verify shell overflow and sidebar/dock breakpoint behavior at all five target widths.
+- Expanded `tests/theme-visual-browser.mjs` to keep the success/error notice fixtures in the real staff workspace while checking clipping across all five widths in Ember, Tide and Linen. Existing contrast assertions remain at 4.5:1 or better.
+- The notice test fixtures are removed after each theme pass to avoid cross-theme test contamination.
+
+**Verification:** GitHub Actions run [46817473077](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46817473077) passed all four jobs at implementation HEAD `792db021444bc0c8f134358fc6ba4cfc823680ac`: single-ticket journey, public quote/tracking browser, dashboard and branch-management browser. Screenshot evidence: [public browser artifact 15572844516](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46817473077/artifacts/15572844516), [dashboard mobile artifact 15574266178](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46817473077/artifacts/15574266178), and [branch-management artifact 15573952815](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46817473077/artifacts/15573952815).
+
+**Remaining acceptance:** manual screenshot inspection, real-device touch review, assistive-technology/screen-reader review and final P1–P4 diff audit remain pending. The automated browser checks are not a substitute for these tasks.
 
 Keep UAT frozen and do not merge/deploy.
