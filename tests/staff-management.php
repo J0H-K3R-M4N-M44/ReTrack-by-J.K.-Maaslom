@@ -114,6 +114,16 @@ ensure(
     'Branch Manager can deactivate staff inside their branch.',
 );
 fails(fn() => staffLoad($pdo, 1, $managerId), 'Branch Manager cannot manage Super Admin.');
+$peerManagerEmail = 'peer.manager.' . bin2hex(random_bytes(3)) . '@example.test';
+$pdo->prepare(
+    "INSERT INTO users (full_name,email,password_hash,role) VALUES ('Peer Branch Manager',?,?, 'MANAGER')",
+)->execute([$peerManagerEmail, password_hash('BranchManager2026!', PASSWORD_DEFAULT)]);
+$peerManagerId = (int) $pdo->lastInsertId();
+$pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id,is_default) VALUES (?,?,1)')
+    ->execute([$peerManagerId, $branchId]);
+fails(fn() => staffLoad($pdo, $peerManagerId, $managerId),
+    'Branch Manager cannot manage another Branch Manager.');
+
 
 foreach (
     [
