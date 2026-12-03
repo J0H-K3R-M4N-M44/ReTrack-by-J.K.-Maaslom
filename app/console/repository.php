@@ -63,7 +63,7 @@ function consoleDevices(PDO $pdo, array $user, array $input): array
 function consoleDevice(PDO $pdo, array $user, int $id, bool $lock = false): array
 {
     if (
-        !in_array($user['role'], ['ADMIN', 'MANAGER', 'TECHNICIAN', 'INTAKE_AGENT', 'CASHIER', 'VIEWER'], true)
+        !in_array($user['role'], ['ADMIN', 'MANAGER', 'TECHNICIAN', 'VIEWER'], true)
     ) {
         throw new DomainException('This role cannot open repair details.');
     }
