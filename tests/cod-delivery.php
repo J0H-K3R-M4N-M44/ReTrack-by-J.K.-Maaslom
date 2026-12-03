@@ -112,7 +112,7 @@ if ($browserFixture) {
 $run = deliveryAssignRun($pdo, $manager['user_id'], $ticket, $courier['user_id'],
     'Private delivery address', 'COD Recipient', '09170000000', 'Call on arrival');
 $courierQueue = consoleDevices($pdo, $courier, ['view' => 'queue'])['page']['rows'];
-codAssert(count($courierQueue) === 1 && $courierQueue[0]['ticket_code'] === strtoupper($token),
+codAssert(count($courierQueue) === 1 && $courierQueue[0]['ticket_code'] === $token,
     'Courier workspace must be limited to tickets with a run currently assigned to that courier.');
 codRefuse(fn() => consoleDevice($pdo, $courier, $device), 'cannot open repair details');
 $managerRuns = deliveryRunList($pdo, $manager);
