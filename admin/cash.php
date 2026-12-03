@@ -4,7 +4,7 @@ require_once __DIR__ . '/../app/auth.php';
 require_once __DIR__ . '/../app/payments/repository.php';
 require_once __DIR__ . '/../app/staff/repository.php';
 startAppSession();
-$user = requireRoles(['ADMIN', 'MANAGER', 'CASHIER']);
+$user = requireRoles(['BRANCH_MANAGER', 'FRONT_DESK', 'MANAGER', 'INTAKE_AGENT', 'CASHIER']);
 header('Cache-Control: no-store, private');
 
 $pdo = getPDO();
@@ -80,20 +80,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 );
                 $_SESSION['cash_saved'] = 'Counter-cash payment recorded.';
                 $billId = $pageId;
-            } elseif ($pageAction === 'void') {
-                cashVoidUnpaidBill(
-                    $pdo, (int) $user['user_id'], $pageId, $formState['version'],
-                    $formValues['reason'], $formValues['confirm'] === 'yes',
+            } elseif (in_array($pageAction, ['void', 'correction', 'refund'], true)) {
+                $exceptionAction = strtoupper($pageAction);
+                $requestId = cashRequestBillException(
+                    $pdo,
+                    (int) $user['user_id'],
+                    $pageId,
+                    $formState['version'],
+                    $exceptionAction,
+                    $pageAction === 'void' ? null : $formValues['amount'],
+                    $formValues['reason'],
+                    hash('sha256', $formKey),
+                    $formValues['confirm'] === 'yes',
                 );
-                $_SESSION['cash_saved'] = 'Unpaid bill voided. Original bill and line items remain in history.';
+                $_SESSION['cash_saved'] = 'Financial exception request #' . $requestId .
+                    ' submitted. It is awaiting an independent Branch Manager decision.';
                 $billId = $pageId;
-            } elseif (in_array($pageAction, ['correction', 'refund'], true)) {
-                cashRecordBillChange(
-                    $pdo, (int) $user['user_id'], $pageId, $formState['version'],
-                    $pageAction, $formValues['amount'], $formValues['reason'], $formValues['confirm'] === 'yes',
-                );
-                $billId = $pageId;
-                $_SESSION['cash_saved'] = $pageAction === 'refund' ? 'Cash refund recorded.' : 'Bill correction recorded.';
             } else {
                 cashCompleteHandover(
                     $pdo,
@@ -150,7 +152,7 @@ try {
             header('Location: cash.php?bill_id=' . (int) $existingBillId, true, 303);
             exit();
         }
-        if (in_array($user['role'], ['ADMIN', 'MANAGER'], true)) {
+        if (in_array($user['role'], ['BRANCH_MANAGER', 'MANAGER'], true)) {
             $pageAction = requestText($_GET, 'cash_action') === 'cancel' ? 'cancel' : 'issue';
             $formKey = cashStartForm($pageAction, $ticketId, cashTicketVersion($ticket));
             $formState = $_SESSION['cash_forms'][$formKey];
@@ -161,11 +163,11 @@ try {
         $handover = cashHandoverPreview($pdo, $user, (int) $bill['ticket_id']);
         $pageId = (int) $bill['bill_id'];
         $requested = requestText($_GET, 'cash_action');
-        $canCorrect = in_array($user['role'], ['ADMIN', 'MANAGER'], true) &&
+        $canCorrect = in_array($user['role'], ['BRANCH_MANAGER', 'MANAGER'], true) &&
             cashAmountCents((string) $bill['amount_paid']) > 0;
-        $canRefund = in_array($user['role'], ['ADMIN', 'CASHIER'], true) && $bill['refund_due_cents'] > 0;
+        $canRefund = in_array($user['role'], ['BRANCH_MANAGER', 'MANAGER', 'FRONT_DESK', 'INTAKE_AGENT', 'CASHIER'], true) && $bill['refund_due_cents'] > 0;
         if ($bill['bill_status'] === 'ISSUED') {
-            if ($requested === 'void' && in_array($user['role'], ['ADMIN', 'MANAGER'], true) &&
+            if ($requested === 'void' && in_array($user['role'], ['BRANCH_MANAGER', 'MANAGER', 'FRONT_DESK', 'INTAKE_AGENT', 'CASHIER'], true) &&
                 cashAmountCents((string) $bill['amount_paid']) === 0 && !$bill['changes'] &&
                 !cashActiveDeliveryExists($pdo, (int) $bill['ticket_id']) && $bill['case_state'] === 'OPEN') {
                 $pageAction = 'void';
@@ -175,10 +177,10 @@ try {
             } elseif ($requested === 'refund' && $canRefund) {
                 $pageAction = 'refund';
                 $formValues['amount'] = cashAmountText($bill['refund_due_cents']);
-            } elseif ($bill['balance_cents'] > 0 && ($bill['case_state'] === 'OPEN' || $bill['latest_change_id'])) {
+            } elseif (cashCanCollect($user) && $bill['balance_cents'] > 0 && ($bill['case_state'] === 'OPEN' || $bill['latest_change_id'])) {
                 $pageAction = 'payment';
                 $formValues['amount'] = cashAmountText($bill['balance_cents']);
-            } elseif ($bill['case_state'] === 'OPEN') {
+            } elseif (cashCanCollect($user) && $bill['case_state'] === 'OPEN') {
                 $pageAction = 'handover';
             }
             if ($pageAction !== '') {
