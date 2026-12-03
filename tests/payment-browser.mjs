@@ -144,7 +144,7 @@ try {
   const billingAdmin = await login('manager', 1440);
   await billingAdmin.goto(base + '/admin/cash.php?bill_id=' + fixture.void_bill);
   await billingAdmin.getByRole('heading', { name: 'Bill items' }).waitFor();
-  await billingAdmin.getByText('Replacement browser test repair', { exact: true }).waitFor();
+  await billingAdmin.locator('#rt-main').getByText('Replacement browser test repair', { exact: true }).waitFor();
   await billingAdmin.getByRole('link', { name: 'Void unpaid bill' }).click();
   await billingAdmin.getByRole('heading', { name: 'Void unpaid bill' }).waitFor();
   const voidSection = billingAdmin.locator('.payments-next-action').filter({ has: billingAdmin.getByRole('heading', { name: 'Void unpaid bill' }) });
