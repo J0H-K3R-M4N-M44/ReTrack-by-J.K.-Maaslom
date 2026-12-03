@@ -18,6 +18,10 @@ $financeAdmin=insertFixture($pdo,"INSERT INTO users (full_name,email,password_ha
     VALUES (?,?,?,'ADMIN')",['Monetary review administrator',$run.'-money-audit@example.test','unused']);
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
     [$financeAdmin,$branch]);
+$valuationManager=insertFixture($pdo,"INSERT INTO users (full_name,email,password_hash,role)
+    VALUES (?,?,?,'BRANCH_MANAGER')",['Independent valuation manager',$run.'-valuation-review@example.test','unused']);
+stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
+    [$valuationManager,$branch]);
 $unrelatedBranch=insertFixture($pdo,'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
     [$run.'-COTHER','Unassigned acquisition branch']);
 $outsider=insertFixture($pdo,"INSERT INTO users (full_name,email,password_hash,role)
@@ -135,8 +139,11 @@ expectResult((int)$v['part_acquisition_cost_id']===$byAdmin &&
     'Loss valuation trusted unverified form values or lost its exact supplier provenance.');
 expectRefusal(fn()=>partsValuationDecide($pdo,$costAdmin,$valuation,'approve',
     'Independent valuation reviewer checked source records, quantity and cost.',true),
-    'different administrator');
-partsValuationDecide($pdo,$financeAdmin,$valuation,'approve',
+    'Branch Manager');
+expectRefusal(fn()=>partsValuationDecide($pdo,$financeAdmin,$valuation,'approve',
+    'Independent valuation reviewer checked source records, quantity and cost.',true),
+    'Branch Manager');
+partsValuationDecide($pdo,$valuationManager,$valuation,'approve',
     'Independent valuation reviewer verified signed supplier cost and unrecovered quantity.',true);
 expectResult(stockRun($pdo,'SELECT status FROM stock_transfer_loss_valuations
     WHERE valuation_id=?',[$valuation])->fetchColumn()==='APPROVED',
