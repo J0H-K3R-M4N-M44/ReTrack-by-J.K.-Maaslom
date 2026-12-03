@@ -18,6 +18,10 @@ $financeAdmin=insertFixture($pdo,"INSERT INTO users (full_name,email,password_ha
     VALUES (?,?,?,'ADMIN')",['Monetary review administrator',$run.'-money-audit@example.test','unused']);
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
     [$financeAdmin,$branch]);
+$valuationManager=insertFixture($pdo,"INSERT INTO users (full_name,email,password_hash,role)
+    VALUES (?,?,?,'MANAGER')",['Independent valuation branch manager',$run.'-valuation-manager@example.test','unused']);
+stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
+    [$valuationManager,$branch]);
 $unrelatedBranch=insertFixture($pdo,'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
     [$run.'-COTHER','Unassigned acquisition branch']);
 $outsider=insertFixture($pdo,"INSERT INTO users (full_name,email,password_hash,role)
@@ -135,8 +139,10 @@ expectResult((int)$v['part_acquisition_cost_id']===$byAdmin &&
     'Loss valuation trusted unverified form values or lost its exact supplier provenance.');
 expectRefusal(fn()=>partsValuationDecide($pdo,$costAdmin,$valuation,'approve',
     'Independent valuation reviewer checked source records, quantity and cost.',true),
-    'different administrator');
-partsValuationDecide($pdo,$financeAdmin,$valuation,'approve',
+    'Branch Manager');
+expectRefusal(fn()=>partsValuationDecide($pdo,$financeAdmin,$valuation,'approve',
+    'Super Admin must not approve branch inventory loss valuations.',true),'Branch Manager');
+partsValuationDecide($pdo,$valuationManager,$valuation,'approve',
     'Independent valuation reviewer verified signed supplier cost and unrecovered quantity.',true);
 expectResult(stockRun($pdo,'SELECT status FROM stock_transfer_loss_valuations
     WHERE valuation_id=?',[$valuation])->fetchColumn()==='APPROVED',
@@ -163,7 +169,7 @@ expectResult($revisedValue['unit_cost_php']==='1300.00' &&
     $revisedValue['exposure_php']==='2600.00' &&
     (int)$revisedValue['part_acquisition_cost_id']===$next,
     'New purchase cost revision did not use exact independent approved record.');
-partsValuationDecide($pdo,$financeAdmin,$revised,'approve',
+partsValuationDecide($pdo,$valuationManager,$revised,'approve',
     'Independently verified revised supplier cost source and still-missing quantity.',true);
 expectRefusal(fn()=>partsValuationPropose($pdo,$receivingManager['user_id'],$loss,
     '2.000','0.01','SUPPLIER_INVOICE','DIFFERENT-'.$run,$explanation,true,$next),
