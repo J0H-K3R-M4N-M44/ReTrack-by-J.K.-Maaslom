@@ -1,6 +1,6 @@
 # Financial exception approval design
 
-**Status:** design reviewed; implementation not yet authorized by this document alone  
+**Status:** design and additive request-schema contract implemented; service/controller workflow remains pending  
 **Branch:** `role-model-approved-2026-12-03`  
 **Scope:** unpaid bill voids, paid-bill total corrections, and refunds  
 **Out of scope for this increment:** ordinary counter payments, paid pickup, bill issuance, live database migration, deployment, and production data changes
@@ -179,3 +179,18 @@ PHP syntax, static migration contract, and policy tests should run in CI. Databa
 7. Inspect all changed call sites and diffs; document what was and was not executed.
 
 No live database migration, production operation, merge, or deployment is authorized.
+
+
+## Schema implementation checkpoint — 2026-12-03
+
+The first implementation slice is now present:
+
+- `database/migrations/financial_exception_approvals.sql` creates the additive request table.
+- `database/schema.sql` includes the same table for fresh installations.
+- `tools/migration_support.php` detects and reports the migration after the existing bill-change migration.
+- `tests/financial-exception-migration-contract.php` checks the schema/migration contract and migration discovery.
+- `.github/workflows/approved-role-policy.yml` runs the new static contract check.
+
+GitHub Actions run [47088817060](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47088817060) passed the PHP syntax and static policy/migration contract job on commit `e3f09e71f35bb3a28013c39ba799b0935917497f`.
+
+This is not proof that MySQL accepted the DDL or that request/approval services work. No database migration or database-backed test was run. Runtime financial behavior is unchanged; the old direct mutation methods remain in place until the service and regression layers are implemented together.
