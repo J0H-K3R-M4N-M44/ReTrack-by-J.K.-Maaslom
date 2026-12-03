@@ -244,5 +244,7 @@ The persisted workflow is now connected to the user-facing cash desk:
 
 **Verification:** GitHub Actions run [47098725308](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47098725308) passed the disposable-MySQL PHP suite and Chrome billing, void/reissue, cashier payment/pickup, COD and staff-workspace checks. The service suite includes correction/refund/rejection, stale-state, audit rollback injection and concurrent maker/checker races. No manual UAT was performed.
 
-**Remaining:** review the latest post-cleanup run after removing temporary browser diagnostics, then continue with adjacent authorization services (inventory, transfers, audit/evidence and staff governance). This does not certify every RepairTrack route or the entire role model. No production database, merge or deployment operation occurred.
+**Post-cleanup verification:** [PHP shop workflow run 47098976908](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47098976908) passed the disposable-MySQL service suite, maker/checker race tests, Chrome billing/void/reissue/cashier pickup journey, COD screens and staff-workspace screenshots. [Approved-role policy run 47099039764](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47099039764) passed the static role/workflow contracts.
+
+**Remaining:** continue with adjacent authorization services (inventory, transfers, audit/evidence and staff governance). This does not certify every RepairTrack route or the entire role model. No production database, merge or deployment operation occurred.
 
