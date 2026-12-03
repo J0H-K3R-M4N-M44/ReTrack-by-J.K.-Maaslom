@@ -136,6 +136,14 @@ Capability enforcement exposed a secondary UI dependency: the Front Desk default
 
 An initial exact-branch browser run exposed the issue as a missing activity header (the workspace failed while trying to query repair devices). The server-side overview path and browser assertions have been corrected; the latest exact-head workflow is queued/running.
 
+### 11. Canonical authentication compatibility — implemented on the integration branch
+
+`app/auth.php` now loads the canonical policy and recognizes `SUPER_ADMIN` alongside the legacy `ADMIN` alias for the admin-only login helper, admin session compatibility keys, dashboard landing page, `currentAdmin()` and `requireAdmin()`. `requireRoles()` compares canonical role identities, so existing callers listing legacy aliases continue to accept the corresponding canonical account without broadening to unrelated roles. Unknown roles fail closed. The existing session role equality and credential fingerprint checks remain intact, so changing a stored role or credentials invalidates the current session.
+
+A new CLI regression covers Super Admin/Admin dashboard routing, Branch Manager/Manager, Front Desk/Intake Agent/Cashier and operational-role workspace routing, including unknown-role fallback. It is wired into the existing role-policy CI job. The exact-branch role-policy job has passed; full browser and PHP workflow regressions remain in progress.
+
+**Boundary:** this is authentication compatibility only. It does not grant Branch Managers access to global Admin controllers, does not merge Front Desk accounts, and does not yet migrate direct domain-service authorization. The latter remains the next workstream.
+
 ## Implementation checkpoint — 4 December 2026
 
 On `integrity-review-2026-12-04`, the first safe foundation slice has been added:
