@@ -41,7 +41,7 @@ try {
                 requestText($_POST,'supplier_name'),requestText($_POST,'document_reference'),
                 requestText($_POST,'document_date'),requestText($_POST,'reason'),
                 requestText($_POST,'confirm')==='yes');
-            $_SESSION['cost_register_notice']='Supplier cost submitted for independent administrator review. No stock or cash changed.';
+            $_SESSION['cost_register_notice']='Supplier cost submitted for independent Branch Manager review. No stock or cash changed.';
         } elseif ($action==='decide-cost') {
             partCostDecide($pdo,(int)$user['user_id'],
                 (int)requestText($_POST,'record_id'),requestText($_POST,'decision'),
@@ -84,7 +84,7 @@ $currentSection='acquisition-costs';
 <header class="staff-heading rt-page-head"><div>
 <p class="eyebrow">RepairTrack · Internal purchasing evidence</p>
 <h1>Verified supplier acquisition costs</h1>
-<p>Propose documented purchase costs per SKU and branch. Another assigned administrator
+<p>Propose documented purchase costs per SKU and branch. Another assigned Branch Manager
 must verify the original supplier evidence before these costs may support loss valuations.
 No purchase order, cash transfer or accounting entry is created.</p>
 </div><a class="secondary-btn" href="parts_transfers.php?branch=<?= $branch ?>">Parts transfers</a></header>
@@ -139,8 +139,7 @@ PHP <?= h((string)$cost['unit_cost_php']) ?> per unit</p>
 <p><?= h($cost['explanation']) ?></p>
 <?php if ($cost['review_reason']): ?><p>Independent review: <?= h($cost['review_reason']) ?></p><?php endif; ?>
 <?php if ($cost['status']==='PENDING' && rtRoleHasCapability((string)$user['role'],'inventory.exception.approve') &&
-    (int)$cost['prepared_by_user_id'] !== (int)$user['user_id'] &&
-    (int)$cost['prepared_by_user_id']!==(int)$user['user_id']): ?>
+    (int)$cost['prepared_by_user_id'] !== (int)$user['user_id']): ?>
 <details><summary>Independently approve or reject supplier cost</summary>
 <form method="post">
 <input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
@@ -158,7 +157,7 @@ I independently inspected the original supplier evidence and accept this cost ba
 <button name="action" value="decide-cost">Record independent decision</button>
 </form></details>
 <?php elseif ($cost['status']==='PENDING'): ?>
-<p>A different branch administrator must review this pending cost.</p>
+<p>A different Branch Manager must review this pending cost.</p>
 <?php endif; ?>
 </article>
 <?php endforeach; ?>
