@@ -66,6 +66,8 @@ on:
       - 'tests/staff-consoles.php'
       - '.github/workflows/mvp-stabilization.yml'
       - 'app/authorization/**'
+      - 'app/auth.php'
+      - 'tests/auth-role-compatibility.php'
       - 'database/migrations/role_model_compatibility.sql'
       - 'tests/authorization-policy.php'
       - 'tests/role-migration-contract.php'
@@ -94,6 +96,9 @@ jobs:
           php -l app/authorization/policy.php
           php -l tests/authorization-policy.php
           php tests/authorization-policy.php
+          php -l app/auth.php
+          php -l tests/auth-role-compatibility.php
+          php tests/auth-role-compatibility.php
           php -l tests/role-migration-contract.php
           php tests/role-migration-contract.php
 
