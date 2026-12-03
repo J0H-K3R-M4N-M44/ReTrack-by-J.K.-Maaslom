@@ -43,6 +43,7 @@ async function checkWidth(page) {
 
 async function checkRole(role, destination) {
   const page = await login(role, 1440);
+  console.log('checkRole page:', role, page.url(), (await page.locator('body').innerText().catch(() => 'BODY UNAVAILABLE')).slice(0, 900));
   if (role === 'admin') {
     // Admin starts in the overview; secondary destinations are inside the closed Menu.
     await page.locator('#rt-menu summary').click();
