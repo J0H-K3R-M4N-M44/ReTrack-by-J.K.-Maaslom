@@ -51,6 +51,10 @@ async function checkRole(role, destination) {
     assert.equal(await menu.locator('a[href$="view=board"]').count(), 0);
     assert.equal(await menu.locator('a[href$="view=cash"]').count(), 0);
     await page.keyboard.press('Escape');
+    assert.equal((await page.request.get(base + '/admin/inventory.php?branch=' + fixture.branch)).status(), 403,
+      'Super Admin must not open branch inventory operations.');
+    assert.equal((await page.request.get(base + '/admin/parts_transfers.php?branch=' + fixture.branch)).status(), 403,
+      'Super Admin must not open branch parts-transfer operations.');
     for (const width of [1440, 360, 320]) {
       await page.setViewportSize({ width, height: width === 320 ? 568 : 900 });
       await checkWidth(page);
