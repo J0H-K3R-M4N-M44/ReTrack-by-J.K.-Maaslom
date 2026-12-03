@@ -5,13 +5,15 @@ require_once __DIR__ . '/../inventory/reservations.php';
 // Lock the operator's branch assignment before changing physical custody.
 function transferAuthorize(PDO $pdo, int $user, int $branch): void
 {
-    $q = $pdo->prepare("SELECT a.user_id FROM user_branch_assignments a
+    $q = $pdo->prepare("SELECT u.role FROM user_branch_assignments a
         JOIN users u ON u.user_id=a.user_id JOIN branches b ON b.branch_id=a.branch_id
-        WHERE a.user_id=? AND a.branch_id=? AND u.is_active=1 AND b.is_active=1
-        AND u.role IN ('ADMIN','MANAGER','COURIER') FOR UPDATE");
+        WHERE a.user_id=? AND a.branch_id=? AND u.is_active=1 AND b.is_active=1 FOR UPDATE");
     $q->execute([$user, $branch]);
-    if (!$q->fetchColumn()) {
-        throw new DomainException('This action requires an assignment at the handling branch.');
+    $role = $q->fetchColumn();
+    if (!$role ||
+        (!rtRoleHasCapability((string) $role, 'inventory.transfer.manage') &&
+         !rtRoleHasCapability((string) $role, 'delivery.run.execute'))) {
+        throw new DomainException('This action requires an assigned Branch Manager or Courier at the handling branch.');
     }
 }
 
@@ -199,8 +201,8 @@ function acceptTransferredRepair(
         $actor->execute([$actorId]);
         $staff = $actor->fetch();
         if (!$staff || !(int) $staff['is_active'] ||
-            !in_array($staff['role'], ['ADMIN', 'MANAGER'], true)) {
-            throw new DomainException('Only a receiving branch manager or administrator can accept repair responsibility.');
+            !rtRoleHasCapability((string) $staff['role'], 'inventory.transfer.manage')) {
+            throw new DomainException('Only an assigned receiving Branch Manager can accept repair responsibility.');
         }
 
         $ticketQuery = $pdo->prepare('SELECT ticket_id, accountable_branch_id, record_stage, case_state
