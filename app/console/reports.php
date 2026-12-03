@@ -6,8 +6,8 @@ require_once __DIR__ . '/../intake/rules.php';
 
 function staffReportDefinition(string $role): array
 {
-    return match ($role) {
-        'TECHNICIAN' => [
+    return match (rtCanonicalRole($role)) {
+        RT_ROLE_TECHNICIAN => [
             'title' => 'Technician report',
             'scope' => 'Milestones on devices currently assigned to you.',
             'metrics' => [
@@ -16,7 +16,7 @@ function staffReportDefinition(string $role): array
                 'ready' => ['Marked ready', 'Transitions to ready for pickup.'],
             ],
         ],
-        'CASHIER' => [
+        RT_ROLE_FRONT_DESK => [
             'title' => 'Cash desk report',
             'scope' => 'Counter collections in pesos and device returns across your selected branches.',
             'metrics' => [
@@ -25,9 +25,19 @@ function staffReportDefinition(string $role): array
                 'returned' => ['Devices returned', 'Recorded handovers to customers.'],
             ],
         ],
-        'ADMIN', 'MANAGER' => [
+        RT_ROLE_SUPER_ADMIN => [
+            'title' => 'Platform operations report',
+            'scope' => 'Read-only aggregate operations across all active branches or a selected branch.',
+            'metrics' => [
+                'received' => ['Devices received', 'Devices on newly issued tickets.'],
+                'started' => ['Repairs started', 'First repair start per device.'],
+                'returned' => ['Devices returned', 'Recorded handovers to customers.'],
+            ],
+        ],
+        RT_ROLE_BRANCH_MANAGER => [
             'title' => 'Branch operations report',
-            'scope' => 'Track incoming devices, repair starts and customer handovers at your selected branches.',
+            'scope' => 'Track incoming devices, repair starts and customer handovers at your selected branch.',
+
             'metrics' => [
                 'received' => ['Devices received', 'Devices on newly issued tickets.'],
                 'started' => ['Repairs started', 'First repair start per device.'],
@@ -195,9 +205,16 @@ function staffReportDemandBreakdown(PDO $pdo, string $scope, array $parameters, 
 
 function loadStaffReport(PDO $pdo, array $user, array $period, ?int $branchId): array
 {
-    $role = $user['role'];
+    $role = (string) $user['role'];
+    $canonicalRole = rtCanonicalRole($role);
     $definition = staffReportDefinition($role);
-    [$scope, $parameters] = consoleScope($user);
+    if ($canonicalRole === RT_ROLE_SUPER_ADMIN) {
+        // Platform reports are aggregate/read-only; they do not grant repair-record access.
+        $scope = 't.accountable_branch_id IN (SELECT branch_id FROM branches WHERE is_active = 1)';
+        $parameters = [];
+    } else {
+        [$scope, $parameters] = consoleScope($user);
+    }
     if ($branchId !== null) {
         $scope .= ' AND t.accountable_branch_id = ?';
         $parameters[] = $branchId;
@@ -209,7 +226,7 @@ function loadStaffReport(PDO $pdo, array $user, array $period, ?int $branchId): 
     $returnSeconds = 0;
     $timedReturns = 0;
 
-    if ($role === 'CASHIER') {
+    if ($canonicalRole === RT_ROLE_FRONT_DESK) {
         // The payment record owns the money. Joining it to the devices would multiply a multi-device bill.
         $payments = "FROM repair_bill_payments p
             JOIN repair_bills rb ON rb.bill_id = p.bill_id
@@ -222,7 +239,7 @@ function loadStaffReport(PDO $pdo, array $user, array $period, ?int $branchId): 
     } else {
         $groups[] = consoleStartsByDay($pdo, $scope, $parameters, $period['fromUtc'], $period['untilUtc']);
         $statusSource = $devices;
-        if ($role === 'TECHNICIAN') {
+        if ($canonicalRole === RT_ROLE_TECHNICIAN) {
             $statusSource .= ' AND ' . consoleActiveSql();
         }
         $query = $pdo->prepare("SELECT d.repair_status, COUNT(*) AS total $statusSource
@@ -243,7 +260,7 @@ function loadStaffReport(PDO $pdo, array $user, array $period, ?int $branchId): 
             $parameters, $period);
     } else {
         $handoverMeasures = 'COUNT(*) AS returned';
-        if ($role !== 'CASHIER') {
+        if ($canonicalRole !== RT_ROLE_FRONT_DESK) {
             $groups[] = staffReportDailyRows($pdo, $devices, 't.issued_at', 'COUNT(*) AS received', $parameters, $period);
             // Average over devices with both valid timestamps, even when intake was before this period.
             $handoverMeasures .= ', SUM(d.return_handover_at >= t.issued_at) AS timed_returns,
