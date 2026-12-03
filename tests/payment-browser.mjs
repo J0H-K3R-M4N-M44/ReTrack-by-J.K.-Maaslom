@@ -146,7 +146,7 @@ try {
     'Void form accepted an empty reason.');
   await reasonField.fill('Duplicate invoice generated during counter review; no cash collected.');
   await billingManager.screenshot({ path: correctionScreens + '/bill-void-entry-1440.png', fullPage: true });
-  await press(billingManager, 'Review void');
+  await press(billingManager, 'Review void request');
   await billingManager.locator('.payments-next-action').getByText('Reason:', { exact: false }).waitFor();
   assert((await billingManager.locator('.payments-next-action').innerText()).includes(
     'Duplicate invoice generated during counter review; no cash collected.'),
