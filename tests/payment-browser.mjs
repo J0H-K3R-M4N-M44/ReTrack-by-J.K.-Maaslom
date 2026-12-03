@@ -212,7 +212,7 @@ try {
   await recount.locator('[name=confirm]').check();
   await press(manager,'Save verified count');
   await manager.getByRole('status').getByText('Verified shelf count recorded', { exact: false }).waitFor();
-  // Quarantine recorder cannot approve their own restock. A distinct admin reviews it.
+  // Quarantine recorder cannot approve their own restock. A distinct Branch Manager reviews it.
   assert.equal(await manager.locator('form').filter({
     has: manager.locator('input[name=quarantine_id]')
   }).count(),0,'Quarantine creator can approve their own decision.');
@@ -225,7 +225,7 @@ try {
   await disposition.locator('[name=reason]').fill(
     'Second-person inspection confirmed the previously isolated battery is reusable.');
   await disposition.locator('[name=confirm]').check();
-  await press(admin,'Record disposition');
+  await press(lossReviewer,'Record disposition');
   await lossReviewer.getByRole('status').getByText('Independent quarantine disposition recorded').waitFor();
   // Five units of newly counted stock must wait for second-person approval.
   await manager.goto(base + '/admin/inventory.php?branch=' + fixture.branch);
@@ -280,7 +280,7 @@ try {
   await late.locator('[name=amount]').fill('1');
   await late.locator('[name=note]').fill('Missing sealed battery arrived and was physically counted.');
   await late.locator('[name=confirm]').check();
-  await press(admin,'Record physical receipt');
+  await press(receivingManager,'Record physical receipt');
   await receivingManager.getByText('Status RECEIVED', {exact:false}).first().waitFor();
   // A second shipment is independently investigated; no missing part is received
   // or credited merely because the source branch accepts an operational loss.
@@ -423,7 +423,7 @@ try {
   // Recover the previously approved lost battery. It stays out of usable
   // inventory until a separate source-branch manager approves inspection.
   await receivingManager.goto(base + '/admin/parts_transfers.php?branch=' + fixture.transfer_branch);
-  await checkWidth(admin);
+  await checkWidth(receivingManager);
   const recoveryItem = receivingManager.locator('article.dashboard-card').filter({
     hasText: fixture.transfer_sku
   }).first();
