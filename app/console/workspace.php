@@ -91,7 +91,7 @@ function consoleStartTrend(PDO $pdo, array $user): array
 }
 function consoleCashDesk(PDO $pdo, array $user, array $input): array
 {
-    if (!in_array($user['role'], ['ADMIN', 'MANAGER', 'CASHIER'], true)) {
+    if (!in_array($user['role'], ['BRANCH_MANAGER', 'FRONT_DESK', 'MANAGER', 'INTAKE_AGENT', 'CASHIER'], true)) {
         throw new DomainException('This role cannot open the cash desk.');
     }
     $term = likePattern(mb_substr(trim(requestText($input, 'q')), 0, 100));
