@@ -74,3 +74,19 @@ No defensible single percentage is assigned in this working audit. A percentage 
 5. Freeze weighted acceptance criteria before calculating implementation and verification coverage separately. Do not report a single completion percentage from an unweighted feature count.
 
 Production HTTPS, actual mail relay, monitoring, retention, host/source/config exposure checks and authorized production recovery remain release blockers. No production migration, merge or deployment is authorized by this audit.
+
+
+## Integration security and privacy blockers — source snapshot comparison
+
+| Blocker | Integration disposition | Evidence | Remaining acceptance |
+|---|---|---|---|
+| Password-reset email outbox could expose reset bearer links | Unsafe source-only mailer, dispatcher and staff outbox are excluded; Visual password reset remains in use | `tests/integration-security-guardrails.php`; [guardrail CI run 47036207688](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47036207688) | Execute UAT-35 with a controlled mailbox and inspect logs/storage without recording the token |
+| Customer-facing live courier GPS | Rejected from customer tracking; GPS endpoints, migration and schema table are excluded | Guardrail checks for endpoints, schema, public markup and JS references | Execute UAT-36; retain branch custody and delivery history only |
+| Unprotected tile endpoint and cache operations | Unsafe tile/cache endpoints and offline-map client/tool are excluded | Guardrail checks for endpoint/client/tool absence | Execute UAT-37; any future tile design must split public map delivery from staff cache operations |
+| JSON POST CSRF gaps | Affected source-only endpoints are excluded; generic static scan fails on any future `php://input` route without `csrfIsValid()` | Guardrail CSRF scan; [guardrail CI run 47036207688](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47036207688) | Execute UAT-38 for every JSON write endpoint present in a future accepted build |
+| SMS API key in GET query string | Unreviewed SMS adapter and dispatcher are excluded; no outbound SMS integration is accepted | Guardrail confirms adapter absence and enforces POST/no-query checks if one is introduced | Execute UAT-39 only after a separate provider integration is approved |
+| Root-level research DOCX | Source-only DOCX is not imported; repository root is checked for DOCX files | Guardrail root-file check; [guardrail CI run 47036207688](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47036207688) | Execute UAT-40 and verify release packaging/web-root boundary |
+
+**Evidence limitation:** the integration guardrail suite passed 24 static checks on commit `d459b9c5747387155ca2479e02339703b3376ddc`. These checks prove only the current integration tree's exclusion boundaries and static request-body rule. They do not prove the source snapshot or deployed host is remediated, and they do not replace runtime tests, host-admin review, Windows/XAMPP acceptance or human UAT.
+
+The Front Desk role and global Admin staff visibility decisions remain **pending** under [Issue #65](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/issues/65). The Visual branch's separate role scopes and branch-owned staff visibility remain unchanged until group approval.
