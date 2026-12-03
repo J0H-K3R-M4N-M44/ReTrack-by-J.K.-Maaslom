@@ -19,13 +19,18 @@ $operationalReviewer=insertFixture($pdo,"INSERT INTO users
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
     [$operationalReviewer,$branch]);
 $financeAdmin=insertFixture($pdo,"INSERT INTO users
-    (full_name,email,password_hash,role) VALUES (?,?,?,'ADMIN')",
-    ['Independent finance administrator',$run.'-financial@example.test','unused']);
+    (full_name,email,password_hash,role) VALUES (?,?,?,'BRANCH_MANAGER')",
+    ['Independent source branch manager',$run.'-financial@example.test','unused']);
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
     [$financeAdmin,$branch]);
 $unrelated=insertFixture($pdo,"INSERT INTO users
     (full_name,email,password_hash,role) VALUES (?,?,?,'BRANCH_MANAGER')",
     ['Unrelated branch manager',$run.'-unrelated@example.test','unused']);
+$superAdmin=insertFixture($pdo,"INSERT INTO users
+    (full_name,email,password_hash,role) VALUES (?,?,?,'ADMIN')",
+    ['Super Admin',$run.'-superadmin@example.test','unused']);
+stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
+    [$superAdmin,$branch]);
 $unrelatedBranch=insertFixture($pdo,'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
     [$run.'-VAL-OTHER','Unrelated workshop']);
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
@@ -80,7 +85,7 @@ expectRefusal(fn()=>partsValuationPropose($pdo,$receiver['user_id'],$lossId,'2.0
 expectRefusal(fn()=>partsValuationPropose($pdo,$cashier['user_id'],$lossId,'2.000',
     '1250.25',$source,$costRef,$reason,true),'Branch Manager');
 expectRefusal(fn()=>partsValuationPropose($pdo,$unrelated,$lossId,'2.000',
-    '1250.25',$source,$costRef,$reason,true),'not assigned');
+    '1250.25',$source,$costRef,$reason,true),'required active branch');
 expectRefusal(fn()=>partsValuationPropose($pdo,$receiver['user_id'],$lossId,'1.000',
     '1250.25',$source,$costRef,$reason,true),'remaining loss quantity changed');
 expectRefusal(fn()=>partsValuationPropose($pdo,$receiver['user_id'],$lossId,'2.000',
@@ -100,13 +105,15 @@ expectResult($row['status']==='PENDING' && $row['revision_no']==1 &&
 expectRefusal(fn()=>partsValuationPropose($pdo,$receiver['user_id'],$lossId,'2.000',
     '1250.25',$source,$costRef,$reason,true),'existing financial valuation');
 expectRefusal(fn()=>partsValuationDecide($pdo,$cashier['user_id'],$first,
-    'approve',$financeReason,true),'branch manager');
+    'approve',$financeReason,true),'Branch Manager');
+expectRefusal(fn()=>partsValuationDecide($pdo,$superAdmin,$first,
+    'approve',$financeReason,true),'Branch Manager');
 expectRefusal(fn()=>partsValuationDecide($pdo,$receiver['user_id'],$first,
-    'approve',$financeReason,true),'administrator');
+    'approve',$financeReason,true),'required active branch');
 expectRefusal(fn()=>partsValuationDecide($pdo,$operationalReviewer,$first,
     'approve',$financeReason,true),'administrator');
 expectRefusal(fn()=>partsValuationDecide($pdo,$unrelated,$first,
-    'approve',$financeReason,true),'not assigned');
+    'approve',$financeReason,true),'required active branch');
 expectRefusal(fn()=>partsValuationDecide($pdo,$financeAdmin,$first,
     'approve','short',true),'20–500');
 expectRefusal(fn()=>partsValuationDecide($pdo,$financeAdmin,$first,
