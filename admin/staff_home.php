@@ -46,14 +46,12 @@ $view = consoleView($user, $_GET);
 $_GET['view'] = $view;
 
 if ($view === 'overview') {
-    [$title, $description] = match ($role) {
-        'ADMIN' => ['Operations overview', 'Review repair activity and the work that needs attention.'],
-        'MANAGER' => ['Branch overview', 'Monitor active repairs, saved intake and branch work queues.'],
-        'INTAKE_AGENT' => ['Front desk overview', 'Start new intake, continue saved drafts and handle counter cash.'],
-        'TECHNICIAN' => ['My repair bench', 'Review the devices assigned to you and your current workload.'],
-        'COURIER' => ['Transfer overview', 'Review handovers that are still in transit or need an exception check.'],
-        'CASHIER' => ['Front desk overview', 'Start new intake, continue saved drafts and handle counter cash.'],
-        'VIEWER' => ['Branch snapshot', 'Review repair progress in your assigned branches.'],
+    [$title, $description] = match ($canonicalRole) {
+        RT_ROLE_BRANCH_MANAGER => ['Branch overview', 'Monitor active repairs, saved intake and branch work queues.'],
+        RT_ROLE_FRONT_DESK => ['Front desk overview', 'Start new intake, continue saved drafts and handle counter cash.'],
+        RT_ROLE_TECHNICIAN => ['My repair bench', 'Review the devices assigned to you and your current workload.'],
+        RT_ROLE_COURIER => ['Transfer overview', 'Review handovers that are still in transit or need an exception check.'],
+        RT_ROLE_VIEWER => ['Branch snapshot', 'Review repair progress in your assigned branches.'],
     };
 }
 
