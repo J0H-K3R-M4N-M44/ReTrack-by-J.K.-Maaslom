@@ -71,14 +71,14 @@ expectRefusal(fn()=>partCostPropose($pdo,$sender['user_id'],$branch,$part,
 expectRefusal(fn()=>partCostDecide($pdo,$cashier['user_id'],$first,'approve',$review,true),
     'branch manager');
 expectRefusal(fn()=>partCostDecide($pdo,$receivingManager['user_id'],$first,
-    'approve',$review,true),'administrator');
+    'approve',$review,true),'not assigned');
 expectRefusal(fn()=>partCostDecide($pdo,$sender['user_id'],$first,'approve',$review,true),
     'administrator');
 expectRefusal(fn()=>partCostDecide($pdo,$outsider,$first,'approve',$review,true),
     'not assigned');
 expectRefusal(fn()=>partCostDecide($pdo,$costAdmin,$first,'approve',$review,false),
     'Confirm');
-// Self-approval by a branch ADMIN is also blocked.
+// Self-approval by the proposing Branch Manager is also blocked.
 partCostDecide($pdo,$costAdmin,$first,'reject',
     'Supplier document is missing the signed receiving confirmation.',true);
 expectRefusal(fn()=>partCostDecide($pdo,$costAdmin,$first,'approve',$review,true),
@@ -86,7 +86,7 @@ expectRefusal(fn()=>partCostDecide($pdo,$costAdmin,$first,'approve',$review,true
 $byAdmin=partCostPropose($pdo,$costAdmin,$branch,$part,
     $costAtFirst,$source,$supplier,'ADMIN-COST-'.$run,$date,$explanation,true);
 expectRefusal(fn()=>partCostDecide($pdo,$costAdmin,$byAdmin,'approve',$review,true),
-    'different administrator');
+    'different Branch Manager');
 partCostDecide($pdo,$financeAdmin,$byAdmin,'approve',$review,true);
 expectResult(stockRun($pdo,'SELECT status FROM part_acquisition_cost_records
     WHERE cost_record_id=?',[$byAdmin])->fetchColumn()==='APPROVED',
