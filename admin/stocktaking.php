@@ -5,7 +5,7 @@ require_once __DIR__ . '/../app/intake/repository.php';
 require_once __DIR__ . '/../app/inventory/stocktaking.php';
 
 startAppSession();
-$user=requireRoles(['ADMIN','MANAGER']);
+$user=requireRoles(['BRANCH_MANAGER','MANAGER']);
 header('Cache-Control: no-store, private');
 $pdo=getPDO();
 $notice=$_SESSION['stocktake_notice']??'';
@@ -76,7 +76,7 @@ $session=$desk['session'];
 $sessionId=(int)($session['stocktake_id']??0);
 $status=(string)($session['status']??'');
 $isOpener=$session && (int)$session['opened_by_user_id']===(int)$user['user_id'];
-$isIndependent=$session && $user['role']==='ADMIN' && !$isOpener;
+$isIndependent=$session && in_array($user['role'],['BRANCH_MANAGER','MANAGER'],true) && !$isOpener;
 if ($isIndependent) {
     $countedSelf=stockRun($pdo,'SELECT 1 FROM inventory_stocktake_lines
         WHERE stocktake_id=? AND counted_by_user_id=? LIMIT 1',
@@ -105,7 +105,7 @@ $currentSection='stocktaking';
 <p class="eyebrow">RepairTrack · Physical reconciliation</p>
 <h1>Monthly branch stocktaking</h1>
 <p>Record usable physical on-hand quantities for every branch SKU, including inactive catalog parts.
-A separate administrator signs off only after all quantities and reservations match current records.</p>
+A separate Branch Manager signs off only after all quantities and reservations match current records.</p>
 </div><a class="secondary-btn" href="inventory.php?branch=<?= $branch ?>">Branch inventory</a></header>
 <?php if ($notice!==''): ?><p class="staff-notice" role="status"><?= h($notice) ?></p><?php endif; ?>
 <?php if ($error!==''): ?><p role="alert"><?= h($error) ?></p><?php endif; ?>
@@ -195,7 +195,7 @@ I independently checked all SKU counts and am not the opener or a physical count
 <button name="action" value="decide">Record independent stocktake decision</button>
 </form></details>
 <?php elseif ($status==='PENDING'): ?>
-<p>A separate, non-counting branch administrator must review this submitted stocktake.</p>
+<p>A separate, non-counting Branch Manager must review this submitted stocktake.</p>
 <?php endif; ?>
 </section>
 <section class="dashboard-card rt-card"><h2>Physical counts and reconciliation</h2>
