@@ -11,11 +11,11 @@ $destination=insertFixture($pdo,'INSERT INTO branches (branch_code,branch_name) 
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
     [$receivingManager['user_id'],$destination]);
 $costAdmin=insertFixture($pdo,"INSERT INTO users (full_name,email,password_hash,role)
-    VALUES (?,?,?,'MANAGER')",['Document review administrator',$run.'-cost-audit@example.test','unused']);
+    VALUES (?,?,?,'MANAGER')",['Document review Branch Manager',$run.'-cost-audit@example.test','unused']);
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
     [$costAdmin,$branch]);
 $financeAdmin=insertFixture($pdo,"INSERT INTO users (full_name,email,password_hash,role)
-    VALUES (?,?,?,'MANAGER')",['Monetary review administrator',$run.'-money-audit@example.test','unused']);
+    VALUES (?,?,?,'MANAGER')",['Monetary review Branch Manager',$run.'-money-audit@example.test','unused']);
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
     [$financeAdmin,$branch]);
 $valuationManager=insertFixture($pdo,"INSERT INTO users (full_name,email,password_hash,role)
@@ -73,7 +73,7 @@ expectRefusal(fn()=>partCostDecide($pdo,$cashier['user_id'],$first,'approve',$re
 expectRefusal(fn()=>partCostDecide($pdo,$receivingManager['user_id'],$first,
     'approve',$review,true),'not assigned');
 expectRefusal(fn()=>partCostDecide($pdo,$sender['user_id'],$first,'approve',$review,true),
-    'administrator');
+    'different Branch Manager');
 expectRefusal(fn()=>partCostDecide($pdo,$outsider,$first,'approve',$review,true),
     'not assigned');
 expectRefusal(fn()=>partCostDecide($pdo,$costAdmin,$first,'approve',$review,false),
