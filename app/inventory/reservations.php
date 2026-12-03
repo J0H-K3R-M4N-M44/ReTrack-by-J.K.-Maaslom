@@ -1,6 +1,7 @@
 <?php
-require_once __DIR__ . '/../authorization/policy.php';
 declare(strict_types=1);
+
+require_once __DIR__ . '/../authorization/policy.php';
 
 // A hold reduces available stock. Only installation changes physical stock on hand.
 function stockRun(PDO $pdo, string $sql, array $params): PDOStatement
