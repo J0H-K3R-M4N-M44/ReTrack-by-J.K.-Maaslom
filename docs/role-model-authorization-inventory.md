@@ -446,3 +446,11 @@ GitHub Actions run [47090948063](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J
 
 Correction/refund, rejection, duplicate approval, concurrency and rollback-injection tests remain outstanding. Legacy direct mutation methods and the existing cash controller remain unchanged and still bypass the new service workflow. No live database, merge, or deployment operation occurred.
 
+### Expanded financial exception regression — 2026-12-03
+
+Extended \`tests/payment-pickup.php --financial-exceptions\` to cover correction and partial refund execution, checker attribution on the bill-change ledger, over-refund denial, duplicate decision denial, reason-required rejection without a ledger mutation, and rollback after an injected failure at the final approval audit insert.
+
+The expanded PHP payment/pickup regression step passed in GitHub Actions run [47091357323](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47091357323) against disposable MySQL 8.0.46. Its overall browser workflow was still running when this note was added. The previous complete workflow run [47090948063](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47090948063) passed all migration, payment/pickup, and automated browser checks.
+
+Remaining service-test gap: simultaneous maker submissions and simultaneous checker approvals. The cash controller still uses the old direct mutation methods, so the new request/approval services are not yet the active end-to-end workflow.
+
