@@ -72,7 +72,7 @@ require __DIR__ . '/../workspace/navigation.php';
         : 'Add staff member' ?></h2><?php if (
     $editingId
 ): ?><a href="staff.php">Add someone else</a><?php endif; ?></div>
-    <p>Staff roles do not grant administrator access. Each staff member has a separate sign-in and a console limited to their role and assigned branches.</p>
+    <p>Super Admin access cannot be granted here. Each staff member has a separate sign-in and a console limited to their role and assigned branches.</p>
     <?php if (
         !$branches
     ): ?><p role="alert">You need an assigned active branch before adding staff.</p><?php else: ?>
