@@ -70,3 +70,19 @@ A release candidate is **blocked** if customer privacy/access control, incorrect
 **Next operator instructions:** [Windows/XAMPP handoff](mvp-windows-acceptance-handoff.md). The UAT result cells above are intentionally blank. This checklist now contains 34 scenarios; do not mark any as passed until a human tester executes them on the stated build. Estimate-decision cases reflect the customer-controlled portal workflow added after the original checklist was drafted.
 
 **Automated support:** [MVP test report](mvp-test-report.md); [recovery rehearsal](mvp-recovery-rehearsal.md). Automated CI passing is supporting evidence only, not UAT sign-off. Defer optional partial-device branch transfers per [MVP scope](mvp-stabilization.md).
+
+
+## Integration security acceptance cases (additional; not yet human-tested)
+
+These cases supplement UAT-01 through UAT-34. They verify the safe integration boundary; they do not authorize the excluded source-snapshot features.
+
+| ID | Role | Task and tester action | Expected outcome |
+| --- | --- | --- | --- |
+| UAT-35 | Admin / Staff test account | In a fictional-only environment, request a password reset for a controlled test mailbox. Inspect the application response, staff navigation, application logs and any generated storage folders without copying the reset token into evidence. | Reset response does not disclose whether an account exists; the one-time link is delivered only to the intended mailbox; no staff email-outbox page, archived message body, raw reset URL or token appears in application storage/logs. |
+| UAT-36 | Customer | Open a valid fictional customer tracking session during an active delivery. Inspect the page and its network requests. | Customer sees saved delivery status, attempt history and recorded branch custody only. No live courier map, courier coordinates, GPS polling request or courier identity/location feed is exposed. |
+| UAT-37 | Customer / Staff | Open the recorded branch map and try its fallback/directions link. Inspect page network requests and staff navigation. | Existing Visual branch-map behavior remains usable or provides its explicit fallback. No unreviewed tile endpoint, tile-cache operation, offline cache action or staff-only map control is exposed to anonymous users. |
+| UAT-38 | Staff / Security tester | For every session-authenticated JSON POST endpoint present in the tested build, submit a request with no CSRF token, an invalid token and a valid token. | Missing and invalid tokens are rejected without a write; a valid session-bound token permits only the authorized action. If no JSON POST endpoint is present, record Not applicable and attach the CI guardrail result. |
+| UAT-39 | Admin / Deployment operator | Inspect the tested build's notification configuration and attempt the approved fictional workflow without enabling any unapproved SMS provider. | No SMS is sent through an unreviewed adapter. No provider API key is placed in a URL, browser request, application log or support artifact. Any future SMS integration requires a separate POST-only provider test and approval. |
+| UAT-40 | Deployment operator | Inspect the repository/release root and test unauthenticated requests for research/support documents. | No research DOCX is present at repository root or served as an application asset. Accepted research material, if any, resides under the protected documentation area and is excluded from the public web root. |
+
+Record these six cases in the same run log format as UAT-01 through UAT-34. Automated static checks are supporting evidence, not a human Pass.
