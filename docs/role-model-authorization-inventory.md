@@ -1,0 +1,74 @@
+# Role-model authorization inventory
+
+**Branch:** `role-model-approved-2026-12-03`  
+**Status:** Stage 0 — initial evidence captured; inventory remains open  
+**Scope:** Static inspection of the integration branch only. No production database or deployed host was accessed.
+
+## Confirmed architecture
+
+- Authentication and session freshness are centralized in `app/auth.php`, but authorization is not. `requireAdmin()` grants only the literal legacy `ADMIN` role; `requireRoles()` accepts caller-supplied role lists. `loginAccount()`, `accountHome()`, `currentAdmin()`, and the admin session compatibility keys also contain legacy-role assumptions.
+- `users.role` is a MySQL ENUM containing `ADMIN`, `MANAGER`, `INTAKE_AGENT`, `TECHNICIAN`, `COURIER`, `VIEWER`, and `CASHIER`. The fresh schema does not yet contain the approved role names.
+- `user_branch_assignments` is already the branch-scope source of truth. It supports multiple explicit assignments and a default branch. Intake and cash services check active branch assignments at query/service level.
+- Existing staff-management scope is **administrator-owned**, not manager-owned: `staffScopeSql()` permits management only when every branch assigned to the target account is also assigned to the acting administrator. It excludes `ADMIN` targets. `staffLockAdmin()` locks and validates a legacy `ADMIN` actor.
+- Branch creation, editing, activation/deactivation and directory access are currently legacy-Admin-only. `branchList()` and `branchLoad()` are global operations.
+- The migration runner is CLI-only and has a pending-migration registry in `tools/migration_support.php`. It applies SQL files sequentially, without a transaction around the complete migration sequence; the runner explicitly warns that MySQL DDL can partially apply. A role migration must therefore be restartable/idempotent and have explicit preflight/postflight checks. Do not assume a failed migration can be rolled back transactionally.
+
+## Confirmed role-sensitive surfaces
+
+| Surface | Current evidence | Required treatment |
+|---|---|---|
+| Sign-in and session | `app/auth.php` tests `ADMIN` for admin login/home/current-admin | Replace with canonical role policy; preserve session invalidation when role changes |
+| Staff administration | `app/staff/repository.php`, `admin/staff.php` assume active Admin actor and exclude Admin targets | Split global Super Admin governance from assigned-branch Branch Manager staff administration; prevent privilege escalation |
+| Branch administration | `app/staff/branches.php`, `admin/branches.php` require Admin; branch directory is global | Super Admin only for global branch lifecycle; no implicit Branch Manager assignment on new branch |
+| Intake | `app/intake/repository.php` permits ADMIN/MANAGER/INTAKE_AGENT in actor lock; intake branches are assignment-scoped | Front Desk and Branch Manager intake authority as approved; retain assignment enforcement |
+| Cash desk | `admin/cash.php`, `app/payments/repository.php` have separate bill issue, cash payment, void, correction, refund, handover role lists | Front Desk may perform approved payment/pickup; all exceptional financial actions require maker-checker; never allow self-approval |
+| Reports/workspace | `app/console/workspace.php` contains role-based view/report gates; cash view includes Admin/Manager/Cashier | Rebuild around explicit capabilities and branch scope; Front Desk retains cash operations, not management approvals |
+| Audit history | `admin/audit-history.php` directly checks `role === ADMIN` | Restrict global/cross-branch audit to Super Admin; define scoped branch audit for Branch Manager |
+| Dashboard | `admin/dashboard.php` calls `requireAdmin()` and displays an operations overview | Separate global governance dashboard from branch operational workspace |
+| Staff labels/forms | `staffRoles()` currently offers Manager, Intake Agent, Technician, Courier, Cashier, Viewer; admin cannot be granted through form | Replace old roles with approved roles while preserving legacy mapping in migration |
+| Fresh schema | `database/schema.sql` role ENUM is legacy-only | Add compatibility enum values before any data mapping; do not remove legacy enum values in the same release |
+
+## Financial-control findings
+
+The payment repository has useful transaction and branch-scope controls, including row locking, balance revalidation, idempotency keys for cash receipts, immutable bill-change records and audit events. However, exceptional actions are currently direct role grants:
+- unpaid bill void: ADMIN or MANAGER;
+- paid-bill correction: ADMIN or MANAGER;
+- refund: ADMIN or CASHIER;
+- no separate approver identity or maker-checker record is enforced in the inspected path.
+
+This is a material gap against the approved policy. The role refactor must not simply map CASHIER to FRONT_DESK and retain refund authority. Refund, void, reversal/correction, exceptional discount and write-off must be modeled as a request plus a distinct authorized Branch Manager approval, with branch match, reason, actor separation, transaction locking and immutable audit history. Existing legacy actions must fail closed until that workflow exists.
+
+## Migration and compatibility constraints
+
+1. Keep user rows separate. `INTAKE_AGENT` and `CASHIER` map independently to `FRONT_DESK`; no account merge or user-ID replacement.
+2. Map `MANAGER` to `BRANCH_MANAGER` and `ADMIN` to `SUPER_ADMIN`, after a preflight inventory of active Admins and their assignments.
+3. Preserve user IDs, emails, password hashes, active flags, branch assignment rows, default flags and historical actor IDs.
+4. New role values must be added to the ENUM before mapping existing values. Legacy values remain accepted during the compatibility window; remove them only in a later separately verified cleanup.
+5. A migration must detect unknown role values and unsafe Admin/Manager assignment states before writing. It must report counts and stop on ambiguity, rather than silently guessing.
+6. Existing `tools/migrate.php` executes trusted SQL files sequentially. Add the role migration to `migrationPending()` and `migrationPrintStatus()`; verify it using disposable databases and rerun-after-interruption tests. Do not run it against live data as part of this development task.
+
+## Required remaining Stage 0 inspection
+
+The following areas are identified from the repository tree and still need file-by-file authorization review before the central policy is finalized:
+
+- Ticket issue/draft/evidence and customer interaction controllers/services.
+- Technician assignment, repair status transitions, QA and part requests.
+- Inventory stock operations, acquisition costs, reservations, quarantine, stocktaking, transfers, losses, recoveries and valuation.
+- Courier delivery runs, dispatch, delivery attempts and cash remittance.
+- Location administration, reports, exports, activity feeds and audit queries.
+- Seed/demo/reset/create-admin tools, learning simulations, role labels/navigation and all docs.
+- API endpoints and any direct SQL role comparisons not behind controller guards.
+- Existing PHP, browser, migration, concurrency and workflow tests plus CI workflows.
+
+The full tree contains 292 files. GitHub code search is default-branch-only, so it is not authoritative for this branch. This inventory is based on exact-ref file reads; remaining surfaces must be fetched from this branch, not inferred from default-branch search excerpts.
+
+## Stage 0 exit criteria
+
+- Every route, API, service, query scope, CLI tool, seed, test and UI role label is classified by capability and branch scope.
+- Each sensitive action has a documented allow/deny matrix, including direct-service invocation and cross-branch negative cases.
+- No implementation changes to permission behavior until the inventory and tests cover the affected path.
+- Stage 0 evidence and its remaining gaps are updated before Stage 1 implementation begins.
+
+## Safety boundary
+
+This is a development inventory only. It does not authorize live migration, account changes, production deployment, merge to the default branch, or weakening existing security controls.
