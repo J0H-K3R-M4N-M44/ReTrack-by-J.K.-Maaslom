@@ -109,6 +109,10 @@ branchReject(
     'Branch Manager must not create or edit global branch records.',
 );
 branchReject(
+    fn() => branchSetActive($pdo, $assignedStaffId, $branchId, $version, false),
+    'Branch Manager must not activate or deactivate global branches.',
+);
+branchReject(
     fn() => branchLoad($pdo, $branchId, $assignedStaffId),
     'Branch Manager must not load global branch records through the service layer.',
 );
