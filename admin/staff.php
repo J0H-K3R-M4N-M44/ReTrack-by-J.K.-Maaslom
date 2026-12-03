@@ -1,9 +1,14 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../app/auth.php';
+require_once __DIR__ . '/../app/authorization/policy.php';
 require_once __DIR__ . '/../app/staff/repository.php';
 startAppSession();
-$admin = requireAdmin();
+$admin = requireAccount();
+if (!rtRoleHasCapability((string) $admin['role'], 'platform.staff.oversee') &&
+    !rtRoleHasCapability((string) $admin['role'], 'branch.staff.manage')) {
+    unavailablePage('You do not have permission to manage staff accounts.', 403);
+}
 $adminId = (int) $admin['user_id'];
 header('Cache-Control: no-store, private');
 header('Referrer-Policy: no-referrer');
@@ -14,7 +19,11 @@ $editingId = 0;
 $action = '';
 try {
     $pdo = getPDO();
-    $branches = intakeBranches($pdo, $adminId);
+    $branches = staffBranches($pdo, $adminId);
+    $allowedRoles = staffAllowedRoles($pdo, $adminId);
+    $staffBackUrl = rtRoleHasCapability((string) $admin['role'], 'platform.staff.oversee')
+        ? 'dashboard.php'
+        : 'staff_home.php';
     foreach ($_SESSION['staff_forms'] ?? [] as $key => $state) {
         if ($state['expires'] < time()) {
             unset($_SESSION['staff_forms'][$key]);
