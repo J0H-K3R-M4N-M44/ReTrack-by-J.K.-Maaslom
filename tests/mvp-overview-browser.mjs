@@ -133,7 +133,12 @@ try {
   await page.waitForURL('**/admin/dashboard.php?tab=overview');
   await page.goto(base + '/admin/staff_home.php?view=queue');
   await page.waitForURL('**/admin/dashboard.php');
-  assert.equal(await page.getByRole('heading', { name: 'Operations overview' }).count(), 1);
+  assert.equal(new URL(page.url()).pathname, '/admin/dashboard.php',
+    'Super Admin was not redirected out of the branch workspace.');
+  await page.goto(base + '/admin/dashboard.php?tab=overview');
+  await page.waitForLoadState('load');
+  assert.equal(await page.getByRole('heading', { name: 'Operations overview' }).count(), 1,
+    'Platform overview did not render after the branch workspace redirect: ' + page.url());
   assert.equal(await page.getByText('Under construction', { exact: true }).count(), 0);
   assert.equal(await page.locator('.construction-mark').count(), 0);
   const quick = page.getByRole('navigation', { name: 'Quick actions' });
