@@ -1,9 +1,26 @@
 # Financial exception approval design
 
-**Status:** design and additive request-schema contract implemented; service/controller workflow remains pending  
+**Status:** implemented on the isolated branch; disposable-MySQL, concurrency, rollback, and browser regression passed in run 47098725308  
 **Branch:** `role-model-approved-2026-12-03`  
 **Scope:** unpaid bill voids, paid-bill total corrections, and refunds  
 **Out of scope for this increment:** ordinary counter payments, paid pickup, bill issuance, live database migration, deployment, and production data changes
+
+## Current implementation status — 2026-12-03
+
+The original sections below document the approved target design and its implementation sequence. They are retained as the design rationale; where they describe controller/service work as pending, the later **Cash desk and approval workflow integration** section supersedes that historical wording.
+
+The current branch implements the target flow:
+
+- Cash desk VOID, CORRECTION and REFUND actions create persisted exception requests. They do not mutate the bill at request time.
+- An assigned, active, independent Branch Manager approves or rejects. Approval revalidates the locked bill and executes the financial mutation atomically with request state and audit writes.
+- Rejection requires a reason. Stale requests close without financial mutation. Direct legacy void/correction/refund service entry points fail closed.
+- The review queue is branch-scoped and maker-excluded; the controller applies CSRF and one-use form protection.
+- Exceptional discounts are deliberately not implemented. No Super Admin operational approval fallback exists.
+- Counter payment and paid pickup remain Front Desk operations; bill issue and exception review remain Branch Manager operations.
+
+The complete disposable-MySQL service regression, including void, correction, partial refund, rejection, stale-state, idempotency, concurrency and injected rollback cases, plus Chrome billing/pickup, COD and staff-workspace checks, passed in [run 47098725308](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47098725308). Static approved-role contracts passed in [run 47099039764](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47099039764).
+
+This verifies the financial exception workflow slice only. It is not a certification of all role-controlled services, inventory, transfer, report/audit, evidence-download, or staff-governance paths. No live database, merge, or deployment operation occurred.
 
 ## 1. Finding
 
