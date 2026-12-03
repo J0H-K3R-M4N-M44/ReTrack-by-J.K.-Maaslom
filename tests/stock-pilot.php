@@ -109,19 +109,22 @@ $manifestItems = array_map('intval', stockRun($pdo,
 expectResult(count($manifestItems) === 2, 'Full-ticket dispatch did not include both devices.');
 expectRefusal(fn() => confirmTransferItem($pdo, $manager['user_id'], $manifestItems[0],
     'IN_TRANSIT', 'receive', 'Received at next branch'), 'assignment at the handling branch');
+$receivingManagerId = insertFixture($pdo,
+    "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'BRANCH_MANAGER')",
+    ['Receiving Branch Manager', $run.'-receiving-manager@example.test', 'unused']);
 stockRun($pdo, 'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
-    [$manager['user_id'], $neighbor]);
-confirmTransferItem($pdo, $manager['user_id'], $manifestItems[0], 'IN_TRANSIT',
+    [$receivingManagerId, $neighbor]);
+confirmTransferItem($pdo, $receivingManagerId, $manifestItems[0], 'IN_TRANSIT',
     'receive', 'Received at next branch');
-expectRefusal(fn() => acceptTransferredRepair($pdo, $manager['user_id'], $manifestId,
-    $ticket, $branch, 'Source manager approved handoff to destination shop.', true),
+expectRefusal(fn() => acceptTransferredRepair($pdo, $receivingManagerId, $manifestId,
+    $ticket, $branch, 'Receiving manager review before complete receipt.', true),
     'manifest changed or is not fully received');
-confirmTransferItem($pdo, $manager['user_id'], $manifestItems[1], 'IN_TRANSIT',
+confirmTransferItem($pdo, $receivingManagerId, $manifestItems[1], 'IN_TRANSIT',
     'receive', 'Received at next branch');
-expectRefusal(fn() => acceptTransferredRepair($pdo, $manager['user_id'], $manifestId,
-    $ticket, $branch, 'Source manager approved handoff to destination shop.', false),
+expectRefusal(fn() => acceptTransferredRepair($pdo, $receivingManagerId, $manifestId,
+    $ticket, $branch, 'Receiving manager accepted incomplete ticket.', false),
     'Confirm whole-ticket receipt');
-acceptTransferredRepair($pdo, $manager['user_id'], $manifestId,
+acceptTransferredRepair($pdo, $receivingManagerId, $manifestId,
     $ticket, $branch, 'Receiving manager accepted complete ticket and customer quote.', true);
 $accepted = stockRun($pdo, 'SELECT accountable_branch_id FROM repair_tickets WHERE ticket_id=?',
     [$ticket])->fetchColumn();
@@ -137,18 +140,19 @@ $receivingTechId = insertFixture($pdo,
     ['Receiving technician', $run.'-receiving-tech@example.test', 'unused']);
 stockRun($pdo, 'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
     [$receivingTechId,$neighbor]);
-consoleSave($pdo, $manager['user_id'], $device, consoleVersion(consoleDevice($pdo, $manager, $device)),
+consoleSave($pdo, $receivingManagerId, $device, consoleVersion(consoleDevice($pdo,
+    ['user_id'=>$receivingManagerId,'role'=>'BRANCH_MANAGER'], $device)),
     ['action'=>'assign', 'technician'=>(string) $receivingTechId]);
 expectResult((int) stockRun($pdo, 'SELECT assigned_technician_id FROM ticket_devices WHERE ticket_device_id=?',
     [$device])->fetchColumn() === $receivingTechId, 'Receiving branch could not assign its technician.');
 expectResult((int) consoleDevice($pdo, ['user_id'=>$receivingTechId,'role'=>'TECHNICIAN'], $device)['ticket_device_id']
     === $device, 'Receiving technician cannot view the accepted repair.');
-stockChange($pdo, $manager['user_id'], $device, $handoffItem, 0, 'reserve');
+stockChange($pdo, $receivingManagerId, $device, $handoffItem, 0, 'reserve');
 $destinationHold = (int) stockRun($pdo,
     'SELECT reservation_id FROM stock_reservations WHERE quote_item_id=? AND branch_id=?',
     [$handoffItem,$neighbor])->fetchColumn();
 expectResult($destinationHold > 0, 'Destination branch did not reserve the approved catalog part.');
-stockChange($pdo, $manager['user_id'], $device, $handoffItem, $destinationHold, 'release');
+stockChange($pdo, $receivingManagerId, $device, $handoffItem, $destinationHold, 'release');
 expectResult((int) stockRun($pdo, 'SELECT COUNT(*) FROM inventory_transactions
     WHERE ticket_device_id=? AND transaction_type=\'TICKET_USE\'', [$device])->fetchColumn() === 0,
     'Destination handoff incorrectly installed or consumed stock.');
