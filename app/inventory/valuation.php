@@ -209,7 +209,7 @@ function partsValuationPropose(PDO $pdo, int $actorId, int $lossId,
 }
 
 /**
- * Different source-branch ADMIN reviews and freezes the submitted valuation.
+ * A different source-branch Branch Manager with inventory exception approval reviews and freezes the submitted valuation.
  * Approval must recheck physical loss and all approved recoveries under locks.
  * No stock, cash, customer balance, tax or general ledger posting occurs.
  */
