@@ -198,7 +198,7 @@ codAssert($remittance['remittance_status'] === 'REVIEWED' &&
     (int) $remittance['reviewed_by_user_id'] === $manager['user_id'],
     'Independent cash receipt and review were not preserved.');
 codRefuse(fn() => deliveryResolveRemittance($pdo, $cashier['user_id'], $run,
-    'REPAYMENT_CONFIRMED', 'Cashier cannot decide a discrepancy.'), 'only an administrator or manager');
+    'REPAYMENT_CONFIRMED', 'Cashier cannot decide a discrepancy.'), 'only a branch manager');
 codRefuse(fn() => deliveryResolveRemittance($pdo, $manager['user_id'], $run,
     'VARIANCE_ACCEPTED', 'Shortage must not be silently accepted.'), 'shortage stays unresolved');
 codRefuse(fn() => deliveryResolveRemittance($pdo, $manager['user_id'], $run,
