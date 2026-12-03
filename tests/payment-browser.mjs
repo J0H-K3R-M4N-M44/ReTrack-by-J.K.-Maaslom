@@ -147,7 +147,8 @@ try {
   await billingAdmin.getByText('Replacement browser test repair', { exact: true }).waitFor();
   await billingAdmin.getByRole('link', { name: 'Void unpaid bill' }).click();
   await billingAdmin.getByRole('heading', { name: 'Void unpaid bill' }).waitFor();
-  const voidForm = billingAdmin.locator('.payments-next-action form.payments-action').filter({ has: billingAdmin.locator('[name=reason]') });
+  const voidSection = billingAdmin.locator('.payments-next-action').filter({ has: billingAdmin.getByRole('heading', { name: 'Void unpaid bill' }) });
+  const voidForm = voidSection.locator('form.payments-action');
   const reasonField = voidForm.locator('[name=reason]');
   await voidForm.locator('[name=confirm]').check();
   await press(billingAdmin, 'Review void');
@@ -156,8 +157,8 @@ try {
   await reasonField.fill('Duplicate invoice generated during counter review; no cash collected.');
   await billingAdmin.screenshot({ path: correctionScreens + '/bill-void-entry-1440.png', fullPage: true });
   await press(billingAdmin, 'Review void');
-  await billingAdmin.locator('.payments-next-action').getByText('Reason:', { exact: false }).waitFor();
-  assert((await billingAdmin.locator('.payments-next-action').innerText()).includes(
+  await voidSection.getByText('Reason:', { exact: false }).waitFor();
+  assert((await voidSection.innerText()).includes(
     'Duplicate invoice generated during counter review; no cash collected.'),
     'Void review did not retain the entered reason.');
   await billingAdmin.screenshot({ path: correctionScreens + '/bill-void-confirmation-1440.png', fullPage: true });
