@@ -444,6 +444,73 @@ if (in_array('--financial-exceptions', $argv, true)) {
             ->fetchColumn() === $changesBeforeReject,
         'Rejected requests must not create a financial ledger mutation.',
     );
+
+    require_once __DIR__ . '/checkout-concurrency.php';
+    $makerTwo = $makeActor('FRONT_DESK', $branch);
+    $raceTicket = insertFixture($pdo,
+        "INSERT INTO repair_tickets (ticket_code,record_stage,case_state,customer_id,intake_branch_id,
+            accountable_branch_id,accepted_by_user_id,arrival_method,intake_date,issued_at,
+            terms_accepted,terms_signature_path,terms_signed_at)
+         VALUES (?,'ISSUED','OPEN',?,?,?,?,'WALK_IN',UTC_DATE(),UTC_TIMESTAMP(),1,'fixture',UTC_TIMESTAMP())",
+        [$run . '-RACE', $customer, $branch, $branch, $manager['user_id']]);
+    $raceDevice = insertFixture($pdo,
+        "INSERT INTO ticket_devices (ticket_id,child_sequence,item_code,device_type_snapshot,reported_symptoms,
+            condition_notes,serial_number_snapshot,accessory_checklist_completed,repair_status,custody_state,physical_location_id)
+         VALUES (?,1,?,'Laptop','Exception concurrency test','Checked',?,1,'READY_FOR_PICKUP','AT_LOCATION',?)",
+        [$raceTicket, $run . '-RACE-01', $run . '-RACE-SN', $location]);
+    $raceQuote = insertFixture($pdo,
+        "INSERT INTO repair_quotes (ticket_device_id,version_no,quote_status,labor_amount,total_amount,prepared_by_user_id)
+         VALUES (?,1,'APPROVED',60,60,?)", [$raceDevice, $manager['user_id']]);
+    $pdo->prepare("INSERT INTO repair_quote_items (quote_id,item_type,description,quantity,unit_price,line_total)
+        VALUES (?,'LABOR','Concurrency fixture repair',1,60,60)")->execute([$raceQuote]);
+    $raceTicketVersion = cashTicketVersion(cashPageTicket($pdo, $manager, $raceTicket));
+    $raceBill = cashIssueFinalBill($pdo, $manager['user_id'], $raceTicket, $raceTicketVersion);
+    $raceBillRecord = cashBillDetails($pdo, $first, $raceBill);
+    $raceReason = 'Duplicate bill request concurrency test.';
+    $raceResults = raceCheckout('exception-request', [
+        [
+            'user_id' => $frontDesk,
+            'target_id' => $raceBill,
+            'item_id' => $raceBillRecord['version'],
+            'technician_id' => json_encode([
+                'action' => 'VOID', 'amount' => null, 'reason' => $raceReason,
+                'nonce' => bin2hex(random_bytes(32)),
+            ], JSON_THROW_ON_ERROR),
+        ],
+        [
+            'user_id' => $makerTwo,
+            'target_id' => $raceBill,
+            'item_id' => $raceBillRecord['version'],
+            'technician_id' => json_encode([
+                'action' => 'VOID', 'amount' => null, 'reason' => $raceReason,
+                'nonce' => bin2hex(random_bytes(32)),
+            ], JSON_THROW_ON_ERROR),
+        ],
+    ], $raceBill, $raceBillRecord['version']);
+    $acceptedRequests = array_values(array_filter(
+        $raceResults, static fn(string $result): bool => str_starts_with($result, 'ok:'),
+    ));
+    expectResult(
+        count($acceptedRequests) === 1 && count(array_filter(
+            $raceResults, static fn(string $result): bool => str_contains($result, 'already pending'),
+        )) === 1,
+        'Concurrent makers must create exactly one pending request: ' . implode(' / ', $raceResults),
+    );
+    preg_match('/^ok:([0-9]+)$/D', $acceptedRequests[0], $requestMatch);
+    $raceRequestId = (int) $requestMatch[1];
+    $approvalResults = raceCheckout('exception-approve', [
+        ['user_id' => $makerManager],
+        ['user_id' => $checkerManager],
+    ], $raceRequestId, 'approve');
+    expectResult(
+        count(array_filter($approvalResults, static fn(string $result): bool => $result === 'APPROVED')) === 1 &&
+        count(array_filter($approvalResults, static fn(string $result): bool => str_contains($result, 'no longer pending'))) === 1,
+        'Concurrent checkers must execute exactly one approval: ' . implode(' / ', $approvalResults),
+    );
+    expectResult(
+        cashBillDetails($pdo, $first, $raceBill)['bill_status'] === 'VOIDED',
+        'Concurrent approval race did not leave the bill voided exactly once.',
+    );
     echo "PASS: financial exception maker/checker, branch isolation, void/correction/refund, rejection, idempotency, stale-state and rollback controls.\\n";
     exit();
 }
