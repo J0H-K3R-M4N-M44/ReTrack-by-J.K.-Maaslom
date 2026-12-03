@@ -2,7 +2,7 @@ name: MVP dashboard usability regression
 
 on:
   push:
-    branches: [MVP-Stabilization, MVP-UX-Polish-2026-11-25, MVP-Role-Overviews-2026-11-26, MVP-Cross-Role-Browser-Evidence-2026-11-29]
+    branches: [MVP-Stabilization, MVP-UX-Polish-2026-11-25, MVP-Role-Overviews-2026-11-26, MVP-Cross-Role-Browser-Evidence-2026-11-29, integrity-review-2026-12-04]
     paths:
       - 'admin/dashboard.php'
       - 'index.php'
@@ -65,6 +65,10 @@ on:
       - 'tests/staff-workspace.php'
       - 'tests/staff-consoles.php'
       - '.github/workflows/mvp-stabilization.yml'
+      - 'app/authorization/**'
+      - 'database/migrations/role_model_compatibility.sql'
+      - 'tests/authorization-policy.php'
+      - 'tests/role-migration-contract.php'
       - 'app/dashboard_data.php'
       - 'database/schema.sql'
       - 'database/migrations/repair_qa.sql'
@@ -78,6 +82,20 @@ permissions:
   contents: read
 
 jobs:
+  role-policy-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify canonical role policy and additive migration contracts
+        run: |
+          set -euo pipefail
+          php -l app/authorization/policy.php
+          php -l tests/authorization-policy.php
+          php tests/authorization-policy.php
+          php -l tests/role-migration-contract.php
+          php tests/role-migration-contract.php
+
   dashboard:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
