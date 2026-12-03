@@ -6,7 +6,7 @@
 
 ## What this milestone establishes
 
-- The canonical six-role policy has an exact, regression-tested capability set.
+- The canonical six-role policy now has an exact capability-set assertion in the policy regression test; execution of that updated test is still pending verification.
 - Legacy role aliases are tested for equivalent policy behavior without merging user identities.
 - Operational capability checks are tested against explicit branch assignment, inactive accounts, and cross-branch denial.
 - The policy remains deliberately unwired to controllers and domain services.
