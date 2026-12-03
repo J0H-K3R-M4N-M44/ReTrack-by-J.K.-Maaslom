@@ -352,7 +352,7 @@ deliveryReviewRemittance($pdo, $manager['user_id'], $overRun,
 codRefuse(fn() => deliveryResolveRemittance($pdo, $manager['user_id'], $overRun,
     'REPAYMENT_CONFIRMED', 'No shortage exists.'), 'only valid for a cash shortage');
 codRefuse(fn() => deliveryResolveRemittance($pdo, $cashier['user_id'], $overRun,
-    'VARIANCE_ACCEPTED', 'Cashier cannot approve own cash count.'), 'only an administrator or manager');
+    'VARIANCE_ACCEPTED', 'Cashier cannot approve own cash count.'), 'only a branch manager');
 deliveryResolveRemittance($pdo, $manager['user_id'], $overRun,
     'VARIANCE_ACCEPTED', 'Manager physically verified the PHP 1.00 overage.');
 $overResolution = $pdo->query('SELECT decision, decision_note FROM delivery_remittance_resolutions
