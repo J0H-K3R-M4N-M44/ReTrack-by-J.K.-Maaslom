@@ -24,8 +24,8 @@ $financeAdmin=insertFixture($pdo,"INSERT INTO users
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
     [$financeAdmin,$branch]);
 $unrelated=insertFixture($pdo,"INSERT INTO users
-    (full_name,email,password_hash,role) VALUES (?,?,?,'ADMIN')",
-    ['Unrelated finance administrator',$run.'-unrelated@example.test','unused']);
+    (full_name,email,password_hash,role) VALUES (?,?,?,'BRANCH_MANAGER')",
+    ['Unrelated branch manager',$run.'-unrelated@example.test','unused']);
 $unrelatedBranch=insertFixture($pdo,'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
     [$run.'-VAL-OTHER','Unrelated workshop']);
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
