@@ -43,6 +43,17 @@ $pdo->prepare(
 $managerId = (int) $pdo->lastInsertId();
 $pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id,is_default) VALUES (?,?,1)')
     ->execute([$managerId, $branchId]);
+if (($fixturePath = getenv('STAFF_GOVERNANCE_FIXTURE')) !== false && $fixturePath !== '') {
+    $directory = dirname($fixturePath);
+    if (!is_dir($directory) && !mkdir($directory, 0700, true) && !is_dir($directory)) {
+        throw new RuntimeException('Unable to create staff governance fixture directory.');
+    }
+    file_put_contents($fixturePath, json_encode([
+        'manager_email' => $managerEmail,
+        'manager_password' => 'BranchManager2026!',
+    ], JSON_THROW_ON_ERROR), LOCK_EX);
+    chmod($fixturePath, 0600);
+}
 $values = staffReadValues([
     'full_name' => 'Test Technician',
     'email' => ' Staff.Test@Example.test ',
