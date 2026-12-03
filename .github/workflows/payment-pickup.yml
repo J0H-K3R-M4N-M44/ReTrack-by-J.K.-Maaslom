@@ -76,6 +76,9 @@ jobs:
           ];
           PHP
           php -l app/payments/repository.php
+          php -l app/inventory/stocktaking.php
+          php -l admin/stocktaking.php
+          php -l tests/stocktaking.php
           php -l app/console/workspace.php
           php -l app/console/repository.php
           php -l admin/cash.php
