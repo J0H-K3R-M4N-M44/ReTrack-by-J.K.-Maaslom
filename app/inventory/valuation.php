@@ -98,6 +98,22 @@ function lossValuationSource(string $source, string $reference, string $explanat
 }
 
 /** Receiving branch proposes an append-only PHP valuation for the CURRENT loss. */
+function lossValuationAuthorizeBranchManager(PDO $pdo, int $actorId, int $branchId): void
+{
+    $staff=stockRun($pdo,'SELECT role,is_active FROM users WHERE user_id=? FOR UPDATE',[$actorId])->fetch();
+    if (!$staff || !(int)$staff['is_active'] ||
+        !in_array($staff['role'],['BRANCH_MANAGER','MANAGER'],true)) {
+        throw new DomainException('Only an active Branch Manager may manage financial loss valuations.');
+    }
+    $assignment=stockRun($pdo,'SELECT a.user_id FROM user_branch_assignments a
+        JOIN branches b ON b.branch_id=a.branch_id
+        WHERE a.user_id=? AND a.branch_id=? AND b.is_active=1 FOR UPDATE',
+        [$actorId,$branchId])->fetchColumn();
+    if (!$assignment) {
+        throw new DomainException('The Branch Manager is not assigned to the required active branch.');
+    }
+}
+
 function partsValuationPropose(PDO $pdo, int $actorId, int $lossId,
     string $expectedMissing, string $unitCost, string $source,
     string $reference, string $explanation, bool $confirmed, int $acquisitionRecordId=0): int
@@ -139,7 +155,7 @@ function partsValuationPropose(PDO $pdo, int $actorId, int $lossId,
         if (!$manifest || $manifest['status']==='CANCELLED') {
             throw new DomainException('The transfer is unavailable for a financial valuation.');
         }
-        stockAuthorizeManager($pdo,$actorId,(int)$manifest['to_branch_id']);
+        lossValuationAuthorizeBranchManager($pdo,$actorId,(int)$manifest['to_branch_id']);
         if ($actorId===(int)$manifest['initiated_by_user_id']) {
             throw new DomainException('The original dispatcher cannot propose their own loss valuation.');
         }
@@ -235,11 +251,7 @@ function partsValuationDecide(PDO $pdo, int $actorId, int $valuationId,
         if (!$manifest || $manifest['status']==='CANCELLED') {
             throw new DomainException('The transfer is unavailable for valuation approval.');
         }
-        stockAuthorizeManager($pdo,$actorId,(int)$manifest['from_branch_id']);
-        $role=stockRun($pdo,'SELECT role FROM users WHERE user_id=?',[$actorId])->fetchColumn();
-        if ($role!=='ADMIN') {
-            throw new DomainException('Only an independent source-branch administrator may approve a monetary valuation.');
-        }
+        lossValuationAuthorizeBranchManager($pdo,$actorId,(int)$manifest['from_branch_id']);
         $itemId=(int)stockRun($pdo,'SELECT inventory_transfer_item_id FROM stock_transfer_loss_cases
             WHERE loss_case_id=?',[$lossId])->fetchColumn();
         stockRun($pdo,'SELECT inventory_transfer_item_id FROM inventory_transfer_items
@@ -257,7 +269,7 @@ function partsValuationDecide(PDO $pdo, int $actorId, int $valuationId,
             (int)$loss['reviewed_by_user_id'],
             (int)$valuation['prepared_by_user_id']
         ],true)) {
-            throw new DomainException('A different administrator must independently review the financial loss.');
+            throw new DomainException('A different Branch Manager assigned to the source branch must independently review the financial loss.');
         }
         if ($decision==='approve') {
             $physical=lossValuationPhysicalSnapshot($pdo,$lossId,
@@ -318,16 +330,35 @@ function partsValuationHistory(PDO $pdo, int $actorId, int $lossId): array
         JOIN inventory_transfers transfer ON transfer.inventory_transfer_id=item.inventory_transfer_id
         WHERE loss.loss_case_id=?',[$lossId])->fetch();
     if (!$case) throw new DomainException('Financial loss history is unavailable.');
-    $check=stockRun($pdo,"SELECT 1 FROM users u
+    $sourceAccess=stockRun($pdo,"SELECT 1 FROM users u
         JOIN user_branch_assignments a ON a.user_id=u.user_id
         JOIN branches b ON b.branch_id=a.branch_id
-        WHERE u.user_id=? AND u.is_active=1 AND u.role IN ('ADMIN','MANAGER')
-          AND b.is_active=1 AND a.branch_id IN (?,?) LIMIT 1",
-        [$actorId,(int)$case['from_branch_id'],(int)$case['to_branch_id']])->fetchColumn();
-    if (!$check) throw new DomainException('Financial loss history is unavailable.');
-    return stockRun($pdo,'SELECT valuation_id,revision_no,status,remaining_quantity,
-        unit_cost_php,exposure_php,cost_basis,cost_reference,part_acquisition_cost_id,report_reason,
-        prepared_by_user_id,prepared_at,reviewed_by_user_id,reviewed_at,review_reason
+        WHERE u.user_id=? AND u.is_active=1 AND u.role IN ('BRANCH_MANAGER','MANAGER')
+          AND b.is_active=1 AND a.branch_id=? LIMIT 1",
+        [$actorId,(int)$case['from_branch_id']])->fetchColumn();
+    $destinationAccess=stockRun($pdo,"SELECT 1 FROM users u
+        JOIN user_branch_assignments a ON a.user_id=u.user_id
+        JOIN branches b ON b.branch_id=a.branch_id
+        WHERE u.user_id=? AND u.is_active=1 AND u.role IN ('BRANCH_MANAGER','MANAGER')
+          AND b.is_active=1 AND a.branch_id=? LIMIT 1",
+        [$actorId,(int)$case['to_branch_id']])->fetchColumn();
+    if (!$sourceAccess && !$destinationAccess) {
+        throw new DomainException('Financial loss history is unavailable.');
+    }
+    if ($sourceAccess) {
+        return stockRun($pdo,'SELECT valuation_id,revision_no,status,remaining_quantity,
+            unit_cost_php,exposure_php,cost_basis,cost_reference,part_acquisition_cost_id,report_reason,
+            prepared_by_user_id,prepared_at,reviewed_by_user_id,reviewed_at,review_reason
+            FROM stock_transfer_loss_valuations WHERE loss_case_id=?
+            ORDER BY revision_no DESC LIMIT 5',[$lossId])->fetchAll();
+    }
+    // Receiving-branch managers see the exposure and workflow history, not
+    // the sending branch's unit cost, supplier reference or acquisition record.
+    return stockRun($pdo,"SELECT valuation_id,revision_no,status,remaining_quantity,
+        NULL AS unit_cost_php,exposure_php,'SOURCE_COST_REDACTED' AS cost_basis,
+        NULL AS cost_reference,NULL AS part_acquisition_cost_id,NULL AS report_reason,
+        prepared_by_user_id,prepared_at,reviewed_by_user_id,reviewed_at,
+        'Source cost evidence is not displayed in the receiving-branch view.' AS review_reason
         FROM stock_transfer_loss_valuations WHERE loss_case_id=?
-        ORDER BY revision_no DESC LIMIT 5',[$lossId])->fetchAll();
+        ORDER BY revision_no DESC LIMIT 5",[$lossId])->fetchAll();
 }
