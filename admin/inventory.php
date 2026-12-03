@@ -4,7 +4,7 @@ require_once __DIR__ . '/../app/auth.php';
 require_once __DIR__ . '/../app/intake/repository.php';
 require_once __DIR__ . '/../app/inventory/stock_ops.php';
 startAppSession();
-$user = requireRoles(['ADMIN','MANAGER']);
+$user = requireRoles(['BRANCH_MANAGER','MANAGER']);
 header('Cache-Control: no-store, private');
 $error = '';
 $notice = $_SESSION['inventory_notice'] ?? '';
