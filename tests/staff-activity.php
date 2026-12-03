@@ -31,6 +31,8 @@ try {
     $cashier = ['role' => 'CASHIER', 'user_id' => $accounts['CASHIER']];
     $counts = static fn(array $user): array => array_map('intval', activityUnreadCounts($pdo, $user));
     $all = ['repairs' => 129, 'payments' => 20, 'pickups' => 19];
+    expectValue([], activityGroups('ADMIN'), 'Super Admin has no branch staff activity groups');
+    expectValue([], activityGroups('SUPER_ADMIN'), 'Canonical Super Admin has no branch staff activity groups');
     expectValue($all, $counts($manager), 'manager sees all three categories');
     expectValue(['payments' => 20, 'pickups' => 19], $counts($cashier), 'cashier sees counter activity');
     expectValue(['repairs' => 129], $counts($tech), 'technician sees assigned repairs');
