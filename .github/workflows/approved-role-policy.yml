@@ -5,7 +5,12 @@ on:
     branches: [role-model-approved-2026-12-03]
     paths:
       - 'app/authorization/**'
+      - 'app/console/workspace.php'
+      - 'app/console/repository.php'
       - 'app/payments/repository.php'
+      - 'admin/cash.php'
+      - 'admin/cash-exceptions.php'
+      - 'views/payments/**'
       - 'tests/authorization-policy.php'
       - 'tests/migrations.php'
       - 'tests/role-migration-contract.php'
@@ -36,6 +41,12 @@ jobs:
         run: |
           php -l app/authorization/policy.php
           php -l app/payments/repository.php
+          php -l app/console/workspace.php
+          php -l app/console/repository.php
+          php -l admin/cash.php
+          php -l admin/cash-exceptions.php
+          php -l views/payments/desk.php
+          php -l views/payments/exceptions.php
           php -l tests/authorization-policy.php
           php -l tests/migrations.php
           php -l tests/role-migration-contract.php
