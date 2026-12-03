@@ -18,6 +18,14 @@ if ($canonicalRole === RT_ROLE_SUPER_ADMIN) {
     header('Location: dashboard.php');
     exit();
 }
+$roleLabels = [
+    RT_ROLE_BRANCH_MANAGER => 'Branch Manager',
+    RT_ROLE_FRONT_DESK => 'Front Desk',
+    RT_ROLE_TECHNICIAN => 'Technician',
+    RT_ROLE_COURIER => 'Courier',
+    RT_ROLE_VIEWER => 'Viewer',
+];
+$roleLabel = $roleLabels[$canonicalRole];
 $descriptions = [
     RT_ROLE_BRANCH_MANAGER => [
         'Manager console',
