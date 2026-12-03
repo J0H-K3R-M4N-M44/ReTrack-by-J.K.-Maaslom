@@ -62,9 +62,9 @@ expectRefusal(fn()=>stocktakeDesk($pdo,$outsider,$branch),'outside');
 expectRefusal(fn()=>stocktakeCount($pdo,$outsider,$first,$a,'5.000','0.000',0,
     '5.000',$note,true),'outside your active assigned branch');
 expectRefusal(fn()=>stocktakeCount($pdo,$cashier['user_id'],$first,$a,'5.000','0.000',0,
-    '5.000',$note,true),'active branch manager');
+    '5.000',$note,true),'Branch Manager');
 expectRefusal(fn()=>stocktakeCount($pdo,$admin,$first,$a,'5.000','0.000',0,
-    '5.000',$note,true),'active branch manager');
+    '5.000',$note,true),'Branch Manager');
 expectRefusal(fn()=>stocktakeCount($pdo,$manager['user_id'],$first,$a,'4.000','0.000',0,
     '5.000',$note,true),'Stock changed');
 expectRefusal(fn()=>stocktakeCount($pdo,$manager['user_id'],$first,$a,'5.000','0.000',0,
