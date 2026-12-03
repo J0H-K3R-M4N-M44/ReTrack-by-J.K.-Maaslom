@@ -239,3 +239,77 @@ A fresh read of `app/auth.php` on this branch confirms these legacy assumptions 
 `admin/audit-history.php` independently checks literal `ADMIN`. These are not cosmetic labels: they affect authentication eligibility, session identity, route selection and audit visibility. They must be migrated together with session freshness and direct-route regression tests. Do not solve them with a blind string replacement or by treating Super Admin as a branch operator.
 
 The policy module remains intentionally unwired. The next safe work is to finish the complete route/API/service/report/export inventory and add direct-invocation negative tests, then implement authentication/session canonicalization in a separately testable slice. Do not start a broad authorization rollout until the inventory exit criteria are met.
+
+
+## Stage 0 route, service and operational inventory — follow-up batch
+
+This batch was inspected from the exact implementation branch, not the repository default branch. It expands the prior service/controller notes into concrete call-site groups and records the remaining implementation implications.
+
+### Intake, repair, parts and customer interactions
+
+| Entry point / service | Current enforcement found | Target treatment / test requirement |
+|---|---|---|
+| `admin/intake_create.php`, `admin/intake_issue.php`, `admin/ticket.php` | Controller role lists still use ADMIN/MANAGER/INTAKE_AGENT; ticket read path uses assigned branch | Front Desk and Branch Manager intake/ticket capabilities; explicitly test Front Desk cannot perform manager-only or technical actions |
+| `app/intake/repository.php` | Actor is locked and checked against ADMIN/MANAGER/INTAKE_AGENT inside write path | Replace with canonical Front Desk/Branch Manager capability plus active explicit branch assignment, not controller-only checks |
+| `app/intake/drafts.php`, `app/intake/rules.php` | Draft reads and edits join active branch assignments; branch IDs are checked against available assignments | Preserve exact branch predicate; test forged branch IDs and cross-branch draft IDs |
+| `admin/device.php`, `app/console/repository.php` | Device view has broad legacy role list; assignment and QA are separately restricted; Technician progress is technician-only and assigned-device scoped | Front Desk gets only intake/device visibility and condition/evidence actions; Branch Manager assigns; Technician changes repair progress; independent QA actor. Direct service and POST tests required |
+| `admin/quote.php`, `app/quotes/repository.php` | Quote controller allows legacy Admin/Manager/Technician/Intake Agent; service distinguishes technical quote edits from intake/customer communication | Split quote capabilities. Front Desk may communicate and process customer decisions; Technician/authorized manager retain technical estimate preparation; do not broaden all quote mutations |
+| `admin/part_requests.php`, `app/parts/requests.php` | Technician-only assigned repair request creation; Admin/Manager review; branch/device consistency checks | Preserve Technician-only request creation and move review to assigned Branch Manager. Test unassigned Technician, Front Desk, Super Admin and wrong-branch reviewer denial |
+| `admin/customer-interactions.php`, `app/customer/interactions.php` | Staff actions permit Admin/Manager/Technician; decision/close actions permit Admin/Manager; customer actions use private tracking credentials | Front Desk needs customer communication but not internal diagnostics; Technician sees repair-relevant interactions; Branch Manager decides/ closes operational requests. Verify ticket/branch scoping and customer-token authorization separately |
+| `track.php`, `app/public/tracking.php` | Public tracking uses private token or short code plus PIN; exposes explicitly selected safe columns and customer-visible events; quote decisions and interaction actions require unexpired session and CSRF | Not a staff-role route. Preserve public privacy boundary; add regression for token/PIN, CSRF, session expiry, no private notes/contacts/serials/evidence leakage, quote revision binding and interaction ownership |
+
+### Workshop, custody, stock and financial inventory
+
+| Entry point / service | Current enforcement found | Target treatment / test requirement |
+|---|---|---|
+| `app/console/repository.php`, `app/console/workspace.php` | Technician list is assigned-device scoped; technician assignment and QA are separate; role-to-view logic is legacy string based | Map each operation to explicit capability; deny Front Desk technical assignment/progress and deny Technician cashiering/staff administration |
+| `app/console/transfers.php`, `admin/transfers.php` | Transfer execution permits Admin/Manager/Courier with branch assignment; responsibility acceptance separately checks Admin/Manager at destination | Courier may execute assigned transfer only; Branch Manager accepts responsibility only at explicitly assigned destination. Test source/destination separation and cross-branch scope |
+| `app/inventory/stock_ops.php` | Shared `stockAuthorizeManager()` requires active Admin/Manager and assigned active branch; adjustments, quarantine and count review have separate maker/checker logic | Convert helper to Branch Manager-only branch capability; retain independent reviewer and immutable evidence. Super Admin must not be treated as an operational manager |
+| `app/inventory/stocktaking.php`, `admin/stocktaking.php` | Operations use branch manager helper; final sign-off still explicitly requires ADMIN and a different actor | Final sign-off must be a different active Branch Manager assigned to same branch; reject opener/counter, unassigned manager and Super Admin |
+| `app/inventory/acquisition_costs.php`, `admin/acquisition_costs.php` | Proposal uses branch manager helper; approval explicitly requires ADMIN plus different actor | Independent assigned Branch Manager at same branch; test proposal/approval separation and no Super Admin substitution |
+| `app/inventory/transfers.php`, `app/inventory/losses.php`, `app/inventory/recoveries.php`, `app/inventory/valuation.php`, `admin/parts_transfers.php` | Origin/destination manager checks, maker/receiver separation and source-branch financial review; valuation approval still literal ADMIN | Preserve branch-direction semantics. Each stage requires the correct assigned Branch Manager and independent actor. Test wrong branch, initiator approval, reporter approval and Super Admin denial |
+| `app/inventory/reservations.php` | Admin/Manager/Technician accepted; Technician is install-only | Branch Manager manages reserve/release/return/quarantine; assigned Technician may install only for assigned repair; Front Desk/Courier/Viewer denied |
+| `app/inventory/evidence.php`, `admin/stock_evidence.php` | Evidence access is branch-scoped; service comments explicitly exclude cashiers/technicians/other branches | Branch Manager-only evidence review/download; direct URL denial and cross-branch file access tests |
+| `app/payments/repository.php`, `admin/cash.php` | Receipt recording includes Admin/Manager/Cashier; final bill issue and unpaid void allow Admin/Manager; correction allows Admin/Manager; refund allows Admin/Cashier | Front Desk records validated ordinary payments; bill issue responsibility needs explicit Branch Manager policy confirmation; void/correction/refund must be disabled until separate request/approval maker-checker exists. Keep cash receipt and COD remittance distinct |
+| `app/delivery/repository.php`, `admin/deliveries.php` | Manager/Admin assign and reassign; Courier executes; remittance receipt includes Admin/Manager/Cashier; discrepancy review is manager/admin | Branch Manager assigns/reviews, Courier executes assigned run and records COD, Front Desk receives branch remittance, different Branch Manager resolves discrepancy. Test courier cannot assign/review and Front Desk cannot claim COD |
+| `app/console/audit_history.php`, `admin/audit-history.php` | Service and page are literal ADMIN-only; query combines branch operational events, staff/branch events and cross-branch transfers | Split global platform audit (Super Admin) from assigned-branch operational audit (Branch Manager); carefully scope every UNION arm, related branch and export. Do not expose global staff/branch history to Branch Manager |
+
+### Staff governance, reporting, activity, tools and fixtures
+
+| Entry point / service | Current enforcement found | Target treatment / test requirement |
+|---|---|---|
+| `app/staff/repository.php`, `admin/staff.php` | Staff role choices are legacy; actor lock requires literal ADMIN; target scope is administrator-owned and excludes Admin targets | Super Admin creates/manages Branch Managers and assignments; Branch Manager manages non-elevated staff only within all assigned branches; prevent role elevation and shared-account scope escape |
+| `app/staff/branches.php`, `admin/branches.php` | Branch write services lock literal ADMIN; list/load are global | Super Admin only; branch creation must not auto-assign managers |
+| `app/staff/locations.php`, `admin/locations.php` | Admin/Manager allowed; service handles operational storage locations | Branch Manager within explicit branch assignment; not global platform governance |
+| `app/console/reports.php`, `admin/reports.php`, `views/console/reports.php` | Report definitions vary by legacy role; SQL applies assigned branch predicates and Technician assigned-device filters; demand report is Admin/Manager-only | Rebuild each report from capabilities; audit every query, filter, pagination and export path. Super Admin global summaries must not silently become operational reports; Front Desk only approved counter/payment views |
+| `app/console/activity.php`, `admin/activity.php` | Activity groups keyed by legacy role; a separate literal Admin check controls a wider view | Map groups to capabilities; Branch Manager sees assigned-branch activity only; Super Admin may see global audit but not operational work by default |
+| `app/dashboard_data.php`, `admin/dashboard.php` | Dashboard query uses branch assignments associated with a legacy Admin actor; controller calls `requireAdmin()` | Replace with separate platform governance overview and branch operational workspace. Test global metrics are not leaked to Branch Manager |
+| `views/workspace/navigation.php` | Navigation branches on ADMIN/MANAGER/INTAKE_AGENT/CASHIER/TECHNICIAN/COURIER/VIEWER | Update only after route/service permissions; navigation must never be treated as enforcement |
+| `tools/create_admin.php` | CLI-only bootstrap inserts literal ADMIN | Rename/rework as explicit Super Admin bootstrap with safe duplicate/preflight rules; no branch operational assignment implied |
+| `tools/simulation_data.php`, `tools/seed.php` | Separate Manager, Technician, Intake Agent and Cashier demo users; workflow actor references use identity keys | Preserve distinct Front Desk demo identities; fixture references remain identity-based, never collapse Cashier and Intake Agent into one user |
+| `app/learning/simulations.php` | Learning scenarios keyed to old roles and old permissions | Rewrite scenarios to approved role responsibilities after service adoption |
+| Existing tests | Branch/staff/payment/stocktake/acquisition tests assert legacy Admin/Manager/Cashier behavior; browser suites assert navigation and reports | Extend rather than mechanically replace: positive and negative role matrix, direct URL/POST/service invocation, multi-branch, maker-checker, public tracking and report-export isolation |
+
+### Endpoint and exposure observations
+
+- The exact branch tree has no top-level `api/` directory and no `api/courier_location.php` or `customer/track.php` path. The public customer tracking entry point is root `track.php`; the customer tracking service is `app/public/tracking.php`.
+- This batch did not locate a dedicated courier live-location endpoint in the exact branch tree. Do not reintroduce GPS features or infer that the previously excluded live-courier tracking surface is safe. Recheck route aliases, rewrite rules and deployment webroot before any future exposure.
+- Public tracking is a distinct token/PIN-based customer surface, not an authenticated staff API. It still needs its own abuse, privacy, CSRF and information-disclosure regression tests.
+- Sensitive downloads include intake evidence, inventory/stock evidence and any generated reports. Each download must revalidate current user, active branch assignment and record ownership at request time; hidden links are insufficient.
+- No code changes to runtime authorization were made during this inventory pass.
+
+## Corrections to earlier inventory wording
+
+The current exact-branch `database/schema.sql` already includes the three canonical enum values alongside all legacy values, and `database/migrations/role_model_compatibility.sql` plus migration-runner detection are present. Earlier introductory wording that described the fresh schema as legacy-only is historical and superseded by the Stage 1 compatibility checkpoint below. The schema migration still does not convert existing user rows.
+
+## Stage 0 disposition
+
+The inventory is materially expanded but **Stage 0 remains open**. The following are still required before closure:
+
+1. Exhaustive scan of every PHP request handler and included service for direct role comparisons, authorization helpers and mutating actions; capture any routes not listed above.
+2. Exhaustive report/export/download SQL review, including all query branches and UNION arms.
+3. Route/rewrite/webroot review to establish all externally reachable PHP endpoints, especially whether any legacy courier-location handler is routed indirectly.
+4. A final role/action/branch-scope matrix that maps each service function and each direct controller action to its canonical capability and negative tests.
+5. Add direct-call denial tests for high-risk services before policy adoption; no broad central-policy wiring yet.
+
+This is a student EDP project. The working objective is a defensible, demonstrable academic system with coherent role boundaries and repeatable local automated evidence. A production deployment, live migration, hosted pilot, full manual UAT campaign or release certification is not assumed or required unless the project owner separately chooses that scope. The no-merge/no-deploy boundary remains in force, but it is a safety constraint rather than a presumption that deployment will occur.
