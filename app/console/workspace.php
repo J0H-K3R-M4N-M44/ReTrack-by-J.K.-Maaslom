@@ -30,9 +30,11 @@ function consoleView(array $user, array $input): string
 {
     $allowed = match ($user['role']) {
         'COURIER' => ['overview', 'queue', 'history'],
+        // Front Desk identities share intake/cash capabilities, not repair-queue access.
+        'INTAKE_AGENT', 'CASHIER' => ['overview', 'drafts', 'cash'],
         default => ['overview', 'queue', 'board', 'history'],
     };
-    if (in_array($user['role'], ['ADMIN', 'MANAGER', 'INTAKE_AGENT', 'CASHIER'], true)) {
+    if (in_array($user['role'], ['ADMIN', 'MANAGER'], true)) {
         $allowed[] = 'drafts';
         $allowed[] = 'cash';
     }
