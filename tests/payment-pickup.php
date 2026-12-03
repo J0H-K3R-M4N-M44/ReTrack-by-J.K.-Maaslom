@@ -168,11 +168,11 @@ if ($browserFixture) {
     stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
         [$lossReviewerId,$branch]);
     $emails['loss_reviewer'] = $lossReviewerEmail;
-    // A distinct source-branch ADMIN reviews cost, independent of dispatcher and loss reviewer.
+    // A distinct source-branch Branch Manager reviews cost, independent of dispatcher and loss reviewer.
     $valuationReviewerEmail="$run-independent-finance@example.test";
     $valuationReviewerId=insertFixture($pdo,
-        "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'ADMIN')",
-        ['Independent financial valuation administrator',$valuationReviewerEmail,$hash]);
+        "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'MANAGER')",
+        ['Independent financial valuation manager',$valuationReviewerEmail,$hash]);
     stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
         [$valuationReviewerId,$branch]);
     $emails['valuation_reviewer']=$valuationReviewerEmail;
