@@ -131,4 +131,4 @@ policyAssert(!rtCanAccessBranchCapability('FRONT_DESK', 'finance.exception.appro
          'Inactive account must fail: ' . $role);
  }
  
-echo "PASS: canonical role policy, exact capability contract, legacy compatibility and explicit branch scope.\\n";
+echo "PASS: canonical role policy, exact capability contract, legacy compatibility and explicit branch scope.\n";
