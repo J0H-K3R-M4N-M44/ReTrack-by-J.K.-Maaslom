@@ -231,9 +231,10 @@ $codBillRefunded = cashBillDetails($pdo, $cashier, $bill);
 codRefuse(fn() => cashRequestBillException($pdo, $cashier['user_id'], $bill,
     $codBillCorrected['version'], 'REFUND', '5.00',
     'Duplicate COD refund from a stale screen.', bin2hex(random_bytes(32)), true), 'bill changed');
-codRefuse(fn() => cashRecordBillChange($pdo, $cashier['user_id'], $bill,
-    $codBillRefunded['version'], 'refund', '0.01',
-    'COD refund beyond remaining due.', true), 'refund due');
+codRefuse(fn() => cashRequestBillException($pdo, $cashier['user_id'], $bill,
+    $codBillRefunded['version'], 'REFUND', '0.01',
+    'COD refund beyond remaining due.', bin2hex(random_bytes(32)), true),
+    'exceeds the currently refundable balance');
 codAssert($codBillRefunded['refund_due_cents'] === 0 &&
     count($codBillRefunded['payments']) === 1 &&
     $codBillRefunded['payments'][0]['payment_method'] === 'CASH_ON_DELIVERY' &&
