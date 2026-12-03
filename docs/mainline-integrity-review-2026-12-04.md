@@ -118,7 +118,7 @@ Remaining authorization work includes direct repair actions not covered by the c
 
 A follow-up audit found the legacy `ADMIN` alias still inherited Branch Manager repair queue, board, cash-desk and repair-detail access in the console despite the canonical policy mapping `ADMIN` to `SUPER_ADMIN`. This was an actual role-separation defect, not merely a navigation inconsistency.
 
-The console now derives report, queue, board, cash, repair-detail, assignment, progress and QA access from explicit capabilities. Super Admin is limited to its platform workspace and no longer inherits branch repair/cash operations. Front Desk navigation exposes intake/drafts/cash but not repair queues, boards or history. The shared workspace navigation is now capability-driven for those areas. The payment browser journey now uses a Branch Manager for unpaid-bill void/reissue and asserts that Super Admin cannot open branch repair or cash destinations. Staff activity groups are also capability-driven: Super Admin receives no branch staff activity feed, Front Desk receives counter-payment/pickup activity, and Branch Manager retains repair/payment/pickup oversight. Courier workspace lists are limited to tickets with a delivery run currently assigned to that courier.
+The console now derives report, queue, board, cash, repair-detail, assignment, progress and QA access from explicit capabilities. Super Admin is limited to its platform workspace and no longer inherits branch repair/cash operations. Front Desk navigation and its default overview expose intake/drafts/cash only, not repair queues, boards, history, repair counts or repair-detail links. The shared workspace navigation is now capability-driven for those areas. The payment browser journey now uses a Branch Manager for unpaid-bill void/reissue and asserts that Super Admin cannot open branch repair or cash destinations. Staff activity groups are also capability-driven: Super Admin receives no branch staff activity feed, Front Desk receives counter-payment/pickup activity, and Branch Manager retains repair/payment/pickup oversight. Courier workspace lists are limited to tickets with a delivery run currently assigned to that courier.
 
 Some remaining branch inventory routes and the verified acquisition-cost register still have legacy ADMIN guards; those are explicitly not considered migrated. This correction does not imply complete Super Admin isolation across the entire application.
 
@@ -128,7 +128,13 @@ Some remaining branch inventory routes and the verified acquisition-cost registe
 
 Legacy account rows and roles remain unchanged. Existing `MANAGER` and `CASHIER` accounts are interpreted through the policy; no account is merged or remapped. `staff-management.php` now covers Super Admin manager creation, Branch Manager creation/update/deactivation, single-branch restrictions, cross-branch/shared-account denial, peer-manager denial, Super Admin denial, token lifecycle and pagination. A separate disposable CI job now runs the PHP governance regression and the Super Admin/Branch Manager browser journey to avoid mutating the shared repair-operations fixture.
 
-At this checkpoint, the new isolated staff-governance workflow is running. Do not call the milestone fully verified until the exact current head passes both the PHP and browser portions.
+The isolated staff-governance PHP and browser job passed on commit `7678f1b0`; exact-head CI is being rerun after subsequent Front Desk overview corrections. Do not call the entire authorization milestone fully verified until the latest head passes all required jobs.
+
+### 17. Front Desk overview no longer queries or exposes repair queue data
+
+Capability enforcement exposed a secondary UI dependency: the Front Desk default overview still called the repair-device repository and rendered repair counts/actions, even though Front Desk had been removed from repair queue/detail capabilities. `admin/staff_home.php` now loads only the Front Desk user's own intake drafts and authorized counter-bill summary; `views/console/overview.php` no longer offers repair queue actions or repair-status counts to Front Desk. The role view is keyed by canonical role, and the staff workspace header uses the canonical role label. The activity browser regression now explicitly asserts that Front Desk sees no repair queue action/count while retaining payment and pickup unread activity.
+
+An initial exact-branch browser run exposed the issue as a missing activity header (the workspace failed while trying to query repair devices). The server-side overview path and browser assertions have been corrected; the latest exact-head workflow is queued/running.
 
 ## Implementation checkpoint — 4 December 2026
 
