@@ -56,6 +56,14 @@ foreach ($f['accounts'] as $roleName => $roleAccount) {
 $admin = ['user_id' => 1, 'role' => 'ADMIN'];
 workspaceCheck(consoleView($admin, []) === 'overview', 'Admin console fallback should remain an overview.');
 workspaceCheck(
+    consoleView(['user_id' => 900001, 'role' => 'SUPER_ADMIN'], ['view' => 'queue']) === 'overview',
+    'Super Admin must not inherit branch operations while canonical controllers are pending.',
+);
+workspaceCheck(
+    consoleView(['user_id' => 900002, 'role' => 'UNKNOWN'], ['view' => 'queue']) === 'overview',
+    'Unknown roles must fail closed to the overview.',
+);
+workspaceCheck(
     consoleView($f['accounts']['COURIER'], ['view' => 'board']) === 'overview',
     'Courier must not open the repair board.',
 );
