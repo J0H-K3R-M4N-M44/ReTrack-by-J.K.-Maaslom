@@ -106,7 +106,7 @@ try {
             $values = [
                 'full_name' => $user['full_name'],
                 'email' => $user['email'],
-                'role' => $user['role'],
+                'role' => rtCanonicalRole((string) $user['role']) ?? '',
                 'branches' => array_map('intval', array_column($user['assignments'], 'branch_id')),
                 'default_branch' => '',
             ];
