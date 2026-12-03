@@ -78,7 +78,7 @@ expectRefusal(fn()=>lossValuationAmount(1000000001,100),'pilot quantity');
 expectRefusal(fn()=>partsValuationPropose($pdo,$receiver['user_id'],$lossId,'2.000',
     '1250.25','UNKNOWN',$costRef,$reason,true),'verified purchase-cost basis');
 expectRefusal(fn()=>partsValuationPropose($pdo,$cashier['user_id'],$lossId,'2.000',
-    '1250.25',$source,$costRef,$reason,true),'branch manager');
+    '1250.25',$source,$costRef,$reason,true),'Branch Manager');
 expectRefusal(fn()=>partsValuationPropose($pdo,$unrelated,$lossId,'2.000',
     '1250.25',$source,$costRef,$reason,true),'not assigned');
 expectRefusal(fn()=>partsValuationPropose($pdo,$receiver['user_id'],$lossId,'1.000',
