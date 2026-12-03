@@ -509,7 +509,7 @@ try {
   await financeAdmin.getByText('Latest approved exposure:',{exact:false}).first().waitFor();
   await financeAdmin.getByText('PHP 0.00',{exact:false}).first().waitFor();
   // Full monthly shelf stocktaking is audit-only, not a stock count adjustment.
-  // A manager physically counts all source-branch SKUs and a different ADMIN
+  // A manager physically counts all source-branch SKUs and a different Branch Manager
   // must sign a zero-variance reconciliation.
   await manager.goto(base+'/admin/stocktaking.php?branch='+fixture.branch);
   await manager.setViewportSize({width:360,height:900});
@@ -552,9 +552,9 @@ try {
   await submitStocktake.locator('[name=confirm]').check();
   await submitStocktake.locator('button[value=submit]').click();
   await manager.getByRole('status').getByText('Stocktake submitted',{exact:false}).waitFor();
-  await financeAdmin.goto(base+'/admin/stocktaking.php?branch='+fixture.branch);
-  const signoffSection=financeAdmin.locator('section.dashboard-card').filter({
-    has:financeAdmin.locator('summary').filter({
+  await reviewer.goto(base+'/admin/stocktaking.php?branch='+fixture.branch);
+  const signoffSection=reviewer.locator('section.dashboard-card').filter({
+    has:reviewer.locator('summary').filter({
       hasText:'Independent sign-off or return for recount'
     })
   }).first();
@@ -562,15 +562,15 @@ try {
     hasText:'Independent sign-off or return for recount'
   }).click();
   const finalSignoff=signoffSection.locator('form').filter({
-    has:financeAdmin.locator('button[value=decide]')
+    has:reviewer.locator('button[value=decide]')
   });
   await finalSignoff.locator('[name=decision]').selectOption('signoff');
   await finalSignoff.locator('[name=reason]').fill(
     'Independently inspected counts, current reservations and lack of any outstanding variances.');
   await finalSignoff.locator('[name=confirm]').check();
   await finalSignoff.locator('button[value=decide]').click();
-  await financeAdmin.getByRole('status').getByText('Independent stocktake decision recorded',{exact:false}).waitFor();
-  await financeAdmin.getByText('SIGNED_OFF',{exact:false}).first().waitFor();
+  await reviewer.getByRole('status').getByText('Independent stocktake decision recorded',{exact:false}).waitFor();
+  await reviewer.getByText('SIGNED_OFF',{exact:false}).first().waitFor();
   await financeAdmin.context().close();
   await reviewer.context().close();
   await admin.context().close();
