@@ -71,6 +71,11 @@ foreach ($roles as $index => $role) {
     $staff[] = ['user_id' => $id, 'role' => $role];
 }
 [$manager,$first,$second] = $staff;
+$independentManagerId = insertFixture($pdo,
+    "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'MANAGER')",
+    ['Independent branch manager', "$run-independent-manager@example.test", $hash]);
+$pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)')
+    ->execute([$independentManagerId, $branch]);
 $customer = insertFixture($pdo, 'INSERT INTO customers (full_name,normalized_name) VALUES (?,?)',
     ['Pickup Test','pickup test']);
 $ticket = insertFixture($pdo,
@@ -517,15 +522,24 @@ if (in_array('--financial-exceptions', $argv, true)) {
 
 $voidRecord = cashBillDetails($pdo, $first, $voidBill);
 $originalLineCount = count($voidRecord['items']);
-expectRefusal(fn() => cashVoidUnpaidBill($pdo, $first['user_id'], $voidBill,
-    $voidRecord['version'], 'Wrong amount', true), 'Only an administrator or manager');
-cashVoidUnpaidBill($pdo, $manager['user_id'], $voidBill, $voidRecord['version'],
-    'Incorrect approved estimate was selected; preparing corrected bill.', true);
+expectRefusal(fn() => cashVoidUnpaidBill($pdo, $manager['user_id'], $voidBill,
+    $voidRecord['version'], 'Direct mutation must be disabled.', true), 'disabled');
+$voidRequest = cashRequestBillException(
+    $pdo, $manager['user_id'], $voidBill, $voidRecord['version'], 'VOID', null,
+    'Incorrect approved estimate was selected; preparing corrected bill.',
+    bin2hex(random_bytes(32)), true,
+);
+expectResult(
+    cashDecideBillException($pdo, $independentManagerId, $voidRequest, true, '') === 'APPROVED',
+    'Independent Branch Manager must approve and execute the void.',
+);
 $voided = cashBillDetails($pdo, $first, $voidBill);
 expectResult($voided['bill_status'] === 'VOIDED' && count($voided['items']) === $originalLineCount &&
     trim((string) $voided['void_reason']) !== '', 'Voiding must retain the original bill and line items.');
-expectRefusal(fn() => cashVoidUnpaidBill($pdo, $manager['user_id'], $voidBill,
-    $voided['version'], 'Duplicate void', true), 'Only an issued bill');
+expectRefusal(fn() => cashRequestBillException(
+    $pdo, $manager['user_id'], $voidBill, $voided['version'], 'VOID', null,
+    'Duplicate void', bin2hex(random_bytes(32)), true,
+), 'bill changed');
 $replacementVersion = cashTicketVersion(cashPageTicket($pdo, $manager, $voidTicket));
 $replacementBill = cashIssueFinalBill($pdo, $manager['user_id'], $voidTicket, $replacementVersion);
 $replacement = cashBillDetails($pdo, $first, $replacementBill);
@@ -569,8 +583,10 @@ $secondView = cashBillDetails($pdo,$second,$bill);
 $pay($first,$firstView['version'],'40.00');
 expectRefusal(fn() => $pay($second,$secondView['version'],'100.00'), 'bill changed');
 $partPaid = cashBillDetails($pdo, $manager, $bill);
-expectRefusal(fn() => cashVoidUnpaidBill($pdo, $manager['user_id'], $bill,
-    $partPaid['version'], 'Cannot void a bill after cash collection.', true), 'financial activity');
+expectRefusal(fn() => cashRequestBillException(
+    $pdo, $manager['user_id'], $bill, $partPaid['version'], 'VOID', null,
+    'Cannot void a bill after cash collection.', bin2hex(random_bytes(32)), true,
+), 'Only an unpaid issued bill');
 $current = cashBillDetails($pdo,$second,$bill);
 expectResult($current['balance_cents'] === 16000, 'Expected a PHP 160 balance.');
 expectRefusal(fn() => $pickup($current['version']), 'full bill balance');
@@ -597,22 +613,45 @@ expectResult($returned['repair_status'] === 'COMPLETED' && $returned['custody_st
 echo "PASS: bill issuance, stale review, partial payment, overpayment refusal, pickup and closure.\n";
 
 // Correct a paid bill after pickup and race two refund reviews against the same version.
-cashRecordBillChange($pdo, $manager['user_id'], $bill, $closed['version'],
-    'correction', '180.00', 'Remove duplicate work charge', true);
+expectRefusal(fn() => cashRecordBillChange(
+    $pdo, $manager['user_id'], $bill, $closed['version'],
+    'correction', '180.00', 'Direct mutation must be disabled', true,
+), 'disabled');
+$correctionRequest = cashRequestBillException(
+    $pdo, $manager['user_id'], $bill, $closed['version'], 'CORRECTION', '180.00',
+    'Remove duplicate work charge.', bin2hex(random_bytes(32)), true,
+);
+expectResult(
+    cashDecideBillException($pdo, $independentManagerId, $correctionRequest, true, '') === 'APPROVED',
+    'Independent Branch Manager must approve the paid-bill correction.',
+);
 $corrected = cashBillDetails($pdo, $first, $bill);
 expectResult($corrected['refund_due_cents'] === 2000 && cashAmountCents($corrected['total_amount']) === 20000,
     'The reduction should preserve the original total and create a PHP 20 refund due.');
-cashRecordBillChange($pdo, $first['user_id'], $bill, $corrected['version'],
-    'refund', '20.00', 'Returned at counter', true);
-expectRefusal(fn() => cashRecordBillChange($pdo, $second['user_id'], $bill, $corrected['version'],
-    'refund', '20.00', 'Duplicate cashier review', true), 'bill changed');
+$refundRequest = cashRequestBillException(
+    $pdo, $first['user_id'], $bill, $corrected['version'], 'REFUND', '20.00',
+    'Returned at counter.', bin2hex(random_bytes(32)), true,
+);
+expectRefusal(fn() => cashRequestBillException(
+    $pdo, $second['user_id'], $bill, $corrected['version'], 'REFUND', '20.00',
+    'Duplicate cashier review.', bin2hex(random_bytes(32)), true,
+), 'already pending');
+expectResult(
+    cashDecideBillException($pdo, $independentManagerId, $refundRequest, true, '') === 'APPROVED',
+    'Independent Branch Manager must approve and execute the refund.',
+);
 $refunded = cashBillDetails($pdo, $first, $bill);
-expectRefusal(fn() => cashRecordBillChange($pdo, $second['user_id'], $bill, $refunded['version'],
-    'refund', '0.01', 'Excess cash', true), 'refund due');
+expectRefusal(fn() => cashRequestBillException(
+    $pdo, $second['user_id'], $bill, $refunded['version'], 'REFUND', '0.01',
+    'Excess cash.', bin2hex(random_bytes(32)), true,
+), 'exceeds the currently refundable balance');
 expectResult($refunded['refund_due_cents'] === 0 && $refunded['case_state'] === 'CLOSED'
     && count($refunded['payments']) === 2, 'Refund changed closure or original receipts.');
-cashRecordBillChange($pdo, $manager['user_id'], $bill, $refunded['version'],
-    'correction', '190.00', 'Customer approved replacement charge', true);
+$secondCorrectionRequest = cashRequestBillException(
+    $pdo, $manager['user_id'], $bill, $refunded['version'], 'CORRECTION', '190.00',
+    'Customer approved replacement charge.', bin2hex(random_bytes(32)), true,
+);
+cashDecideBillException($pdo, $independentManagerId, $secondCorrectionRequest, true, '');
 $increased = cashBillDetails($pdo, $second, $bill);
 expectResult($increased['balance_cents'] === 1000, 'Expected PHP 10 due after the second correction.');
 $pay($second, $increased['version'], '10.00');
