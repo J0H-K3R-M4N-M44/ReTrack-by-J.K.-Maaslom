@@ -7,11 +7,11 @@ if (PHP_SAPI!=='cli' || !isset($pdo,$staff,$run,$branch)) {
 require_once __DIR__ . '/../app/inventory/stocktaking.php';
 [$manager,$cashier,,$secondManager,$technician]=$staff;
 $admin=insertFixture($pdo,"INSERT INTO users (full_name,email,password_hash,role)
-    VALUES (?,?,?,'ADMIN')",['Stocktake first verifier',$run.'-count-admin@example.test','unused']);
+    VALUES (?,?,?,'MANAGER')",['Stocktake first verifier',$run.'-count-admin@example.test','unused']);
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
     [$admin,$branch]);
 $signer=insertFixture($pdo,"INSERT INTO users (full_name,email,password_hash,role)
-    VALUES (?,?,?,'ADMIN')",['Independent final stock auditor',$run.'-signoff-admin@example.test','unused']);
+    VALUES (?,?,?,'MANAGER')",['Independent final stock auditor',$run.'-signoff-admin@example.test','unused']);
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
     [$signer,$branch]);
 $otherBranch=insertFixture($pdo,'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
