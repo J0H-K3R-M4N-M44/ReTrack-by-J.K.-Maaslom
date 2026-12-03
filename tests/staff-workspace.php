@@ -277,6 +277,7 @@ workspaceCheck(
     'Cash scope failed',
 );
 workspaceDenied(fn() => consoleDevice($pdo, $cashier, $f['device']));
+workspaceDenied(fn() => consoleDevice($pdo, $f['accounts']['INTAKE_AGENT'], $f['device']));
 workspaceDenied(fn() => consoleCashDesk($pdo, $tech, []));
 workspaceCheck(count(consoleStartTrend($pdo, $tech)) === 7, 'Missing trend dates');
 $pdo->prepare("UPDATE ticket_devices SET repair_status='TESTING' WHERE ticket_device_id=?")->execute([$f['device']]);
