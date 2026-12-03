@@ -59,7 +59,7 @@ if (in_array('--concurrency', $argv, true) || in_array('--stock-pilot', $argv, t
     $roles[] = 'TECHNICIAN';
 }
 if ($browserFixture) {
-    $roles = array_merge($roles, ['ADMIN', 'INTAKE_AGENT', 'TECHNICIAN', 'COURIER', 'VIEWER']);
+    $roles = array_merge($roles, ['ADMIN', 'BRANCH_MANAGER', 'INTAKE_AGENT', 'TECHNICIAN', 'COURIER', 'VIEWER']);
 }
 $emails = [];
 foreach ($roles as $index => $role) {
