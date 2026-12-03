@@ -3,6 +3,9 @@ import fs from 'node:fs';
 import { chromium } from 'playwright-core';
 const url = process.env.REPAIRTRACK_TEST_URL;
 const site = process.env.REPAIRTRACK_TEST_SITE;
+const governanceFixturePath = process.env.STAFF_GOVERNANCE_FIXTURE;
+assert(governanceFixturePath, 'STAFF_GOVERNANCE_FIXTURE is required');
+const governanceFixture = JSON.parse(fs.readFileSync(governanceFixturePath, 'utf8'));
 assert(url && ['localhost', '127.0.0.1'].includes(new URL(url).hostname));
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH || process.cwd() + '/qa/chromium',
@@ -88,7 +91,7 @@ try {
   assert(staff.url().endsWith('/admin/login.php'));
 
   const manager = await pageFor();
-  await login(manager, 'demo.user2@example.test', 'DemoRepair2026!');
+  await login(manager, governanceFixture.manager_email, governanceFixture.manager_password);
   await manager.waitForURL('**/staff_home.php');
   await manager.getByRole('link', { name: 'Staff accounts', exact: true }).click();
   await manager.waitForURL('**/staff.php');
