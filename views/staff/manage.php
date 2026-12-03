@@ -178,7 +178,7 @@ require __DIR__ . '/../workspace/navigation.php';
  foreach ($list['rows'] as $row): ?><tr><td><strong><?= h(
     $row['full_name'],
 ) ?></strong><br><span><?= h($row['email']) ?></span></td><td><?= h(
-    staffRoles()[$row['role']] ?? $row['role'],
+    staffRoles()[rtCanonicalRole((string) $row['role']) ?? $row['role']] ?? 'Unrecognized role',
 ) ?></td><td><?= h($row['branch_codes']) ?></td><td><?= $row['is_active']
     ? 'Active'
     : ($row['has_pending_link']
