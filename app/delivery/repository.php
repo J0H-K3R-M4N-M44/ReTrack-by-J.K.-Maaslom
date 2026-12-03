@@ -700,7 +700,7 @@ function deliveryReviewRemittance(
     $pdo->beginTransaction();
     try {
         $actor = cashLockActor($pdo, $actorId);
-        if (!deliveryCanManage($actor)) {
+        if (!rtRoleHasCapability((string) $actor['role'], 'delivery.remittance.review')) {
             throw new DomainException('Only a Branch Manager can review a courier remittance.');
         }
         $query = $pdo->prepare(
@@ -788,7 +788,7 @@ function deliveryResolveRemittance(
     $pdo->beginTransaction();
     try {
         $actor = cashLockActor($pdo, $actorId);
-        if (!deliveryCanManage($actor)) {
+        if (!rtRoleHasCapability((string) $actor['role'], 'delivery.remittance.review')) {
             throw new DomainException('Only a Branch Manager can resolve a remittance discrepancy.');
         }
         $query = $pdo->prepare(
