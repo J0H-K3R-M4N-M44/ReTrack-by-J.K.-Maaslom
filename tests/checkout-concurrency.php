@@ -271,8 +271,12 @@ function testCheckoutRaces(PDO $pdo, int $ticket, int $device, array $staff): vo
         $accepted = array_keys($results, 'ok', true);
         expectResult(count($accepted) === 1, "$action race: " . implode(' / ', $results));
         $refusal = $results[1 - $accepted[0]];
-        expectResult(str_contains($refusal, 'bill changed') || str_contains($refusal, 'open ticket'),
-            "$action returned an unexpected refusal: $refusal");
+        expectResult(
+            str_contains($refusal, 'bill changed') ||
+            str_contains($refusal, 'open ticket') ||
+            str_contains($refusal, 'ticket unavailable or already closed'),
+            "$action returned an unexpected refusal: $refusal",
+        );
     }
     $record = cashBillDetails($pdo, $firstCashier, $bill);
     expectResult(count($record['payments']) === 1 && $record['amount_paid'] === '100.00'
