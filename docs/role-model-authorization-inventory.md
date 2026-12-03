@@ -112,3 +112,17 @@ These findings reinforce that the central policy must express **capabilities plu
 - The repository has substantial CLI integration tests, concurrency tests, browser workflows and multiple GitHub Actions workflows. The role migration must add to the established migration test harness and CI rather than creating a disconnected one-off check.
 - Because the current migration runner has no all-files transaction, migration recovery tests need to simulate a partially completed schema/data migration and prove a rerun completes safely without remapping or losing account identities.
 - A role-based change touches many tests and seed fixtures; do not update expected strings mechanically. Tests must assert authority boundaries and deny paths, not merely that a new role label appears.
+
+
+## High-value inventory approval paths found
+
+Further inspection of inventory accounting identified additional literal Admin-only approvals that must be deliberately remapped, not left behind as dead legacy checks:
+
+- **Purchase/acquisition cost:** `app/inventory/acquisition_costs.php` allows a Branch Manager/Admin to propose evidence, but only literal ADMIN to approve/reject it. Approval is distinct-actor and branch-specific. Replace the reviewer role with a different assigned Branch Manager at that same branch.
+- **Transfer loss:** `app/inventory/losses.php` separates the receiving-branch report from the origin-branch decision and rejects the initiating manager as approver. Preserve the origin-branch reviewer requirement and require an assigned Branch Manager there.
+- **Transfer recovery:** `app/inventory/recoveries.php` stages recovered quantity at the receiving branch and requires independent source-branch approval; the reporter and loss reporter are excluded from approval. Preserve all actor-separation and reconciliation checks.
+- **Transfer loss valuation:** `app/inventory/valuation.php` requires source-branch Admin approval after receiving-branch proposal, with distinct actors and checks against approved source-branch cost evidence. Replace literal Admin with a different active Branch Manager explicitly assigned to the source branch.
+- **Stock reservations/part use:** `app/inventory/reservations.php` permits Manager/Admin/Technician with technicians restricted to install-only. Retain Technician installation authority only for assigned repair work; reserve/release/return/quarantine controls remain Branch Manager-only and branch-scoped.
+- **Inventory authorization helpers:** `stockAuthorizeManager()` is the central branch-scoped manager/admin gate reused by several inventory modules. It is a useful migration seam, but changing it alone is insufficient because individual services contain additional literal Admin-only sign-off rules.
+
+These workflows are financially material. Their approval roles and origin/destination branch semantics must be explicit in the capability map and regression tests. Super Admin must not silently substitute as a branch approver.
