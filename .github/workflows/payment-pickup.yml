@@ -17,6 +17,7 @@ on:
       - 'tests/cod-delivery.php'
       - 'tests/cod-delivery-browser.mjs'
       - 'tools/migration_support.php'
+      - 'tools/migrate.php'
       - 'admin/**'
       - 'views/**'
       - 'css/**'
