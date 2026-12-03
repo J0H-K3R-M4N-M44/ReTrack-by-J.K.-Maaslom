@@ -64,8 +64,8 @@ workspaceCheck(
     'Technician must not open the cash desk.',
 );
 workspaceCheck(
-    consoleView($f['accounts']['INTAKE_AGENT'], ['view' => 'cash']) === 'overview',
-    'Intake agent must not open the cash desk.',
+    consoleView($f['accounts']['INTAKE_AGENT'], ['view' => 'cash']) === 'cash',
+    'Legacy Intake Agent identity must retain the approved combined Front Desk cash-desk capability.',
 );
 $device = consoleDevice($pdo, $tech, $f['device']);
 $ticket = (int) $device['ticket_id'];
