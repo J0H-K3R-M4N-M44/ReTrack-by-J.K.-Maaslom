@@ -436,3 +436,13 @@ Added static service-contract assertions and included payment repository syntax 
 
 **Next:** implement disposable-MySQL service tests for authorized and denied roles, same-branch independent approval, self/cross-branch/inactive-account denial, duplicate nonce and pending-request behavior, stale requests, and transaction rollback. Only after those tests pass should the cash controller be migrated and the direct mutators disabled.
 
+## Financial exception database regression checkpoint — 2026-12-03
+
+Added disposable-MySQL regression coverage for maker self-approval denial, cross-branch checker denial, Super Admin operational denial, independent same-branch Branch Manager execution, Front Desk request submission, duplicate pending-request prevention, idempotent nonce retry after execution, and stale-request closure after an intervening payment.
+
+The first full workflow attempt exposed a migration-order defect: \`staff_workspace.sql\` rewrote the users role ENUM to legacy-only labels after the canonical role migration. Removed that conflicting statement so the dedicated role migration remains authoritative.
+
+GitHub Actions run [47090948063](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47090948063) passed the PHP payment/pickup regression step on disposable MySQL 8.0.46, including the new financial exception mode. The overall workflow browser checks were still running at documentation time, so full-workflow success is not claimed.
+
+Correction/refund, rejection, duplicate approval, concurrency and rollback-injection tests remain outstanding. Legacy direct mutation methods and the existing cash controller remain unchanged and still bypass the new service workflow. No live database, merge, or deployment operation occurred.
+
