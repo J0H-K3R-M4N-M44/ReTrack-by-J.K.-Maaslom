@@ -9,7 +9,7 @@
 
 **Mainline is not yet verified against the approved role and financial-control model.** The latest main commit message describes a Front Desk consolidation and Super Admin / Branch Manager separation, but the inspected PHP and schema still implement the legacy role model. A separate role-model branch contains a canonical capability policy, compatibility migration and additional financial exception work, but it has a separate root history and must not be bulk-merged into main.
 
-Do not treat this review as a production acceptance certificate. No application code was changed in this review branch.
+Do not treat this review as a production acceptance certificate. The review branch now contains a non-enforcing canonical role/capability policy, additive compatibility schema, and regression contracts. No existing controller or domain service has been switched to the new policy; the mainline runtime authorization behavior remains unchanged.
 
 ## Confirmed findings
 
@@ -67,6 +67,23 @@ No GitHub Actions run was returned for reviewed main SHA `685c55885f9271cf5f1931
 - Public tracking uses an explicit customer-safe column list and requires PIN verification for short-code access.
 
 These are positive source observations only; they do not replace host-level verification of HTTPS, Apache configuration, filesystem permissions, MySQL settings, rate limits, backup/restore and actual deployment configuration.
+
+### 7. Session lifetime documentation mismatch — medium
+
+`app/auth.php` currently expires staff sessions after 30 minutes and refreshes `last_activity` on every request. The workflow blueprint describes a 60-minute meaningful-inactivity timeout and explicitly excludes background polling from extending a session. This discrepancy needs a focused session-policy change and tests; do not change the timeout or polling behavior as part of the role/schema foundation.
+
+## Implementation checkpoint — 4 December 2026
+
+On `integrity-review-2026-12-04`, the first safe foundation slice has been added:
+
+- Canonical roles and explicit role-only capabilities, with legacy aliases (`ADMIN` → `SUPER_ADMIN`, `MANAGER` → `BRANCH_MANAGER`, `INTAKE_AGENT` and `CASHIER` → `FRONT_DESK`).
+- Explicit branch-membership helper that rejects inactive accounts/branches and never grants operational scope to Super Admin.
+- Additive MySQL ENUM migration retaining all legacy and canonical values; no user rows, credentials, assignments or audit actors are rewritten.
+- Fresh-install schema updated to accept canonical values.
+- Pure policy and migration-contract regression tests; disposable migration test now downgrades only its test fixture enum and verifies user-role rows and branch assignments survive the compatibility migration.
+- Workflow commands added for policy/migration regression. Exact-SHA CI remains pending; no migration has been run against a non-disposable database.
+
+This is **schema and policy preparation only**, not activation of the approved roles. Do not create new canonical accounts or change existing users until controller, service, staff-governance and financial exception gates are complete.
 
 ## Required next implementation sequence
 
