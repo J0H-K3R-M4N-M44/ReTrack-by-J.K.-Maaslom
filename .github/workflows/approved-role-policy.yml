@@ -6,6 +6,10 @@ on:
     paths:
       - 'app/authorization/**'
       - 'tests/authorization-policy.php'
+      - 'tests/migrations.php'
+      - 'tools/migration_support.php'
+      - 'database/schema.sql'
+      - 'database/migrations/role_model_compatibility.sql'
       - '.github/workflows/approved-role-policy.yml'
   pull_request:
     branches: [main]
@@ -27,5 +31,7 @@ jobs:
         run: |
           php -l app/authorization/policy.php
           php -l tests/authorization-policy.php
+          php -l tests/migrations.php
+          php -l tools/migration_support.php
       - name: Verify role and branch capability boundaries
         run: php tests/authorization-policy.php
