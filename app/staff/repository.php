@@ -31,12 +31,13 @@ function staffBranches(PDO $pdo, int $actorId): array
 {
     $role = staffActorRole($pdo, $actorId);
     if (rtRoleHasCapability($role, 'platform.staff.oversee')) {
-        return $pdo->query(
+        $query = $pdo->prepare(
             'SELECT b.branch_id, b.branch_code, b.branch_name, COALESCE(a.is_default, 0) AS is_default
              FROM branches b
              LEFT JOIN user_branch_assignments a ON a.branch_id = b.branch_id AND a.user_id = ?
              WHERE b.is_active = 1 ORDER BY b.branch_code',
-        )->execute([$actorId]);
+        );
+        $query->execute([$actorId]);
         return $query->fetchAll();
     }
     $branches = intakeBranches($pdo, $actorId);
