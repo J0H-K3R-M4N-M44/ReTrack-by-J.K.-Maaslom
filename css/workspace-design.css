@@ -36,6 +36,8 @@ body.rt-layout { min-height:100vh; color:var(--rt-text); background:linear-gradi
 #rt-menu summary { min-height:44px; min-width:100px; display:flex; align-items:center; justify-content:center; gap:12px; padding:8px 14px; border:1px solid var(--rt-line); border-radius:10px; list-style:none; cursor:pointer; }
 #rt-menu summary::-webkit-details-marker { display:none; }
 .rt-menu-body { position:absolute; top:calc(100% + 8px); right:0; width:min(360px,calc(100vw - 24px)); max-height:calc(100dvh - 90px); overflow:auto; padding:18px; display:grid; gap:14px; background:var(--rt-panel); border:1px solid var(--rt-line); border-radius:16px; box-shadow:0 16px 48px #0005; }
+/* Author display:grid overrides the browser's closed-details hiding rule. */
+#rt-menu:not([open]) > .rt-menu-body { display:none; }
 .rt-menu-body label { display:grid; gap:6px; }
 .rt-menu-body fieldset { display:grid; gap:10px; border:1px solid var(--rt-line); border-radius:12px; padding:12px; }
 .rt-menu-body input,.rt-menu-body select,.rt-menu-body button { min-height:44px; width:100%; padding:8px 10px; color:var(--rt-text); background:var(--rt-panel); border:1px solid var(--rt-line); border-radius:9px; }
