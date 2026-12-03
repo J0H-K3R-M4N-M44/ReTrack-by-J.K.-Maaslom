@@ -58,7 +58,7 @@ verify($deviceId > 0, 'Issued fixture exists');
 $pdo->prepare(
     "UPDATE ticket_devices SET repair_status = 'RECEIVED', custody_state = 'AT_LOCATION', assigned_technician_id = NULL WHERE ticket_device_id = ?",
 )->execute([$deviceId]);
-$device = consoleDevice($pdo, $admin, $deviceId);
+$device = consoleDevice($pdo, $accounts['MANAGER'], $deviceId);
 consoleSave($pdo, $accounts['MANAGER']['user_id'], $deviceId, consoleVersion($device), [
     'action' => 'assign',
     'technician' => (string) $accounts['TECHNICIAN']['user_id'],
