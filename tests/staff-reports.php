@@ -155,7 +155,8 @@ try {
 
     $market = $branches['market'];
     $ops = loadStaffReport($pdo, $staff['admin'], $period, $market);
-    checkReport($ops['totals'] === ['received' => 3, 'started' => 3, 'returned' => 2], 'Multi-device operations totals');
+    checkReport($ops['totals'] === ['received' => 3, 'started' => 3, 'returned' => 2],
+        'Multi-device operations totals: ' . json_encode($ops['totals'], JSON_THROW_ON_ERROR));
     checkReport($ops['averageHours'] == 72.0 && $ops['timedReturns'] === 2, 'Turnaround uses valid device returns');
     checkReport($ops['demand']['problems'] === ['Will not charge' => 1, 'Overheating' => 1],
         'Demand report counts only selected controlled problem categories');
