@@ -1,10 +1,14 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../quotes/repository.php';
+require_once __DIR__ . '/../authorization/policy.php';
 
 function cashCanOpen(array $user): bool
 {
-    return in_array($user['role'] ?? '', ['ADMIN', 'MANAGER', 'CASHIER', 'INTAKE_AGENT'], true);
+    $role = (string) ($user['role'] ?? '');
+    return rtRoleHasCapability($role, 'billing.issue') ||
+        rtRoleHasCapability($role, 'billing.payment.record') ||
+        rtRoleHasCapability($role, 'billing.pickup.complete');
 }
 
 function cashAmountCents(string $value): int
@@ -22,8 +26,8 @@ function cashAmountText(int $cents): string
 
 function cashPageTicket(PDO $pdo, array $user, int $ticketId): array
 {
-    if (!in_array($user['role'] ?? '', ['ADMIN', 'MANAGER'], true)) {
-        throw new DomainException('Only an administrator or manager can issue a final bill.');
+    if (!rtRoleHasCapability((string) ($user['role'] ?? ''), 'billing.issue')) {
+        throw new DomainException('Your role cannot issue a final bill.');
     }
     $query = $pdo->prepare(
         "SELECT t.ticket_id, t.ticket_code, t.case_state, t.closure_outcome,
@@ -408,8 +412,8 @@ function cashIssueFinalBill(
 
 function cashPageTicketForUpdate(PDO $pdo, array $actor, int $ticketId): array
 {
-    if (!in_array($actor['role'], ['ADMIN', 'MANAGER'], true)) {
-        throw new DomainException('Only an administrator or manager can issue a final bill.');
+    if (!rtRoleHasCapability((string) $actor['role'], 'billing.issue')) {
+        throw new DomainException('Your role cannot issue a final bill.');
     }
     $ticketQuery = $pdo->prepare(
         "SELECT t.ticket_id, t.ticket_code, t.case_state, t.closure_outcome,
@@ -470,7 +474,7 @@ function cashRecordPayment(
     $pdo->beginTransaction();
     try {
         $actor = cashLockActor($pdo, $actorId);
-        if (!cashCanOpen($actor)) {
+        if (!rtRoleHasCapability((string) $actor['role'], 'billing.payment.record')) {
             throw new DomainException('Your role cannot record cash payments.');
         }
         $bill = cashBillForUpdate($pdo, $actor, $billId);
@@ -705,7 +709,7 @@ function cashCompleteHandover(
     $pdo->beginTransaction();
     try {
         $actor = cashLockActor($pdo, $actorId);
-        if (!cashCanOpen($actor)) {
+        if (!rtRoleHasCapability((string) $actor['role'], 'billing.pickup.complete')) {
             throw new DomainException('Your role cannot complete a counter handover.');
         }
         $bill = cashBillForUpdate($pdo, $actor, $billId);
