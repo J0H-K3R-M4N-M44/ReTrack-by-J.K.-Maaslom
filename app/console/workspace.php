@@ -28,16 +28,15 @@ function redirectToStaffReport(array $input): never
 
 function consoleView(array $user, array $input): string
 {
-    $allowed = match ($user['role']) {
+    $allowed = match ($user['role'] ?? '') {
+        'ADMIN', 'MANAGER' => ['overview', 'queue', 'board', 'history', 'drafts', 'cash'],
+        'TECHNICIAN', 'VIEWER' => ['overview', 'queue', 'board', 'history'],
         'COURIER' => ['overview', 'queue', 'history'],
         // Front Desk identities share intake/cash capabilities, not repair-queue access.
         'INTAKE_AGENT', 'CASHIER' => ['overview', 'drafts', 'cash'],
-        default => ['overview', 'queue', 'board', 'history'],
+        // Canonical roles remain closed until their controllers and services are migrated.
+        default => ['overview'],
     };
-    if (in_array($user['role'], ['ADMIN', 'MANAGER'], true)) {
-        $allowed[] = 'drafts';
-        $allowed[] = 'cash';
-    }
     $view = requestText($input, 'view');
     return in_array($view, $allowed, true) ? $view : $allowed[0];
 }
