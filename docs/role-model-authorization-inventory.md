@@ -169,3 +169,18 @@ Additional page-level checks confirm that route guards and underlying services o
 The branch tree currently contains no top-level `api/` directory, but there are still server endpoints in `admin/`, customer tracking routes, courier-location code and tools. Endpoint inventory must be based on the complete tree and request handlers, not directory names alone.
 
 Existing automated test coverage is broad and domain-specific: branch management, staff management, ticket issuance, quotes, payments/pickup, COD delivery, inventory evidence/quarantine, stocktaking, acquisition costs, parts transfer/loss/recovery/valuation, device handovers, customer interactions, reports, activity and audit history. These are the primary regression suites to extend with new-role positive and negative authorization cases.
+
+
+## Existing test-suite assumptions that must change
+
+The inspected test suites confirm that many tests are intentionally asserting the legacy model and will need behavior-aware updates:
+
+- `tests/branch-management.php` bootstraps an active ADMIN and asserts MANAGER cannot administer branches. It should assert SUPER_ADMIN can manage global branch lifecycle, BRANCH_MANAGER cannot, and newly created branches do not create implicit assignments.
+- `tests/staff-management.php` currently exercises Admin-owned staff scope and blocks administrator targets. Split into Super Admin governance tests (Branch Manager creation/assignment) and Branch Manager assigned-branch non-elevated staff management tests, including multi-branch target ownership and no elevation.
+- `tests/payment-pickup.php` uses Manager as bill issuer, separate Cashier accounts for receipts, and Admin for transfer-cost approvals. Update fixtures and assertions to approved role boundaries. Crucially, current void/correction/refund tests prove legacy Manager/Admin direct actions; they must be rewritten to prove request/approval maker-checker and self-approval denial.
+- `tests/stocktaking.php` creates separate Admin accounts for count/sign-off and explicitly expects Manager sign-off to fail. Replace these with two distinct assigned Branch Managers and assert same-actor, unassigned manager and Super Admin sign-off are rejected.
+- `tests/part-acquisition-costs.php` and related parts loss/recovery/valuation tests create Admin reviewers and assert different-Admin approval. Change reviewer fixtures to different Branch Managers assigned to the correct source branch; assert Super Admin cannot substitute as operational approver.
+- `tests/migrations.php` already tests cancellation, migration locking, upgrade, rerun and partial-index recovery. Extend it with role migration preflight, identity/assignment/audit preservation, unknown-role rejection, interrupted migration rerun and idempotence.
+- Browser tests for staff, workspace, reports, intake, cash, COD delivery, stocktaking, audit and branch management must validate both visible navigation and direct URL/POST denial. UI-only assertions are not sufficient.
+
+Do not mechanically replace role strings in tests. A passing suite must demonstrate the new separation of governance, branch operations, Front Desk, Technician, Courier and Viewer, including negative tests.
