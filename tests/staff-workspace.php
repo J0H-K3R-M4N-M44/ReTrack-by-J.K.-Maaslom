@@ -55,6 +55,13 @@ foreach ($f['accounts'] as $roleName => $roleAccount) {
 }
 $admin = ['user_id' => 1, 'role' => 'ADMIN'];
 workspaceCheck(consoleView($admin, []) === 'overview', 'Admin console fallback should remain an overview.');
+workspaceCheck(consoleView($admin, ['view' => 'queue']) === 'overview',
+    'Super Admin must not open branch repair queues.');
+workspaceCheck(consoleView($admin, ['view' => 'cash']) === 'overview',
+    'Super Admin must not open branch cash operations.');
+workspaceDenied(fn() => consoleDevice($pdo, $admin, $f['device']));
+workspaceDenied(fn() => consoleCashDesk($pdo, $admin, []));
+
 workspaceCheck(
     consoleView(['user_id' => 900001, 'role' => 'SUPER_ADMIN'], ['view' => 'queue']) === 'overview',
     'Super Admin must not inherit branch operations while canonical controllers are pending.',
