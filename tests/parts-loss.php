@@ -13,7 +13,7 @@ $receivingBranch = insertFixture($pdo,
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id)
     VALUES (?,?)',[$otherManager['user_id'],$receivingBranch]);
 $reviewerId=insertFixture($pdo,
-    "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'ADMIN')",
+    "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'MANAGER')",
     ['Independent source reviewer',$run.'-loss-reviewer@example.test','unused']);
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id)
     VALUES (?,?)',[$reviewerId,$branch]);
