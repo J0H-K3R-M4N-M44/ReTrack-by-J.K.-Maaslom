@@ -1,0 +1,33 @@
+name: Integration security guardrails
+on:
+  push:
+    branches: [integrate-main-features]
+    paths:
+      - 'admin/**'
+      - 'app/**'
+      - 'api/**'
+      - 'database/schema.sql'
+      - 'database/migrations/**'
+      - 'views/public/tracking.php'
+      - 'views/workspace/navigation.php'
+      - 'js/public-location-map.js'
+      - 'tests/integration-security-guardrails.php'
+      - '.github/workflows/integration-security-guardrails.yml'
+      - 'Deep Research Findings for RepairTrack UI_UX.docx'
+  pull_request:
+    branches: [MVP-Visual-Implementation-2026-11-30]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  security-guardrails:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check guardrail test syntax
+        run: php -l tests/integration-security-guardrails.php
+      - name: Verify integration security boundaries
+        run: php tests/integration-security-guardrails.php
