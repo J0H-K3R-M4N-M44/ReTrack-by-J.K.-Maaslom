@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/web.php';
 require_once __DIR__ . '/login_throttle.php';
+require_once __DIR__ . '/authorization/policy.php';
 
 // Start the staff session and expire it after 30 minutes without activity.
 function startAppSession(): void
@@ -65,7 +66,7 @@ function loginAccount(string $email, string $password, bool $adminOnly = false):
     $query = getPDO()->prepare(
         "SELECT user_id, full_name, email, role, password_hash FROM users
         WHERE email = ? AND is_active = 1" .
-            ($adminOnly ? " AND role = 'ADMIN'" : '') .
+            ($adminOnly ? " AND role IN ('ADMIN', 'SUPER_ADMIN')" : '') .
             ' LIMIT 1',
     );
     $query->execute([strtolower(trim($email))]);
@@ -87,7 +88,7 @@ function loginAccount(string $email, string $password, bool $adminOnly = false):
         'credential_version' => hash('sha256', $user['password_hash'] . '|' . $user['email']),
         'last_activity' => time(),
     ];
-    if ($user['role'] === 'ADMIN') {
+    if (rtCanonicalRole((string) $user['role']) === RT_ROLE_SUPER_ADMIN) {
         $_SESSION['admin_user_id'] = (int) $user['user_id'];
         $_SESSION['admin_name'] = $user['full_name'];
     }
@@ -96,7 +97,9 @@ function loginAccount(string $email, string $password, bool $adminOnly = false):
 
 function accountHome(): string
 {
-    return ($_SESSION['account_role'] ?? 'ADMIN') === 'ADMIN' ? 'dashboard.php' : 'staff_home.php';
+    return rtCanonicalRole((string) ($_SESSION['account_role'] ?? '')) === RT_ROLE_SUPER_ADMIN
+        ? 'dashboard.php'
+        : 'staff_home.php';
 }
 
 // Fresh role/active checks and a password-hash fingerprint invalidate disabled
@@ -131,7 +134,7 @@ function currentAccount(): ?array
 function currentAdmin(): ?array
 {
     $user = currentAccount();
-    return $user && $user['role'] === 'ADMIN' ? $user : null;
+    return $user && rtCanonicalRole((string) $user['role']) === RT_ROLE_SUPER_ADMIN ? $user : null;
 }
 
 function requireAccount(): array
@@ -152,7 +155,7 @@ function requireAccount(): array
 function requireAdmin(): array
 {
     $user = requireAccount();
-    if ($user['role'] !== 'ADMIN') {
+    if (rtCanonicalRole((string) $user['role']) !== RT_ROLE_SUPER_ADMIN) {
         unavailablePage('This page is for administrators. Return to your staff workspace.', 403);
     }
     return $user;
@@ -184,7 +187,12 @@ function logoutAdmin(): void
 function requireRoles(array $roles): array
 {
     $user = requireAccount();
-    if (!in_array($user['role'], $roles, true)) {
+    $actualRole = rtCanonicalRole((string) $user['role']);
+    $allowedRoles = array_values(array_unique(array_filter(array_map(
+        static fn ($role): ?string => is_string($role) ? rtCanonicalRole($role) : null,
+        $roles,
+    ))));
+    if ($actualRole === null || !in_array($actualRole, $allowedRoles, true)) {
         unavailablePage('Your role cannot open this page.', 403);
     }
     return $user;
