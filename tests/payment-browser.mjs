@@ -337,6 +337,10 @@ try {
   await receivingManager.getByRole('status').getByText('Private inspection evidence attached', {exact:false}).waitFor();
   const lossEvidenceUrl = await receivingManager.getByRole('link', {name:'signed-count.png'}).first().getAttribute('href');
   assert(lossEvidenceUrl?.startsWith('stock_evidence.php?id='));
+  const platformAdmin = await login('admin',1440);
+  const platformEvidence = await platformAdmin.context().request.get(base+'/admin/'+lossEvidenceUrl);
+  assert.equal(platformEvidence.status(),403,'Super Admin must not read branch-private inventory evidence.');
+  await platformAdmin.context().close();
   const authorizedDownload = await receivingManager.context().request.get(base+'/admin/'+lossEvidenceUrl);
   assert.equal(authorizedDownload.status(),200);
   assert.match(authorizedDownload.headers()['content-disposition']||'',/attachment;/);
