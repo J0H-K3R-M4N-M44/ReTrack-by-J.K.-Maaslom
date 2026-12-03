@@ -14,7 +14,7 @@ function consoleActiveSql(): string
 
 function consoleCanViewReports(array $user): bool
 {
-    return in_array($user['role'] ?? '', ['ADMIN', 'MANAGER', 'TECHNICIAN', 'CASHIER'], true);
+    return in_array($user['role'] ?? '', ['SUPER_ADMIN', 'BRANCH_MANAGER', 'ADMIN', 'MANAGER', 'TECHNICIAN', 'CASHIER'], true);
 }
 
 // Old bookmarks and console view links open the same report with the same filters.
@@ -29,15 +29,13 @@ function redirectToStaffReport(array $input): never
 function consoleView(array $user, array $input): string
 {
     $allowed = match ($user['role']) {
-        'CASHIER' => ['overview', 'cash'],
+        'CASHIER', 'FRONT_DESK', 'INTAKE_AGENT' => ['overview', 'cash', 'drafts'],
+        'BRANCH_MANAGER', 'MANAGER' => ['overview', 'queue', 'board', 'history', 'cash'],
         'COURIER' => ['overview', 'queue', 'history'],
         default => ['overview', 'queue', 'board', 'history'],
     };
     if (in_array($user['role'], ['ADMIN', 'MANAGER', 'INTAKE_AGENT'], true)) {
         $allowed[] = 'drafts';
-    }
-    if (in_array($user['role'], ['ADMIN', 'MANAGER'], true)) {
-        $allowed[] = 'cash';
     }
     $view = requestText($input, 'view');
     return in_array($view, $allowed, true) ? $view : $allowed[0];
