@@ -10,6 +10,14 @@ header('Cache-Control: no-store, private');
 $role = $user['role'];
 $descriptions = [
     'ADMIN' => ['Repair operations', 'Assign technicians and inspect branch repair records.'],
+    'BRANCH_MANAGER' => [
+        'Branch manager console',
+        'Oversee assigned branches, allocate repair work and review branch financial exceptions.',
+    ],
+    'FRONT_DESK' => [
+        'Front desk console',
+        'Manage customer intake, counter cash and paid device pickups in assigned branches.',
+    ],
     'MANAGER' => [
         'Manager console',
         'Monitor your branches, distribute repair work and prepare intake.',
@@ -54,8 +62,8 @@ if ($view === 'overview') {
 
 $returnQuery = workspaceReturnQuery($user, http_build_query($_GET));
 $isCourier = $role === 'COURIER';
-$canIntake = in_array($role, ['ADMIN', 'MANAGER', 'INTAKE_AGENT'], true);
-$canCash = in_array($role, ['ADMIN', 'MANAGER', 'CASHIER'], true);
+$canIntake = in_array($role, ['FRONT_DESK', 'INTAKE_AGENT'], true);
+$canCash = in_array($role, ['BRANCH_MANAGER', 'FRONT_DESK', 'MANAGER', 'INTAKE_AGENT', 'CASHIER'], true);
 
 try {
     $pdo = getPDO();
@@ -72,7 +80,7 @@ try {
             $overviewTransfers = consoleTransfers($pdo, $user, ['view' => 'queue', 'page' => '1']);
             $overviewTransferHistory = consoleTransfers($pdo, $user, ['view' => 'history', 'page' => '1']);
             $page = $overviewTransfers;
-        } elseif ($role === 'CASHIER') {
+        } elseif (in_array($role, ['CASHIER', 'FRONT_DESK'], true)) {
             $overviewCash = consoleCashDesk($pdo, $user, ['page' => '1']);
             $page = $overviewCash;
         } else {
@@ -82,7 +90,7 @@ try {
             if ($canIntake) {
                 $overviewDrafts = consoleDrafts($pdo, (int) $user['user_id'], ['page' => '1']);
             }
-            if (in_array($role, ['ADMIN', 'MANAGER'], true)) {
+            if (in_array($role, ['BRANCH_MANAGER', 'MANAGER'], true)) {
                 $overviewCash = consoleCashDesk($pdo, $user, ['page' => '1']);
             }
         }
