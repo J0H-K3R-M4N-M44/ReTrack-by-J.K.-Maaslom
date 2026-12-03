@@ -225,7 +225,7 @@ function stocktakeDecide(PDO $pdo,int $actor,int $id,
 {
     $reason=stocktakeReason($reason);
     if (!$confirmed || !in_array($decision,['signoff','return'],true)) {
-        throw new DomainException('Confirm a separate administrator sign-off or recount return.');
+        throw new DomainException('Confirm a separate Branch Manager sign-off or recount return.');
     }
     $branch=(int)stocktakeLocator($pdo,$id)['branch_id'];
     $pdo->beginTransaction();
