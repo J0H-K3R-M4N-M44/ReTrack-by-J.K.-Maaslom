@@ -331,6 +331,8 @@ require __DIR__ . '/../workspace/navigation.php';
                     </form>
                 <?php endif; ?>
             </section>
+        <?php elseif ($bill['case_state'] === 'OPEN' && !cashCanCollect($user)): ?>
+            <section class="dashboard-card"><h2>Counter action restricted</h2><p>Only Front Desk staff can record counter payments and complete paid pickups. Branch Managers review financial exception requests separately.</p></section>
         <?php elseif ($bill['case_state'] === 'CLOSED'): ?>
             <section class="dashboard-card"><h2>Ticket closed</h2><p>All devices were returned to the customer. This page remains available as a cash and handover record.</p></section>
         <?php else: ?>
