@@ -32,9 +32,12 @@ function staffBranches(PDO $pdo, int $actorId): array
     $role = staffActorRole($pdo, $actorId);
     if (rtRoleHasCapability($role, 'platform.staff.oversee')) {
         return $pdo->query(
-            'SELECT branch_id, branch_code, branch_name, 1 AS is_default
-             FROM branches WHERE is_active = 1 ORDER BY branch_code',
-        )->fetchAll();
+            'SELECT b.branch_id, b.branch_code, b.branch_name, COALESCE(a.is_default, 0) AS is_default
+             FROM branches b
+             LEFT JOIN user_branch_assignments a ON a.branch_id = b.branch_id AND a.user_id = ?
+             WHERE b.is_active = 1 ORDER BY b.branch_code',
+        )->execute([$actorId]);
+        return $query->fetchAll();
     }
     $branches = intakeBranches($pdo, $actorId);
     if (count($branches) !== 1) {
@@ -88,8 +91,11 @@ function staffValidate(PDO $pdo, array $values, int $adminId, int $editingId = 0
     if (!filter_var($values['email'], FILTER_VALIDATE_EMAIL) || strlen($values['email']) > 190) {
         $errors['email'] = 'Enter a valid email address of up to 190 characters.';
     }
+    $actorRole = staffActorRole($pdo, $adminId);
     if (!isset(staffAllowedRoles($pdo, $adminId)[$values['role']])) {
-        $errors['role'] = 'Choose a staff role. Administrator access cannot be granted here.';
+        $errors['role'] = rtRoleHasCapability($actorRole, 'branch.staff.manage')
+            ? 'Branch Managers cannot create or promote another Branch Manager.'
+            : 'Choose an approved staff role. Super Admin access cannot be granted here.';
     }
     $allowed = array_map('intval', array_column(staffBranches($pdo, $adminId), 'branch_id'));
     if (!$values['branches'] || array_diff($values['branches'], $allowed)) {
@@ -114,7 +120,7 @@ function staffValidate(PDO $pdo, array $values, int $adminId, int $editingId = 0
     return $errors;
 }
 
-// Super Admin sees all non-admin staff; Branch Managers see only non-manager staff whose full assignment set is inside their branch.
+// Super Admin sees all non-platform staff; Branch Managers see only non-manager staff wholly assigned to their branch.
 function staffScopeSql(): string
 {
     return "u.role NOT IN ('ADMIN','SUPER_ADMIN')
