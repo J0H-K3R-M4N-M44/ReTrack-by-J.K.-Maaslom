@@ -2,6 +2,7 @@
 // The page sets $workspaceUser and $currentSection after its normal access check.
 // Prefix every internal variable because this include shares the caller's PHP scope.
 require_once __DIR__ . '/../../app/console/workspace.php';
+require_once __DIR__ . '/../../app/authorization/policy.php';
 $rtWorkspaceRole = $workspaceUser['role'];
 $rtNavigation = [];
 if ($rtWorkspaceRole !== 'ADMIN') {
@@ -18,13 +19,23 @@ if ($rtWorkspaceRole === 'ADMIN') {
         'audit-history' => ['Audit history', 'audit-history.php', 'history'],
     ];
 }
-$rtNavigation['queue'] = [$rtWorkspaceRole === 'COURIER' ? 'Transfers' : 'Repair queue', 'staff_home.php?view=queue', $rtWorkspaceRole === 'COURIER' ? 'transfers' : 'queue'];
-if ($rtWorkspaceRole !== 'COURIER') {
+$rtCanManageRepairs = rtRoleHasCapability($rtWorkspaceRole, 'repair.queue.manage');
+$rtCanSeeAssignedRepairs = rtRoleHasCapability($rtWorkspaceRole, 'repair.assigned.view');
+$rtCanSeeReadOnlyRepairs = rtRoleHasCapability($rtWorkspaceRole, 'branch.readonly.view');
+$rtCanSeeCourierRuns = rtRoleHasCapability($rtWorkspaceRole, 'delivery.assigned.view');
+if ($rtCanManageRepairs || $rtCanSeeAssignedRepairs || $rtCanSeeReadOnlyRepairs || $rtCanSeeCourierRuns) {
+    $rtNavigation['queue'] = [$rtCanSeeCourierRuns ? 'Transfers' : 'Repair queue', 'staff_home.php?view=queue', $rtCanSeeCourierRuns ? 'transfers' : 'queue'];
+    $rtNavigation['history'] = ['History', 'staff_home.php?view=history', 'history'];
+}
+if ($rtCanManageRepairs || $rtCanSeeAssignedRepairs || $rtCanSeeReadOnlyRepairs) {
     $rtNavigation['board'] = ['Status board', 'staff_home.php?view=board', 'board'];
 }
-$rtNavigation['history'] = ['History', 'staff_home.php?view=history', 'history'];
-if (in_array($rtWorkspaceRole, ['ADMIN', 'MANAGER', 'INTAKE_AGENT', 'CASHIER'], true)) {
+if (rtRoleHasCapability($rtWorkspaceRole, 'intake.register')) {
     $rtNavigation['drafts'] = ['Saved drafts', 'staff_home.php?view=drafts', 'drafts'];
+}
+if (rtRoleHasCapability($rtWorkspaceRole, 'billing.issue') ||
+    rtRoleHasCapability($rtWorkspaceRole, 'billing.payment.record') ||
+    rtRoleHasCapability($rtWorkspaceRole, 'billing.pickup.complete')) {
     $rtNavigation['cash'] = ['Cash desk', 'staff_home.php?view=cash', 'cash'];
 }
 if ($rtWorkspaceRole !== 'ADMIN' && consoleCanViewReports($workspaceUser)) {
@@ -41,11 +52,16 @@ if (activityGroups($rtWorkspaceRole)) {
     }
     $rtNavigation['activity'] = ['Staff activity', 'activity.php', 'activity'];
 }
-if (in_array($rtWorkspaceRole, ['ADMIN', 'MANAGER', 'COURIER', 'CASHIER', 'INTAKE_AGENT'], true)) {
+if (rtRoleHasCapability($rtWorkspaceRole, 'delivery.manage') ||
+    rtRoleHasCapability($rtWorkspaceRole, 'delivery.assigned.view') ||
+    rtRoleHasCapability($rtWorkspaceRole, 'delivery.remittance.receive') ||
+    rtRoleHasCapability($rtWorkspaceRole, 'delivery.remittance.review')) {
     $rtNavigation['deliveries'] = ['Customer deliveries', 'deliveries.php', 'deliveries'];
     $rtNavigation['handovers'] = ['Device handovers', 'transfers.php', 'handovers'];
 }
-if (in_array($rtWorkspaceRole, ['ADMIN', 'MANAGER'], true)) {
+if (rtRoleHasCapability($rtWorkspaceRole, 'locations.manage') ||
+    rtRoleHasCapability($rtWorkspaceRole, 'inventory.view') ||
+    rtRoleHasCapability($rtWorkspaceRole, 'inventory.manage')) {
     $rtNavigation['locations'] = ['Storage locations', 'locations.php', 'locations'];
     $rtNavigation['inventory'] = ['Branch inventory', 'inventory.php', 'inventory'];
     $rtNavigation['parts-transfers'] = ['Parts transfers', 'parts_transfers.php', 'parts'];
