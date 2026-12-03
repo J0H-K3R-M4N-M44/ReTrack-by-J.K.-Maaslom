@@ -276,7 +276,7 @@ $rtSymbols = [
                     </a>
                 <?php endforeach; ?>
             </div>
-            <?php if (in_array($role, ['CASHIER', 'INTAKE_AGENT'], true)): ?>
+            <?php if ($canonicalRole === RT_ROLE_FRONT_DESK): ?>
                 <form class="rt-overview-search" method="get" action="staff_home.php">
                     <input type="hidden" name="view" value="cash">
                     <label for="overview-bill-search">Ticket code, tracking code or bill number
@@ -295,7 +295,7 @@ $rtSymbols = [
                         <h2 id="rt-overview-records"><?= h($rtRowsTitle) ?></h2>
                         <?php if ($rtRowsNote !== ''): ?><p><?= h($rtRowsNote) ?></p><?php endif; ?>
                     </div>
-                    <?php if ($role === 'INTAKE_AGENT'): ?>
+                    <?php if ($canonicalRole === RT_ROLE_FRONT_DESK): ?>
                         <a href="staff_home.php?view=drafts">All drafts</a>
                     <?php elseif ($role === 'COURIER'): ?>
                         <a href="staff_home.php?view=queue">Open manifest</a>
@@ -338,7 +338,7 @@ $rtSymbols = [
             </section>
         <?php endif; ?>
     </div>
-    <?php if (in_array($role, ['ADMIN', 'MANAGER'], true)): ?>
+    <?php if ($canonicalRole === RT_ROLE_BRANCH_MANAGER): ?>
     <section class="rt-overview-section rt-map-panel" aria-labelledby="overview-live-map-heading">
         <div class="rt-map-toolbar">
             <div>
