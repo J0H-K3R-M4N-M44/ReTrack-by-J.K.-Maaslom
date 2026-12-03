@@ -54,9 +54,15 @@ A targeted content/blob comparison was performed for the high-risk and feature-b
 - `app/sms.php`
 - `app/notify.php`
 - `admin/mail_outbox.php`
-- `Deep Research Findings for RepairTrack UI_UX.docx` (binary file is listed in the main snapshot; text fetch is not supported)
+- `Deep Research Findings for RepairTrack UI_UX.docx` (confirmed absent from Visual using base64 fetch)
+- `assets/hero-workshop.jpg`
+- `assets/js/jsqr.min.js`
+- `assets/js/leaflet.js`
+- `assets/services-repair.jpg`
+- `assets/css/leaflet.css`
+- `js/workspace-drawer.js`
 
-These are candidates, not approved imports. In particular, the courier-location files and notification stack are blocked by the findings in section 3.
+These are candidates, not approved imports. In particular, the courier-location files and notification stack are blocked by the findings in section 3. The full main snapshot has 295 paths. A Visual-branch existence check was completed for all 295: 20 are confirmed absent and 275 are present. Binary assets and the root DOCX were checked with base64 fetches to distinguish true absence from UTF-8 decoding failures.
 
 ### Shared files with identical blob contents
 
@@ -71,7 +77,7 @@ The following sampled paths are already present with identical content; they sho
 - `README.md`
 - `.github/workflows/demand-analytics-browser.yml`
 
-This confirms that delivery-domain logic, the learning guide, demo regression and the demand-analytics workflow are not wholly new in the main snapshot.
+This confirms that delivery-domain logic, the learning guide, demo regression and the demand-analytics workflow are not wholly new in the main snapshot. Two additional binary assets, `assets/admin-repair-illustration.jpg` and `assets/login-bg.mp4`, were compared by blob SHA and are identical.
 
 ### Shared files with different blob contents — preserve and review, do not overwrite
 
@@ -84,6 +90,15 @@ This confirms that delivery-domain logic, the learning guide, demo regression an
 - `docs/mvp-uat-checklist.md`, `docs/mvp-test-report.md`, `docs/mvp-windows-acceptance-handoff.md`, `docs/requirements-traceability.md`: both branches have these documents, but their blobs differ. Keep the Visual branch's newer UAT and visual-regression evidence as the baseline; selectively add accepted new scenarios rather than replacing the documents.
 - `css/workspace-design.css`: blobs differ; keep the Visual branch's later theme and motion work.
 - `.github/workflows/mvp-stabilization.yml` and `.github/workflows/payment-pickup.yml`: both exist but differ. Preserve the Visual branch's expanded viewport/theme/motion and payment regression workflow coverage; merge any genuinely new tests/path filters deliberately.
+
+
+### Comparison coverage and limitations
+
+- All 295 paths listed by the orphan `main` commit were checked for presence on the Visual branch: 275 present, 20 confirmed absent.
+- The orphan commit supplies unified patches for 97 paths. Those 97 text patches were reconstructed and compared against the corresponding Visual-branch file contents.
+- The remaining 198 paths have no patch in the commit API response (large text files, binary assets, or other omitted patches). They were checked for path presence, but their blob contents were not all compared. Critical shared files among them (schema, CSS/theme, UAT/evidence documents, public tracking, staff scope, delivery UI and workflows) were separately compared by blob SHA/content.
+- Two binary assets were confirmed identical by SHA; other binary assets were checked for existence using base64 fetches. This review is therefore a complete path-presence inventory and a targeted content review, **not** a claim that every one of the 275 shared blobs has had a full content diff.
+- Before importing broad documentation, migration, test or asset sets, perform SHA/content comparisons for the remaining patchless shared paths and classify their differences. Do not copy them merely because the orphan commit lists them as additions.
 
 ## 2.2 Feature classification from the targeted comparison
 
