@@ -115,15 +115,12 @@ function stockEvidenceCase(PDO $pdo, string $type, int $id): array
 /** Both branches can inspect evidence; cashiers, technicians and other branches cannot. */
 function stockEvidenceAuthorize(PDO $pdo, int $actor, array $case): void
 {
-    $branch=stockRun($pdo,"SELECT a.branch_id FROM user_branch_assignments a
-        JOIN branches b ON b.branch_id=a.branch_id AND b.is_active=1
-        JOIN users u ON u.user_id=a.user_id AND u.is_active=1
-        WHERE a.user_id=? AND a.branch_id IN (?,?)
-        AND u.role IN ('ADMIN','MANAGER') LIMIT 1",
-        [$actor,(int)$case['from_branch_id'],(int)$case['to_branch_id']])->fetchColumn();
-    if (!$branch) {
-        throw new DomainException('The investigation evidence is unavailable to your account.');
-    }
+    stockRequireAnyBranchCapability(
+        $pdo,
+        $actor,
+        [(int) $case['from_branch_id'], (int) $case['to_branch_id']],
+        'inventory.view',
+    );
 }
 
 /**
