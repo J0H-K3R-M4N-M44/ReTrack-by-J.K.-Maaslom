@@ -131,4 +131,60 @@ policyAssert(!rtCanAccessBranchCapability('FRONT_DESK', 'finance.exception.appro
          'Inactive account must fail: ' . $role);
  }
  
-echo "PASS: canonical role policy, exact capability contract, legacy compatibility and explicit branch scope.\n";
+
+
+// Explicit deny baseline for sensitive capabilities. These checks intentionally
+// cover role/capability pairs that would create privilege escalation if added
+// casually during service migration.
+$forbiddenPairs = [
+    ['SUPER_ADMIN', 'intake.issue'],
+    ['SUPER_ADMIN', 'billing.issue'],
+    ['SUPER_ADMIN', 'billing.payment.record'],
+    ['SUPER_ADMIN', 'inventory.manage'],
+    ['SUPER_ADMIN', 'delivery.manage'],
+    ['SUPER_ADMIN', 'delivery.run.execute'],
+    ['BRANCH_MANAGER', 'platform.settings.manage'],
+    ['BRANCH_MANAGER', 'platform.branches.manage'],
+    ['BRANCH_MANAGER', 'platform.branch_managers.manage'],
+    ['BRANCH_MANAGER', 'billing.payment.record'],
+    ['FRONT_DESK', 'billing.issue'],
+    ['FRONT_DESK', 'finance.exception.approve'],
+    ['FRONT_DESK', 'inventory.manage'],
+    ['FRONT_DESK', 'repair.assign'],
+    ['FRONT_DESK', 'repair.progress.update'],
+    ['TECHNICIAN', 'billing.payment.record'],
+    ['TECHNICIAN', 'finance.exception.approve'],
+    ['TECHNICIAN', 'branch.staff.manage'],
+    ['TECHNICIAN', 'inventory.manage'],
+    ['COURIER', 'delivery.manage'],
+    ['COURIER', 'delivery.remittance.receive'],
+    ['COURIER', 'billing.payment.record'],
+    ['VIEWER', 'branch.staff.manage'],
+    ['VIEWER', 'intake.issue'],
+    ['VIEWER', 'inventory.manage'],
+];
+foreach ($forbiddenPairs as [$role, $capability]) {
+    policyAssert(!rtRoleHasCapability($role, $capability),
+        'Forbidden privilege pair became allowed: ' . $role . ' / ' . $capability);
+}
+
+// Governance capability cannot be smuggled through the branch-scope helper,
+// even when the caller supplies an assignment and active-state flags.
+foreach (['platform.settings.manage', 'platform.branches.manage',
+    'platform.branch_managers.manage', 'platform.audit.view', 'platform.reports.view'] as $capability) {
+    policyAssert(!rtCanAccessBranchCapability(
+        'SUPER_ADMIN', $capability, [12], 12, true, true
+    ), 'Global capability must not pass branch-operation authorization: ' . $capability);
+}
+
+// Legacy Front Desk identities remain permission-equivalent, not identity-merged.
+foreach (['INTAKE_AGENT', 'CASHIER'] as $legacyFrontDeskRole) {
+    policyAssert(rtCanonicalRole($legacyFrontDeskRole) === 'FRONT_DESK',
+        'Legacy Front Desk account must retain its own role alias mapping');
+    policyAssert(!rtRoleHasCapability($legacyFrontDeskRole, 'finance.exception.approve'),
+        'Legacy Front Desk alias must not gain exception approval');
+    policyAssert(!rtRoleHasCapability($legacyFrontDeskRole, 'inventory.manage'),
+        'Legacy Front Desk alias must not gain inventory management');
+}
+
+echo "PASS: canonical role policy, exact capability contract, legacy compatibility and explicit deny baseline and branch scope.\n";
