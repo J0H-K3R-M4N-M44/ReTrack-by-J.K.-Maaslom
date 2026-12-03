@@ -80,7 +80,7 @@ foreach ([
     'cashActiveDeliveryExists',
     "SET status = 'STALE'",
     "SET status = 'APPROVED'",
-    "=== $approverId",
+    '=== $approverId',
 ] as $contract) {
     financialMigrationAssert(
         str_contains((string) $payments, $contract),
