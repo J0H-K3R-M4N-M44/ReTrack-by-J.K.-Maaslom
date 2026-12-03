@@ -19,8 +19,8 @@ $operationalReviewer=insertFixture($pdo,"INSERT INTO users
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
     [$operationalReviewer,$branch]);
 $financeAdmin=insertFixture($pdo,"INSERT INTO users
-    (full_name,email,password_hash,role) VALUES (?,?,?,'ADMIN')",
-    ['Independent finance administrator',$run.'-financial@example.test','unused']);
+    (full_name,email,password_hash,role) VALUES (?,?,?,'MANAGER')",
+    ['Independent finance branch manager',$run.'-financial@example.test','unused']);
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
     [$financeAdmin,$branch]);
 $unrelated=insertFixture($pdo,"INSERT INTO users
@@ -44,7 +44,7 @@ $opDecision='Independent origin manager verified signed dispatch and missing rec
 $reason='Verified per-unit purchase cost against supplier invoice and original part SKU.';
 $source='SUPPLIER_INVOICE';
 $costRef='SUPPLIER-INVOICE-'.$run.'-001';
-$financeReason='Source-branch administrator verified supplier invoice, cost, physical quantity and all recoveries.';
+$financeReason='Independent source-branch manager verified supplier invoice, cost, physical quantity and all recoveries.';
 
 $code=partsTransferDispatch($pdo,$sender['user_id'],$branch,$destination,
     $sku.',3',$dispatchNote,true);
@@ -102,7 +102,7 @@ expectRefusal(fn()=>partsValuationPropose($pdo,$receiver['user_id'],$lossId,'2.0
 expectRefusal(fn()=>partsValuationDecide($pdo,$cashier['user_id'],$first,
     'approve',$financeReason,true),'branch manager');
 expectRefusal(fn()=>partsValuationDecide($pdo,$receiver['user_id'],$first,
-    'approve',$financeReason,true),'administrator');
+    'approve',$financeReason,true),'different independent Branch Manager');
 expectRefusal(fn()=>partsValuationDecide($pdo,$operationalReviewer,$first,
     'approve',$financeReason,true),'administrator');
 expectRefusal(fn()=>partsValuationDecide($pdo,$unrelated,$first,
