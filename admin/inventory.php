@@ -4,7 +4,10 @@ require_once __DIR__ . '/../app/auth.php';
 require_once __DIR__ . '/../app/intake/repository.php';
 require_once __DIR__ . '/../app/inventory/stock_ops.php';
 startAppSession();
-$user = requireRoles(['ADMIN','MANAGER']);
+$user = requireAccount();
+if (!rtRoleHasCapability((string) $user['role'], 'inventory.view')) {
+    unavailablePage('Inventory is available only to an assigned Branch Manager.', 403);
+}
 header('Cache-Control: no-store, private');
 $error = '';
 $notice = $_SESSION['inventory_notice'] ?? '';
