@@ -413,3 +413,13 @@ The design specifies persisted requests for unpaid-bill voids, paid-bill total c
 The current bill-issuance path has no supported exceptional-discount workflow. The design deliberately defers discount requests until pricing, rounding, tax, payment and bill-history semantics can be specified; it does not disguise a discount as a correction.
 
 **Current state:** design/documentation only. No schema, service, controller, UI, or runtime authorization behavior changed. No database migration or database-backed test was run. The design includes an implementation sequence and disposable-database regression matrix. Next is to implement the additive request schema and service APIs, then tests, before exposing approval controls in the UI.
+
+## Financial exception schema checkpoint — 2026-12-03
+
+The financial exception design has advanced into its first additive schema slice. Added `database/migrations/financial_exception_approvals.sql` and the matching fresh-schema table `repair_bill_exception_requests`. The table records the bill and branch snapshot, action and amount, maker, checker, version hash, idempotency key, lifecycle timestamps/status, and resulting bill-change reference. The migration runner detects and lists this migration after the existing bill-change migration.
+
+Added `tests/financial-exception-migration-contract.php` and wired it into the approved-role policy workflow. GitHub Actions run [47088817060](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47088817060) passed PHP syntax and static policy/migration contract checks on commit `e3f09e71f35bb3a28013c39ba799b0935917497f`.
+
+**Limits:** this is a schema and static-contract checkpoint only. No MySQL DDL was executed; no database-backed behavior, transaction, concurrency, or rollback test was run. No runtime financial authorization changed, and existing direct void/refund/correction services remain temporarily active until replaced in a tested service/controller slice.
+
+**Next:** implement request creation, independent same-branch Branch Manager decision, and atomic execution in the payment repository; add disposable-MySQL regression coverage before wiring the new workflow into the cash UI.
