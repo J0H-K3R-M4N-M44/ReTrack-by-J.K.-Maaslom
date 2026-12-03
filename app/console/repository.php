@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../dashboard_data.php';
+require_once __DIR__ . '/../authorization/policy.php';
 require_once __DIR__ . '/workspace.php';
 require_once __DIR__ . '/../intake/repository.php';
 
@@ -9,6 +10,14 @@ require_once __DIR__ . '/../inventory/reservations.php';
 
 function consoleScope(array $user): array
 {
+    $role = (string) ($user['role'] ?? '');
+    if (!rtRoleHasCapability($role, 'branch.operations.view') &&
+        !rtRoleHasCapability($role, 'branch.readonly.view') &&
+        !rtRoleHasCapability($role, 'repair.queue.manage') &&
+        !rtRoleHasCapability($role, 'repair.assigned.view') &&
+        !rtRoleHasCapability($role, 'delivery.assigned.view')) {
+        throw new DomainException('Your role cannot access branch operational records.');
+    }
     $sql = "t.record_stage = 'ISSUED' AND EXISTS (
         SELECT 1 FROM user_branch_assignments a JOIN branches b ON b.branch_id = a.branch_id
         WHERE a.user_id = ? AND b.is_active = 1 AND a.branch_id = t.accountable_branch_id)";
@@ -22,6 +31,13 @@ function consoleScope(array $user): array
 
 function consoleDevices(PDO $pdo, array $user, array $input): array
 {
+    $role = (string) ($user['role'] ?? '');
+    if (!rtRoleHasCapability($role, 'repair.queue.manage') &&
+        !rtRoleHasCapability($role, 'repair.assigned.view') &&
+        !rtRoleHasCapability($role, 'branch.readonly.view') &&
+        !rtRoleHasCapability($role, 'delivery.assigned.view')) {
+        throw new DomainException('Your role cannot view the repair queue.');
+    }
     [$scope, $params] = consoleScope($user);
     $scope .=
         consoleView($user, $input) === 'history'
@@ -63,7 +79,9 @@ function consoleDevices(PDO $pdo, array $user, array $input): array
 function consoleDevice(PDO $pdo, array $user, int $id, bool $lock = false): array
 {
     if (
-        !in_array($user['role'], ['ADMIN', 'MANAGER', 'TECHNICIAN', 'VIEWER'], true)
+        !rtRoleHasCapability((string) $user['role'], 'repair.queue.manage') &&
+        !rtRoleHasCapability((string) $user['role'], 'repair.assigned.view') &&
+        !rtRoleHasCapability((string) $user['role'], 'branch.readonly.view')
     ) {
         throw new DomainException('This role cannot open repair details.');
     }
@@ -141,7 +159,7 @@ function consoleSave(PDO $pdo, int $actorId, int $id, string $version, array $in
             throw new DomainException('This repair is closed.');
         }
         $action = requestText($input, 'action');
-        if ($action === 'assign' && in_array($user['role'], ['ADMIN', 'MANAGER'], true)) {
+        if ($action === 'assign' && rtRoleHasCapability((string) $user['role'], 'repair.assign')) {
             $raw = requestText($input, 'technician');
             if (!ctype_digit($raw)) {
                 throw new DomainException('Choose a technician.');
@@ -164,7 +182,7 @@ function consoleSave(PDO $pdo, int $actorId, int $id, string $version, array $in
                 'UPDATE ticket_devices SET assigned_technician_id = ? WHERE ticket_device_id = ?',
             )->execute([(int) $raw, $id]);
             $details = ['assigned_technician_id' => (int) $raw];
-        } elseif ($action === 'progress' && $user['role'] === 'TECHNICIAN') {
+        } elseif ($action === 'progress' && rtRoleHasCapability((string) $user['role'], 'repair.progress.update')) {
             $status = requestText($input, 'status');
             $note = trim(requestText($input, 'note'));
             $publicMessage = trim(requestText($input, 'public_message'));
@@ -237,7 +255,7 @@ function consoleSave(PDO $pdo, int $actorId, int $id, string $version, array $in
                 )->execute([$publicMessage, $id]);
             }
             $details = ['repair_status' => $status];
-        } elseif ($action === 'qa_review' && in_array($user['role'], ['ADMIN', 'MANAGER'], true)) {
+        } elseif ($action === 'qa_review' && rtRoleHasCapability((string) $user['role'], 'repair.qa.review')) {
             if ($device['repair_status'] !== 'TESTING') {
                 throw new DomainException('Only devices in Testing can receive a QA decision.');
             }
