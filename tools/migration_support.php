@@ -37,6 +37,15 @@ function migrationPreflight(PDO $pdo): void
 function migrationPending(PDO $pdo): array
 {
     $pending = [];
+    $roleType = $pdo->query(
+        "SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'role'",
+    )->fetchColumn();
+    foreach (["'SUPER_ADMIN'", "'BRANCH_MANAGER'", "'FRONT_DESK'"] as $requiredRole) {
+        if (!str_contains((string) $roleType, $requiredRole)) {
+            $pending[] = 'role_model_compatibility.sql';
+            break;
+        }
+    }
     if (!migrationHasTable($pdo, 'password_reset_tokens')) {
         $pending[] = 'password_reset.sql';
     }
@@ -44,12 +53,6 @@ function migrationPending(PDO $pdo): array
         !migrationHasColumn($pdo, 'ticket_devices', 'repair_started_at') ||
         !migrationHasColumn($pdo, 'repair_tickets', 'portal_code') ||
         !migrationHasColumn($pdo, 'repair_tickets', 'portal_pin_hash');
-    $role = $pdo
-        ->query(
-            "SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'role'",
-        )
-        ->fetchColumn();
-    $missing = $missing || !str_contains((string) $role, "'CASHIER'");
     $unique = $pdo
         ->query(
             "SELECT COUNT(*) FROM (SELECT INDEX_NAME FROM information_schema.STATISTICS
@@ -152,7 +155,7 @@ function migrationPending(PDO $pdo): array
 function migrationPrintStatus(array $pending): void
 {
     foreach (
-        ['password_reset.sql', 'staff_workspace.sql', 'payment_handover.sql', 'staff_activity.sql', 'repair_qa.sql', 'bill_corrections.sql', 'stock_reservations.sql', 'stock_quarantine.sql', 'stock_approvals.sql', 'stock_transfer_losses.sql', 'stock_transfer_recoveries.sql', 'stock_transfer_evidence.sql', 'stock_transfer_loss_valuations.sql', 'part_acquisition_cost_records.sql', 'inventory_stocktaking.sql', 'repair_part_requests.sql', 'customer_interactions.sql', 'cod_delivery.sql', 'branch_coordinates.sql']
+        ['role_model_compatibility.sql', 'password_reset.sql', 'staff_workspace.sql', 'payment_handover.sql', 'staff_activity.sql', 'repair_qa.sql', 'bill_corrections.sql', 'stock_reservations.sql', 'stock_quarantine.sql', 'stock_approvals.sql', 'stock_transfer_losses.sql', 'stock_transfer_recoveries.sql', 'stock_transfer_evidence.sql', 'stock_transfer_loss_valuations.sql', 'part_acquisition_cost_records.sql', 'inventory_stocktaking.sql', 'repair_part_requests.sql', 'customer_interactions.sql', 'cod_delivery.sql', 'branch_coordinates.sql']
         as $filename
     ) {
         echo (in_array($filename, $pending, true) ? '[pending] ' : '[ready]   ') . $filename . "\n";
