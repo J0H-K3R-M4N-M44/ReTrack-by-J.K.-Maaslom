@@ -84,6 +84,14 @@ The existing workspace service and navigation already allow both `INTAKE_AGENT` 
 
 The existing `consoleView()` used a broad default view list, so a Cashier identity could open repair queue/board/history views. The approved Front Desk role must not inherit repair-queue management. The integration branch now limits legacy Intake Agent and Cashier identities to overview, drafts and cash views, keeps their shared intake/cash permissions, and sends unknown or not-yet-integrated canonical roles to the overview only. Regression checks cover Cashier and Intake Agent queue denial plus Super Admin/unknown-role fail-closed behavior. This is a narrow workspace boundary; other controllers and direct service methods still require the full capability migration.
 
+### 11. Billing service capability integration — first domain slice
+
+`app/payments/repository.php` now loads the canonical role policy and checks explicit capabilities for billing access, final-bill issuance, counter payment recording and counter pickup completion. Legacy aliases are normalized by the policy, so `MANAGER` maps to Branch Manager and `INTAKE_AGENT`/`CASHIER` map to Front Desk without rewriting account rows. This closes an important role-only gap: Super Admin (`ADMIN`) no longer inherits branch cash-desk access or bill-issuance capability, while Branch Manager can issue a bill but cannot collect counter payment or complete pickup; Front Desk can collect payment and complete pickup but cannot issue final bills.
+
+Existing branch-assignment SQL remains mandatory for every bill/ticket read and write; the new capability checks do not grant cross-branch access. Disposable payment/pickup regression now includes explicit capability assertions for legacy and canonical role behavior.
+
+**Deliberately not migrated in this slice:** bill voids, corrections, refunds and financial exception approval. Those paths need the complete maker-checker design and must not be casually mapped to a role-only permission. The policy matrix currently needs explicit approved capabilities for these actions before they can be migrated safely. The same applies to quote review/customer decision flows and the inventory valuation approver path.
+
 ## Implementation checkpoint — 4 December 2026
 
 On `integrity-review-2026-12-04`, the first safe foundation slice has been added:
