@@ -17,13 +17,15 @@ $review = false;
 $values = staffReadValues([]);
 $editingId = 0;
 $action = '';
+$branches = [];
+$allowedRoles = [];
+$staffBackUrl = rtRoleHasCapability((string) $admin['role'], 'platform.staff.oversee')
+    ? 'dashboard.php'
+    : 'staff_home.php';
 try {
     $pdo = getPDO();
     $branches = staffBranches($pdo, $adminId);
     $allowedRoles = staffAllowedRoles($pdo, $adminId);
-    $staffBackUrl = rtRoleHasCapability((string) $admin['role'], 'platform.staff.oversee')
-        ? 'dashboard.php'
-        : 'staff_home.php';
     foreach ($_SESSION['staff_forms'] ?? [] as $key => $state) {
         if ($state['expires'] < time()) {
             unset($_SESSION['staff_forms'][$key]);
