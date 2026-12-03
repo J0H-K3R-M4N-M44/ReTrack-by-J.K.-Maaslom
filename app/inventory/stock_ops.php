@@ -320,6 +320,7 @@ function stockDecideQuarantine(PDO $pdo, int $actorId, int $quarantineId,
     $pdo->beginTransaction();
     try {
         stockAuthorizeManager($pdo,$actorId,$branch);
+        stockRequireBranchCapability($pdo,$actorId,$branch,'inventory.exception.approve');
         // Match ordinary shelf operations: lock the shelf before the quarantine row.
         $state=stockShelfState($pdo,$branch,$part,true);
         $q=stockRun($pdo,'SELECT quarantine_id,quantity,source_type,recorded_by_user_id
@@ -392,6 +393,9 @@ function stockDecideCount(PDO $pdo, int $actorId, int $reviewId,
     $pdo->beginTransaction();
     try {
         stockAuthorizeManager($pdo,$actorId,$branch);
+        if ($decision !== 'cancel') {
+            stockRequireBranchCapability($pdo,$actorId,$branch,'inventory.exception.approve');
+        }
         $state=stockShelfState($pdo,$branch,$part,true);
         $review=stockRun($pdo,'SELECT * FROM stock_count_reviews
             WHERE stock_count_review_id=? AND branch_id=? AND part_id=? FOR UPDATE',
