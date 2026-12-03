@@ -397,3 +397,9 @@ The pure policy regression test now also freezes a deny baseline for sensitive r
 ### Next required milestone
 
 Build the service-level regression baseline domain by domain, beginning with the highest-risk financial and inventory approval paths. Add canonical-role fixtures and direct-service negative tests using only a disposable `repairtrack_test_*` database. If the required MySQL test environment is unavailable, do not claim those tests passed and do not wire the policy into runtime authorization. After each service family has passing positive, negative, branch-isolation, maker-checker and concurrency tests, migrate that family to capability checks with fresh actor and resource validation.
+
+## Service-level regression inspection — financial and inventory
+
+Added `docs/service-authorization-regression-gaps.md` after inspecting the actual payment, stock-management, stocktaking and valuation service gates. The inspection confirms that canonical roles are not yet recognized in these services. Legacy ADMIN also retains cash-desk and inventory powers, while existing direct refund/void/correction paths lack the independent request/approval control required by the approved model. The inventory approval paths still require literal ADMIN. These are documented implementation gaps, not accepted behavior.
+
+No service code or runtime permissions changed. No database-backed tests or MySQL migration were run. Next work is to design and test the persisted financial exception request/approval lifecycle, then migrate ordinary bill/payment/pickup gates and inventory service gates in isolated increments using disposable test databases only.
