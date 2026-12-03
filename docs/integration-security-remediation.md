@@ -29,3 +29,13 @@ php tests/integration-security-guardrails.php
 - The six source snapshot blockers remain recorded against the source snapshot. The safe integration decision is to exclude the affected feature set rather than import and patch a broad unapproved feature bundle.
 
 No role policy or global Admin visibility decision is inferred by this remediation.
+
+## CI evidence
+
+- Workflow: [Integration security guardrails](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/workflows/integration-security-guardrails.yml)
+- Run: [47036207688](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47036207688) — **PASS**
+- Tested commit: `d459b9c5747387155ca2479e02339703b3376ddc`
+- `php -l tests/integration-security-guardrails.php` — PASS
+- `php tests/integration-security-guardrails.php` — PASS, **24 guardrails**
+
+This is automated static evidence for the integration branch only. The six source-snapshot features remain excluded, not repaired in the orphan `main` branch or on any hosted deployment.
