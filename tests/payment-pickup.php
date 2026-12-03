@@ -329,26 +329,26 @@ if (in_array('--financial-exceptions', $argv, true)) {
         'Customer record was duplicated.', $frontNonce, true,
     );
 
-    $pendingQueue = cashPendingBillExceptions($pdo, $checkerManager);
+    $pendingQueue = cashPendingBillExceptions($pdo, ['user_id' => $checkerManager, 'role' => 'BRANCH_MANAGER']);
     expectResult(
         count(array_filter($pendingQueue, static fn(array $row): bool =>
             (int) $row['request_id'] === $frontRequest)) === 1,
         'Assigned Branch Manager should see another staff member’s pending request.',
     );
     expectResult(
-        cashBillExceptionForReview($pdo, $checkerManager, $frontRequest)['requester_name'] !== '',
+        cashBillExceptionForReview($pdo, ['user_id' => $checkerManager, 'role' => 'BRANCH_MANAGER'], $frontRequest)['requester_name'] !== '',
         'Assigned Branch Manager should be able to open the scoped pending request.',
     );
     expectResult(
-        cashPendingBillExceptions($pdo, $otherManager) === [],
+        cashPendingBillExceptions($pdo, ['user_id' => $otherManager, 'role' => 'BRANCH_MANAGER']) === [],
         'A Branch Manager in another branch must not see this pending request.',
     );
     expectRefusal(
-        fn() => cashBillExceptionForReview($pdo, $otherManager, $frontRequest),
+        fn() => cashBillExceptionForReview($pdo, ['user_id' => $otherManager, 'role' => 'BRANCH_MANAGER'], $frontRequest),
         'outside your assigned branches',
     );
     expectRefusal(
-        fn() => cashPendingBillExceptions($pdo, $frontDesk),
+        fn() => cashPendingBillExceptions($pdo, ['user_id' => $frontDesk, 'role' => 'FRONT_DESK']),
         'Only a Branch Manager',
     );
     expectRefusal(
