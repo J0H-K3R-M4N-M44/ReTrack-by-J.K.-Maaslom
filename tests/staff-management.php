@@ -51,7 +51,6 @@ $legacyManagerId = (int) $pdo->lastInsertId();
 $pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id,is_default) VALUES (?,?,1)')
     ->execute([$legacyManagerId, $branchId]);
 ensure(count(staffBranches($pdo, $legacyManagerId)) === 1, 'Legacy Manager branch scope remains compatible.');
-ensure(staffValidate($pdo, $values, $legacyManagerId) === [], 'Legacy Manager retains branch staff permissions.');
 
 if (($fixturePath = getenv('STAFF_GOVERNANCE_FIXTURE')) !== false && $fixturePath !== '') {
     $directory = dirname($fixturePath);
@@ -71,6 +70,7 @@ $values = staffReadValues([
     'branches' => [(string) $branchId],
     'default_branch' => (string) $branchId,
 ]);
+ensure(staffValidate($pdo, $values, $legacyManagerId) === [], 'Legacy Manager retains branch staff permissions.');
 ensure($values['email'] === 'staff.test@example.test', 'Email normalized');
 ensure(staffValidate($pdo, $values, 1) === [], 'Valid staff fields');
 ensure(
