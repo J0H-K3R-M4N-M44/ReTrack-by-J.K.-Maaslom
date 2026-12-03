@@ -218,3 +218,24 @@ The canonical role schema compatibility step is now implemented on the isolated 
 **Current boundary:** The policy module is still not wired into authentication, routes or domain services. The compatibility migration adds allowed ENUM values only; it does not convert any existing account's role. No live database, deployed site, merge or production environment was changed.
 
 **Next required work:** complete the route/API/service/report/export authorization inventory and direct-invocation denial tests; then add fresh database-backed migration execution in CI using a disposable MySQL service. Only after those gates should policy adoption proceed, beginning with authentication/session canonicalization and then domain service boundaries. Financial maker-checker implementation remains a prerequisite before any exceptional payment operation can be enabled under the new model.
+
+
+## Follow-up verification — 2026-12-03
+
+A fresh exact-branch inspection reconfirmed that the compatibility migration is additive: it expands the `users.role` ENUM with the three canonical labels and retains all legacy labels. The migration contains no user-row DML and does not alter branch assignments or historical actor IDs. The fresh-install schema carries the same transitional enum. The migration runner detects missing canonical labels and queues this migration before the other registered migrations.
+
+The repository's inventory checkpoint records GitHub Actions run [47040536604](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47040536604) as successful for PHP lint, the policy test and the static migration-contract test. This run is not evidence of a MySQL migration execution. The database-backed `tests/migrations.php` remains unverified in this review; it requires a disposable database named with the `repairtrack_test_` prefix and exercises a legacy ENUM before running the full migration sequence.
+
+### Exact remaining authentication and audit blockers
+
+A fresh read of `app/auth.php` on this branch confirms these legacy assumptions remain active:
+
+- `loginAccount()` optionally filters administrator login using literal `role = 'ADMIN'`.
+- Successful sign-in stores the legacy Admin session compatibility keys only when the stored role is exactly `ADMIN`.
+- `accountHome()` routes only literal `ADMIN` to the administrator dashboard.
+- `currentAdmin()` returns an actor only for literal `ADMIN`.
+- `requireAdmin()` denies every role except literal `ADMIN`.
+
+`admin/audit-history.php` independently checks literal `ADMIN`. These are not cosmetic labels: they affect authentication eligibility, session identity, route selection and audit visibility. They must be migrated together with session freshness and direct-route regression tests. Do not solve them with a blind string replacement or by treating Super Admin as a branch operator.
+
+The policy module remains intentionally unwired. The next safe work is to finish the complete route/API/service/report/export inventory and add direct-invocation negative tests, then implement authentication/session canonicalization in a separately testable slice. Do not start a broad authorization rollout until the inventory exit criteria are met.
