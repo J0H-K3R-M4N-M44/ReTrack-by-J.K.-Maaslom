@@ -201,3 +201,20 @@ The module currently provides:
 **Important limitation:** the module is not yet included by `app/auth.php`, controllers or services. It does not change current application behavior. It is a policy foundation only; the route/service capability map, role schema compatibility, maker-checker finance workflow and domain-specific adoption are still pending.
 
 A push-triggered CI workflow has been committed, but no workflow run was returned for its commit at the time of this inventory update. Therefore the policy tests are **not yet reported as CI-passing**. The next verification step is to obtain an actual Actions run or execute the test in the repository's supported PHP environment before wiring this module into authorization paths.
+
+
+## Stage 1 compatibility checkpoint — 2026-12-03
+
+The canonical role schema compatibility step is now implemented on the isolated branch:
+
+- Fresh-install `users.role` ENUM includes `SUPER_ADMIN`, `BRANCH_MANAGER`, and `FRONT_DESK`, while retaining every legacy value.
+- `database/migrations/role_model_compatibility.sql` performs one additive ENUM definition change. It does not update user rows, merge accounts, rewrite actor IDs, or touch branch assignments.
+- `tools/migration_support.php` detects any missing canonical role values and lists the compatibility migration first. Re-running after a completed DDL statement is safe because the pending check sees all three values and skips it.
+- `tests/migrations.php` now simulates a legacy ENUM in the disposable migration fixture and compares user IDs/role values and branch assignments before and after the migration.
+- `tests/role-migration-contract.php` provides a database-independent static contract check against accidental data rewriting or drift between schema, migration runner and regression assertions.
+
+**Verification:** GitHub Actions run [47040536604](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47040536604) completed successfully. It ran PHP syntax checks, the role-policy test and the static role-migration contract test. It did **not** execute `tests/migrations.php` against MySQL; the actual disposable-MySQL migration regression remains outstanding and must pass before any real database migration is considered.
+
+**Current boundary:** The policy module is still not wired into authentication, routes or domain services. The compatibility migration adds allowed ENUM values only; it does not convert any existing account's role. No live database, deployed site, merge or production environment was changed.
+
+**Next required work:** complete the route/API/service/report/export authorization inventory and direct-invocation denial tests; then add fresh database-backed migration execution in CI using a disposable MySQL service. Only after those gates should policy adoption proceed, beginning with authentication/session canonicalization and then domain service boundaries. Financial maker-checker implementation remains a prerequisite before any exceptional payment operation can be enabled under the new model.
