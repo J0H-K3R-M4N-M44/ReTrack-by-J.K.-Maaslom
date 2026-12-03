@@ -27,7 +27,7 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'repair_tickets' AND COLUMN_NAME = 'portal_pin_hash') THEN
     ALTER TABLE repair_tickets ADD COLUMN portal_pin_hash VARCHAR(255) NULL;
   END IF;
-  ALTER TABLE users MODIFY COLUMN role ENUM('ADMIN','MANAGER','INTAKE_AGENT','TECHNICIAN','COURIER','VIEWER','CASHIER') NOT NULL;
+  -- Role labels are managed exclusively by role_model_compatibility.sql.
   -- Recover only a real historical transition, never invent a start time.
   UPDATE ticket_devices d JOIN (
     SELECT ticket_device_id, MIN(created_at) AS first_start FROM ticket_status_events
