@@ -333,6 +333,8 @@ jobs:
           php -l app/staff/repository.php
           php -l admin/staff.php
           php -l views/staff/manage.php
+          export STAFF_GOVERNANCE_FIXTURE="$RUNNER_TEMP/staff-governance-fixture.json"
+          echo "STAFF_GOVERNANCE_FIXTURE=$STAFF_GOVERNANCE_FIXTURE" >> "$GITHUB_ENV"
           php -l tests/staff-management.php
           php tests/staff-management.php
       - name: Verify Super Admin and Branch Manager staff journeys
