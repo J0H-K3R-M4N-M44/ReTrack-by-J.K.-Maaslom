@@ -552,9 +552,10 @@ try {
   await submitStocktake.locator('[name=confirm]').check();
   await submitStocktake.locator('button[value=submit]').click();
   await manager.getByRole('status').getByText('Stocktake submitted',{exact:false}).waitFor();
-  await reviewer.goto(base+'/admin/stocktaking.php?branch='+fixture.branch);
-  const signoffSection=reviewer.locator('section.dashboard-card').filter({
-    has:reviewer.locator('summary').filter({
+  const stocktakeReviewer = await login('stocktake_reviewer',1440);
+  await stocktakeReviewer.goto(base+'/admin/stocktaking.php?branch='+fixture.branch);
+  const signoffSection=stocktakeReviewer.locator('section.dashboard-card').filter({
+    has:stocktakeReviewer.locator('summary').filter({
       hasText:'Independent sign-off or return for recount'
     })
   }).first();
@@ -562,17 +563,18 @@ try {
     hasText:'Independent sign-off or return for recount'
   }).click();
   const finalSignoff=signoffSection.locator('form').filter({
-    has:reviewer.locator('button[value=decide]')
+    has:stocktakeReviewer.locator('button[value=decide]')
   });
   await finalSignoff.locator('[name=decision]').selectOption('signoff');
   await finalSignoff.locator('[name=reason]').fill(
     'Independently inspected counts, current reservations and lack of any outstanding variances.');
   await finalSignoff.locator('[name=confirm]').check();
   await finalSignoff.locator('button[value=decide]').click();
-  await reviewer.getByRole('status').getByText('Independent stocktake decision recorded',{exact:false}).waitFor();
-  await reviewer.getByText('SIGNED_OFF',{exact:false}).first().waitFor();
+  await stocktakeReviewer.getByRole('status').getByText('Independent stocktake decision recorded',{exact:false}).waitFor();
+  await stocktakeReviewer.getByText('SIGNED_OFF',{exact:false}).first().waitFor();
   await financeAdmin.context().close();
   await reviewer.context().close();
+  await stocktakeReviewer.context().close();
   await admin.context().close();
   await manager.goto(base + '/admin/staff_home.php');
   const sidebar = await manager.locator('.rt-side').boundingBox();
