@@ -50,6 +50,16 @@ function migrationPending(PDO $pdo): array
         )
         ->fetchColumn();
     $missing = $missing || !str_contains((string) $role, "'CASHIER'");
+    $canonicalRolesMissing = false;
+    foreach (['SUPER_ADMIN', 'BRANCH_MANAGER', 'FRONT_DESK'] as $canonicalRole) {
+        if (!str_contains((string) $role, "'" . $canonicalRole . "'")) {
+            $canonicalRolesMissing = true;
+            break;
+        }
+    }
+    if ($canonicalRolesMissing) {
+        $pending[] = 'role_model_compatibility.sql';
+    }
     $unique = $pdo
         ->query(
             "SELECT COUNT(*) FROM (SELECT INDEX_NAME FROM information_schema.STATISTICS
@@ -155,7 +165,7 @@ function migrationPending(PDO $pdo): array
 function migrationPrintStatus(array $pending): void
 {
     foreach (
-        ['password_reset.sql', 'staff_workspace.sql', 'payment_handover.sql', 'staff_activity.sql', 'repair_qa.sql', 'bill_corrections.sql', 'stock_reservations.sql', 'stock_quarantine.sql', 'stock_approvals.sql', 'stock_transfer_losses.sql', 'stock_transfer_recoveries.sql', 'stock_transfer_evidence.sql', 'stock_transfer_loss_valuations.sql', 'part_acquisition_cost_records.sql', 'inventory_stocktaking.sql', 'repair_part_requests.sql', 'customer_interactions.sql', 'cod_delivery.sql', 'branch_coordinates.sql', 'courier_locations.sql']
+        ['role_model_compatibility.sql', 'password_reset.sql', 'staff_workspace.sql', 'payment_handover.sql', 'staff_activity.sql', 'repair_qa.sql', 'bill_corrections.sql', 'stock_reservations.sql', 'stock_quarantine.sql', 'stock_approvals.sql', 'stock_transfer_losses.sql', 'stock_transfer_recoveries.sql', 'stock_transfer_evidence.sql', 'stock_transfer_loss_valuations.sql', 'part_acquisition_cost_records.sql', 'inventory_stocktaking.sql', 'repair_part_requests.sql', 'customer_interactions.sql', 'cod_delivery.sql', 'branch_coordinates.sql', 'courier_locations.sql']
         as $filename
     ) {
         echo (in_array($filename, $pending, true) ? '[pending] ' : '[ready]   ') . $filename . "\n";
