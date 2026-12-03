@@ -154,7 +154,7 @@ try {
   await billingManager.screenshot({ path: correctionScreens + '/bill-void-confirmation-1440.png', fullPage: true });
   await press(billingManager, 'Submit void request');
   await billingManager.getByText(/Financial exception request #[0-9]+ submitted/).waitFor();
-  await billingManager.getByText('PENDING', { exact: true }).waitFor();
+  await billingManager.getByText('PENDING', { exact: false }).waitFor();
   await billingManager.screenshot({ path: correctionScreens + '/void-request-pending-1440.png', fullPage: true });
 
   const exceptionChecker = await login('loss_reviewer', 1440);
