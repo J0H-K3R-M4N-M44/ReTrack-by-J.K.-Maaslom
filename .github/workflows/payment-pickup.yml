@@ -8,6 +8,8 @@ on:
       - 'app/**'
       - 'database/schema.sql'
       - 'database/migrations/bill_corrections.sql'
+      - 'database/migrations/role_model_compatibility.sql'
+      - 'database/migrations/staff_workspace.sql'
       - 'database/migrations/cod_delivery.sql'
       - 'tests/migrations.php'
       - 'tests/cod-delivery.php'
