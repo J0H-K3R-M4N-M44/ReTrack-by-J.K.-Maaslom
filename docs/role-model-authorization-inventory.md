@@ -72,3 +72,28 @@ The full tree contains 292 files. GitHub code search is default-branch-only, so 
 ## Safety boundary
 
 This is a development inventory only. It does not authorize live migration, account changes, production deployment, merge to the default branch, or weakening existing security controls.
+
+
+## Additional service-level findings
+
+The next inspection batch confirms that the authorization surface extends well beyond page controllers:
+
+- **Ticket issuance:** `app/intake/issuance.php` repeats legacy ADMIN/MANAGER/INTAKE_AGENT checks inside the issuance transaction. Draft loading and editing use assigned-branch joins. Updating only the intake page guard would leave service-level checks inconsistent.
+- **Estimates:** `app/quotes/repository.php` separately grants quote editing to ADMIN/MANAGER/TECHNICIAN and intake-related quote access to ADMIN/MANAGER/INTAKE_AGENT. These rules need capability-specific replacement; Front Desk should communicate estimates and customer decisions, not gain technician diagnostic/parts powers.
+- **Delivery/COD:** `app/delivery/repository.php` has distinct manager and courier checks, with branch joins for runs and tickets. Preserve courier-only dispatch/attempt rules; Branch Manager owns branch-level assignment and review. The current COD collection path also has its own allowed-role check.
+- **Internal parts requests:** `app/parts/requests.php` correctly limits creation to the assigned technician and review to Admin/Manager, with request-to-device branch consistency. Map review to Branch Manager; retain technician-only request creation.
+- **Inventory counts/quarantine:** `app/inventory/stock_ops.php` checks active branch assignment and Admin/Manager role inside write transactions. Quarantine disposition already rejects the recorder as approver. Stock-count decisions likewise enforce actor separation.
+- **Parts transfers:** `app/inventory/transfers.php` uses branch-specific manager authorization at origin and destination and rejects the initiating actor as receiver. Transfer authorization must map to Branch Manager without granting cross-branch access.
+- **Stocktaking:** `app/inventory/stocktaking.php` requires Admin/Manager branch assignment for operations, but final sign-off is hard-coded to literal ADMIN and requires a different actor. Under the approved model, sign-off must be a distinct Branch Manager with explicit assignment to that same branch; Super Admin must not be assumed to have operational branch authority.
+- **Physical custody transfers:** `app/console/transfers.php` permits Admin/Manager/Courier at assigned branches; accepting repair responsibility is separately restricted to Admin/Manager at the destination. Keep Courier transfer execution and Branch Manager responsibility acceptance distinct.
+- **Repair workbench:** `app/console/repository.php` contains branch-scoped device lookup, Manager/Admin assignment and QA paths, Technician-only progress, and self-QA prevention. These capabilities should map to Branch Manager and Technician respectively; Front Desk must not inherit them.
+
+These findings reinforce that the central policy must express **capabilities plus branch scope**, not a simple role-to-role alias. Several service functions already perform fresh actor locks and branch checks; preserve and strengthen those checks rather than relying on route middleware.
+
+## Additional tests needed
+
+- Quote creation/update/customer-response paths: Front Desk communication vs technician quote preparation vs manager review; direct repository invocation.
+- COD: Branch Manager assignment/reassignment and review vs Courier dispatch/attempt/collection; cross-branch and wrong-courier denial.
+- Inventory: branch manager-only count adjustment, quarantine disposition and stocktake approval; maker/approver separation; cross-branch denial.
+- Transfer/custody: sender/receiver branch manager distinction, Courier limits, accepting responsibility only at assigned destination.
+- Repair: Front Desk denied assignment/status/QA; Technician denied cashiering/staff management; Branch Manager denied global branch lifecycle.
