@@ -7,8 +7,8 @@ require_once __DIR__ . '/../authorization/policy.php';
 function staffRoles(): array
 {
     return [
-        'MANAGER' => 'Branch Manager (Single branch)',
-        'CASHIER' => 'Front Desk (Intake & Cashier)',
+        'BRANCH_MANAGER' => 'Branch Manager (Single branch)',
+        'FRONT_DESK' => 'Front Desk (Intake & Cashier)',
         'TECHNICIAN' => 'Technician',
         'COURIER' => 'Courier',
         'VIEWER' => 'Viewer',
@@ -52,7 +52,7 @@ function staffAllowedRoles(PDO $pdo, int $actorId): array
     $role = staffActorRole($pdo, $actorId);
     $roles = staffRoles();
     if (!rtRoleHasCapability($role, 'platform.staff.oversee')) {
-        unset($roles['MANAGER']);
+        unset($roles['BRANCH_MANAGER']);
     }
     return $roles;
 }
@@ -104,7 +104,7 @@ function staffValidate(PDO $pdo, array $values, int $adminId, int $editingId = 0
     if (!$values['branches'] || array_diff($values['branches'], $allowed)) {
         $errors['branches'] =
             'Choose at least one active branch assigned to your account.';
-    } elseif ($values['role'] === 'MANAGER' && count($values['branches']) !== 1) {
+    } elseif ($values['role'] === 'BRANCH_MANAGER' && count($values['branches']) !== 1) {
         $errors['branches'] =
             'A Branch Manager can only manage one assigned branch.';
     }
@@ -195,9 +195,16 @@ function staffList(PDO $pdo, int $adminId, array $input): array
     $status = requestText($input, 'status');
     $where = staffScopeSql() . " AND (u.full_name LIKE ? ESCAPE '!' OR u.email LIKE ? ESCAPE '!')";
     $params = [$adminId, likePattern($term), likePattern($term)];
-    if (isset(staffRoles()[$role])) {
-        $where .= ' AND u.role = ?';
-        $params[] = $role;
+    $canonicalFilter = rtCanonicalRole($role);
+    if ($canonicalFilter !== null && isset(staffRoles()[$canonicalFilter])) {
+        if ($canonicalFilter === RT_ROLE_BRANCH_MANAGER) {
+            $where .= " AND u.role IN ('BRANCH_MANAGER','MANAGER')";
+        } elseif ($canonicalFilter === RT_ROLE_FRONT_DESK) {
+            $where .= " AND u.role IN ('FRONT_DESK','INTAKE_AGENT','CASHIER')";
+        } else {
+            $where .= ' AND u.role = ?';
+            $params[] = $canonicalFilter;
+        }
     }
     if (in_array($status, ['active', 'inactive'], true)) {
         $where .= ' AND u.is_active = ?';
