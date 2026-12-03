@@ -5,7 +5,10 @@ require_once __DIR__ . '/../app/intake/repository.php';
 require_once __DIR__ . '/../app/inventory/stocktaking.php';
 
 startAppSession();
-$user=requireRoles(['ADMIN','MANAGER']);
+$user=requireAccount();
+if (!rtRoleHasCapability((string) $user['role'], 'inventory.view')) {
+    unavailablePage('Stocktaking is available only to an assigned Branch Manager.', 403);
+}
 header('Cache-Control: no-store, private');
 $pdo=getPDO();
 $notice=$_SESSION['stocktake_notice']??'';
@@ -76,7 +79,7 @@ $session=$desk['session'];
 $sessionId=(int)($session['stocktake_id']??0);
 $status=(string)($session['status']??'');
 $isOpener=$session && (int)$session['opened_by_user_id']===(int)$user['user_id'];
-$isIndependent=$session && $user['role']==='ADMIN' && !$isOpener;
+$isIndependent=$session && rtRoleHasCapability((string)$user['role'],'inventory.exception.approve') && !$isOpener;
 if ($isIndependent) {
     $countedSelf=stockRun($pdo,'SELECT 1 FROM inventory_stocktake_lines
         WHERE stocktake_id=? AND counted_by_user_id=? LIMIT 1',
