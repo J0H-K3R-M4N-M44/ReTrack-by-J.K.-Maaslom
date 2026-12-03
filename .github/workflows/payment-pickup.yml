@@ -181,7 +181,7 @@ jobs:
           node tests/payment-browser.mjs || { cat "$RUNNER_TEMP/php-server.log"; exit 1; }
           export COD_FIXTURE="$RUNNER_TEMP/cod-delivery.json"
           php tests/cod-delivery.php --browser-fixture > "$COD_FIXTURE"
-          node tests/cod-delivery-browser.mjs
+          node tests/cod-delivery-browser.mjs || { cat "$RUNNER_TEMP/php-server.log"; exit 1; }
       - name: Save bill void and replacement dialogue screenshots
         if: always()
         uses: actions/upload-artifact@v4
