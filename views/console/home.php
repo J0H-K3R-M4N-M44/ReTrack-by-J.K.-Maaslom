@@ -36,7 +36,7 @@ require __DIR__ . '/../workspace/navigation.php';
             $activeLoad !== null
         ): ?><p><strong><?= $activeLoad ?> / <?= technicianActiveLimit() ?></strong> active assigned devices. Waiting and ready-for-pickup devices count until the repair is closed.</p><?php endif; ?>
         <?php if (
-            $role === 'VIEWER'
+            $canonicalRole === RT_ROLE_VIEWER
         ): ?><p>Read-only access. Customer contacts and private notes are hidden.</p><?php endif; ?>
         <?php if (
             $isCourier
