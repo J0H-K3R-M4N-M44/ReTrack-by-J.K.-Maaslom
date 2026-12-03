@@ -271,10 +271,11 @@ function testCheckoutRaces(PDO $pdo, int $ticket, int $device, array $staff): vo
         $accepted = array_keys($results, 'ok', true);
         expectResult(count($accepted) === 1, "$action race: " . implode(' / ', $results));
         $refusal = $results[1 - $accepted[0]];
+        $normalizedRefusal = strtolower($refusal);
         expectResult(
-            str_contains($refusal, 'bill changed') ||
-            str_contains($refusal, 'open ticket') ||
-            str_contains($refusal, 'ticket unavailable or already closed'),
+            str_contains($normalizedRefusal, 'bill changed') ||
+            str_contains($normalizedRefusal, 'open ticket') ||
+            str_contains($normalizedRefusal, 'ticket unavailable or already closed'),
             "$action returned an unexpected refusal: $refusal",
         );
     }
