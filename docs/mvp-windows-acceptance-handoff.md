@@ -79,3 +79,10 @@ The latest current-branch disposable CI rehearsal [run 46350268506](https://gith
 | Production deployment | Privacy/security, restore policy and maintenance approval | **Not approved** |
 
 See [MVP test report](mvp-test-report.md), [accessibility review](mvp-accessibility-review.md), [recovery evidence](mvp-recovery-rehearsal.md), [role-overview and tooltip phase](role-overviews-and-tooltip-interactions.md), and [draft PR #62](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/pull/62). The optional partial-device transfer [PR #55](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/pull/55) remains deferred.
+
+
+## Integration security addendum — UAT-35 through UAT-40
+
+The integration branch adds six security-boundary scenarios to the existing 34-case checklist. On an authorized disposable Windows/XAMPP copy, execute [UAT-35 through UAT-40](mvp-uat-checklist.md) in addition to UAT-01 through UAT-34. They cover reset-email token handling, customer live-GPS exclusion, map/tile boundary, JSON POST CSRF, SMS credential transport and release-root research-file exposure.
+
+The static integration guardrail suite passed 24 checks in [CI run 47036207688](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47036207688). This does not replace the Windows/XAMPP run: verify the actual checkout SHA, web root, private storage paths, mail transport and server routing on the disposable host. Keep all scenarios marked Not run until a human operator executes them and records evidence. No live host inspection, customer-data access, production deployment or real SMS/email blast is authorized by this addendum.
