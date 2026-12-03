@@ -928,6 +928,27 @@ function cashRequestBillException(
         if (!in_array($actor['role'], $allowed, true)) {
             throw new DomainException('Your role cannot request this bill exception.');
         }
+        // Resolve an identical nonce retry before checking mutable bill state: an
+        // already-approved request necessarily changed the bill version.
+        $existingKey = $pdo->prepare(
+            'SELECT request_id, bill_id, branch_id, action_type, requested_amount, reason,
+                requested_by_user_id
+             FROM repair_bill_exception_requests WHERE request_key = ? FOR UPDATE',
+        );
+        $existingKey->execute([$requestKey]);
+        $existing = $existingKey->fetch();
+        if ($existing) {
+            $same = (int) $existing['bill_id'] === $billId &&
+                $existing['action_type'] === $action &&
+                $existing['requested_amount'] === ($amount === null ? null : cashAmountText($amount)) &&
+                $existing['reason'] === $reason &&
+                (int) $existing['requested_by_user_id'] === $actorId;
+            if (!$same) {
+                throw new DomainException('This request nonce was already used for different request data.');
+            }
+            $pdo->commit();
+            return (int) $existing['request_id'];
+        }
         $bill = cashBillForUpdate($pdo, $actor, $billId);
         cashRefreshPaymentTotals($pdo, $bill);
         cashLoadBillChanges($pdo, $bill, true);
@@ -950,28 +971,6 @@ function cashRequestBillException(
             }
         } elseif ($amount > (int) $bill['refund_due_cents']) {
             throw new DomainException('The refund exceeds the currently refundable balance.');
-        }
-
-        $existingKey = $pdo->prepare(
-            'SELECT request_id, bill_id, branch_id, action_type, requested_amount, reason,
-                bill_version_hash, requested_by_user_id
-             FROM repair_bill_exception_requests WHERE request_key = ? FOR UPDATE',
-        );
-        $existingKey->execute([$requestKey]);
-        $existing = $existingKey->fetch();
-        if ($existing) {
-            $same = (int) $existing['bill_id'] === $billId &&
-                (int) $existing['branch_id'] === (int) $bill['accountable_branch_id'] &&
-                $existing['action_type'] === $action &&
-                $existing['requested_amount'] === ($amount === null ? null : cashAmountText($amount)) &&
-                $existing['reason'] === $reason &&
-                hash_equals((string) $existing['bill_version_hash'], $version) &&
-                (int) $existing['requested_by_user_id'] === $actorId;
-            if (!$same) {
-                throw new DomainException('This request nonce was already used for different request data.');
-            }
-            $pdo->commit();
-            return (int) $existing['request_id'];
         }
 
         $pending = $pdo->prepare(
