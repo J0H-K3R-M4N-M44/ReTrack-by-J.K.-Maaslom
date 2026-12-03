@@ -25,10 +25,18 @@ function branchReject(callable $action, string $message): void
     }
     throw new RuntimeException($message);
 }
-$adminId = (int)$pdo->query("SELECT user_id FROM users WHERE role IN ('ADMIN','SUPER_ADMIN') AND is_active=1 ORDER BY (role='SUPER_ADMIN') DESC, user_id LIMIT 1")->fetchColumn();
-if (!$adminId) {
-    throw new RuntimeException('Seed an active administrator before this test.');
+$legacyAdminId = (int) $pdo->query(
+    "SELECT user_id FROM users WHERE role='ADMIN' AND is_active=1 ORDER BY user_id LIMIT 1",
+)->fetchColumn();
+if (!$legacyAdminId) {
+    throw new RuntimeException('Seed an active legacy administrator before this test.');
 }
+$pdo->prepare(
+    "INSERT INTO users (full_name,email,password_hash,role,is_active)
+     VALUES ('Canonical Super Admin Test',?,?, 'SUPER_ADMIN',1)",
+)->execute(['super.admin.' . bin2hex(random_bytes(4)) . '@example.test',
+    password_hash('SuperAdminTest2026!', PASSWORD_DEFAULT)]);
+$adminId = (int) $pdo->lastInsertId();
 $code = 'QA-' . strtoupper(bin2hex(random_bytes(4)));
 $values = branchReadValues([
     'branch_code' => strtolower($code),
@@ -72,6 +80,11 @@ $superAdminAssignments->execute([$branchId]);
 branchCheck((int) $superAdminAssignments->fetchColumn() === 0,
     'Global Super Admin accounts must not receive implicit operational branch assignments.');
 $created = branchLoad($pdo, $branchId, $adminId);
+branchCheck(
+    count(branchList($pdo, $legacyAdminId)) > 0 &&
+        (int) branchLoad($pdo, $branchId, $legacyAdminId)['branch_id'] === $branchId,
+    'Legacy ADMIN alias must retain Super Admin global branch governance.',
+);
 branchCheck($created['branch_name'] === $values['branch_name'], 'Created branch values differ.');
 branchCheck((string)$created['latitude'] === '10.0000000' && (string)$created['longitude'] === '124.0000000', 'Branch coordinates were not stored.');
 $version = branchVersion($created);
