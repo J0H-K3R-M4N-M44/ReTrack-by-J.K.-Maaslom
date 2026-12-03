@@ -469,6 +469,6 @@ The cash desk and Branch Manager approval workflow is integrated on this branch.
 - Request history records maker/checker/status/reason. Approval executes atomically against a locked, current bill.
 - BRANCH_MANAGER / FRONT_DESK and legacy MANAGER / INTAKE_AGENT / CASHIER aliases are supported; Super Admin is excluded from routine cash operations. Front Desk alone records payments and paid pickups.
 - Cash desk lock ordering and bounded deadlock retry are covered by concurrent regression tests.
-- PHP service, disposable MySQL integration, and browser regression suite passed in run 47098725308. A later cleanup/static-guard run is still pending.
+- PHP service, disposable MySQL integration, and browser regression suite passed in post-cleanup run 47098976908; approved-role static contracts passed in run 47099039764.
 - This closes the financial-exception workflow implementation slice only. It does not establish authorization completeness for inventory, transfers, reports/audit, evidence downloads, staff governance or all route/service entry points.
 
