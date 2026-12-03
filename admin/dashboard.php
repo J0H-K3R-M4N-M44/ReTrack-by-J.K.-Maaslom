@@ -149,10 +149,10 @@ require __DIR__ . '/../views/workspace/navigation.php';
                             : 'Dashboard queries failed. Please try again later.' ?></p>
                     </div>
                     <nav class="rt-command-actions" aria-label="Quick actions">
-                        <a class="primary-btn" href="intake_create.php">New intake</a>
-                        <a class="secondary-btn" href="staff_home.php">Review repairs</a>
-                        <a class="secondary-btn" href="staff_home.php?view=cash">Cash desk</a>
-                        <a class="secondary-btn" href="deliveries.php">Deliveries</a>
+                        <a class="primary-btn" href="staff.php">Staff accounts</a>
+                        <a class="secondary-btn" href="branches.php">Branches</a>
+                        <a class="secondary-btn" href="audit-history.php">Audit history</a>
+                        <a class="secondary-btn" href="reports.php">Platform reports</a>
                     </nav>
                 </section>
 
