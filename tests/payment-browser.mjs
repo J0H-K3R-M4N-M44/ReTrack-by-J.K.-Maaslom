@@ -50,6 +50,7 @@ async function checkRole(role, destination) {
     assert.equal(await menu.locator('a[href$="view=queue"]').count(), 0);
     assert.equal(await menu.locator('a[href$="view=board"]').count(), 0);
     assert.equal(await menu.locator('a[href$="view=cash"]').count(), 0);
+    await page.keyboard.press('Escape');
     for (const width of [1440, 360, 320]) {
       await page.setViewportSize({ width, height: width === 320 ? 568 : 900 });
       await checkWidth(page);
@@ -127,7 +128,7 @@ async function checkRole(role, destination) {
       nav = page.locator('.rt-side');
     }
     const cashLink = page.locator('#rt-menu nav a[href$="view=cash"]');
-    assert.equal(await cashLink.count(), ['manager', 'cashier'].includes(role) ? 1 : 0);
+    assert.equal(await cashLink.count(), ['manager', 'cashier', 'intake_agent'].includes(role) ? 1 : 0);
     await nav.getByRole('link', { name: destination, exact: true }).click();
     await page.locator('#work-list').waitFor();
     await checkWidth(page);
