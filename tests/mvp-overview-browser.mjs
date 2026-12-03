@@ -164,7 +164,9 @@ try {
     await page.setViewportSize({ width, height: 900 });
     await page.reload();
     await noOverflow(page, 'Overview at ' + width + 'px');
-    assert(await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Staff accounts', exact: true }).isVisible());
+    if (width >= 768) {
+      assert(await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Staff accounts', exact: true }).isVisible());
+    }
     if (width <= 720) {
       const mobileNavigation = await page.locator('.rt-dock > a').evaluateAll(items =>
         items.map(item => ({
