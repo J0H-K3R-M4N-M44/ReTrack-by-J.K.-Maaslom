@@ -10,6 +10,10 @@ $admin=insertFixture($pdo,"INSERT INTO users (full_name,email,password_hash,role
     VALUES (?,?,?,'ADMIN')",['Stocktake first verifier',$run.'-count-admin@example.test','unused']);
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
     [$admin,$branch]);
+$superAdmin=insertFixture($pdo,"INSERT INTO users (full_name,email,password_hash,role)
+    VALUES (?,?,?,'SUPER_ADMIN')",['Stocktake canonical super admin',$run.'-count-super-admin@example.test','unused']);
+stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
+    [$superAdmin,$branch]);
 $signer=insertFixture($pdo,"INSERT INTO users (full_name,email,password_hash,role)
     VALUES (?,?,?,'BRANCH_MANAGER')",['Independent final stock auditor',$run.'-signoff-admin@example.test','unused']);
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
@@ -38,6 +42,10 @@ $reviewNote='Independently checked signed count evidence and current shelf movem
 $paymentStart=(int)stockRun($pdo,'SELECT COUNT(*) FROM repair_bill_payments',[])->fetchColumn();
 expectRefusal(fn()=>stocktakeOpen($pdo,$cashier['user_id'],$branch,$period,
     $opening,true),'branch manager');
+expectRefusal(fn()=>stocktakeOpen($pdo,$admin,$branch,$period,
+    $opening,true),'Branch Manager');
+expectRefusal(fn()=>stocktakeOpen($pdo,$superAdmin,$branch,$period,
+    $opening,true),'Branch Manager');
 expectRefusal(fn()=>stocktakeOpen($pdo,$manager['user_id'],$branch,$period,
     $opening,false),'Confirm');
 expectRefusal(fn()=>stocktakeOpen($pdo,$manager['user_id'],$branch,'2001-01',
