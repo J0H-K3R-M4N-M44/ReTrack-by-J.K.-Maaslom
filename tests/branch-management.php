@@ -90,7 +90,7 @@ branchCheck((string)$created['latitude'] === '10.0000000' && (string)$created['l
 $version = branchVersion($created);
 $updated = array_replace($values, ['branch_name' => 'Updated Acceptance Branch']);
 branchSave($pdo, $adminId, $branchId, $version, $updated);
-$after = branchLoad($pdo, $branchId);
+$after = branchLoad($pdo, $branchId, $adminId);
 branchCheck($after['branch_name'] === 'Updated Acceptance Branch', 'Branch update failed.');
 branchCheck((string)$after['latitude'] === '10.0000000' && (string)$after['longitude'] === '124.0000000', 'Branch coordinates were lost during update.');
 branchReject(
@@ -123,10 +123,10 @@ branchReject(
 $pdo->prepare('DELETE FROM user_branch_assignments WHERE user_id=?')->execute([$assignedStaffId]);
 $pdo->prepare('DELETE FROM users WHERE user_id=?')->execute([$assignedStaffId]);
 branchSetActive($pdo, $adminId, $branchId, $version, false);
-$inactive = branchLoad($pdo, $branchId);
+$inactive = branchLoad($pdo, $branchId, $adminId);
 branchCheck((int)$inactive['is_active'] === 0, 'Branch deactivation failed.');
 branchSetActive($pdo, $adminId, $branchId, branchVersion($inactive), true);
-$active = branchLoad($pdo, $branchId);
+$active = branchLoad($pdo, $branchId, $adminId);
 branchCheck((int)$active['is_active'] === 1, 'Branch reactivation failed.');
 $duplicate = array_replace($values, ['branch_code' => $code]);
 branchReject(fn() => branchSave($pdo, $adminId, 0, '', $duplicate), 'Duplicate branch code accepted.');
