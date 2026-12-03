@@ -150,11 +150,13 @@ require __DIR__ . '/../workspace/navigation.php';
     : 'Generate activation link' ?></button></form><?php endif; ?>
 <?php endif; ?>
 </section>
-<section class="dashboard-card staff-directory"><h2>Staff directory</h2><p>Only non-admin accounts whose branches you fully manage appear here. Shared accounts spanning other administrators’ branches need an administrator assigned to all of those branches.</p>
+<section class="dashboard-card staff-directory"><h2>Staff directory</h2><p><?= $canOverseePlatform
+    ? 'Super Admin can manage staff across all active branches. Super Admin accounts themselves are not editable here.'
+    : 'Branch Managers can manage non-manager staff assigned exclusively to their own active branch. Shared or cross-branch accounts are not editable here.' ?></p>
 <form class="staff-filters" method="get" action="staff.php"><label for="staff-search">Search name or email<input id="staff-search" name="q" maxlength="190" value="<?= h(
     requestText($_GET, 'q'),
 ) ?>"></label><label for="filter-role">Role<select id="filter-role" name="role"><option value="">All staff roles</option><?php foreach (
-    staffRoles()
+    $allowedRoles
     as $role => $label
 ): ?><option value="<?= h($role) ?>"<?= requestText($_GET, 'role') === $role
     ? ' selected'
