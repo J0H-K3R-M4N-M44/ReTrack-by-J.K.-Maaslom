@@ -756,7 +756,7 @@ function cashBillForUpdate(PDO $pdo, array $actor, int $billId): array
     }
 
     $query = $pdo->prepare(
-        'SELECT rb.bill_id, rb.ticket_id, rb.bill_number, rb.bill_status, rb.total_amount,
+        "SELECT rb.bill_id, rb.ticket_id, rb.bill_number, rb.bill_status, rb.total_amount,
             rb.currency, rb.updated_at, t.ticket_code, t.case_state, t.closure_outcome,
             t.accountable_branch_id, b.branch_name,
             COALESCE(payments.amount_paid, 0) AS amount_paid,
