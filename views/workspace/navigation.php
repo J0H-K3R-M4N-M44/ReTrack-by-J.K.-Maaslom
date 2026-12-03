@@ -25,10 +25,10 @@ if ($rtWorkspaceRole !== 'CASHIER') {
     }
     $rtNavigation['history'] = ['History', 'staff_home.php?view=history', 'history'];
 }
-if (in_array($rtWorkspaceRole, ['ADMIN', 'MANAGER', 'INTAKE_AGENT'], true)) {
+if (in_array($rtWorkspaceRole, ['FRONT_DESK', 'INTAKE_AGENT'], true)) {
     $rtNavigation['drafts'] = ['Saved drafts', 'staff_home.php?view=drafts', 'drafts'];
 }
-if (in_array($rtWorkspaceRole, ['ADMIN', 'MANAGER', 'CASHIER'], true)) {
+if (in_array($rtWorkspaceRole, ['BRANCH_MANAGER', 'FRONT_DESK', 'MANAGER', 'INTAKE_AGENT', 'CASHIER'], true)) {
     $rtNavigation['cash'] = ['Cash desk', 'staff_home.php?view=cash', 'cash'];
 }
 if ($rtWorkspaceRole !== 'ADMIN' && consoleCanViewReports($workspaceUser)) {
