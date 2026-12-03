@@ -19,7 +19,8 @@ $editingId = 0;
 $action = '';
 $branches = [];
 $allowedRoles = [];
-$staffBackUrl = rtRoleHasCapability((string) $admin['role'], 'platform.staff.oversee')
+$canOverseePlatform = rtRoleHasCapability((string) $admin['role'], 'platform.staff.oversee');
+$staffBackUrl = $canOverseePlatform
     ? 'dashboard.php'
     : 'staff_home.php';
 try {
