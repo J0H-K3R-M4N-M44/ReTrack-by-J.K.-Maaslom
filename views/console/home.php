@@ -20,7 +20,7 @@ require __DIR__ . '/../workspace/navigation.php';
 ?>
 <main id="rt-main" class="staff-page workspace rt-content" tabindex="-1">
     <header class="staff-heading rt-page-head">
-        <div><p class="eyebrow">RepairTrack · <?= h(staffRoles()[$role] ?? 'Administrator') ?></p>
+        <div><p class="eyebrow">RepairTrack · <?= h($roleLabel) ?></p>
             <h1><?= h($title) ?></h1><p><?= h($description) ?></p></div>
         <?php if ($canIntake): ?><a class="primary-btn" href="intake_create.php">New intake</a><?php endif; ?>
     </header>
