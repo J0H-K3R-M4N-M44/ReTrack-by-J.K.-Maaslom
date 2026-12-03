@@ -142,14 +142,7 @@ function partCostDecide(PDO $pdo,int $actor,int $recordId,
 /** Only assigned branches can browse the cost evidence register. */
 function partCostDesk(PDO $pdo,int $actor,int $branch,string $search,int $requestedPage): array
 {
-    $assigned=stockRun($pdo,"SELECT 1 FROM users u
-        JOIN user_branch_assignments a ON a.user_id=u.user_id
-        JOIN branches b ON b.branch_id=a.branch_id
-        WHERE u.user_id=? AND a.branch_id=? AND u.is_active=1 AND b.is_active=1
-          AND u.role IN ('ADMIN','MANAGER') LIMIT 1",[$actor,$branch])->fetchColumn();
-    if (!$assigned) {
-        throw new DomainException('Purchase costs are unavailable outside your assigned branch.');
-    }
+    stockRequireBranchCapability($pdo, $actor, $branch, 'inventory.view');
     $pattern=likePattern(mb_substr(trim($search),0,60));
     $where=" FROM part_acquisition_cost_records c
         JOIN parts p ON p.part_id=c.part_id
