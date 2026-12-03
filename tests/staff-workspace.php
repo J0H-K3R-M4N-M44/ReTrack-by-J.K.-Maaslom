@@ -249,6 +249,10 @@ workspaceCheck(
     consoleView($cashier, ['view' => 'queue']) === 'overview',
     'Cashier must not open the repair queue.',
 );
+workspaceCheck(
+    consoleView($f['accounts']['INTAKE_AGENT'], ['view' => 'queue']) === 'overview',
+    'Legacy Intake Agent must share Front Desk queue restrictions.',
+);
 workspaceCheck(consoleView($cashier, ['view' => 'cash']) === 'cash', 'Cashier cash desk is unavailable.');
 $pdo->prepare(
     'INSERT INTO user_branch_assignments(user_id,branch_id,is_default) VALUES(?,?,1)',
