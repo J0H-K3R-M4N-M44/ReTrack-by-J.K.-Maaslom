@@ -209,3 +209,22 @@ Added static service-contract assertions to \`tests/financial-exception-migratio
 
 **Next:** add disposable-MySQL tests for the new service APIs (including self-approval, cross-branch denial, stale requests, duplicate nonce and atomic rollback), then replace the cash controller flow and disable the direct mutation entry points in the same tested increment.
 
+## Disposable-MySQL regression checkpoint — 2026-12-03
+
+Added the \`--financial-exceptions\` mode to \`tests/payment-pickup.php\`. It creates isolated canonical-role fixtures and exercises:
+
+- Branch Manager maker cannot approve their own request.
+- A Branch Manager assigned to another branch cannot approve the request.
+- Super Admin cannot act as an operational checker or submit a financial exception.
+- A different active same-branch Branch Manager approves and executes an unpaid-bill void.
+- Repeating the same request nonce after successful execution returns the original request ID.
+- Front Desk can submit an unpaid-bill void request.
+- A second pending request for the same bill is refused.
+- A payment made after submission causes the old request to become terminal \`STALE\`; the bill remains issued and is not voided.
+
+Added this test mode to the disposable-MySQL GitHub Actions workflow on the implementation branch. The first run exposed a pre-existing migration defect: \`staff_workspace.sql\` reset the users role ENUM to legacy-only values after \`role_model_compatibility.sql\` had added canonical values. Removed that conflicting role rewrite; canonical role labels are now managed by the dedicated role migration.
+
+GitHub Actions run [47090948063](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47090948063) reached and **passed** the PHP payment/pickup regression step, including the new financial-exception test mode, against disposable MySQL 8.0.46. The overall workflow was still running its browser checks when this checkpoint was recorded; no full-workflow success is claimed.
+
+**Remaining gaps:** correction/refund execution paths, rejection, duplicate approval, transaction rollback injection, and concurrent maker/checker races still need database-backed coverage. The controller still uses the legacy direct mutators; the service is not yet end-to-end active. Do not disable the old functions or expose approval controls until the remaining service tests and controller/UI migration are completed.
+
