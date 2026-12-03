@@ -84,4 +84,51 @@ policyAssert(!rtHasExplicitBranchAssignment([8], -8, true, true), 'Negative reso
 policyAssert(!rtCanAccessBranchCapability('SUPER_ADMIN', 'branch.operations.view', [8], 8, true, true), 'Super Admin must not inherit branch operations');
 policyAssert(!rtCanAccessBranchCapability('FRONT_DESK', 'finance.exception.approve', [8], 8, true, true), 'Front Desk must never approve financial exceptions');
 
-echo "PASS: canonical role policy, capability separation and explicit branch scope.\n";
+
+ // Freeze the complete role-to-capability contract until the approved matrix is
+ // deliberately revised. This is a policy-unit baseline, not proof that services
+ // have adopted these capabilities.
+ $expectedCapabilities = [
+     'SUPER_ADMIN' => ['platform.settings.manage','platform.branches.manage','platform.branch_managers.manage','platform.audit.view','platform.reports.view','platform.staff.oversee'],
+     'BRANCH_MANAGER' => ['branch.staff.manage','branch.operations.view','branch.reports.view','branch.audit.view','intake.register','intake.issue','quote.customer_communicate','quote.review','repair.queue.manage','repair.assign','repair.qa.review','billing.issue','finance.exception.request','finance.exception.approve','inventory.view','inventory.manage','inventory.exception.approve','inventory.transfer.manage','delivery.manage','delivery.remittance.review','locations.manage'],
+     'FRONT_DESK' => ['branch.operations.view','intake.register','intake.issue','quote.customer_communicate','billing.payment.record','billing.pickup.complete','finance.exception.request','delivery.remittance.receive'],
+     'TECHNICIAN' => ['branch.operations.view','repair.assigned.view','repair.diagnose','repair.progress.update','repair.parts.request','repair.parts.install','repair.test','quote.technical.prepare'],
+     'COURIER' => ['delivery.assigned.view','delivery.run.execute','delivery.cod.collect'],
+     'VIEWER' => ['branch.readonly.view'],
+ ];
+ $actualCapabilities = rtRoleCapabilities();
+ foreach ($expectedCapabilities as $role => $expected) {
+     $actual = $actualCapabilities[$role] ?? [];
+     sort($expected);
+     sort($actual);
+     policyAssert($actual === $expected, 'Capability contract drift for ' . $role);
+ }
+
+ // Legacy identities normalize to equivalent permissions without account merging.
+ foreach ([['ADMIN','SUPER_ADMIN'],['MANAGER','BRANCH_MANAGER'],['INTAKE_AGENT','FRONT_DESK'],['CASHIER','FRONT_DESK']] as [$legacy,$canonical]) {
+     foreach ($expectedCapabilities[$canonical] as $capability) {
+         policyAssert(rtRoleHasCapability($legacy,$capability) === rtRoleHasCapability($canonical,$capability),
+             'Legacy alias capability mismatch: ' . $legacy . ' / ' . $capability);
+     }
+ }
+
+ // Every operational role and compatibility alias remains explicitly branch-bound.
+ foreach (['BRANCH_MANAGER','FRONT_DESK','TECHNICIAN','COURIER','VIEWER','MANAGER','INTAKE_AGENT','CASHIER'] as $role) {
+     $capability = match (rtCanonicalRole($role)) {
+         'BRANCH_MANAGER' => 'branch.operations.view',
+         'FRONT_DESK' => 'intake.issue',
+         'TECHNICIAN' => 'repair.progress.update',
+         'COURIER' => 'delivery.run.execute',
+         'VIEWER' => 'branch.readonly.view',
+         default => '',
+     };
+     policyAssert($capability !== '', 'Operational role fixture missing capability: ' . $role);
+     policyAssert(rtCanAccessBranchCapability($role,$capability,[12],12,true,true),
+         'Assigned active role should pass policy: ' . $role);
+     policyAssert(!rtCanAccessBranchCapability($role,$capability,[12],13,true,true),
+         'Cross-branch access must fail: ' . $role);
+     policyAssert(!rtCanAccessBranchCapability($role,$capability,[12],12,false,true),
+         'Inactive account must fail: ' . $role);
+ }
+ 
+echo "PASS: canonical role policy, exact capability contract, legacy compatibility and explicit branch scope.\\n";
