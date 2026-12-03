@@ -194,9 +194,27 @@ try {
 
   for (const width of [1440, 768, 390, 360, 320]) {
     await page.setViewportSize({ width, height: 900 });
+    const boardLayout = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+      offenders: [...document.querySelectorAll('body *')]
+        .map(element => {
+          const rect = element.getBoundingClientRect();
+          return {
+            selector: element.tagName.toLowerCase() +
+              (typeof element.className === 'string' && element.className.trim()
+                ? '.' + element.className.trim().replaceAll(' ', '.') : ''),
+            left: Math.round(rect.left),
+            right: Math.round(rect.right),
+            width: Math.round(rect.width),
+          };
+        })
+        .filter(item => item.right > innerWidth + 1 || item.left < -1)
+        .slice(0, 12),
+    }));
     assert(
-      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-      `Board overflow ${width}`
+      boardLayout.scrollWidth <= boardLayout.clientWidth + 1,
+      `Board overflow ${width}: ${JSON.stringify(boardLayout)}`
     );
     await assertVisualOrder(lanes, `Status lanes at ${width}px`);
     for (let index = 0; index < await lanes.count(); index++) {
