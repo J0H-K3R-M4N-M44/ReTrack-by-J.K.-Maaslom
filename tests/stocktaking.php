@@ -11,7 +11,7 @@ $admin=insertFixture($pdo,"INSERT INTO users (full_name,email,password_hash,role
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
     [$admin,$branch]);
 $signer=insertFixture($pdo,"INSERT INTO users (full_name,email,password_hash,role)
-    VALUES (?,?,?,'ADMIN')",['Independent final stock auditor',$run.'-signoff-admin@example.test','unused']);
+    VALUES (?,?,?,'BRANCH_MANAGER')",['Independent final stock auditor',$run.'-signoff-admin@example.test','unused']);
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
     [$signer,$branch]);
 $otherBranch=insertFixture($pdo,'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
@@ -43,7 +43,7 @@ expectRefusal(fn()=>stocktakeOpen($pdo,$manager['user_id'],$branch,$period,
 expectRefusal(fn()=>stocktakeOpen($pdo,$manager['user_id'],$branch,'2001-01',
     $opening,true),'present UTC monthly');
 expectRefusal(fn()=>stocktakeOpen($pdo,$outsider,$branch,$period,
-    $opening,true),'not assigned');
+    $opening,true),'outside your active assigned branch');
 $first=stocktakeOpen($pdo,$manager['user_id'],$branch,$period,$opening,true);
 expectResult($first>0,'A monthly physical count was not opened.');
 expectResult(stocktakeDesk($pdo,$manager['user_id'],$branch)['total']===3,
@@ -55,6 +55,8 @@ expectRefusal(fn()=>stocktakeCount($pdo,$outsider,$first,$a,'5.000','0.000',0,
     '5.000',$note,true),'not assigned');
 expectRefusal(fn()=>stocktakeCount($pdo,$cashier['user_id'],$first,$a,'5.000','0.000',0,
     '5.000',$note,true),'branch manager');
+expectRefusal(fn()=>stocktakeCount($pdo,$admin,$first,$a,'5.000','0.000',0,
+    '5.000',$note,true),'Branch Manager');
 expectRefusal(fn()=>stocktakeCount($pdo,$manager['user_id'],$first,$a,'4.000','0.000',0,
     '5.000',$note,true),'Stock changed');
 expectRefusal(fn()=>stocktakeCount($pdo,$manager['user_id'],$first,$a,'5.000','0.000',0,
@@ -62,7 +64,7 @@ expectRefusal(fn()=>stocktakeCount($pdo,$manager['user_id'],$first,$a,'5.000','0
 expectRefusal(fn()=>stocktakeSubmit($pdo,$manager['user_id'],$first,
     $submitNote,true),'Every stocked SKU');
 $firstShelf=stockShelfState($pdo,$branch,$a);
-stocktakeCount($pdo,$admin,$first,$a,$firstShelf['on_hand'],$firstShelf['reserved'],
+stocktakeCount($pdo,$secondManager['user_id'],$first,$a,$firstShelf['on_hand'],$firstShelf['reserved'],
     $firstShelf['movement_id'],'5.000',$note,true);
 $secondShelf=stockShelfState($pdo,$branch,$b);
 stocktakeCount($pdo,$manager['user_id'],$first,$b,$secondShelf['on_hand'],
@@ -83,11 +85,11 @@ stocktakeSubmit($pdo,$manager['user_id'],$first,$submitNote,true);
 expectRefusal(fn()=>stocktakeCount($pdo,$manager['user_id'],$first,$a,'5.000','0.000',0,
     '5.000',$note,true),'Only an open stocktake');
 expectRefusal(fn()=>stocktakeDecide($pdo,$manager['user_id'],$first,
-    'signoff',$reviewNote,true),'administrator');
+    'signoff',$reviewNote,true),'opener cannot independently sign off');
 expectRefusal(fn()=>stocktakeDecide($pdo,$admin,$first,'signoff',$reviewNote,true),
-    'physically counted');
+    'Branch Manager');
 expectRefusal(fn()=>stocktakeDecide($pdo,$outsider,$first,'signoff',$reviewNote,true),
-    'not assigned');
+    'outside your active assigned branch');
 expectRefusal(fn()=>stocktakeDecide($pdo,$signer,$first,'signoff',$reviewNote,true),
     'Physical count discrepancies remain');
 stocktakeDecide($pdo,$signer,$first,'return',
@@ -112,7 +114,7 @@ stocktakeSubmit($pdo,$manager['user_id'],$first,$submitNote,true);
 $movementsBefore=(int)stockRun($pdo,'SELECT COUNT(*) FROM inventory_transactions
     WHERE branch_id=?',[$branch])->fetchColumn();
 expectRefusal(fn()=>stocktakeDecide($pdo,$admin,$first,'signoff',$reviewNote,true),
-    'physically counted');
+    'Branch Manager');
 stocktakeDecide($pdo,$signer,$first,'signoff',$reviewNote,true);
 expectResult(stockRun($pdo,'SELECT status FROM inventory_stocktakes WHERE stocktake_id=?',
     [$first])->fetchColumn()==='SIGNED_OFF','Reconciled cycle was not signed.');
