@@ -8,6 +8,9 @@ on:
       - 'tests/authorization-policy.php'
       - 'tests/migrations.php'
       - 'tests/role-migration-contract.php'
+      - 'tests/financial-exception-migration-contract.php'
+      - 'database/migrations/financial_exception_approvals.sql'
+      - 'docs/financial-exception-approval-design.md'
       - 'tools/migration_support.php'
       - 'database/schema.sql'
       - 'database/migrations/role_model_compatibility.sql'
@@ -34,8 +37,11 @@ jobs:
           php -l tests/authorization-policy.php
           php -l tests/migrations.php
           php -l tests/role-migration-contract.php
+          php -l tests/financial-exception-migration-contract.php
           php -l tools/migration_support.php
       - name: Verify role and branch capability boundaries
         run: php tests/authorization-policy.php
       - name: Verify additive role migration contract
         run: php tests/role-migration-contract.php
+      - name: Verify financial exception migration contract
+        run: php tests/financial-exception-migration-contract.php
