@@ -40,8 +40,13 @@ try {
   const recordedMap = recordedLocation.locator('.public-location-map');
   assert.equal(await recordedMap.getAttribute('data-map-latitude'), '10');
   assert.equal(await recordedMap.getAttribute('data-map-longitude'), '124');
-  assert(await recordedMap.getByRole('status').innerText().then(text => text.includes('Interactive map is unavailable')),
-    'Map fallback must remain readable when no Google Maps key is configured');
+  const renderedMap = recordedMap.locator('.leaflet-container');
+  if (await renderedMap.count()) {
+    assert(await renderedMap.isVisible(), 'Recorded branch map should render with the local Leaflet map engine.');
+  } else {
+    assert(await recordedMap.getByRole('status').innerText().then(text => text.includes('Interactive map is unavailable')),
+      'If the local map engine cannot initialize, its readable fallback must remain visible.');
+  }
   assert(await recordedLocation.getByRole('link', { name: 'Get directions to this branch' }).getAttribute('href')
     .then(href => href.includes('google.com/maps/dir/?api=1&destination=')),
     'Recorded branch directions link is missing');
