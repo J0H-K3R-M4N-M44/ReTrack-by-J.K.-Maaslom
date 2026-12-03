@@ -5,6 +5,7 @@ on:
     branches: [role-model-approved-2026-12-03]
     paths:
       - 'app/authorization/**'
+      - 'app/payments/repository.php'
       - 'tests/authorization-policy.php'
       - 'tests/migrations.php'
       - 'tests/role-migration-contract.php'
