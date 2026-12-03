@@ -66,17 +66,22 @@ function stockChange(PDO $pdo, int $actorId, int $deviceId, int $itemId, int $ex
     try {
         $actor = stockRun($pdo, 'SELECT user_id, role, is_active FROM users WHERE user_id = ? FOR UPDATE',
             [$actorId])->fetch();
-        if (!$actor || !$actor['is_active'] || !in_array($actor['role'], ['ADMIN','MANAGER','TECHNICIAN'], true)) {
-            throw new DomainException('This account cannot change branch stock.');
+        if (!$actor || !$actor['is_active'] ||
+            (!rtRoleHasCapability((string) $actor['role'], 'inventory.manage') &&
+             !rtRoleHasCapability((string) $actor['role'], 'repair.parts.install'))) {
+            throw new DomainException('Only an assigned Branch Manager or the assigned Technician may change branch stock.');
         }
         if (!in_array($action, ['reserve', 'release', 'install', 'return', 'quarantine'], true)) {
             throw new DomainException('Choose a supported stock action.');
         }
-        if ($actor['role'] === 'TECHNICIAN' && $action !== 'install') {
-            throw new DomainException('Ask a branch manager to reserve, return, quarantine, or release stock.');
+        if (!rtRoleHasCapability((string) $actor['role'], 'inventory.manage') && $action !== 'install') {
+            throw new DomainException('Ask a Branch Manager to reserve, return, quarantine, or release stock.');
         }
         $device = consoleDevice($pdo, $actor, $deviceId, true);
         $branch = (int) $device['accountable_branch_id'];
+        if (rtRoleHasCapability((string) $actor['role'], 'inventory.manage')) {
+            stockAuthorizeManager($pdo, $actorId, $branch);
+        }
         $location = stockRun($pdo, 'SELECT branch_id FROM storage_locations WHERE location_id = ?',
             [$device['physical_location_id']])->fetchColumn();
         $quote = quoteLatest($pdo, $deviceId, true);
