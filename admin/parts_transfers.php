@@ -5,7 +5,10 @@ require_once __DIR__ . '/../app/intake/repository.php';
 require_once __DIR__ . '/../app/inventory/evidence.php';
 require_once __DIR__ . '/../app/inventory/valuation.php';
 startAppSession();
-$user = requireRoles(['ADMIN','MANAGER']);
+$user = requireAccount();
+if (!rtRoleHasCapability((string) $user['role'], 'inventory.transfer.manage')) {
+    unavailablePage('Parts transfers are available only to an assigned Branch Manager.', 403);
+}
 header('Cache-Control: no-store, private');
 $pdo = getPDO();
 $error = '';
@@ -189,14 +192,14 @@ $canReceive=$isRecipient && !in_array($item['item_status'],['RECEIVED','CANCELLE
 $canReportLoss=$isRecipient && $item['item_status']==='EXCEPTION' &&
     (int)$item['missing_reported']===1 && !in_array($lossStatus,['PENDING','APPROVED'],true) &&
     (int)$item['initiated_by_user_id']!==(int)$user['user_id'];
-$canDecideLoss=$isOrigin && $lossStatus==='PENDING' &&
+$canDecideLoss=$isOrigin && rtRoleHasCapability((string)$user['role'],'inventory.exception.approve') && $lossStatus==='PENDING' &&
     (int)$item['reported_by_user_id']!==(int)$user['user_id'] &&
     (int)$item['initiated_by_user_id']!==(int)$user['user_id'];
 $recoveryStatus=(string)($item['recovery_status'] ?? '');
 $canReportRecovery=$isRecipient && $lossStatus==='APPROVED' &&
     $item['item_status']==='LOSS_CLOSED' && $recoveryStatus!=='PENDING' &&
     (int)$item['initiated_by_user_id']!==(int)$user['user_id'];
-$canDecideRecovery=$isOrigin && $recoveryStatus==='PENDING' &&
+$canDecideRecovery=$isOrigin && rtRoleHasCapability((string)$user['role'],'inventory.exception.approve') && $recoveryStatus==='PENDING' &&
     (int)$item['initiated_by_user_id']!==(int)$user['user_id'] &&
     (int)$item['reported_by_user_id']!==(int)$user['user_id'] &&
     (int)$item['recovery_reported_by']!==(int)$user['user_id'];
@@ -211,7 +214,7 @@ $hasPendingRecovery=$recoveryStatus==='PENDING';
 $canProposeValuation=$isRecipient && $lossStatus==='APPROVED' &&
     $valuationStatus!=='PENDING' && !$hasPendingRecovery &&
     (int)$item['initiated_by_user_id']!==(int)$user['user_id'];
-$canDecideValuation=$isOrigin && $user['role']==='ADMIN' &&
+$canDecideValuation=$isOrigin && rtRoleHasCapability((string)$user['role'],'inventory.exception.approve') &&
     $valuationStatus==='PENDING' &&
     !in_array((int)$user['user_id'],[
         (int)$item['initiated_by_user_id'],
@@ -337,7 +340,7 @@ purchase-cost register</a> before preparing an attested financial estimate.</p>
 <details><summary>Propose a PHP purchase-cost valuation (manual evidence fallback)</summary>
 <p>Use the verified supplier acquisition cost, not the customer-facing quote price.
 For recovered parts, enter a new revision for the <strong>current</strong> unreceived quantity.
-Only an independent origin-branch ADMIN can approve it. A zero outstanding quantity
+Only an independent origin-branch Branch Manager with inventory exception approval can approve it. A zero outstanding quantity
 can be valued at PHP 0.00 using a documented unit cost.</p>
 <form method="post">
 <input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
