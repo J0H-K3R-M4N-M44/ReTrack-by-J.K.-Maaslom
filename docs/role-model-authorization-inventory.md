@@ -460,3 +460,15 @@ Added two-process tests using independent PHP workers and database connections. 
 
 The full workflow browser checks were still in progress at the time of this note. The remaining major implementation gap is integration: the cash controller still uses legacy direct mutation functions, and the new request/approval services are not yet the active end-to-end path.
 
+### Financial exception workflow implementation checkpoint — 2026-12-03
+
+The cash desk and Branch Manager approval workflow is integrated on this branch. See \`docs/financial-exception-approval-design.md\` for the state machine and operational detail.
+
+- Cash desk VOID/CORRECTION/REFUND now create persisted requests; legacy direct mutator functions fail closed.
+- Branch Manager review is explicitly assigned-branch scoped, maker-excluded, CSRF-protected and one-use-form protected.
+- Request history records maker/checker/status/reason. Approval executes atomically against a locked, current bill.
+- BRANCH_MANAGER / FRONT_DESK and legacy MANAGER / INTAKE_AGENT / CASHIER aliases are supported; Super Admin is excluded from routine cash operations. Front Desk alone records payments and paid pickups.
+- Cash desk lock ordering and bounded deadlock retry are covered by concurrent regression tests.
+- PHP service, disposable MySQL integration, and browser regression suite passed in run 47098725308. A later cleanup/static-guard run is still pending.
+- This closes the financial-exception workflow implementation slice only. It does not establish authorization completeness for inventory, transfers, reports/audit, evidence downloads, staff governance or all route/service entry points.
+
