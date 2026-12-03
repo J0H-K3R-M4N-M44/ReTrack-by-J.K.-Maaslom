@@ -51,8 +51,8 @@ $_GET['view'] = $view;
 if ($view === 'overview') {
     [$title, $description] = match ($role) {
         'ADMIN' => ['Operations overview', 'Review repair activity and the work that needs attention.'],
-        'MANAGER' => ['Branch overview', 'Monitor active repairs, saved intake and branch work queues.'],
-        'INTAKE_AGENT' => ['Intake overview', 'Start new intake and continue saved drafts.'],
+        'BRANCH_MANAGER', 'MANAGER' => ['Branch overview', 'Monitor active repairs, branch work queues and financial exceptions.'],
+        'FRONT_DESK', 'INTAKE_AGENT' => ['Front desk overview', 'Start customer intake, continue drafts and manage counter cash.'],
         'TECHNICIAN' => ['My repair bench', 'Review the devices assigned to you and your current workload.'],
         'COURIER' => ['Transfer overview', 'Review handovers that are still in transit or need an exception check.'],
         'CASHIER' => ['Cash desk overview', 'Find issued bills and continue counter-cash work.'],
