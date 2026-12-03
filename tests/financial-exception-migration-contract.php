@@ -127,4 +127,13 @@ financialMigrationAssert(
     'Legacy direct void and bill-change mutators must fail closed',
 );
 
+
+$workspaceRoles = file_get_contents($root . '/app/console/workspace.php');
+financialMigrationAssert(
+    str_contains((string) $workspaceRoles, "['BRANCH_MANAGER', 'FRONT_DESK', 'MANAGER', 'INTAKE_AGENT', 'CASHIER']") &&
+    str_contains((string) $workspaceRoles, "'BRANCH_MANAGER', 'MANAGER' => ['overview', 'queue', 'board', 'history', 'cash']") &&
+    str_contains((string) $workspaceRoles, "'CASHIER', 'FRONT_DESK', 'INTAKE_AGENT' => ['overview', 'cash', 'drafts']"),
+    'Cash workspace must expose only the approved Branch Manager and Front Desk capabilities',
+);
+
 echo "PASS: financial exception schema and service contracts are present.\n";
