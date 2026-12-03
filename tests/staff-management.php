@@ -29,8 +29,20 @@ function fails(callable $action, string $message): void
     throw new RuntimeException($message);
 }
 startAppSession();
+$otherBranchCode = 'STF-' . strtoupper(bin2hex(random_bytes(3)));
+$pdo->prepare('INSERT INTO branches (branch_code,branch_name) VALUES (?,?)')
+    ->execute([$otherBranchCode, 'Staff Scope Test Branch']);
 $branches = intakeBranches($pdo, 1);
+ensure(count($branches) >= 2, 'Super Admin must see all active branches');
 $branchId = (int) $branches[0]['branch_id'];
+$otherBranchId = (int) $branches[1]['branch_id'];
+$managerEmail = 'branch.manager.' . bin2hex(random_bytes(3)) . '@example.test';
+$pdo->prepare(
+    "INSERT INTO users (full_name,email,password_hash,role) VALUES ('Scoped Branch Manager',?,?, 'MANAGER')",
+)->execute([$managerEmail, password_hash('BranchManager2026!', PASSWORD_DEFAULT)]);
+$managerId = (int) $pdo->lastInsertId();
+$pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id,is_default) VALUES (?,?,1)')
+    ->execute([$managerId, $branchId]);
 $values = staffReadValues([
     'full_name' => 'Test Technician',
     'email' => ' Staff.Test@Example.test ',
@@ -40,6 +52,33 @@ $values = staffReadValues([
 ]);
 ensure($values['email'] === 'staff.test@example.test', 'Email normalized');
 ensure(staffValidate($pdo, $values, 1) === [], 'Valid staff fields');
+ensure(staffValidate($pdo, $values, $managerId) === [], 'Branch Manager can create staff in their branch.');
+ensure(
+    staffValidate($pdo, array_replace($values, ['role' => 'MANAGER']), $managerId) !== [],
+    'Branch Manager cannot create or promote another Branch Manager.',
+);
+ensure(
+    staffValidate($pdo, array_replace($values, [
+        'branches' => [$branchId, $otherBranchId],
+        'default_branch' => (string) $branchId,
+    ]), $managerId) !== [],
+    'Branch Manager cannot assign staff outside their own branch.',
+);
+$branchStaffValues = array_replace($values, [
+    'email' => 'branch.staff.' . bin2hex(random_bytes(3)) . '@example.test',
+    'role' => 'CASHIER',
+]);
+$branchStaff = staffCreate($pdo, $managerId, $branchStaffValues);
+ensure(
+    staffLoad($pdo, $branchStaff['user_id'], $managerId)['role'] === 'CASHIER',
+    'Branch Manager can load staff assigned exclusively to their branch.',
+);
+ensure(
+    staffList($pdo, $managerId, ['q' => $branchStaffValues['email']])['total'] === 1,
+    'Branch Manager roster includes assigned branch staff.',
+);
+fails(fn() => staffLoad($pdo, 1, $managerId), 'Branch Manager cannot manage Super Admin.');
+
 foreach (
     [
         'role' => 'ADMIN',
@@ -115,14 +154,8 @@ ensure(
         staffActivate($pdo, $next, 'NewStaffPass2026!'),
     'Replacement invalidates previous link',
 );
-// A branch-limited admin cannot manage a user shared with an unowned branch.
-$pdo->prepare(
-    "INSERT INTO users (full_name,email,password_hash,role) VALUES ('Scoped Admin','scoped.admin@example.test',?,'ADMIN')",
-)->execute([password_hash('DemoRepair2026!', PASSWORD_DEFAULT)]);
-$scopedId = (int) $pdo->lastInsertId();
-$pdo->prepare(
-    'INSERT INTO user_branch_assignments (user_id,branch_id,is_default) VALUES (?,?,1)',
-)->execute([$scopedId, $branchId]);
+// A Branch Manager cannot manage a user shared with an unowned branch.
+$scopedId = $managerId;
 $shared = staffCreate(
     $pdo,
     1,
@@ -133,7 +166,7 @@ $shared = staffCreate(
 );
 fails(
     fn() => staffLoad($pdo, $shared['user_id'], $scopedId),
-    'Partial branch ownership must not allow account edits',
+    'Branch Manager cannot edit staff shared with an unowned branch',
 );
 ensure(
     !in_array(
@@ -144,7 +177,7 @@ ensure(
         ),
         true,
     ),
-    'Shared account excluded from scoped list',
+    'Shared account excluded from Branch Manager roster',
 );
 ensure(
     staffList($pdo, 1, ['q' => '%_notfound'])['total'] === 0,
