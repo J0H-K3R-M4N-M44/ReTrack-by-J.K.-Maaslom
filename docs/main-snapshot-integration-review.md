@@ -195,3 +195,12 @@ No role migration or policy-dependent authorization change is included in this r
 - Keep the existing orphan `main` snapshot available until the team agrees on the canonical branch and backup name.
 - Replacing `main` is a history rewrite and must wait for explicit groupmate coordination/approval. After approval, create and verify a backup ref before changing the default branch pointer.
 - The integration branch must pass CI and receive human review before it is merged into the Visual implementation line.
+
+
+## 2.5 Exhaustive path/blob inventory completed — 3 December 2026
+
+The full source-file inventory and Git blob identity comparison is recorded in [main snapshot path inventory](main-snapshot-path-inventory.md).
+
+The independent tree comparison confirms **295 source files**, **285 Visual files**, **275 shared paths**, **221 byte-identical shared blobs**, **54 different shared blobs**, and **20 source-only paths**. Every one of the 295 source paths has an explicit row; all 54 changed shared paths have a semantic disposition note; all 20 source-only paths are listed. This also corrects the earlier coarse count in section 2.1: the 20 source-only files include 7 courier/map/QR code or migration files, 3 notification/outbox files, 4 map/QR assets, 2 hero/service image assets, 1 research DOCX, 1 offline tile tool, and 2 additional JS/API support paths (see exact register for the authoritative list).
+
+**Phase 1 status:** path-by-path inventory and byte-level comparison are complete. No feature import is approved by this completion. The six blocker gates, group decisions, selective integration, documentation/UAT/CI updates and full test execution remain open.
