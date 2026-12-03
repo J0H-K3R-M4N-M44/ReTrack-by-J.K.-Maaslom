@@ -80,7 +80,7 @@ try {
             $overviewTransfers = consoleTransfers($pdo, $user, ['view' => 'queue', 'page' => '1']);
             $overviewTransferHistory = consoleTransfers($pdo, $user, ['view' => 'history', 'page' => '1']);
             $page = $overviewTransfers;
-        } elseif (in_array($role, ['CASHIER', 'FRONT_DESK'], true)) {
+        } elseif (in_array($role, ['CASHIER', 'FRONT_DESK', 'INTAKE_AGENT'], true)) {
             $overviewCash = consoleCashDesk($pdo, $user, ['page' => '1']);
             $page = $overviewCash;
         } else {
