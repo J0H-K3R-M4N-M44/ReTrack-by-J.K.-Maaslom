@@ -44,10 +44,18 @@ async function checkWidth(page) {
 async function checkRole(role, destination) {
   const page = await login(role, 1440);
   if (role === 'admin') {
-    // Admin starts in the overview; secondary destinations are inside the closed Menu.
+    // Super Admin is platform governance, not a branch repair/cash operator.
     await page.locator('#rt-menu summary').click();
-    await page.locator('#rt-menu').getByRole('link', { name: destination, exact: true }).click();
-    await page.locator('#work-list').waitFor();
+    const menu = page.locator('#rt-menu nav');
+    assert.equal(await menu.locator('a[href$="view=queue"]').count(), 0);
+    assert.equal(await menu.locator('a[href$="view=board"]').count(), 0);
+    assert.equal(await menu.locator('a[href$="view=cash"]').count(), 0);
+    for (const width of [1440, 360, 320]) {
+      await page.setViewportSize({ width, height: width === 320 ? 568 : 900 });
+      await checkWidth(page);
+    }
+    await page.context().close();
+    return;
   }
   const screenshots = process.env.RUNNER_TEMP + '/workspace-screens';
   mkdirSync(screenshots, { recursive: true });
@@ -119,7 +127,7 @@ async function checkRole(role, destination) {
       nav = page.locator('.rt-side');
     }
     const cashLink = page.locator('#rt-menu nav a[href$="view=cash"]');
-    assert.equal(await cashLink.count(), ['admin', 'manager', 'cashier'].includes(role) ? 1 : 0);
+    assert.equal(await cashLink.count(), ['manager', 'cashier'].includes(role) ? 1 : 0);
     await nav.getByRole('link', { name: destination, exact: true }).click();
     await page.locator('#work-list').waitFor();
     await checkWidth(page);
@@ -129,10 +137,10 @@ async function checkRole(role, destination) {
 }
 
 try {
-  // Dedicated Admin browser journey: void an unpaid bill, retain its history, then issue a replacement.
+  // Dedicated Branch Manager browser journey: void an unpaid bill, retain its history, then issue a replacement.
   const correctionScreens = process.env.RUNNER_TEMP + '/payment-correction-screens';
   mkdirSync(correctionScreens, { recursive: true });
-  const billingAdmin = await login('admin', 1440);
+  const billingAdmin = await login('manager', 1440);
   await billingAdmin.goto(base + '/admin/cash.php?bill_id=' + fixture.void_bill);
   await billingAdmin.getByRole('heading', { name: 'Bill items' }).waitFor();
   await billingAdmin.getByText('Replacement browser test repair', { exact: true }).waitFor();
