@@ -34,9 +34,6 @@ function consoleView(array $user, array $input): string
         'COURIER' => ['overview', 'queue', 'history'],
         default => ['overview', 'queue', 'board', 'history'],
     };
-    if (in_array($user['role'], ['ADMIN', 'MANAGER', 'INTAKE_AGENT'], true)) {
-        $allowed[] = 'drafts';
-    }
     $view = requestText($input, 'view');
     return in_array($view, $allowed, true) ? $view : $allowed[0];
 }
