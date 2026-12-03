@@ -224,7 +224,7 @@ Added the \`--financial-exceptions\` mode to \`tests/payment-pickup.php\`. It cr
 
 Added this test mode to the disposable-MySQL GitHub Actions workflow on the implementation branch. The first run exposed a pre-existing migration defect: \`staff_workspace.sql\` reset the users role ENUM to legacy-only values after \`role_model_compatibility.sql\` had added canonical values. Removed that conflicting role rewrite; canonical role labels are now managed by the dedicated role migration.
 
-GitHub Actions run [47090948063](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47090948063) reached and **passed** the PHP payment/pickup regression step, including the new financial-exception test mode, against disposable MySQL 8.0.46. The overall workflow was still running its browser checks when this checkpoint was recorded; no full-workflow success is claimed.
+GitHub Actions run [47090948063](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47090948063) **passed in full** against disposable MySQL 8.0.46. The PHP payment/pickup step (including the new financial-exception mode), the existing migration regressions, and the automated Chrome billing/pickup, COD and staff-workspace checks all completed successfully.
 
 **Remaining gaps:** correction/refund execution paths, rejection, duplicate approval, transaction rollback injection, and concurrent maker/checker races still need database-backed coverage. The controller still uses the legacy direct mutators; the service is not yet end-to-end active. Do not disable the old functions or expose approval controls until the remaining service tests and controller/UI migration are completed.
 
