@@ -49,11 +49,13 @@ if (in_array($rtWorkspaceRole, ['ADMIN', 'MANAGER', 'COURIER', 'CASHIER'], true)
     $rtNavigation['deliveries'] = ['Customer deliveries', 'deliveries.php', 'deliveries'];
     $rtNavigation['handovers'] = ['Device handovers', 'transfers.php', 'handovers'];
 }
+if (in_array($rtWorkspaceRole, ['BRANCH_MANAGER', 'MANAGER'], true)) {
+    $rtNavigation['stocktaking'] = ['Monthly stocktaking', 'stocktaking.php', 'stocktaking'];
+}
 if (in_array($rtWorkspaceRole, ['ADMIN', 'MANAGER'], true)) {
     $rtNavigation['locations'] = ['Storage locations', 'locations.php', 'locations'];
     $rtNavigation['inventory'] = ['Branch inventory', 'inventory.php', 'inventory'];
     $rtNavigation['parts-transfers'] = ['Parts transfers', 'parts_transfers.php', 'parts'];
-    $rtNavigation['stocktaking'] = ['Monthly stocktaking', 'stocktaking.php', 'stocktaking'];
     $rtNavigation['acquisition-costs'] = ['Supplier acquisition costs', 'acquisition_costs.php', 'costs'];
 }
 $rtNavigation['learning'] = ['Learning center', 'learning.php', 'learning'];
