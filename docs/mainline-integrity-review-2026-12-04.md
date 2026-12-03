@@ -80,6 +80,10 @@ The first exact-branch run exposed an existing migration-runner defect: it snaps
 
 The existing workspace service and navigation already allow both `INTAKE_AGENT` and `CASHIER` to open intake and cash workflows, consistent with the approved Front Desk permission merge. `tests/staff-workspace.php` still asserted that Intake Agent must be denied the cash desk. That stale assertion caused a separate CI failure after the migration runner was repaired. The regression now asserts the approved combined Front Desk capability while keeping the two user identities separate. This does not merge accounts or change historical actor IDs.
 
+### 10. Front Desk repair-queue overreach and fail-open role fallback — corrected on the integration branch
+
+The existing `consoleView()` used a broad default view list, so a Cashier identity could open repair queue/board/history views. The approved Front Desk role must not inherit repair-queue management. The integration branch now limits legacy Intake Agent and Cashier identities to overview, drafts and cash views, keeps their shared intake/cash permissions, and sends unknown or not-yet-integrated canonical roles to the overview only. Regression checks cover Cashier and Intake Agent queue denial plus Super Admin/unknown-role fail-closed behavior. This is a narrow workspace boundary; other controllers and direct service methods still require the full capability migration.
+
 ## Implementation checkpoint — 4 December 2026
 
 On `integrity-review-2026-12-04`, the first safe foundation slice has been added:
@@ -88,7 +92,7 @@ On `integrity-review-2026-12-04`, the first safe foundation slice has been added
 - Explicit branch-membership helper that rejects inactive accounts/branches and never grants operational scope to Super Admin.
 - Additive MySQL ENUM migration retaining all legacy and canonical values; no user rows, credentials, assignments or audit actors are rewritten.
 - Fresh-install schema updated to accept canonical values.
-- Pure policy and migration-contract regression tests; disposable migration test now downgrades only its test fixture enum and verifies user-role rows and branch assignments survive the compatibility migration.
+- Pure policy and migration-contract regression tests; disposable migration test now downgrades only its test fixture enum and verifies user-role rows and branch assignments survive the compatibility migration. Workspace view guards now restrict Front Desk queue access and fail closed for unknown/unintegrated roles.
 - Workflow commands added for policy/migration regression. Exact-SHA CI remains pending; no migration has been run against a non-disposable database.
 
 This is **schema and policy preparation only**, not activation of the approved roles. Do not create new canonical accounts or change existing users until controller, service, staff-governance and financial exception gates are complete.
