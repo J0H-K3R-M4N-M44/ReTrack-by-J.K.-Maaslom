@@ -1,0 +1,88 @@
+# Mainline integrity review — 4 December 2026
+
+**Reviewed main SHA:** `685c55885f9271cf5f19312f5b43561405b953dc`  
+**Review branch:** `integrity-review-2026-12-04`  
+**Reference role branch:** `role-model-approved-2026-12-03` at `206c3e7f06d06eabed4d8b770c66628e8350ad9f`  
+**Scope:** source, schema, migration, workflow and existing CI evidence inspection. No live database, deployment, or production operation was performed.
+
+## Executive result
+
+**Mainline is not yet verified against the approved role and financial-control model.** The latest main commit message describes a Front Desk consolidation and Super Admin / Branch Manager separation, but the inspected PHP and schema still implement the legacy role model. A separate role-model branch contains a canonical capability policy, compatibility migration and additional financial exception work, but it has a separate root history and must not be bulk-merged into main.
+
+Do not treat this review as a production acceptance certificate. No application code was changed in this review branch.
+
+## Confirmed findings
+
+### 1. Role-model implementation mismatch — critical
+
+At reviewed main SHA:
+
+- `database/schema.sql` defines only legacy role values: `ADMIN`, `MANAGER`, `INTAKE_AGENT`, `CASHIER`, `TECHNICIAN`, `COURIER`, and `VIEWER`.
+- `app/auth.php` and service/controller checks still use literal legacy role names.
+- `app/staff/repository.php` offers `MANAGER`, `CASHIER`, `TECHNICIAN`, `COURIER`, and `VIEWER`; it does not create canonical `BRANCH_MANAGER` or `FRONT_DESK` identities.
+- `admin/staff_home.php` still has separate Intake Agent and Cashier role descriptions.
+- `app/console/repository.php` still allows the old `INTAKE_AGENT` and `CASHIER` names in operational role checks.
+
+The commit message's role consolidation is therefore not fully represented in the inspected schema, staff management, and service authorization.
+
+### 2. Financial maker-checker workflow absent from main — critical
+
+At reviewed main SHA, `app/payments/repository.php` still exposes direct legacy bill void and bill-change/refund functions. The repository does not contain the `repair_bill_exception_requests` migration/table or the corresponding persisted request/approval service found on the role-model branch.
+
+This means a role rename alone would preserve direct privileged mutation paths. Refund, void, correction, discount and write-off must not be granted to a new role until an independent, same-branch approval workflow is the active controller-to-service path.
+
+### 3. Role-model branch is useful but not merge-ready
+
+The separate branch `role-model-approved-2026-12-03` contains:
+
+- `app/authorization/policy.php` with canonical roles, legacy aliases and explicit capabilities.
+- `database/migrations/role_model_compatibility.sql` and role-aware fresh schema.
+- A documented role/capability matrix.
+- Persisted financial exception request/approval implementation and disposable-MySQL regression coverage.
+- Branch-specific stock shelf and stocktake authorization work.
+
+However, the policy file itself documents that it is not a universal authorization layer. The branch's own authorization inventory explicitly leaves several service families incomplete, including transfer, loss, recovery, valuation, acquisition-cost, evidence, reporting/audit and staff governance paths. The branch is not an integrated replacement for main.
+
+### 4. Existing role-branch browser CI failure — confirmed
+
+GitHub Actions run [47104978657](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47104978657) on role-branch SHA `206c3e7f06d06eabed4d8b770c66628e8350ad9f`:
+
+- Disposable MySQL preparation succeeded.
+- PHP payment/pickup and migration regression step succeeded.
+- Chrome workflow failed during the cross-branch transfer/evidence journey.
+- The server log shows `partsValuationHistory()` rejecting the actor because it is not a Branch Manager assigned to either endpoint branch. The browser fixture uses the legacy Admin identity for an operational transfer/valuation view, while the approved model deliberately excludes Super Admin from branch operations.
+- Related transfer route/service gates still contain legacy `ADMIN` / `MANAGER` checks. This is an authorization integration/test-fixture mismatch, not evidence that Super Admin should be granted the operation.
+
+The failure must be corrected by completing the branch-scoped Branch Manager route/service gates and using explicitly assigned Branch Manager actors in the browser journey—not by weakening the authorization boundary.
+
+### 5. Mainline CI evidence gap
+
+No GitHub Actions run was returned for reviewed main SHA `685c55885f9271cf5f19312f5b43561405b953dc` in the inspected run lookup. Earlier passing CI runs documented in requirements files belong to other commits and do not prove this main SHA.
+
+### 6. Positive source observations
+
+- `app/auth.php` uses strict-mode, cookie-only sessions; HttpOnly and SameSite=Lax cookies; session ID regeneration on successful login; inactivity expiry; active-account revalidation; and a credential fingerprint to invalidate sessions after password/email changes.
+- `.htaccess` disables directory listings and denies direct access to internal source, configuration, database, docs, tests, tools, storage and common secret/backup file types.
+- `config/config.example.php` documents private evidence storage outside the web root and a private HMAC key.
+- Public tracking uses an explicit customer-safe column list and requires PIN verification for short-code access.
+
+These are positive source observations only; they do not replace host-level verification of HTTPS, Apache configuration, filesystem permissions, MySQL settings, rate limits, backup/restore and actual deployment configuration.
+
+## Required next implementation sequence
+
+1. **Establish one integration base.** Keep main unchanged while selectively porting reviewed work from the role-model branch. The histories are unrelated; do not merge the entire branch.
+2. **Port additive compatibility schema and migration tests.** Preserve user IDs, credentials, active state, branch assignments, defaults and historical audit attribution. Do not rewrite user rows or merge Intake Agent/Cashier accounts in this step.
+3. **Complete authorization mapping.** Inventory every page, API, service, transaction, export, evidence download, CLI tool, seed/reset path and report. Use canonical capability checks plus fresh active-account and explicit resource-branch checks.
+4. **Finish financial exception integration.** Route all void/correction/refund actions through persisted request/approval services. Remove or fail-close direct legacy mutators. Require a different active Branch Manager assigned to the affected branch; no Super Admin fallback or self-approval.
+5. **Complete inventory and transfer authorization.** Separate Branch Manager stock management from Technician assigned-part actions. Validate origin and destination membership independently. Preserve distinct-actor controls for count, quarantine, stocktake, loss, recovery, acquisition cost and valuation.
+6. **Update staff governance and UI only after server enforcement.** Super Admin governs branches and Branch Manager assignments; Branch Managers manage permitted staff within assigned branches; Front Desk remains one permission role while legacy Intake Agent and Cashier accounts remain separate identities.
+7. **Run exact-SHA CI.** PHP lint, disposable MySQL migrations (fresh, existing and interrupted/re-run), service authorization tests, branch-isolation tests, financial/inventory concurrency and rollback tests, browser journeys, and web-root guardrails. Record the exact tested SHA.
+8. **Reconcile documentation and limitations.** Mark implemented only where the current mainline source and exact-SHA test evidence agree.
+
+## Release boundary
+
+- No deployment, hosted-site change, live migration, or live customer-data operation is authorized or performed.
+- No formal human UAT is required for this student-project milestone; use focused automated regression and source-backed review.
+- Do not delete legacy roles, branches, users, data or historical actor records as part of the compatibility phase.
+- Do not grant Super Admin operational privileges to make legacy workflows pass.
+- Keep this branch as a review artifact until the integration work is tested and separately reviewed.
