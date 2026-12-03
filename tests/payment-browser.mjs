@@ -228,7 +228,7 @@ try {
   await recount.locator('[name=confirm]').check();
   await press(manager,'Save verified count');
   await manager.getByRole('status').getByText('Verified shelf count recorded', { exact: false }).waitFor();
-  // Quarantine recorder cannot approve their own restock. A distinct admin reviews it.
+  // Quarantine recorder cannot approve their own restock. A distinct Branch Manager reviews it.
   assert.equal(await manager.locator('form').filter({
     has: manager.locator('input[name=quarantine_id]')
   }).count(),0,'Quarantine creator can approve their own decision.');
@@ -241,7 +241,7 @@ try {
   await disposition.locator('[name=reason]').fill(
     'Second-person inspection confirmed the previously isolated battery is reusable.');
   await disposition.locator('[name=confirm]').check();
-  await press(admin,'Record disposition');
+  await press(inventoryReviewer,'Record disposition');
   await inventoryReviewer.getByRole('status').getByText('Independent quarantine disposition recorded').waitFor();
   // Five units of newly counted stock must wait for second-person approval.
   await manager.goto(base + '/admin/inventory.php?branch=' + fixture.branch);
@@ -261,7 +261,7 @@ try {
   await countReview.locator('[name=reason]').fill(
     'Independent recount verified the additional usable batteries before approval.');
   await countReview.locator('[name=confirm]').check();
-  await press(admin,'Record count decision');
+  await press(inventoryReviewer,'Record count decision');
   await inventoryReviewer.getByRole('status').getByText('Count review decision recorded').waitFor();
   await inventoryReviewer.getByText('9.000', {exact:false}).first().waitFor();
   await inventoryReviewer.context().close();
