@@ -106,6 +106,14 @@ Remaining service coverage is still incomplete: inventory, delivery, staff gover
 
 The disposable stock-valuation regression now seeds a separate Branch Manager as the financial reviewer and verifies the operational reviewer, dispatcher/receiver, Front Desk, unrelated branch manager and repeated decision paths are denied as appropriate. The independent verified acquisition-cost register still has its own legacy ADMIN-only approval guard; that is intentionally deferred for a separate review rather than silently changing a second financial workflow.
 
+### 14. Delivery and courier-remittance service capability integration
+
+`app/delivery/repository.php` now uses the canonical policy for Branch Manager delivery management, Courier assigned-run visibility/dispatch/attempt/COD collection, Front Desk remittance receipt, and Branch Manager remittance review/queue/discrepancy resolution. Existing active-account, active-branch, branch-assignment, assigned-courier and separation-of-duties predicates remain in place. Super Admin no longer inherits delivery management or remittance access from the legacy `ADMIN` alias.
+
+The COD delivery regression now asserts capability separation and exercises the existing manager/courier/front-desk workflow. Courier identity remains the existing `COURIER` role; legacy `CASHIER` is treated as Front Desk only for its approved remittance-receiving capability.
+
+Remaining authorization work includes staff governance, direct repair actions, inventory operations beyond loss valuation, verified acquisition-cost approval, and financial bill void/correction/refund controls. The PR remains draft pending exact-head test completion and review.
+
 ## Implementation checkpoint — 4 December 2026
 
 On `integrity-review-2026-12-04`, the first safe foundation slice has been added:
