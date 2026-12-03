@@ -226,6 +226,7 @@ $rtSymbols = [
     'transfers' => 'M4 7h15l-3-3 M20 17H5l3 3',
     'history' => 'M3 12a9 9 0 1 0 3-6.7L3 8 M3 3v5h5 M12 7v5l4 2',
     'cash' => 'M2 5h20v14H2z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0 M5 8h2 M17 16h2',
+    'branch' => 'M3 21h18 M5 21V7l7-4 7 4v14 M9 21v-6h6v6 M8 9h.01 M16 9h.01',
     'queue' => 'M4 5h16 M4 12h16 M4 19h10',
     'board' => 'M3 4h18v16H3z M9 4v16 M15 4v16',
     'handovers' => 'M3 7h18v13H3z M8 7V4h8v3 M8 13h8 M12 10v6',
