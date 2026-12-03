@@ -319,15 +319,12 @@ function partsValuationHistory(PDO $pdo, int $actorId, int $lossId): array
         JOIN inventory_transfers transfer ON transfer.inventory_transfer_id=item.inventory_transfer_id
         WHERE loss.loss_case_id=?',[$lossId])->fetch();
     if (!$case) throw new DomainException('Financial loss history is unavailable.');
-    $role=stockRun($pdo,"SELECT u.role FROM users u
-        JOIN user_branch_assignments a ON a.user_id=u.user_id
-        JOIN branches b ON b.branch_id=a.branch_id
-        WHERE u.user_id=? AND u.is_active=1
-          AND b.is_active=1 AND a.branch_id IN (?,?) LIMIT 1",
-        [$actorId,(int)$case['from_branch_id'],(int)$case['to_branch_id']])->fetchColumn();
-    if (!$role || !rtRoleHasCapability((string)$role,'inventory.view')) {
-        throw new DomainException('Financial loss history is unavailable.');
-    }
+    stockRequireAnyBranchCapability(
+        $pdo,
+        $actorId,
+        [(int) $case['from_branch_id'], (int) $case['to_branch_id']],
+        'inventory.view',
+    );
     return stockRun($pdo,'SELECT valuation_id,revision_no,status,remaining_quantity,
         unit_cost_php,exposure_php,cost_basis,cost_reference,part_acquisition_cost_id,report_reason,
         prepared_by_user_id,prepared_at,reviewed_by_user_id,reviewed_at,review_reason
