@@ -554,54 +554,7 @@ function cashVoidUnpaidBill(
     string $reason,
     bool $confirmed,
 ): void {
-    $reason = trim($reason);
-    if (!$confirmed || $reason === '' || mb_strlen($reason) > 500) {
-        throw new DomainException('Enter a reason and confirm the unpaid bill void.');
-    }
-    $pdo->beginTransaction();
-    try {
-        $actor = cashLockActor($pdo, $actorId);
-        if (!in_array($actor['role'], ['ADMIN', 'MANAGER'], true)) {
-            throw new DomainException('Only an administrator or manager can void an unpaid bill.');
-        }
-        $bill = cashBillForUpdate($pdo, $actor, $billId);
-        cashRefreshPaymentTotals($pdo, $bill);
-        cashLoadBillChanges($pdo, $bill, true);
-        if (!hash_equals(cashBillVersion($bill), $expectedVersion)) {
-            throw new DomainException('The bill changed. Reopen it before voiding.');
-        }
-        if ($bill['bill_status'] !== 'ISSUED' || $bill['case_state'] !== 'OPEN') {
-            throw new DomainException('Only an issued bill on an open ticket can be voided.');
-        }
-        if ((int) $bill['latest_payment_id'] > 0 || cashAmountCents((string) $bill['amount_paid']) > 0 ||
-            $bill['changes']) {
-            throw new DomainException('This bill has financial activity. Use the correction/refund workflow instead.');
-        }
-        if (cashActiveDeliveryExists($pdo, (int) $bill['ticket_id'])) {
-            throw new DomainException('Return the active delivery before voiding this bill.');
-        }
-        $void = $pdo->prepare(
-            "UPDATE repair_bills SET bill_status = 'VOIDED', voided_at = UTC_TIMESTAMP(),
-                void_reason = ?, updated_at = UTC_TIMESTAMP()
-            WHERE bill_id = ? AND bill_status = 'ISSUED'",
-        );
-        $void->execute([$reason, $billId]);
-        if ($void->rowCount() !== 1) {
-            throw new DomainException('The bill is no longer available to void.');
-        }
-        cashAudit($pdo, $actorId, 'repair_bill', $billId, 'BILL_VOIDED', [
-            'ticket_code' => $bill['ticket_code'],
-            'bill_number' => $bill['bill_number'],
-            'reason' => $reason,
-            'total_amount' => $bill['total_amount'],
-        ]);
-        $pdo->commit();
-    } catch (Throwable $error) {
-        if ($pdo->inTransaction()) {
-            $pdo->rollBack();
-        }
-        throw $error;
-    }
+    throw new DomainException('Direct financial mutation is disabled; submit a persisted exception request.');
 }
 
 function cashRecordBillChange(
@@ -614,51 +567,9 @@ function cashRecordBillChange(
     string $reason,
     bool $confirmed,
 ): void {
-    $amount = cashAmountCents($amountText);
-    $reason = trim($reason);
-    if (!in_array($action, ['correction', 'refund'], true) || !$confirmed ||
-        $reason === '' || mb_strlen($reason) > 500) {
-        throw new DomainException('Enter a reason and confirm the change.');
-    }
-    $pdo->beginTransaction();
-    try {
-        $actor = cashLockActor($pdo, $actorId);
-        $roles = $action === 'correction' ? ['ADMIN', 'MANAGER'] : ['ADMIN', 'CASHIER'];
-        if (!in_array($actor['role'], $roles, true)) {
-            throw new DomainException('Your role cannot record this change.');
-        }
-        $bill = cashBillForUpdate($pdo, $actor, $billId);
-        if (cashActiveDeliveryExists($pdo, (int) $bill['ticket_id'])) {
-            throw new DomainException('A customer delivery is active. Return the run before changing the bill.');
-        }
-        cashRefreshPaymentTotals($pdo, $bill);
-        cashLoadBillChanges($pdo, $bill, true);
-        if (!hash_equals(cashBillVersion($bill), $version) || $bill['bill_status'] !== 'ISSUED') {
-            throw new DomainException('The bill changed. Reopen it before recording this change.');
-        }
-        if ($action === 'correction' && ($amount === $bill['corrected_cents'] ||
-            cashAmountCents((string) $bill['amount_paid']) === 0)) {
-            throw new DomainException('A paid bill and a different total are required.');
-        }
-        if ($action === 'refund' && ($amount <= 0 || $amount > $bill['refund_due_cents'])) {
-            throw new DomainException('The refund must be greater than zero and at most the remaining refund due.');
-        }
-        $pdo->prepare(
-            'INSERT INTO repair_bill_changes (bill_id, change_type, amount, reason, actor_user_id, created_at)
-            VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP())',
-        )->execute([$billId, strtoupper($action), cashAmountText($amount), $reason, $actorId]);
-        cashAudit($pdo, $actorId, 'repair_bill', $billId, strtoupper($action) . '_RECORDED', [
-            'amount' => cashAmountText($amount),
-            'reason' => $reason,
-        ]);
-        $pdo->commit();
-    } catch (Throwable $error) {
-        $pdo->rollBack();
-        throw $error;
-    }
+    throw new DomainException('Direct financial mutation is disabled; submit a persisted exception request.');
 }
 
-// Use the same eligibility rules in the preview and on locked records at confirmation.
 function cashHandoverBlockers(array $bill, array $ticket): array
 {
     if ($bill['bill_status'] !== 'ISSUED' || $bill['case_state'] !== 'OPEN') {
