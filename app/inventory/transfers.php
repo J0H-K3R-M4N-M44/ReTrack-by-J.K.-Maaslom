@@ -226,12 +226,7 @@ function partsTransferReceive(PDO $pdo, int $actorId, int $itemId, string $expec
 function partsTransferQueue(PDO $pdo, int $actorId, int $branchId, string $search,
     int $requestedPage): array
 {
-    $assigned = stockRun($pdo, 'SELECT 1 FROM user_branch_assignments a
-        JOIN users u ON u.user_id=a.user_id JOIN branches b ON b.branch_id=a.branch_id
-        WHERE a.user_id=? AND a.branch_id=? AND b.is_active=1
-        AND u.is_active=1 AND u.role IN (\'ADMIN\',\'MANAGER\')',
-        [$actorId,$branchId])->fetchColumn();
-    if (!$assigned) throw new DomainException('This branch is not assigned to your account.');
+    stockRequireBranchCapability($pdo, $actorId, $branchId, 'inventory.transfer.manage');
     $pattern = likePattern(mb_substr(trim($search),0,60));
     $where = " FROM inventory_transfer_items item
         JOIN inventory_transfers t ON t.inventory_transfer_id=item.inventory_transfer_id
