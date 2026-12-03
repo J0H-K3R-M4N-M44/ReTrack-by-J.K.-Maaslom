@@ -59,6 +59,8 @@ stockRun($pdo, 'INSERT INTO branch_inventory (branch_id,part_id,quantity_on_hand
     [$otherBranch,$part]);
 expectRefusal(fn()=>stockShelfAction($pdo,$manager['user_id'],$otherBranch,$part,'5.000',0,
     'count','4.000',$reason,true), 'not assigned');
+expectRefusal(fn()=>stockShelfAction($pdo,$branchManagerId,$otherBranch,$part,'5.000',0,
+    'count','4.000',$reason,true), 'not assigned');
 
 stockShelfAction($pdo,$manager['user_id'],$branch,$part,'5.000',0,'count','4.000',$reason,true);
 checkShelf($pdo,$branch,$part,'4.000');
