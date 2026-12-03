@@ -27,6 +27,9 @@ require __DIR__ . '/../workspace/navigation.php';
             <p>Record counter cash and return repaired devices with a clear audit trail.</p>
         </div>
         <div class="staff-actions">
+            <?php if (in_array($user['role'], ['BRANCH_MANAGER', 'MANAGER'], true)): ?>
+                <a class="secondary-btn" href="cash-exceptions.php">Pending exception requests</a>
+            <?php endif; ?>
             <a class="secondary-btn" href="staff_home.php?view=cash">Back to cash desk</a>
             
         </div>
@@ -142,21 +145,21 @@ require __DIR__ . '/../workspace/navigation.php';
             </div>
             <div class="staff-actions">
                 <?php if ($bill['bill_status'] === 'ISSUED' && cashAmountCents((string) $bill['amount_paid']) > 0 &&
-                    in_array($user['role'], ['ADMIN', 'MANAGER'], true)): ?>
+                    in_array($user['role'], ['BRANCH_MANAGER', 'MANAGER'], true)): ?>
                     <a class="secondary-btn" href="cash.php?bill_id=<?= (int) $bill['bill_id'] ?>&amp;cash_action=correction">Correct paid bill</a>
                 <?php endif; ?>
                 <?php if ($bill['bill_status'] === 'ISSUED' && $bill['refund_due_cents'] > 0 &&
-                    in_array($user['role'], ['ADMIN', 'CASHIER'], true)): ?>
+                    in_array($user['role'], ['BRANCH_MANAGER', 'MANAGER', 'FRONT_DESK', 'INTAKE_AGENT', 'CASHIER'], true)): ?>
                     <a class="secondary-btn" href="cash.php?bill_id=<?= (int) $bill['bill_id'] ?>&amp;cash_action=refund">Record cash refund</a>
                 <?php endif; ?>
                 <?php if ($bill['bill_status'] === 'ISSUED' && $bill['case_state'] === 'OPEN' &&
                     cashAmountCents((string) $bill['amount_paid']) === 0 && !$bill['changes'] &&
-                    in_array($user['role'], ['ADMIN', 'MANAGER'], true) &&
+                    in_array($user['role'], ['BRANCH_MANAGER', 'MANAGER', 'FRONT_DESK', 'INTAKE_AGENT', 'CASHIER'], true) &&
                     !cashActiveDeliveryExists($pdo, (int) $bill['ticket_id'])): ?>
                     <a class="secondary-btn" href="cash.php?bill_id=<?= (int) $bill['bill_id'] ?>&amp;cash_action=void">Void unpaid bill</a>
                 <?php endif; ?>
                 <?php if ($bill['bill_status'] === 'VOIDED' && $bill['case_state'] === 'OPEN' &&
-                    in_array($user['role'], ['ADMIN', 'MANAGER'], true)): ?>
+                    in_array($user['role'], ['BRANCH_MANAGER', 'MANAGER'], true)): ?>
                     <p class="payments-note">This bill was voided. Its original lines and audit history are retained.</p>
                     <a class="secondary-btn" href="cash.php?ticket_id=<?= (int) $bill['ticket_id'] ?>">Prepare replacement bill</a>
                 <?php endif; ?>
@@ -195,6 +198,30 @@ require __DIR__ . '/../workspace/navigation.php';
         </section>
         <?php endif; ?>
 
+
+        <?php if (!empty($bill['exception_requests'])): ?>
+            <section class="dashboard-card">
+                <h2>Financial exception request history</h2>
+                <ul>
+                    <?php foreach ($bill['exception_requests'] as $request): ?>
+                        <li>
+                            <strong>Request #<?= (int) $request['request_id'] ?> ·
+                                <?= h(str_replace('_', ' ', $request['action_type'])) ?> ·
+                                <?= h($request['status']) ?></strong>
+                            <?php if ($request['requested_amount'] !== null): ?>
+                                · PHP <?= number_format((float) $request['requested_amount'], 2) ?>
+                            <?php endif; ?>
+                            <br>Submitted by <?= h($request['requester_name']) ?> · <?= h(workspaceDate($request['requested_at'])) ?>
+                            <?php if ($request['checker_name']): ?>
+                                <br>Decided by <?= h($request['checker_name']) ?><?php if ($request['decision_reason']): ?> · <?= h($request['decision_reason']) ?><?php endif; ?>
+                            <?php endif; ?>
+                            <br><?= h($request['reason']) ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </section>
+        <?php endif; ?>
+
         <?php if ($bill['changes']): ?>
             <section class="dashboard-card">
                 <h2>Corrections and refunds</h2>
@@ -210,29 +237,30 @@ require __DIR__ . '/../workspace/navigation.php';
 
         <?php if ($pageAction === 'void'): ?>
             <section class="dashboard-card payments-next-action">
-                <h2>Void unpaid bill</h2>
-                <p>This action is only for an issued bill with no recorded payments or corrections. The original bill, line items and audit history will remain. A replacement bill can then be prepared from the current approved estimates.</p>
+                <h2>Request unpaid bill void</h2>
+                <p>Submitting this request does not change the bill. An independent Branch Manager assigned to this branch must review and execute it. The original bill and line items remain in history.</p>
                 <form method="post" class="payments-action">
                     <input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
                     <input type="hidden" name="form_key" value="<?= h($formKey) ?>">
                     <?php if ($review): ?>
                         <p><strong>Reason:</strong> <?= h($formValues['reason']) ?></p>
                         <button class="secondary-btn" name="intent" value="edit">Go back</button>
-                        <button class="logout-btn" name="intent" value="save">Confirm bill void</button>
+                        <button class="logout-btn" name="intent" value="save">Submit void request</button>
                     <?php else: ?>
                         <label>Reason for voiding this bill
                             <textarea name="reason" maxlength="500" required><?= h($formValues['reason'] ?? '') ?></textarea>
                         </label>
                         <label class="payments-check"><input type="checkbox" name="confirm" value="yes" required>
                             I verified no cash has been recorded and this bill must be replaced.</label>
-                        <button class="logout-btn" name="intent" value="review">Review void</button>
+                        <button class="logout-btn" name="intent" value="review">Review void request</button>
                     <?php endif; ?>
                 </form>
             </section>
         <?php elseif (in_array($pageAction, ['correction', 'refund'], true)): ?>
             <?php $isRefund = $pageAction === 'refund'; ?>
             <section class="dashboard-card payments-next-action">
-                <h2><?= $isRefund ? 'Record cash refund' : 'Correct paid bill' ?></h2>
+                <h2><?= $isRefund ? 'Request cash refund' : 'Request paid-bill correction' ?></h2>
+                <p>Submitting this request does not change the bill. A different Branch Manager assigned to this branch must decide and execute it.</p>
                 <form method="post" class="staff-actions">
                     <input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
                     <input type="hidden" name="form_key" value="<?= h($formKey) ?>">
@@ -240,7 +268,7 @@ require __DIR__ . '/../workspace/navigation.php';
                         <p><?= $isRefund ? 'Cash returned' : 'New total' ?>:
                             <strong>PHP <?= h($formValues['amount']) ?></strong><br><?= h($formValues['reason']) ?></p>
                         <button class="secondary-btn" name="intent" value="edit">Back to edit</button>
-                        <button class="logout-btn" name="intent" value="save">Confirm <?= $isRefund ? 'refund' : 'correction' ?></button>
+                        <button class="logout-btn" name="intent" value="save">Submit <?= $isRefund ? 'refund' : 'correction' ?> request</button>
                     <?php else: ?>
                         <label><?= $isRefund ? 'Cash returned (PHP)' : 'New bill total (PHP)' ?>
                             <input type="number" name="amount" step="0.01" min="<?= $isRefund ? '0.01' : '0' ?>"
