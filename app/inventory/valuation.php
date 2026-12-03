@@ -258,7 +258,7 @@ function partsValuationDecide(PDO $pdo, int $actorId, int $valuationId,
             (int)$loss['reviewed_by_user_id'],
             (int)$valuation['prepared_by_user_id']
         ],true)) {
-            throw new DomainException('A different administrator must independently review the financial loss.');
+            throw new DomainException('A different independent Branch Manager must review the financial loss.');
         }
         if ($decision==='approve') {
             $physical=lossValuationPhysicalSnapshot($pdo,$lossId,
