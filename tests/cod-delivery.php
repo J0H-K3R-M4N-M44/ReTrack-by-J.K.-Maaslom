@@ -65,6 +65,14 @@ $manager = $users['Manager'];
 $courier = $users['Courier'];
 $cashier = $users['Cashier'];
 $otherCourier = $users['Other courier'];
+codAssert(deliveryCanManage($manager), 'Branch Manager must retain delivery management.');
+codAssert(!deliveryCanManage(['role' => 'ADMIN']), 'Super Admin must not inherit branch delivery management.');
+codAssert(rtRoleHasCapability($courier['role'], 'delivery.run.execute'), 'Courier must retain delivery execution.');
+codAssert(!rtRoleHasCapability($manager['role'], 'delivery.cod.collect'), 'Branch Manager must not collect courier COD.');
+codAssert(rtRoleHasCapability($cashier['role'], 'delivery.remittance.receive'), 'Legacy Cashier must map to Front Desk remittance receiving.');
+codAssert(!rtRoleHasCapability($cashier['role'], 'delivery.remittance.review'), 'Front Desk must not independently review remittances.');
+codAssert(rtRoleHasCapability($manager['role'], 'delivery.remittance.review'), 'Branch Manager must review remittances.');
+
 
 $customer = codInsert($pdo, 'INSERT INTO customers (full_name,normalized_name) VALUES (?,?)',
     ['COD Customer', 'cod customer']);
@@ -112,7 +120,7 @@ codAssert($reassigned['courier_name'] === 'Other courier',
     'Manager reassignment did not update the assigned courier.');
 codRefuse(fn() => deliveryRunDetails($pdo, $courier, $run), 'unavailable');
 codRefuse(fn() => deliveryReassignRun($pdo, $courier['user_id'], $run, $courier['user_id']),
-    'only an administrator or manager');
+    'only a branch manager');
 deliveryReassignRun($pdo, $manager['user_id'], $run, $courier['user_id']);
 $runDetails = deliveryRunDetails($pdo, $courier, $run);
 codAssert($runDetails['destination_address'] === 'Private delivery address',
