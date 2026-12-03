@@ -5,12 +5,20 @@ require_once __DIR__ . '/repository.php';
 
 function activityGroups(string $role): array
 {
-    return match ($role) {
-        'ADMIN', 'MANAGER' => ['repairs', 'payments', 'pickups'],
-        'INTAKE_AGENT', 'CASHIER' => ['repairs', 'payments', 'pickups'],
-        'TECHNICIAN' => ['repairs'],
-        default => [],
-    };
+    $groups = [];
+    if (rtRoleHasCapability($role, 'repair.queue.manage') ||
+        rtRoleHasCapability($role, 'repair.assigned.view') ||
+        rtRoleHasCapability($role, 'branch.readonly.view')) {
+        $groups[] = 'repairs';
+    }
+    if (rtRoleHasCapability($role, 'finance.exception.approve') ||
+        rtRoleHasCapability($role, 'billing.payment.record')) {
+        $groups[] = 'payments';
+    }
+    if (rtRoleHasCapability($role, 'billing.pickup.complete')) {
+        $groups[] = 'pickups';
+    }
+    return $groups;
 }
 
 // Both the read action and the list use this query so their access rules stay together.
