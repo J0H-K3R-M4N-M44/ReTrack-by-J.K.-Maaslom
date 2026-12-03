@@ -33,7 +33,7 @@ foreach ([['-ST-A','Physical SSD',5,1],['-ST-B','Physical battery',4,1],
 $period=gmdate('Y-m');
 $note='Physically counted all usable units, checked location and excluded quarantine.';
 $opening='Scheduled full monthly count of all branch shelves and inactive catalog stock.';
-$submitNote='All recorded physical counts submitted to independent source branch administrator.';
+$submitNote='All recorded physical counts submitted for independent Branch Manager sign-off.';
 $reviewNote='Independently checked signed count evidence and current shelf movement IDs.';
 $paymentStart=(int)stockRun($pdo,'SELECT COUNT(*) FROM repair_bill_payments',[])->fetchColumn();
 expectRefusal(fn()=>stocktakeOpen($pdo,$cashier['user_id'],$branch,$period,
@@ -52,7 +52,7 @@ expectRefusal(fn()=>stocktakeOpen($pdo,$manager['user_id'],$branch,$period,
     $opening,true),'unfinished');
 expectRefusal(fn()=>stocktakeDesk($pdo,$outsider,$branch),'outside');
 expectRefusal(fn()=>stocktakeCount($pdo,$outsider,$first,$a,'5.000','0.000',0,
-    '5.000',$note,true),'not assigned');
+    '5.000',$note,true),'outside your active assigned branch');
 expectRefusal(fn()=>stocktakeCount($pdo,$cashier['user_id'],$first,$a,'5.000','0.000',0,
     '5.000',$note,true),'branch manager');
 expectRefusal(fn()=>stocktakeCount($pdo,$admin,$first,$a,'5.000','0.000',0,
