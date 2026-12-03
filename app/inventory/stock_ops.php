@@ -68,7 +68,7 @@ function stockRequireAnyBranchCapability(PDO $pdo, int $actorId, array $branchId
     $assigned = stockActorBranch($pdo, $actorId, $capability);
     $allowed = array_map('intval', $branchIds);
     if (!in_array($assigned, $allowed, true)) {
-        throw new DomainException('This inventory record is unavailable outside your assigned branch.');
+        throw new DomainException('Your account is not assigned to either branch for this inventory record.');
     }
 }
 
