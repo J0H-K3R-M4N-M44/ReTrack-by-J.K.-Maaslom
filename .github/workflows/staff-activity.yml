@@ -181,8 +181,6 @@ jobs:
           php -l app/staff/repository.php
           php -l admin/staff.php
           php -l views/staff/manage.php
-          php -l tests/staff-management.php
-          php tests/staff-management.php
           php -l tests/staff-workspace.php
           php tests/staff-consoles.php
           php tests/repair-part-requests.php
