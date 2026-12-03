@@ -88,6 +88,31 @@ ensure(
     staffList($pdo, $managerId, ['q' => $branchStaffValues['email']])['total'] === 1,
     'Branch Manager roster includes assigned branch staff.',
 );
+$branchStaffBefore = staffLoad($pdo, $branchStaff['user_id'], $managerId);
+$branchStaffUpdated = array_replace($branchStaffValues, ['full_name' => 'Updated Branch Front Desk']);
+staffUpdate(
+    $pdo,
+    $managerId,
+    $branchStaff['user_id'],
+    staffVersion($branchStaffBefore),
+    $branchStaffUpdated,
+);
+ensure(
+    staffLoad($pdo, $branchStaff['user_id'], $managerId)['full_name'] === 'Updated Branch Front Desk',
+    'Branch Manager can update staff inside their branch.',
+);
+$branchStaffBefore = staffLoad($pdo, $branchStaff['user_id'], $managerId);
+staffChangeAccess(
+    $pdo,
+    $managerId,
+    $branchStaff['user_id'],
+    staffVersion($branchStaffBefore),
+    'deactivate',
+);
+ensure(
+    (int) staffLoad($pdo, $branchStaff['user_id'], $managerId)['is_active'] === 0,
+    'Branch Manager can deactivate staff inside their branch.',
+);
 fails(fn() => staffLoad($pdo, 1, $managerId), 'Branch Manager cannot manage Super Admin.');
 
 foreach (
