@@ -66,7 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     $branchId = (int)$rawId;
     if ($branchId) {
-        $branch = branchLoad($pdo, $branchId);
+        $branch = branchLoad($pdo, $branchId, (int) $admin['user_id']);
         $version = branchVersion($branch);
         $values = branchReadValues($branch);
     }
@@ -84,7 +84,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $errors['general'] = $error->getMessage();
     $review = false;
 }
-$list = branchList($pdo);
+$list = branchList($pdo, (int) $admin['user_id']);
 $actionKeys = [];
 foreach ($list as $row) {
     $actionKeys[(int)$row['branch_id']] = bin2hex(random_bytes(24));
