@@ -52,6 +52,15 @@ $values = staffReadValues([
 ]);
 ensure($values['email'] === 'staff.test@example.test', 'Email normalized');
 ensure(staffValidate($pdo, $values, 1) === [], 'Valid staff fields');
+ensure(
+    staffValidate($pdo, array_replace($values, ['role' => 'MANAGER']), 1) === [],
+    'Super Admin can create a Branch Manager.',
+);
+ensure(
+    staffValidate($pdo, array_replace($values, ['role' => 'SUPER_ADMIN']), 1) !== [],
+    'Super Admin cannot create another Super Admin.',
+);
+
 ensure(staffValidate($pdo, $values, $managerId) === [], 'Branch Manager can create staff in their branch.');
 ensure(
     staffValidate($pdo, array_replace($values, ['role' => 'MANAGER']), $managerId) !== [],
