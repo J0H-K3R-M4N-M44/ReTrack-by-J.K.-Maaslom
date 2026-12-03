@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/recoveries.php';
+require_once __DIR__ . '/../authorization/policy.php';
 
 /**
  * The parts catalog has no trustworthy acquisition cost. Quote unit_price is a
@@ -236,9 +237,9 @@ function partsValuationDecide(PDO $pdo, int $actorId, int $valuationId,
             throw new DomainException('The transfer is unavailable for valuation approval.');
         }
         stockAuthorizeManager($pdo,$actorId,(int)$manifest['from_branch_id']);
-        $role=stockRun($pdo,'SELECT role FROM users WHERE user_id=?',[$actorId])->fetchColumn();
-        if ($role!=='ADMIN') {
-            throw new DomainException('Only an independent source-branch administrator may approve a monetary valuation.');
+        $role=(string)stockRun($pdo,'SELECT role FROM users WHERE user_id=? AND is_active=1',[$actorId])->fetchColumn();
+        if (!rtRoleHasCapability($role,'inventory.exception.approve')) {
+            throw new DomainException('Only a Branch Manager with the independent source-branch approval capability may approve a monetary valuation.');
         }
         $itemId=(int)stockRun($pdo,'SELECT inventory_transfer_item_id FROM stock_transfer_loss_cases
             WHERE loss_case_id=?',[$lossId])->fetchColumn();
@@ -318,13 +319,15 @@ function partsValuationHistory(PDO $pdo, int $actorId, int $lossId): array
         JOIN inventory_transfers transfer ON transfer.inventory_transfer_id=item.inventory_transfer_id
         WHERE loss.loss_case_id=?',[$lossId])->fetch();
     if (!$case) throw new DomainException('Financial loss history is unavailable.');
-    $check=stockRun($pdo,"SELECT 1 FROM users u
+    $role=stockRun($pdo,"SELECT u.role FROM users u
         JOIN user_branch_assignments a ON a.user_id=u.user_id
         JOIN branches b ON b.branch_id=a.branch_id
-        WHERE u.user_id=? AND u.is_active=1 AND u.role IN ('ADMIN','MANAGER')
+        WHERE u.user_id=? AND u.is_active=1
           AND b.is_active=1 AND a.branch_id IN (?,?) LIMIT 1",
         [$actorId,(int)$case['from_branch_id'],(int)$case['to_branch_id']])->fetchColumn();
-    if (!$check) throw new DomainException('Financial loss history is unavailable.');
+    if (!$role || !rtRoleHasCapability((string)$role,'inventory.view')) {
+        throw new DomainException('Financial loss history is unavailable.');
+    }
     return stockRun($pdo,'SELECT valuation_id,revision_no,status,remaining_quantity,
         unit_cost_php,exposure_php,cost_basis,cost_reference,part_acquisition_cost_id,report_reason,
         prepared_by_user_id,prepared_at,reviewed_by_user_id,reviewed_at,review_reason
