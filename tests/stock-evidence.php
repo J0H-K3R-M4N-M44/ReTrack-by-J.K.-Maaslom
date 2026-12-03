@@ -12,7 +12,7 @@ $dest=insertFixture($pdo,'INSERT INTO branches (branch_code,branch_name) VALUES 
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
     [$receiver['user_id'],$dest]);
 $approver=insertFixture($pdo,"INSERT INTO users (full_name,email,password_hash,role)
-    VALUES (?,?,?,'ADMIN')",['Independent evidence approver',$run.'-proof@example.test','unused']);
+    VALUES (?,?,?,'MANAGER')",['Independent evidence approver',$run.'-proof@example.test','unused']);
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
     [$approver,$branch]);
 $outsideBranch=insertFixture($pdo,'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
