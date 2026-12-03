@@ -77,6 +77,12 @@ try {
             $overviewTransfers = consoleTransfers($pdo, $user, ['view' => 'queue', 'page' => '1']);
             $overviewTransferHistory = consoleTransfers($pdo, $user, ['view' => 'history', 'page' => '1']);
             $page = $overviewTransfers;
+        } elseif ($canonicalRole === RT_ROLE_FRONT_DESK) {
+            // Front Desk receives intake/cash aggregates only, never repair queue rows or repair status details.
+            $data = ['counts' => [], 'page' => ['rows' => [], 'total' => 0]];
+            $page = $data['page'];
+            $overviewDrafts = consoleDrafts($pdo, (int) $user['user_id'], ['page' => '1']);
+            $overviewCash = consoleCashDesk($pdo, $user, ['page' => '1']);
         } else {
             $data = consoleDevices($pdo, $user, ['view' => 'queue', 'page' => '1']);
             $page = $data['page'];
