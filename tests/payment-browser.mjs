@@ -177,6 +177,7 @@ try {
   await press(billingManager, 'Review bill issuance');
   await billingManager.screenshot({ path: correctionScreens + '/replacement-bill-review-1440.png', fullPage: true });
   await press(billingManager, 'Issue final bill');
+  await billingManager.waitForURL('**/admin/cash.php?bill_id=*');
   const replacementUrl = billingManager.url();
   assert(!replacementUrl.includes('bill_id=' + fixture.void_bill),
     'Replacement action returned to the original voided bill.');
