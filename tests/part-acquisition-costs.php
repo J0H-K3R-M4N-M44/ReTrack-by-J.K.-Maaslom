@@ -170,7 +170,7 @@ expectResult($revisedValue['unit_cost_php']==='1300.00' &&
     $revisedValue['exposure_php']==='2600.00' &&
     (int)$revisedValue['part_acquisition_cost_id']===$next,
     'New purchase cost revision did not use exact independent approved record.');
-partsValuationDecide($pdo,$financeAdmin,$revised,'approve',
+partsValuationDecide($pdo,$valuationManager,$revised,'approve',
     'Independently verified revised supplier cost source and still-missing quantity.',true);
 expectRefusal(fn()=>partsValuationPropose($pdo,$receivingManager['user_id'],$loss,
     '2.000','0.01','SUPPLIER_INVOICE','DIFFERENT-'.$run,$explanation,true,$next),
