@@ -4,8 +4,8 @@ declare(strict_types=1);
 /**
  * Canonical RepairTrack role/capability policy.
  *
- * This module is deliberately not wired into routes yet. Domain services must
- * adopt capabilities together with their fresh-account and branch-scope checks.
+ * This module is being adopted incrementally by domain services. Every service
+ * must pair capability checks with fresh-account and branch/resource-scope checks.
  * Legacy role aliases exist only to support a controlled compatibility window.
  */
 
