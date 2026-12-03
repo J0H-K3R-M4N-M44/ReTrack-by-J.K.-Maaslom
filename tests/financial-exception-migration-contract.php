@@ -136,4 +136,16 @@ financialMigrationAssert(
     'Cash workspace must expose only the approved Branch Manager and Front Desk capabilities',
 );
 
+
+$stocktakeService = file_get_contents($root . '/app/inventory/stocktaking.php');
+$stocktakeController = file_get_contents($root . '/admin/stocktaking.php');
+financialMigrationAssert(
+    str_contains((string) $stocktakeService, "u.role IN ('BRANCH_MANAGER','MANAGER')") &&
+    str_contains((string) $stocktakeService, 'stocktakeAccess($pdo,$actor,$branch);') &&
+    !str_contains((string) $stocktakeService, "if ($role!=='ADMIN')") &&
+    str_contains((string) $stocktakeController, "requireRoles(['BRANCH_MANAGER','MANAGER'])") &&
+    str_contains((string) $stocktakeController, "'BRANCH_MANAGER','MANAGER'"),
+    'Stocktaking must use assigned Branch Manager authorization and independent Branch Manager sign-off',
+);
+
 echo "PASS: financial exception schema and service contracts are present.\n";
