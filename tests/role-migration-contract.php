@@ -55,8 +55,8 @@ roleMigrationAssert(
 roleMigrationAssert(
     str_contains((string) $migrationTest, '$roleRowsBefore') &&
     str_contains((string) $migrationTest, '$assignmentsBefore') &&
-    str_contains((string) $migrationTest, 'canonical role enum value missing'),
+    str_contains((string) $migrationTest, 'Canonical role enum value missing'),
     'Database migration regression suite must verify role and assignment preservation',
 );
 
-echo "PASS: role schema compatibility migration is additive and preserves account/branch data by contract.\\n";
+echo "PASS: role schema compatibility migration is additive and preserves account/branch data by contract.\n";
