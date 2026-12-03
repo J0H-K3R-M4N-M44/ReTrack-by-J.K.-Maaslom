@@ -15,7 +15,8 @@ function activityGroups(string $role): array
         rtRoleHasCapability($role, 'billing.payment.record')) {
         $groups[] = 'payments';
     }
-    if (rtRoleHasCapability($role, 'billing.pickup.complete')) {
+    if (rtRoleHasCapability($role, 'billing.pickup.complete') ||
+        rtRoleHasCapability($role, 'repair.queue.manage')) {
         $groups[] = 'pickups';
     }
     return $groups;
