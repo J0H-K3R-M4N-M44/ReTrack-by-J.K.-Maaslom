@@ -1,35 +1,40 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../app/auth.php';
+require_once __DIR__ . '/../app/authorization/policy.php';
 require_once __DIR__ . '/../app/staff/repository.php';
 require_once __DIR__ . '/../app/console/repository.php';
 startAppSession();
 $user = requireAccount();
 header('Cache-Control: no-store, private');
 
-$role = $user['role'];
+$role = (string) $user['role'];
+$canonicalRole = rtCanonicalRole($role);
+if ($canonicalRole === null) {
+    http_response_code(403);
+    exit('This account has no approved workspace role.');
+}
+if ($canonicalRole === RT_ROLE_SUPER_ADMIN) {
+    header('Location: dashboard.php');
+    exit();
+}
 $descriptions = [
-    'ADMIN' => ['Repair operations', 'Assign technicians and inspect branch repair records.'],
-    'MANAGER' => [
+    RT_ROLE_BRANCH_MANAGER => [
         'Manager console',
         'Monitor your branches, distribute repair work and prepare intake.',
     ],
-    'INTAKE_AGENT' => [
+    RT_ROLE_FRONT_DESK => [
         'Front desk console',
         'Register devices, reopen drafts, record counter cash and complete pickups.',
     ],
-    'TECHNICIAN' => [
+    RT_ROLE_TECHNICIAN => [
         'Technician console',
         'Work on your assigned devices and record repair progress.',
     ],
-    'COURIER' => ['Courier console', 'Check transfer manifests for your assigned branches.'],
-    'CASHIER' => [
-        'Front desk console',
-        'Register devices, reopen drafts, record counter cash and complete pickups.',
-    ],
-    'VIEWER' => ['Viewer console', 'Read repair status for your assigned branches.'],
+    RT_ROLE_COURIER => ['Courier console', 'Check transfer manifests for your assigned branches.'],
+    RT_ROLE_VIEWER => ['Viewer console', 'Read repair status for your assigned branches.'],
 ];
-[$title, $description] = $descriptions[$role];
+[$title, $description] = $descriptions[$canonicalRole];
 
 $notice = $_SESSION['intake_saved'] ?? false;
 unset($_SESSION['intake_saved']);
@@ -53,9 +58,11 @@ if ($view === 'overview') {
 }
 
 $returnQuery = workspaceReturnQuery($user, http_build_query($_GET));
-$isCourier = $role === 'COURIER';
-$canIntake = in_array($role, ['ADMIN', 'MANAGER', 'INTAKE_AGENT', 'CASHIER'], true);
-$canCash = in_array($role, ['ADMIN', 'MANAGER', 'CASHIER', 'INTAKE_AGENT'], true);
+$isCourier = rtRoleHasCapability($role, 'delivery.assigned.view');
+$canIntake = rtRoleHasCapability($role, 'intake.register');
+$canCash = rtRoleHasCapability($role, 'billing.issue') ||
+    rtRoleHasCapability($role, 'billing.payment.record') ||
+    rtRoleHasCapability($role, 'billing.pickup.complete');
 
 try {
     $pdo = getPDO();
@@ -95,7 +102,7 @@ try {
         $trend = consoleStartTrend($pdo, $user);
     }
 
-    $activeLoad = $role === 'TECHNICIAN'
+    $activeLoad = $canonicalRole === RT_ROLE_TECHNICIAN
         ? technicianActiveCount($pdo, (int) $user['user_id'])
         : null;
 } catch (Throwable $error) {
