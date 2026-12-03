@@ -184,6 +184,8 @@ try {
   await billingManager.getByText('Replacement browser test repair', { exact: true }).waitFor();
   const cashierPayment = await login('cashier', 1440);
   await cashierPayment.goto(replacementUrl);
+  console.log('cashier replacement URL:', cashierPayment.url());
+  console.log('cashier replacement body:', (await cashierPayment.locator('body').innerText()).slice(0, 2400));
   await cashierPayment.getByRole('heading', { name: 'Record counter cash' }).waitFor();
   await cashierPayment.getByText('Replacement browser test repair', { exact: true }).waitFor();
   await cashierPayment.screenshot({ path: correctionScreens + '/replacement-issued-bill-1440.png', fullPage: true });
