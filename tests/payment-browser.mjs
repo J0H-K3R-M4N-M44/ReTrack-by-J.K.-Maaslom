@@ -147,7 +147,7 @@ try {
   await billingAdmin.getByText('Replacement browser test repair', { exact: true }).waitFor();
   await billingAdmin.getByRole('link', { name: 'Void unpaid bill' }).click();
   await billingAdmin.getByRole('heading', { name: 'Void unpaid bill' }).waitFor();
-  const voidForm = billingAdmin.locator('form.payments-action');
+  const voidForm = billingAdmin.locator('.payments-next-action form.payments-action');
   const reasonField = voidForm.locator('[name=reason]');
   await voidForm.locator('[name=confirm]').check();
   await press(billingAdmin, 'Review void');
