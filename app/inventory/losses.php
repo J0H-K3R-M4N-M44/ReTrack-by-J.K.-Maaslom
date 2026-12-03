@@ -111,6 +111,10 @@ function partsLossDecide(PDO $pdo, int $actorId, int $caseId, string $decision,
             throw new DomainException('The shipment can no longer be reviewed.');
         }
         stockAuthorizeManager($pdo,$actorId,(int)$manifest['from_branch_id']);
+        $reviewerRole=(string)stockRun($pdo,'SELECT role FROM users WHERE user_id=? AND is_active=1',[$actorId])->fetchColumn();
+        if (!rtRoleHasCapability($reviewerRole,'inventory.exception.approve')) {
+            throw new DomainException('Only an independent Branch Manager with inventory exception approval may close a stock loss.');
+        }
         if ((int)$manifest['initiated_by_user_id'] === $actorId) {
             throw new DomainException('The dispatching manager cannot approve their own missing shipment.');
         }
