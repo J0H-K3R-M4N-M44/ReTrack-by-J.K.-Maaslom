@@ -126,3 +126,26 @@ Further inspection of inventory accounting identified additional literal Admin-o
 - **Inventory authorization helpers:** `stockAuthorizeManager()` is the central branch-scoped manager/admin gate reused by several inventory modules. It is a useful migration seam, but changing it alone is insufficient because individual services contain additional literal Admin-only sign-off rules.
 
 These workflows are financially material. Their approval roles and origin/destination branch semantics must be explicit in the capability map and regression tests. Super Admin must not silently substitute as a branch approver.
+
+
+## Controller and reporting review
+
+Additional page-level checks confirm that route guards and underlying services overlap but are not identical:
+
+- `admin/ticket.php` currently allows Admin, Manager and Intake Agent and scopes the ticket query by assigned active branch. Under the new model, Front Desk and Branch Manager need appropriate intake/ticket views, but ticket issuance and quote preparation must remain distinct capabilities.
+- `admin/device.php` allows Admin, Manager, Technician and Viewer; its page conditionally exposes technician assignment and repair actions. Front Desk is currently absent from this controller despite being expected to view/handle intake tickets. A role redesign must explicitly define permitted device read-only/intake fields rather than broadly add Front Desk to every device action.
+- `admin/part_requests.php` has a three-way split: Admin/Manager review, Technician request creation. Preserve the service-level split.
+- `admin/transfers.php` allows Admin/Manager/Courier and conditionally permits Admin/Manager to accept repair responsibility at an assigned destination. The page also loads branch/location choices; confirm all choices remain scoped and do not leak unrelated branch data.
+- `admin/reports.php` delegates to a role-based report definition and assigned-branch selector. Report definitions and export paths require a per-role/per-branch audit; page-level access alone is insufficient.
+- `admin/audit-history.php` is directly Admin-only. The final design must distinguish platform-wide audit from assigned-branch operational audit, and prevent branch managers from seeing global staff/branch history outside their assignment.
+- Delivery service checks include Admin/Manager run assignment and reassignment, Courier-only dispatch/attempt, Admin/Manager/Cashier remittance receipt, and Admin/Manager remittance review. The approved model maps run assignment/review to Branch Manager, dispatch/attempt to assigned Courier, and remittance receipt to Front Desk (distinct from the Courier); remittance discrepancy approval remains Branch Manager with maker/receiver separation.
+- The existing delivery cash settlement path intentionally distinguishes Courier COD collection from branch counter cash. Do not collapse these into a general payment capability.
+
+## Scope gaps still open before Stage 0 closure
+
+- Enumerate every API endpoint and verify authentication, CSRF, rate limits, branch scoping, and role/capability checks.
+- Enumerate every admin route and every service entry point, including reports and downloads.
+- Review customer tracking endpoints and the courier location API against the previously recorded GPS privacy and endpoint security exclusions.
+- Inspect all report SQL for branch predicates and every CSV/export/download route for cross-branch leakage.
+- Complete role-string reference inventory across CLI scripts, fixtures, tests, views, docs and schema.
+- Produce the final route/service capability mapping and negative-test checklist before introducing central authorization code.
