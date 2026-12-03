@@ -41,7 +41,7 @@ $submitNote='All recorded physical counts submitted for independent Branch Manag
 $reviewNote='Independently checked signed count evidence and current shelf movement IDs.';
 $paymentStart=(int)stockRun($pdo,'SELECT COUNT(*) FROM repair_bill_payments',[])->fetchColumn();
 expectRefusal(fn()=>stocktakeOpen($pdo,$cashier['user_id'],$branch,$period,
-    $opening,true),'branch manager');
+    $opening,true),'Branch Manager');
 expectRefusal(fn()=>stocktakeOpen($pdo,$admin,$branch,$period,
     $opening,true),'Branch Manager');
 expectRefusal(fn()=>stocktakeOpen($pdo,$superAdmin,$branch,$period,
