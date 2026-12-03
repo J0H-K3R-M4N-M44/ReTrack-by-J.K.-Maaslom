@@ -179,6 +179,7 @@ jobs:
           trap 'kill $!; rm -f "$PICKUP_FIXTURE" "$COD_FIXTURE"' EXIT
           curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null http://127.0.0.1:8742/admin/login.php
           node tests/payment-browser.mjs || { cat "$RUNNER_TEMP/php-server.log"; exit 1; }
+          php tests/reset-login-throttle.php
           export COD_FIXTURE="$RUNNER_TEMP/cod-delivery.json"
           php tests/cod-delivery.php --browser-fixture > "$COD_FIXTURE"
           node tests/cod-delivery-browser.mjs || { cat "$RUNNER_TEMP/php-server.log"; exit 1; }
