@@ -64,7 +64,7 @@ $values = staffReadValues([
 ensure($values['email'] === 'staff.test@example.test', 'Email normalized');
 ensure(staffValidate($pdo, $values, 1) === [], 'Valid staff fields');
 ensure(
-    staffValidate($pdo, array_replace($values, ['role' => 'MANAGER']), 1) === [],
+    staffValidate($pdo, array_replace($values, ['role' => 'BRANCH_MANAGER']), 1) === [],
     'Super Admin can create a Branch Manager.',
 );
 ensure(
@@ -88,11 +88,11 @@ ensure(
 );
 $branchStaffValues = array_replace($values, [
     'email' => 'branch.staff.' . bin2hex(random_bytes(3)) . '@example.test',
-    'role' => 'CASHIER',
+    'role' => 'FRONT_DESK',
 ]);
 $branchStaff = staffCreate($pdo, $managerId, $branchStaffValues);
 ensure(
-    staffLoad($pdo, $branchStaff['user_id'], $managerId)['role'] === 'CASHIER',
+    staffLoad($pdo, $branchStaff['user_id'], $managerId)['role'] === 'FRONT_DESK',
     'Branch Manager can load staff assigned exclusively to their branch.',
 );
 ensure(
