@@ -35,6 +35,12 @@ function runMigrationTest(array $args, string $input = ''): array
 }
 $users = $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
 $tickets = $pdo->query('SELECT COUNT(*) FROM repair_tickets')->fetchColumn();
+$roleRowsBefore = $pdo->query('SELECT user_id, role FROM users ORDER BY user_id')->fetchAll(PDO::FETCH_ASSOC);
+$assignmentsBefore = $pdo->query(
+    'SELECT user_id, branch_id, is_default FROM user_branch_assignments ORDER BY user_id, branch_id',
+)->fetchAll(PDO::FETCH_ASSOC);
+// Recreate the previous enum inside this disposable fixture to exercise the additive upgrade.
+$pdo->exec("ALTER TABLE users MODIFY COLUMN role ENUM('ADMIN','MANAGER','INTAKE_AGENT','TECHNICIAN','COURIER','VIEWER','CASHIER') NOT NULL");
 // Simulate the pre-workspace schema only inside the disposable fixture database.
 $pdo->exec('DROP TABLE IF EXISTS repair_qa_reviews');
 if (migrationHasColumn($pdo, 'customer_interaction_threads', 'request_category')) {
@@ -72,6 +78,19 @@ migrationAssert(
     'Upgrade failed: ' . $output,
 );
 migrationAssert(migrationPending($pdo) === [], 'Upgrade still pending');
+$roleType = (string) $pdo->query("SELECT COLUMN_TYPE FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'role'")->fetchColumn();
+foreach (['SUPER_ADMIN', 'BRANCH_MANAGER', 'FRONT_DESK'] as $canonicalRole) {
+    migrationAssert(str_contains($roleType, "'" . $canonicalRole . "'"), 'Canonical role enum value missing: ' . $canonicalRole);
+}
+migrationAssert(
+    $pdo->query('SELECT user_id, role FROM users ORDER BY user_id')->fetchAll(PDO::FETCH_ASSOC) === $roleRowsBefore,
+    'Role compatibility migration changed existing user identities or role values',
+);
+migrationAssert(
+    $pdo->query('SELECT user_id, branch_id, is_default FROM user_branch_assignments ORDER BY user_id, branch_id')->fetchAll(PDO::FETCH_ASSOC) === $assignmentsBefore,
+    'Role compatibility migration changed branch assignments',
+);
 migrationAssert(migrationHasColumn($pdo, 'customer_interaction_threads', 'request_category'),
     'Customer request category column missing after upgrade');
 migrationAssert(migrationHasTable($pdo, 'repair_qa_reviews'), 'Independent QA review table missing');
