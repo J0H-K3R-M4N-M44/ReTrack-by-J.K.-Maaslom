@@ -42,6 +42,25 @@ function stockAuthorizeManager(PDO $pdo, int $actorId, int $branchId): void
     }
 }
 
+// Branch shelf writes are operational stock management, not platform governance.
+// Keep this gate separate from stockAuthorizeManager(), which is still used by
+// transfer, loss, recovery and valuation services with their own pending review.
+function stockAuthorizeBranchManager(PDO $pdo, int $actorId, int $branchId): void
+{
+    $staff = stockRun($pdo, 'SELECT role,is_active FROM users WHERE user_id=? FOR UPDATE', [$actorId])->fetch();
+    if (!$staff || !(int) $staff['is_active'] ||
+        !in_array($staff['role'], ['BRANCH_MANAGER','MANAGER'], true)) {
+        throw new DomainException('Only an active branch manager can manage branch inventory.');
+    }
+    $assignment = stockRun($pdo, 'SELECT a.user_id FROM user_branch_assignments a
+        JOIN branches b ON b.branch_id=a.branch_id
+        WHERE a.user_id=? AND a.branch_id=? AND b.is_active=1 FOR UPDATE',
+        [$actorId,$branchId])->fetchColumn();
+    if (!$assignment) {
+        throw new DomainException('Your account is not assigned to this active branch.');
+    }
+}
+
 function stockShelfState(PDO $pdo, int $branchId, int $partId, bool $lock = false): array
 {
     $query = 'SELECT i.quantity_on_hand,p.part_name,p.sku
@@ -83,7 +102,7 @@ function stockShelfAction(PDO $pdo, int $actorId, int $branchId, int $partId,
     $requestedUnits = stockUnits($quantity);
     $pdo->beginTransaction();
     try {
-        stockAuthorizeManager($pdo,$actorId,$branchId);
+        stockAuthorizeBranchManager($pdo,$actorId,$branchId);
         $state = stockShelfState($pdo,$branchId,$partId,true);
         $onHand = stockUnits($state['on_hand']);
         $held = stockUnits($state['reserved']);
@@ -281,7 +300,7 @@ function stockDecideQuarantine(PDO $pdo, int $actorId, int $quarantineId,
     $part=(int)$locator['part_id'];
     $pdo->beginTransaction();
     try {
-        stockAuthorizeManager($pdo,$actorId,$branch);
+        stockAuthorizeBranchManager($pdo,$actorId,$branch);
         // Match ordinary shelf operations: lock the shelf before the quarantine row.
         $state=stockShelfState($pdo,$branch,$part,true);
         $q=stockRun($pdo,'SELECT quarantine_id,quantity,source_type,recorded_by_user_id
@@ -353,7 +372,7 @@ function stockDecideCount(PDO $pdo, int $actorId, int $reviewId,
     $part=(int)$locator['part_id'];
     $pdo->beginTransaction();
     try {
-        stockAuthorizeManager($pdo,$actorId,$branch);
+        stockAuthorizeBranchManager($pdo,$actorId,$branch);
         $state=stockShelfState($pdo,$branch,$part,true);
         $review=stockRun($pdo,'SELECT * FROM stock_count_reviews
             WHERE stock_count_review_id=? AND branch_id=? AND part_id=? FOR UPDATE',
