@@ -298,24 +298,31 @@ $staleReturnBill = cashBillDetails($pdo, $cashier, $returnBill);
 cashRecordPayment($pdo, $cashier['user_id'], $returnBill, $staleReturnBill['version'],
     '50.00', bin2hex(random_bytes(32)));
 $paidReturnBill = cashBillDetails($pdo, $cashier, $returnBill);
-codRefuse(fn() => cashRecordBillChange($pdo, $manager['user_id'], $returnBill,
-    $staleReturnBill['version'], 'correction', '40.00',
-    'Stale correction after counter payment.', true), 'bill changed');
-cashRecordBillChange($pdo, $manager['user_id'], $returnBill, $paidReturnBill['version'],
-    'correction', '40.00', 'Corrected charge after failed delivery return.', true);
+codRefuse(fn() => cashRequestBillException($pdo, $manager['user_id'], $returnBill,
+    $staleReturnBill['version'], 'CORRECTION', '40.00',
+    'Stale correction after counter payment.', bin2hex(random_bytes(32)), true), 'bill changed');
+$returnCorrectionRequest = cashRequestBillException(
+    $pdo, $manager['user_id'], $returnBill, $paidReturnBill['version'], 'CORRECTION', '40.00',
+    'Corrected charge after failed delivery return.', bin2hex(random_bytes(32)), true,
+);
+cashDecideBillException($pdo, $independentManager['user_id'], $returnCorrectionRequest, true, '');
 $correctedReturnBill = cashBillDetails($pdo, $cashier, $returnBill);
 codAssert($correctedReturnBill['refund_due_cents'] === 1000 &&
     $correctedReturnBill['balance_cents'] === 0,
     'Post-return bill correction did not calculate the PHP 10 refund due.');
-cashRecordBillChange($pdo, $cashier['user_id'], $returnBill, $correctedReturnBill['version'],
-    'refund', '10.00', 'Returned excess counter payment.', true);
+$returnRefundRequest = cashRequestBillException(
+    $pdo, $cashier['user_id'], $returnBill, $correctedReturnBill['version'], 'REFUND', '10.00',
+    'Returned excess counter payment.', bin2hex(random_bytes(32)), true,
+);
+cashDecideBillException($pdo, $independentManager['user_id'], $returnRefundRequest, true, '');
 $refundedReturnBill = cashBillDetails($pdo, $cashier, $returnBill);
-codRefuse(fn() => cashRecordBillChange($pdo, $cashier['user_id'], $returnBill,
-    $correctedReturnBill['version'], 'refund', '10.00',
-    'Duplicate refund from stale screen.', true), 'bill changed');
-codRefuse(fn() => cashRecordBillChange($pdo, $cashier['user_id'], $returnBill,
-    $refundedReturnBill['version'], 'refund', '0.01',
-    'Refund beyond remaining due.', true), 'refund due');
+codRefuse(fn() => cashRequestBillException($pdo, $cashier['user_id'], $returnBill,
+    $correctedReturnBill['version'], 'REFUND', '10.00',
+    'Duplicate refund from stale screen.', bin2hex(random_bytes(32)), true), 'bill changed');
+codRefuse(fn() => cashRequestBillException($pdo, $cashier['user_id'], $returnBill,
+    $refundedReturnBill['version'], 'REFUND', '0.01',
+    'Refund beyond remaining due.', bin2hex(random_bytes(32)), true),
+    'exceeds the currently refundable balance');
 codAssert($refundedReturnBill['refund_due_cents'] === 0 &&
     count($refundedReturnBill['payments']) === 1 &&
     $refundedReturnBill['payments'][0]['amount'] === '50.00',
