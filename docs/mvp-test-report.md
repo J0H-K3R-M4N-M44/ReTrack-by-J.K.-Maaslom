@@ -62,3 +62,23 @@ The first newly scheduled public browser check timed out when a no-JavaScript us
 **Next practical work:** run exact application source commit `01e0068c36a89a935ba8a4a9573f9f9a42221984` in the isolated Windows/XAMPP environment described in [the corrected handoff](mvp-windows-acceptance-handoff.md), execute UAT-01..34, complete screen-reader/keyboard/contrast review, and rehearse an authorized restore into a new schema and new private folders. No need to expand roles or partial branch transfers.
 
 [Stabilization scope](mvp-stabilization.md) · [Test workflow](../.github/workflows/mvp-stabilization.yml) · [Single-ticket script](../tests/mvp-single-ticket-journey.php) · [Deferred optional PR #55](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/pull/55).
+
+
+## Integration branch regression checkpoint — 3 December 2026
+
+The integration branch now runs the Visual-based full suites on push to `integrate-main-features`. The run was triggered by CI path/branch wiring changes only; no PHP, SQL, CSS or JavaScript application implementation was imported from the orphan source snapshot.
+
+| Suite | Run | Result | Coverage observed |
+|---|---|---|---|
+| MVP dashboard, full journey, public tracking and branch management | [47036340780](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47036340780) | **PASS — 4/4 jobs** | Disposable MySQL full ticket journey and SQL/private-evidence restore; quote/customer tracking browser; dashboard browser; branch-management PHP and browser. |
+| Payment, pickup, stock and COD | [47036347579](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47036347579) | **PASS — 1/1 job** | Disposable MySQL payment/pickup checks, migration regression, stock and parts workflows, COD PHP/browser flows and checkout concurrency. |
+| Integration security guardrails | [47036207688](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47036207688) | **PASS — 24 guardrails** | Source-only unsafe feature exclusions, public GPS boundary, map tile boundary, CSRF static scan, SMS adapter exclusion and root research-file guard. |
+
+### Interpretation
+
+- All three automated workflow runs completed successfully.
+- These are automated Linux/Chrome and disposable-MySQL results on the integration branch, not human acceptance.
+- The 34 existing UAT cases and six new security UAT cases remain **Not run** until a human operator performs them.
+- Windows/XAMPP restore, actual hosting web-root/TLS/proxy/private-storage checks, live mail delivery configuration and production revision verification remain outstanding.
+- The two policy decisions remain pending in [Issue #65](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/issues/65).
+- No merge, deployment, live migration or production-data operation was performed.
