@@ -1,0 +1,181 @@
+# Financial exception approval design
+
+**Status:** design reviewed; implementation not yet authorized by this document alone  
+**Branch:** `role-model-approved-2026-12-03`  
+**Scope:** unpaid bill voids, paid-bill total corrections, and refunds  
+**Out of scope for this increment:** ordinary counter payments, paid pickup, bill issuance, live database migration, deployment, and production data changes
+
+## 1. Finding
+
+The current payment repository performs the financial mutations directly:
+
+- `cashVoidUnpaidBill()` changes an issued bill to `VOIDED` after checking that it is unpaid, the ticket is open, no previous bill changes exist, and no delivery is active.
+- `cashRecordBillChange()` inserts a `CORRECTION` or `REFUND` row after validating the bill state and amount.
+- The cash controller calls these methods directly after a single-user review/confirmation form.
+- Existing role checks are legacy `ADMIN`, `MANAGER`, and `CASHIER` checks. They do not implement the approved canonical role model.
+- Neither path requires a separate approver. The actor who requests the change also executes it.
+
+The existing `repair_bill_changes` and `audit_events` tables provide a financial change record, but they do not model a request, independent decision, or the relationship between maker and checker.
+
+## 2. Approved authorization contract
+
+| Operation | Requester | Approver / executor |
+| --- | --- | --- |
+| Void an unpaid issued bill | `FRONT_DESK` or `BRANCH_MANAGER` | A different active `BRANCH_MANAGER` assigned to the bill's accountable branch |
+| Correct a paid bill total | `BRANCH_MANAGER` | A different active `BRANCH_MANAGER` assigned to the bill's accountable branch |
+| Refund an eligible paid bill | `FRONT_DESK` or `BRANCH_MANAGER` | A different active `BRANCH_MANAGER` assigned to the bill's accountable branch |
+
+Rules:
+
+- The requester's and approver's user IDs must differ.
+- Both accounts must be active when acting. The approver must have an explicit assignment to the bill's active accountable branch at decision time.
+- A Super Admin is not an operational approver and receives no fallback path.
+- No implicit branch membership, role inheritance, or cross-branch approval is permitted.
+- A request remains pending when no eligible independent Branch Manager is available.
+- The requester cannot approve, execute, or alter a submitted request.
+- The service layer enforces every rule; hiding a button is not authorization.
+- Historical actor IDs and existing `repair_bill_changes` rows remain unchanged.
+
+The role-to-requester mapping above is intentionally narrow. It does not grant Front Desk technical bill correction, bill issuance, or financial approval authority.
+
+## 3. Request lifecycle
+
+```text
+FRONT_DESK / BRANCH_MANAGER
+          |
+          | submit request + reason + current bill version
+          v
+       PENDING
+          |
+          +---- independent same-branch BRANCH_MANAGER ----+
+          |                                                |
+          v                                                v
+       REJECTED                                         revalidate
+                                                           |
+                                      +--------------------+------------------+
+                                      |                    |                  |
+                                      v                    v                  v
+                                   STALE                APPROVED           no action
+                                (terminal)       + execute atomically     (still pending)
+```
+
+The approval and financial execution are one database transaction. There is no separately approved-but-not-executed state that could later be replayed by an unrelated actor.
+
+Terminal states are `APPROVED`, `REJECTED`, `STALE`, and (only if an explicit cancellation policy is later approved) `CANCELLED`. Terminal requests cannot be resubmitted or re-decided. A fresh request must be created against the latest bill version.
+
+## 4. Proposed persistence
+
+Add an additive migration, provisionally `financial_exception_approvals.sql`, and a matching fresh-schema definition for `repair_bill_exception_requests`.
+
+Proposed fields:
+
+| Field | Purpose |
+| --- | --- |
+| `request_id` | Primary key |
+| `bill_id` | Target bill, foreign key |
+| `branch_id` | Accountable-branch snapshot, foreign key |
+| `action_type` | `VOID`, `CORRECTION`, or `REFUND` |
+| `requested_amount` | Target corrected total or refund amount; null for void |
+| `reason` | Required maker explanation |
+| `bill_version_hash` | Exact bill/payment/change version reviewed by maker |
+| `request_key` | Unique opaque idempotency key hash |
+| `status` | `PENDING`, `APPROVED`, `REJECTED`, `STALE` |
+| `requested_by_user_id` | Maker identity |
+| `decided_by_user_id` | Independent checker identity; null while pending |
+| `decision_reason` | Required rejection reason; optional approval note |
+| `requested_at`, `decided_at`, `executed_at` | UTC lifecycle timestamps |
+| `bill_change_id` | Resulting correction/refund ledger row; null for void |
+
+Indexes and constraints should cover pending-request lookup by bill, requester/approver history, request-key uniqueness, valid amount semantics, and foreign keys to bill, branch, users, and the resulting bill-change row. MySQL has no general partial unique index for a single pending request, so the service must lock the bill row before checking for an existing pending request and inserting another. The unique request key handles retries; the bill lock serializes competing makers.
+
+The request row stores the maker and checker identities. Existing `repair_bill_changes.actor_user_id` should identify the checker who executed the approved financial ledger adjustment, while the linked request preserves who proposed it. Existing audit rows must identify both lifecycle events.
+
+## 5. Submission contract
+
+A request service must:
+
+1. Start a transaction and lock the active requester account.
+2. Lock the bill and load its ticket, accountable branch, payment totals, change history, and active-delivery state.
+3. Validate the requester's canonical role and explicit active assignment to that branch.
+4. Recompute and compare the bill version supplied at review time.
+5. Validate the action-specific rules:
+   - **Void:** bill is issued; ticket is open; no payment exists; no bill changes exist; no active delivery exists.
+   - **Correction:** bill is issued; payment has been collected; proposed total differs from current corrected total; active delivery is absent. Preserve the current balance/refund-due semantics and reject values that cannot be represented safely.
+   - **Refund:** bill is issued; active delivery is absent; amount is positive and no greater than the currently calculated refund due.
+6. Reject a second pending exception for the same bill.
+7. Insert one pending request and append a `BILL_EXCEPTION_REQUESTED` audit event in the same transaction.
+8. Commit. No bill status, total, payment, or refund ledger mutation occurs at submission.
+
+The request key must be generated by the server from a cryptographically random form nonce and stored as a one-way hash. Reuse with different request data must be rejected; reuse with identical data must return the existing request rather than create a duplicate.
+
+## 6. Approval and execution contract
+
+A single approval service must:
+
+1. Start a transaction and lock the active approver account.
+2. Require canonical `BRANCH_MANAGER`; verify explicit assignment to the active branch recorded on the request.
+3. Lock the bill, then lock the pending request. Confirm that the request belongs to that bill and that the bill's current accountable branch still matches the request snapshot.
+4. Reject self-approval and revalidate all current bill, payment, change, ticket, delivery, and amount conditions. A request's old maker-side validation is not sufficient.
+5. Recompute the bill version. If it differs, mark the request `STALE`, record the checker and reason, append an audit event, and commit without a financial mutation.
+6. If rejected, require a meaningful decision reason, mark `REJECTED`, append the audit event, and commit without a financial mutation.
+7. If approved:
+   - For `VOID`, update only the eligible issued bill to `VOIDED`, set the existing void timestamp/reason, and retain bill lines and history.
+   - For `CORRECTION` or `REFUND`, insert exactly one `repair_bill_changes` row with the checker as `actor_user_id`, linked to the request.
+   - Mark the request `APPROVED`, record checker and timestamps, and link any resulting bill-change row.
+   - Append request-decision and execution audit events.
+8. Commit only after every mutation and audit insert succeeds. Any exception rolls back the request decision and financial mutation together.
+
+No service may approve a request and leave execution for a later HTTP request. A retry after a committed approval must return the terminal request result and must not execute the mutation again.
+
+## 7. Audit and immutability
+
+Append audit events for request, approval, rejection, stale-version closure, and execution. Each event must include request ID, bill ID, branch ID, action type, amount where applicable, maker ID, checker ID where applicable, and a concise reason/reference. Avoid copying customer contact details or unnecessary ticket/device data into the audit payload.
+
+The request is a lifecycle aggregate and its status/decision fields necessarily transition once. Its identity, action, amount, maker, reason, branch snapshot, request key, and submitted version must never be edited after creation. Terminal states cannot transition again. The existing audit log is append-only by application convention; no claim is made that current database permissions/triggers enforce tamper-proof storage.
+
+## 8. Controller and UI changes
+
+The current cash controller's single-person `void`, `correction`, and `refund` save branches must be replaced with request submission. The cash UI should clearly say **Request submitted — awaiting an independent Branch Manager**, not imply the bill was changed.
+
+Add a branch-scoped pending-exceptions review surface for Branch Managers. It must show only the minimum information needed to decide: bill number, ticket reference, exception type, amount, maker, submitted time, reason, and current bill state. The decision POST must use CSRF protection, a short-lived one-use form nonce, a required rejection reason, and service-side authorization/version checks.
+
+The requester must be able to see the request status for their own branch-scoped record, but not other branches. Super Admin receives governance/audit visibility only, not an approve action. Existing payment and pickup controls remain separate.
+
+## 9. Exceptional discounts: deliberately not silently added
+
+The current bill-issuance path explicitly creates bills without a discount workflow; there is no supported exceptional-discount request or application path to protect. Do not add a discount request type that appears approved but cannot be safely applied to the bill calculation.
+
+A later increment may add a `DISCOUNT` request only alongside a fully specified bill-pricing contract: whether the requested amount is a discount value or target total, caps/rounding, interaction with taxes and existing discounts, quote snapshots, payment state, and how the resulting discount is represented in immutable bill history. It must use the same independent same-branch checker and atomic execution model. Until then, exceptional discounts remain unavailable rather than being implemented as an undocumented correction shortcut.
+
+## 10. Regression and acceptance matrix
+
+Disposable-MySQL tests must cover:
+
+- Authorized Front Desk and Branch Manager request paths; unauthorized Technician, Courier, Viewer, and Super Admin denial.
+- Independent same-branch active Branch Manager approval; self-approval, inactive approver, wrong role, revoked assignment, inactive branch, and cross-branch approval denial.
+- No eligible checker leaves the request pending; no Super Admin fallback.
+- Rejection requires a reason and produces no bill mutation.
+- Void eligibility and preservation of original bill lines/history.
+- Correction and refund limits, including partial payments, prior corrections/refunds, over-refund, zero amount, and active-delivery blocks.
+- Stale bill version becomes terminal `STALE` without mutation.
+- Two simultaneous submissions create at most one pending request.
+- Two simultaneous approvals execute at most once.
+- Duplicate request-key retries are idempotent; key reuse with different payload is refused.
+- Failure injected after ledger mutation but before audit/terminal update rolls back the entire transaction.
+- Direct service calls cannot bypass controller restrictions.
+- Branch-scoped review list and request-status reads cannot disclose another branch's data.
+- Historical legacy bill-change rows and actor IDs remain intact.
+
+PHP syntax, static migration contract, and policy tests should run in CI. Database-backed regression must run only against a disposable database whose name begins `repairtrack_test_`. No production/live database, manual UAT, merge, or deployment is part of this milestone.
+
+## 11. Implementation sequence
+
+1. Add migration and fresh-schema definition; extend migration status detection and static migration contract.
+2. Implement request submission and approval services with transaction/locking semantics.
+3. Add service-level database regression tests and failure-injection coverage.
+4. Update the cash controller and branch-scoped manager review/status UI.
+5. Remove or make unreachable the legacy direct mutation paths; ensure all direct callers/tests use request/approval APIs.
+6. Run PHP lint, static policy/migration checks, and disposable-DB regression where an available isolated MySQL service exists.
+7. Inspect all changed call sites and diffs; document what was and was not executed.
+
+No live database migration, production operation, merge, or deployment is authorized.
