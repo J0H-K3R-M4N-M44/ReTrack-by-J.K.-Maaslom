@@ -34,6 +34,89 @@ Shared files are not to be overwritten wholesale. Examples confirmed to exist on
 
 The Visual branch's public tracking template describes saved staff updates and recorded branch custody. The main snapshot adds a customer-facing live-courier section. Preserve the Visual version unless the team explicitly approves a documented product/privacy change.
 
+
+## 2.1 Expanded targeted blob comparison
+
+A targeted content/blob comparison was performed for the high-risk and feature-bearing paths below. This is materially more informative than treating every file in the orphan snapshot as a new file, but it is **not yet a complete comparison of all 295 paths**. The remaining paths must still be enumerated and classified before feature import.
+
+### Main-only paths confirmed absent from the Visual branch
+
+- `api/tiles.php`
+- `api/cache_viewport_tiles.php`
+- `api/all_courier_locations.php`
+- `api/courier_location.php`
+- `api/get_location.php`
+- `js/leaflet-offline-map.js`
+- `js/qr-scanner.js`
+- `database/migrations/courier_locations.sql`
+- `tools/cache_offline_tiles.php`
+- `app/mailer.php`
+- `app/sms.php`
+- `app/notify.php`
+- `admin/mail_outbox.php`
+- `Deep Research Findings for RepairTrack UI_UX.docx` (binary file is listed in the main snapshot; text fetch is not supported)
+
+These are candidates, not approved imports. In particular, the courier-location files and notification stack are blocked by the findings in section 3.
+
+### Shared files with identical blob contents
+
+The following sampled paths are already present with identical content; they should not be copied from main:
+
+- `app/auth.php`
+- `app/delivery/repository.php`
+- `learn.php`
+- `app/learning/guides.php`
+- `tests/demo-regression.mjs`
+- `tests/cod-delivery-browser.mjs`
+- `README.md`
+- `.github/workflows/demand-analytics-browser.yml`
+
+This confirms that delivery-domain logic, the learning guide, demo regression and the demand-analytics workflow are not wholly new in the main snapshot.
+
+### Shared files with different blob contents — preserve and review, do not overwrite
+
+- `admin/deliveries.php`: main adds a live-deliveries GPS map, offline map controls and tile caching UI; Visual has the shorter existing delivery workspace. The delivery repository itself is identical.
+- `views/public/tracking.php`: main adds QR scanning controls and a live-courier map section; Visual retains the recorded-branch and staff-update experience.
+- `app/public/tracking.php`: main changes a staff-role authorization condition to include CASHIER.
+- `app/password_reset.php`: main routes reset email through the new mailer and includes the reset URL in HTML and plain text; Visual sends directly with `mail()` and removes the reset token if delivery fails.
+- `app/staff/repository.php`: main consolidates the role catalogue to CASHIER "Front Desk (Intake & Cashier)" and implements a global Admin staff scope; Visual keeps separate INTAKE_AGENT and CASHIER roles and branch-ownership scoping.
+- `js/public-location-map.js`: main adds live-courier map behavior and polling; Visual contains the recorded branch map behavior.
+- `docs/mvp-uat-checklist.md`, `docs/mvp-test-report.md`, `docs/mvp-windows-acceptance-handoff.md`, `docs/requirements-traceability.md`: both branches have these documents, but their blobs differ. Keep the Visual branch's newer UAT and visual-regression evidence as the baseline; selectively add accepted new scenarios rather than replacing the documents.
+- `css/workspace-design.css`: blobs differ; keep the Visual branch's later theme and motion work.
+- `.github/workflows/mvp-stabilization.yml` and `.github/workflows/payment-pickup.yml`: both exist but differ. Preserve the Visual branch's expanded viewport/theme/motion and payment regression workflow coverage; merge any genuinely new tests/path filters deliberately.
+
+## 2.2 Feature classification from the targeted comparison
+
+| Main snapshot item | Visual branch status | Initial disposition |
+|---|---|---|
+| Core delivery workflow/repository | Present, identical repository blob | Already exists; do not replace |
+| Staff delivery live GPS map | Changed delivery page plus new location APIs/migration | New feature; privacy/security review required |
+| Customer live courier map | New public template/JS/API path | Reject by default; do not expose live GPS to customers |
+| Offline map/tile support | New tile APIs, cache tool and offline map JS; existing public map JS modified | Candidate after auth, rate-limit, CSRF and public-map architecture review |
+| QR scanner | New scanner JS and public tracking control | Candidate; inspect permissions, browser support and camera consent before integration |
+| Email/SMS notification transport | New mailer, SMS and dispatcher modules | Candidate only after outbox and credential-transport fixes |
+| Learning guides | Existing identical learning guide file | Already exists |
+| Demo regression / COD browser coverage | Sampled tests are identical | Already exists; keep Visual workflow integration |
+| Staff role consolidation | Shared role repository differs | Policy decision and migration required; not a simple file copy |
+| Global Admin staff scope | Shared staff repository differs | Policy decision and authorization review required |
+| UAT/evidence/docs | Shared files differ | Preserve Visual evidence; add new traceability only after features pass tests |
+
+## 2.3 Important endpoint authorization detail
+
+The courier APIs do not all have the same exposure:
+
+- `api/get_location.php` accepts either a branch-assigned staff session **or a valid public tracking session** for the ticket, then returns courier latitude/longitude when available. This is the direct customer live-GPS exposure.
+- `api/courier_location.php` requires ADMIN, MANAGER or COURIER staff role, but its JSON POST path has no CSRF validation.
+- `api/cache_viewport_tiles.php` requires a logged-in staff account, but its JSON POST path has no CSRF validation. It caps work per request, but no cross-request rate limiter was found in the inspected file.
+- `api/all_courier_locations.php` requires ADMIN or MANAGER and constrains records by branch assignment.
+- `api/tiles.php` does not start a staff session or check an account/role and has no application-level rate limiter in the inspected file. It is used by both public branch-map and staff map code, so simply requiring staff authentication would break public branch maps. The safe design needs a deliberately scoped public tile route or a protected split between public map tiles and staff-only cache operations.
+
+## 2.4 Role-policy inconsistency to resolve before migration
+
+The main snapshot's role catalogue omits `INTAKE_AGENT` and presents `CASHIER` as the combined Front Desk role. However, existing routes and tests in that same snapshot still contain `INTAKE_AGENT` checks/fixtures (including delivery and intake paths). This is not a completed role migration. Do not remove legacy authorization checks or migrate accounts until the group chooses the policy and a migration/compatibility plan is tested.
+
+The main snapshot's staff repository explicitly describes a global Super Admin view of non-admin staff across all branches. The Visual branch uses branch-ownership scoping for staff visibility/management. This is an authorization-scope change, not merely a display change; preserve the Visual behavior pending explicit group approval.
+
 ## 3. Security and privacy blockers found in the source snapshot
 
 ### 3.1 Password-reset email outbox
@@ -50,13 +133,13 @@ The main snapshot adds a live-courier section to `views/public/tracking.php` and
 
 ### 3.3 Tile endpoint
 
-`api/tiles.php` serves cached/MBTiles or remote OSM tile data without requiring a staff session. It also has no request-rate limit.
+`api/tiles.php` serves cached/MBTiles or remote OSM tile data without starting a staff session or checking an account/role. No application-level request-rate limiter was found in the inspected file. It is also used by public branch maps, so remediation must preserve the public map use case without granting access to staff-only cache operations.
 
 **Required before integration:** require an authenticated staff session and authorized role/branch context, apply a server-side rate limit, cap response work, and add tests for anonymous access, unauthorized roles and throttling. Do not rely on client-side limits.
 
 ### 3.4 JSON POST CSRF
 
-The courier-location and viewport-tile-cache endpoints accept JSON POST bodies but do not validate the session CSRF token.
+The courier-location and viewport-tile-cache endpoints accept JSON POST bodies but do not validate the session CSRF token. The courier-location endpoint is role-gated (Admin, Manager or Courier); the viewport-cache endpoint requires a logged-in staff account. Both still need CSRF protection.
 
 **Required before integration:** add the shared CSRF validation to every session-authenticated JSON POST endpoint, including both JSON and form-encoded request paths. Inventory all endpoints that read `php://input`; test missing, invalid and valid tokens.
 
@@ -83,7 +166,7 @@ No role migration or policy-dependent authorization change is included in this r
 
 ## 5. Evidence and acceptance work still required
 
-- Complete a systematic path/blob comparison of the source snapshot and Visual branch; classify each path as Visual already has it, genuinely new, safe adaptation, duplicate, or reject.
+- Complete the remaining path/blob comparison for all 295 paths in the orphan snapshot. The targeted high-risk comparison above is not a claim that all 295 paths have been individually classified; classify each remaining path as Visual already has it, genuinely new, safe adaptation, duplicate, or reject.
 - Remediate the blockers above before importing affected files.
 - Add tests for each security boundary and all newly accepted workflows.
 - Update requirements traceability, system gaps, test report, UAT checklist, Windows handoff and CI workflow path filters/commands.
