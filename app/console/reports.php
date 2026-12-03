@@ -248,7 +248,7 @@ function loadStaffReport(PDO $pdo, array $user, array $period, ?int $branchId): 
         $statusCounts = $query->fetchAll();
     }
 
-    if ($role === 'TECHNICIAN') {
+    if ($canonicalRole === RT_ROLE_TECHNICIAN) {
         // Same-stage notes leave the stage unchanged. Re-entering testing starts a new test run.
         $events = "FROM ticket_status_events e
             JOIN ticket_devices d ON d.ticket_device_id = e.ticket_device_id
@@ -295,7 +295,7 @@ function loadStaffReport(PDO $pdo, array $user, array $period, ?int $branchId): 
         'balance' => $balance,
         'timedReturns' => $timedReturns,
         'averageHours' => $timedReturns ? $returnSeconds / $timedReturns / 3600 : null,
-        'demand' => in_array($role, ['ADMIN', 'MANAGER'], true)
+        'demand' => in_array($canonicalRole, [RT_ROLE_SUPER_ADMIN, RT_ROLE_BRANCH_MANAGER], true)
             ? staffReportDemandBreakdown($pdo, $scope, $parameters, $period)
             : null,
     ];
