@@ -4,7 +4,10 @@ require_once __DIR__ . '/../app/auth.php';
 require_once __DIR__ . '/../app/inventory/evidence.php';
 
 startAppSession();
-$user=requireRoles(['ADMIN','MANAGER']);
+$user=requireAccount();
+if (!rtRoleHasCapability((string) $user['role'], 'inventory.view')) {
+    unavailablePage('Private inventory evidence is available only to an assigned Branch Manager.', 403);
+}
 header('Cache-Control: private, no-store, max-age=0');
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
