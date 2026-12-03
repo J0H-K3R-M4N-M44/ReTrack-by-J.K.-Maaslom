@@ -9,12 +9,7 @@ require_once __DIR__ . '/stock_ops.php';
  */
 function stocktakeAccess(PDO $pdo, int $actor, int $branch): void
 {
-    $allowed=stockRun($pdo,"SELECT 1 FROM users u
-        JOIN user_branch_assignments a ON a.user_id=u.user_id
-        JOIN branches b ON b.branch_id=a.branch_id
-        WHERE u.user_id=? AND u.is_active=1 AND u.role IN ('ADMIN','MANAGER')
-          AND a.branch_id=? AND b.is_active=1 LIMIT 1",[$actor,$branch])->fetchColumn();
-    if (!$allowed) throw new DomainException('Stocktaking is unavailable outside your active assigned branch.');
+    stockRequireBranchCapability($pdo, $actor, $branch, 'inventory.view');
 }
 
 function stocktakeReason(string $reason): string
