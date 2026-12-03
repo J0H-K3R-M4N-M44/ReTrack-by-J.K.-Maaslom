@@ -38,11 +38,21 @@ $branchId = (int) $branches[0]['branch_id'];
 $otherBranchId = (int) $branches[1]['branch_id'];
 $managerEmail = 'branch.manager.' . bin2hex(random_bytes(3)) . '@example.test';
 $pdo->prepare(
-    "INSERT INTO users (full_name,email,password_hash,role) VALUES ('Scoped Branch Manager',?,?, 'MANAGER')",
+    "INSERT INTO users (full_name,email,password_hash,role) VALUES ('Scoped Branch Manager',?,?, 'BRANCH_MANAGER')",
 )->execute([$managerEmail, password_hash('BranchManager2026!', PASSWORD_DEFAULT)]);
 $managerId = (int) $pdo->lastInsertId();
 $pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id,is_default) VALUES (?,?,1)')
     ->execute([$managerId, $branchId]);
+$legacyManagerEmail = 'legacy.branch.manager.' . bin2hex(random_bytes(3)) . '@example.test';
+$pdo->prepare(
+    "INSERT INTO users (full_name,email,password_hash,role) VALUES ('Legacy Branch Manager',?,?, 'MANAGER')",
+)->execute([$legacyManagerEmail, password_hash('BranchManager2026!', PASSWORD_DEFAULT)]);
+$legacyManagerId = (int) $pdo->lastInsertId();
+$pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id,is_default) VALUES (?,?,1)')
+    ->execute([$legacyManagerId, $branchId]);
+ensure(count(staffBranches($pdo, $legacyManagerId)) === 1, 'Legacy Manager branch scope remains compatible.');
+ensure(staffValidate($pdo, $values, $legacyManagerId) === [], 'Legacy Manager retains branch staff permissions.');
+
 if (($fixturePath = getenv('STAFF_GOVERNANCE_FIXTURE')) !== false && $fixturePath !== '') {
     $directory = dirname($fixturePath);
     if (!is_dir($directory) && !mkdir($directory, 0700, true) && !is_dir($directory)) {
@@ -98,6 +108,10 @@ ensure(
 ensure(
     staffList($pdo, $managerId, ['q' => $branchStaffValues['email']])['total'] === 1,
     'Branch Manager roster includes assigned branch staff.',
+);
+ensure(
+    staffList($pdo, $managerId, ['role' => 'FRONT_DESK'])['total'] === 1,
+    'Canonical Front Desk role filter finds newly created account.',
 );
 $branchStaffBefore = staffLoad($pdo, $branchStaff['user_id'], $managerId);
 $branchStaffUpdated = array_replace($branchStaffValues, ['full_name' => 'Updated Branch Front Desk']);
