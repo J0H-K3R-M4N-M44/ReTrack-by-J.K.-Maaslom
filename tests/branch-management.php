@@ -71,7 +71,7 @@ $superAdminAssignments = $pdo->prepare(
 $superAdminAssignments->execute([$branchId]);
 branchCheck((int) $superAdminAssignments->fetchColumn() === 0,
     'Global Super Admin accounts must not receive implicit operational branch assignments.');
-$created = branchLoad($pdo, $branchId);
+$created = branchLoad($pdo, $branchId, $adminId);
 branchCheck($created['branch_name'] === $values['branch_name'], 'Created branch values differ.');
 branchCheck((string)$created['latitude'] === '10.0000000' && (string)$created['longitude'] === '124.0000000', 'Branch coordinates were not stored.');
 $version = branchVersion($created);
@@ -96,6 +96,14 @@ branchReject(
     'Branch Manager must not create or edit global branch records.',
 );
 branchReject(
+    fn() => branchLoad($pdo, $branchId, $assignedStaffId),
+    'Branch Manager must not load global branch records through the service layer.',
+);
+branchReject(
+    fn() => branchList($pdo, $assignedStaffId),
+    'Branch Manager must not list global branches through the service layer.',
+);
+branchReject(
     fn() => branchSetActive($pdo, $adminId, $branchId, $version, false),
     'Branch with active staff assignment was deactivated.',
 );
@@ -112,6 +120,6 @@ branchReject(fn() => branchSave($pdo, $adminId, 0, '', $duplicate), 'Duplicate b
 $audit = $pdo->prepare("SELECT COUNT(*) FROM audit_events WHERE entity_type='branch' AND entity_id=? AND actor_user_id=?");
 $audit->execute([$branchId, $adminId]);
 branchCheck((int)$audit->fetchColumn() >= 4, 'Branch create/update/active audit history missing.');
-$listed = branchList($pdo);
+$listed = branchList($pdo, $adminId);
 branchCheck(in_array($branchId, array_map('intval', array_column($listed, 'branch_id')), true), 'Branch missing from directory.');
 echo "PASS: branch profile and coordinate validation, create/update, stale-write rejection, deactivate/reactivate and audit history.\n";
