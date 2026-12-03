@@ -442,7 +442,7 @@ Added disposable-MySQL regression coverage for maker self-approval denial, cross
 
 The first full workflow attempt exposed a migration-order defect: \`staff_workspace.sql\` rewrote the users role ENUM to legacy-only labels after the canonical role migration. Removed that conflicting statement so the dedicated role migration remains authoritative.
 
-GitHub Actions run [47090948063](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47090948063) passed the PHP payment/pickup regression step on disposable MySQL 8.0.46, including the new financial exception mode. The overall workflow browser checks were still running at documentation time, so full-workflow success is not claimed.
+GitHub Actions run [47090948063](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47090948063) passed in full on disposable MySQL 8.0.46. The PHP payment/pickup and financial-exception regression step, migration regressions, and automated Chrome billing/pickup, COD and staff-workspace checks all succeeded.
 
 Correction/refund, rejection, duplicate approval, concurrency and rollback-injection tests remain outstanding. Legacy direct mutation methods and the existing cash controller remain unchanged and still bypass the new service workflow. No live database, merge, or deployment operation occurred.
 
