@@ -88,6 +88,7 @@ jobs:
           php -l views/payments/exceptions.php
           php -l views/workspace/navigation.php
           php -l tests/payment-pickup.php
+          php -l tests/reset-login-throttle.php
           php -l app/inventory/stock_ops.php
           php -l app/inventory/transfers.php
           php -l app/inventory/losses.php
