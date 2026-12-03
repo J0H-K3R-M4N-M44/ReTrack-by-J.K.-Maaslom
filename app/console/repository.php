@@ -25,6 +25,15 @@ function consoleScope(array $user): array
     if ($user['role'] === 'TECHNICIAN') {
         $sql .= ' AND d.assigned_technician_id = ?';
         $params[] = (int) $user['user_id'];
+    } elseif (rtRoleHasCapability((string) $user['role'], 'delivery.assigned.view')) {
+        // Courier workspace rows are limited to tickets with a run currently assigned to this courier.
+        $sql .= " AND EXISTS (
+            SELECT 1 FROM delivery_runs courier_run
+            WHERE courier_run.ticket_id = t.ticket_id
+                AND courier_run.courier_user_id = ?
+                AND courier_run.run_status IN ('ASSIGNED','DISPATCHED','IN_PROGRESS','COMPLETED','RETURNED')
+        )";
+        $params[] = (int) $user['user_id'];
     }
     return [$sql, $params];
 }
