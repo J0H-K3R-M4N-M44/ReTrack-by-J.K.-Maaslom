@@ -86,7 +86,7 @@ try {
                 requestText($_POST,'confirm')==='yes',
                 (int)requestText($_POST,'cost_record_id'));
             $_SESSION['parts_transfer_notice'] =
-                'PHP financial exposure submitted for independent source-branch administrator review. No cash or stock changed.';
+                'PHP financial exposure submitted for independent source-branch Branch Manager review. No cash or stock changed.';
         } elseif ($action==='decide-valuation') {
             partsValuationDecide($pdo,(int)$user['user_id'],
                 (int)requestText($_POST,'valuation_id'),requestText($_POST,'decision'),
@@ -368,7 +368,7 @@ I verified the acquisition-cost source, and this is not a financial posting.</la
 <button name="action" value="propose-valuation" class="secondary-btn">Submit monetary valuation</button>
 </form></details>
 <?php elseif ($valuationStatus==='PENDING' && $isRecipient): ?>
-<p>A monetary valuation is pending independent source-branch administrator review.</p>
+<p>A monetary valuation is pending independent source-branch Branch Manager review.</p>
 <?php elseif ($hasPendingRecovery && $isRecipient): ?>
 <p>Resolve physically held recovery stock before preparing or revising the monetary valuation.</p>
 <?php endif; ?>
@@ -389,11 +389,11 @@ Approval only certifies this monetary estimate; it does not debit cash or post a
 minlength="20" maxlength="500" required
 placeholder="Record invoice or source review, physical count, exclusions and decision."></textarea></label>
 <label><input type="checkbox" name="confirm" value="yes" required>
-I am an independent source-branch administrator and checked the cost and physical-loss evidence.</label>
+I am an independent source-branch Branch Manager and checked the cost and physical-loss evidence.</label>
 <button name="action" value="decide-valuation">Record financial review</button>
 </form></details>
 <?php elseif ($isOrigin && $valuationStatus==='PENDING'): ?>
-<p>Awaiting a separate eligible source-branch administrator for financial review.</p>
+<p>Awaiting a separate eligible source-branch Branch Manager for financial review.</p>
 <?php endif; ?>
 </section>
 <?php endif; ?>
