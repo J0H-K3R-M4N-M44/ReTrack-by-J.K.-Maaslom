@@ -687,7 +687,7 @@ try {
     fullPage: false,
   });
   await press(manager, 'Issue final bill');
-  await manager.getByRole('heading', { name: 'Record counter cash' }).waitFor();
+  await manager.getByRole('heading', { name: 'Counter action restricted' }).waitFor();
 
   const cashier = await login('cashier', 360);
   const forbidden = await cashier.goto(base + '/admin/inventory.php');
