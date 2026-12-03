@@ -245,8 +245,6 @@ jobs:
           php tests/public-tracking.php
           php -l tests/customer-interactions.php
           php tests/customer-interactions.php
-          php -l tests/staff-management.php
-          php tests/staff-management.php
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -265,11 +263,9 @@ jobs:
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null "$REPAIRTRACK_TEST_URL/admin/login.php"
           node --check tests/customer-interactions-browser.mjs
-          node --check tests/staff-browser.mjs
           node --check tests/public-browser.mjs
           node tests/public-browser.mjs
           node tests/customer-interactions-browser.mjs
-          node tests/staff-browser.mjs
           node tests/repair-part-requests-browser.mjs
           node --check tests/admin-audit-history-browser.mjs
           node tests/admin-audit-history-browser.mjs || { cat "$RUNNER_TEMP/customer-interactions-server.log"; exit 1; }
@@ -307,6 +303,64 @@ jobs:
           path: ${{ runner.temp }}/repairtrack-admin-audit-history/
           if-no-files-found: warn
           retention-days: 7
+
+  staff-governance-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      MYSQL_PWD: root
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare isolated staff governance database
+        run: |
+          set -euo pipefail
+          sudo systemctl start mysql
+          sed 's/^CREATE DATABASE IF NOT EXISTS repairtrack$/CREATE DATABASE IF NOT EXISTS repairtrack_test_staff_governance/;s/^USE repairtrack;$/USE repairtrack_test_staff_governance;/' database/schema.sql | mysql -h 127.0.0.1 -u root
+          sed 's/repairtrack_demo/repairtrack_test_staff_governance/g' tests/fixtures/demo/seed_demo.sql | mysql -h 127.0.0.1 -u root
+          cat > config/config.php <<'PHP'
+          <?php
+          return [
+              'host' => '127.0.0.1',
+              'database' => 'repairtrack_test_staff_governance',
+              'username' => 'root',
+              'password' => getenv('MYSQL_PWD'),
+              'app_url' => 'http://127.0.0.1:8743',
+          ];
+          PHP
+          php -l app/staff/repository.php
+          php -l admin/staff.php
+          php -l views/staff/manage.php
+          php -l tests/staff-management.php
+          php tests/staff-management.php
+      - name: Verify Super Admin and Branch Manager staff journeys
+        env:
+          REPAIRTRACK_TEST_URL: http://127.0.0.1:8743
+          REPAIRTRACK_TEST_SITE: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          npm install --no-save --package-lock=false playwright-core@1.56.1
+          export CHROME_PATH="$(command -v google-chrome)"
+          export REPAIRTRACK_SESSION_DIR="$RUNNER_TEMP/staff-governance-sessions"
+          mkdir -p "$REPAIRTRACK_SESSION_DIR"
+          chmod 700 "$REPAIRTRACK_SESSION_DIR"
+          php -d session.save_path="$REPAIRTRACK_SESSION_DIR" -S 127.0.0.1:8743 > "$RUNNER_TEMP/staff-governance-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null "$REPAIRTRACK_TEST_URL/admin/login.php"
+          node --check tests/staff-browser.mjs
+          node tests/staff-browser.mjs || { cat "$RUNNER_TEMP/staff-governance-server.log"; exit 1; }
+      - name: Upload staff governance screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repairtrack-staff-governance-dialogues
+          path: ${{ github.workspace }}/staff-*.png
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Upload customer interaction dialogue screenshots
         if: always()
         uses: actions/upload-artifact@v4
