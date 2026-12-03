@@ -66,4 +66,26 @@ financialMigrationAssert(
     'Schema migration must not rewrite existing bill, payment, or audit records',
 );
 
-echo "PASS: financial exception request schema is additive and migration-discoverable by contract.\n";
+
+$payments = file_get_contents($root . '/app/payments/repository.php');
+foreach ([
+    'function cashRequestBillException(',
+    'function cashDecideBillException(',
+    "'BRANCH_MANAGER'",
+    "'FRONT_DESK'",
+    'BILL_EXCEPTION_REQUESTED',
+    'BILL_EXCEPTION_REJECTED',
+    'BILL_EXCEPTION_STALE',
+    'BILL_EXCEPTION_APPROVED',
+    'cashActiveDeliveryExists',
+    "SET status = 'STALE'",
+    "SET status = 'APPROVED'",
+    "=== $approverId",
+] as $contract) {
+    financialMigrationAssert(
+        str_contains((string) $payments, $contract),
+        'Financial exception service is missing contract: ' . $contract,
+    );
+}
+
+echo "PASS: financial exception schema and service contracts are present.\n";
