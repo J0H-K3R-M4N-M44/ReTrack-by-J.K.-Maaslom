@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../authorization/policy.php';
 declare(strict_types=1);
 
 // A hold reduces available stock. Only installation changes physical stock on hand.
@@ -80,7 +81,16 @@ function stockChange(PDO $pdo, int $actorId, int $deviceId, int $itemId, int $ex
         $device = consoleDevice($pdo, $actor, $deviceId, true);
         $branch = (int) $device['accountable_branch_id'];
         if (rtRoleHasCapability((string) $actor['role'], 'inventory.manage')) {
-            stockAuthorizeManager($pdo, $actorId, $branch);
+            $assignedBranches = $pdo->prepare(
+                'SELECT a.branch_id FROM user_branch_assignments a
+                 JOIN branches b ON b.branch_id=a.branch_id
+                 WHERE a.user_id=? AND b.is_active=1 ORDER BY a.branch_id FOR UPDATE',
+            );
+            $assignedBranches->execute([$actorId]);
+            $assigned = $assignedBranches->fetchAll(PDO::FETCH_COLUMN);
+            if (count($assigned) !== 1 || (int) $assigned[0] !== $branch) {
+                throw new DomainException('Inventory access requires exactly one active assigned branch.');
+            }
         }
         $location = stockRun($pdo, 'SELECT branch_id FROM storage_locations WHERE location_id = ?',
             [$device['physical_location_id']])->fetchColumn();
