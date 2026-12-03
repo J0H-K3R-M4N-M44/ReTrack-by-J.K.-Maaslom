@@ -149,3 +149,23 @@ Additional page-level checks confirm that route guards and underlying services o
 - Inspect all report SQL for branch predicates and every CSV/export/download route for cross-branch leakage.
 - Complete role-string reference inventory across CLI scripts, fixtures, tests, views, docs and schema.
 - Produce the final route/service capability mapping and negative-test checklist before introducing central authorization code.
+
+
+## Extended admin-controller review
+
+- `admin/acquisition_costs.php`: assigned-branch proposal/list access, but approval UI is literal ADMIN-only. Map proposal/review to Branch Manager with different-actor and same-branch checks.
+- `admin/deliveries.php`: combines manager assignment, courier execution and cashier remittance functions in one controller. Its role-conditional rendering is not sufficient; service methods remain authoritative. Front Desk remittance receipt must remain distinct from Courier COD collection and from Branch Manager discrepancy review.
+- `admin/inventory.php`, `admin/stocktaking.php`, `admin/stock_evidence.php`: branch-scoped manager surfaces. Stocktaking sign-off is literal ADMIN-only in both page and service and must become independent Branch Manager approval, preserving opener/counter separation. Evidence downloads must remain private and branch-authorized.
+- `admin/locations.php`: branch-scoped location administration. Decide whether this is Branch Manager operational capability; it must not become a global Super Admin-only feature unless it changes branch lifecycle or platform-wide configuration.
+- `admin/parts_transfers.php`: branch-scoped cross-branch transfer, loss/recovery/valuation workflow. It loads destination branch names globally to support transfer selection, but each actual origin/destination operation must prove assignment at the relevant branch. Valuation approval is literal ADMIN-only in UI and service; replace with a different source-branch Branch Manager.
+- `admin/customer-interactions.php`: currently Admin/Manager/Technician only. Front Desk should have customer communication capability for intake/estimate/payment/pickup, but not technician-only diagnostic notes or internal repair controls. Split the current broad page actions by capability.
+- `admin/activity.php`: relies on role-based `activityGroups()`; inspect the group definitions and query scoping before mapping to new roles.
+- `admin/branches.php`: remains global branch lifecycle; Super Admin only.
+- `admin/staff.php`: needs a distinct Super Admin governance path for Branch Manager account creation/assignment and a Branch Manager path for non-elevated staff within assigned branches. The existing staff repository assumes the actor is ADMIN and does not support Branch Manager ownership.
+- `admin/dashboard.php`: global Admin dashboard must not be inherited by Branch Manager; branch work belongs in the branch workspace.
+
+## API and test-tree observations
+
+The branch tree currently contains no top-level `api/` directory, but there are still server endpoints in `admin/`, customer tracking routes, courier-location code and tools. Endpoint inventory must be based on the complete tree and request handlers, not directory names alone.
+
+Existing automated test coverage is broad and domain-specific: branch management, staff management, ticket issuance, quotes, payments/pickup, COD delivery, inventory evidence/quarantine, stocktaking, acquisition costs, parts transfer/loss/recovery/valuation, device handovers, customer interactions, reports, activity and audit history. These are the primary regression suites to extend with new-role positive and negative authorization cases.
