@@ -1,0 +1,302 @@
+name: Staff activity isolation
+on:
+  push:
+    branches: [Tracking-And-Activity-UX, Intake-Evidence-Checks, Intake-Customer-Search, Device-Handovers, Loss-Status-Schema-Hotfix, Inventory-Evidence-Attachments, Inventory-Loss-Valuation, Verified-Parts-Cost-Register, Periodic-Stocktaking-Signoff, main, MVP-Stabilization, MVP-UX-Polish-2026-11-25, MVP-Role-Overviews-2026-11-26, MVP-Cross-Role-Browser-Evidence-2026-11-29]
+    paths:
+      - '.github/workflows/staff-activity.yml'
+      - 'tests/*.php'
+      - 'tests/customer-interactions-browser.mjs'
+      - 'tests/admin-audit-history-browser.mjs'
+      - 'tests/public-browser.mjs'
+      - 'tools/*.php'
+      - 'admin/*.php'
+      - 'database/*.sql'
+      - 'track.php'
+      - 'tests/activity-browser.mjs'
+      - 'tests/mvp-staff-accessibility.mjs'
+      - 'tests/intake-receipt-browser.mjs'
+      - 'tests/ticket-issuance-browser.mjs'
+      - 'tests/intake-issued-public-browser.mjs'
+      - 'tests/intake-cross-role-browser.mjs'
+      - 'tests/intake-search-browser.mjs'
+      - 'tests/device-handovers-browser.mjs'
+      - 'views/**'
+      - 'css/**'
+      - 'js/**'
+      - 'app/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unread-counts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check activity against disposable MySQL
+        env:
+          MYSQL_PWD: root
+        run: |
+          set -euo pipefail
+          sudo systemctl start mysql
+          sed 's/^CREATE DATABASE IF NOT EXISTS repairtrack$/CREATE DATABASE IF NOT EXISTS repairtrack_test_activity/;s/^USE repairtrack;$/USE repairtrack_test_activity;/' database/schema.sql | mysql -h 127.0.0.1 -u root
+          cat > config/config.php <<'PHP'
+          <?php
+          return ['host' => '127.0.0.1', 'database' => 'repairtrack_test_activity',
+              'username' => 'root', 'password' => getenv('MYSQL_PWD')];
+          PHP
+          php tests/staff-activity.php
+      - name: Verify signed-in desktop and mobile inboxes
+        env:
+          MYSQL_PWD: root
+        run: |
+          set -euo pipefail
+          npm install --no-save --package-lock=false playwright-core@1.56.1
+          export ACTIVITY_FIXTURE="$RUNNER_TEMP/activity-password"
+          umask 077
+          php -r 'require "app/db.php"; require "tools/simulation_data.php"; $pdo = getPDO(); if ($pdo->query("SELECT DATABASE()")->fetchColumn() !== "repairtrack_test_activity") exit(1); echo seedSimulation($pdo);' > "$ACTIVITY_FIXTURE"
+          php -S 127.0.0.1:8742 > "$RUNNER_TEMP/activity-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid"; rm -f "$ACTIVITY_FIXTURE"' EXIT
+          curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null http://127.0.0.1:8742/admin/login.php
+          node tests/activity-browser.mjs
+          node tests/mvp-staff-accessibility.mjs
+      - name: Verify reports, seeded workflow and schema upgrades
+        env:
+          MYSQL_PWD: root
+        run: |
+          set -euo pipefail
+          php -l admin/transfers.php
+          export HANDOVER_BROWSER_FIXTURE="$RUNNER_TEMP/handover-fixture.json"
+          umask 077
+          php tests/device-handovers.php
+          php -S 127.0.0.1:8742 > "$RUNNER_TEMP/handover-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid"; rm -f "$HANDOVER_BROWSER_FIXTURE"' EXIT
+          curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null http://127.0.0.1:8742/admin/login.php
+          node tests/device-handovers-browser.mjs
+          php -l app/console/reports.php
+          php -l views/console/reports.php
+          php -l tests/staff-reports.php
+          php tests/staff-reports.php
+          php tests/seeded-workflow.php
+          php tests/migrations.php
+      - name: Verify intake and ticket issuance against the regression fixtures
+        env:
+          MYSQL_PWD: root
+        run: |
+          set -euo pipefail
+          cat > config/config.php <<'PHP'
+          <?php
+          return ['host' => '127.0.0.1', 'database' => 'repairtrack_test_intake',
+              'username' => 'root', 'password' => getenv('MYSQL_PWD'),
+              'intake_storage_path' => getenv('RUNNER_TEMP') . '/intake',
+              'intake_hmac_key' => str_repeat('ab', 32),
+              'app_url' => 'http://127.0.0.1:8742'];
+          PHP
+          mkdir -p "$RUNNER_TEMP/intake" "$RUNNER_TEMP/php-sessions"
+          chmod 700 "$RUNNER_TEMP/intake" "$RUNNER_TEMP/php-sessions"
+          sed 's/^CREATE DATABASE IF NOT EXISTS repairtrack$/CREATE DATABASE IF NOT EXISTS repairtrack_test_intake/;s/^USE repairtrack;$/USE repairtrack_test_intake;/' database/schema.sql | mysql -h 127.0.0.1 -u root
+          sed 's/repairtrack_demo/repairtrack_test_intake/g' tests/fixtures/demo/seed_demo.sql | mysql -h 127.0.0.1 -u root
+          export INTAKE_RECEIPT_FIXTURE="$RUNNER_TEMP/receipt-fixture.json"
+          export INTAKE_PUBLIC_FIXTURE="$RUNNER_TEMP/issued-public-fixture.json"
+          export REPAIRTRACK_TEST_URL="http://127.0.0.1:8742"
+          export REPAIRTRACK_TEST_SITE="$GITHUB_WORKSPACE"
+          export REPAIRTRACK_PRIVATE_DIR="$RUNNER_TEMP/intake"
+          export REPAIRTRACK_SESSION_DIR="$RUNNER_TEMP/php-sessions"
+          export CHROME_PATH="$(command -v google-chrome)"
+          test -x "$CHROME_PATH"
+          php -l tests/ticket-issuance.php
+          php -l admin/ticket.php
+          node --check js/tracking-qr.js
+          node --check js/vendor/qrcode.js
+          node --check tests/ticket-issuance-browser.mjs
+          node --check tests/tracking-qr-browser.mjs
+          node --check tests/intake-issued-public-browser.mjs
+          node --check tests/intake-cross-role-browser.mjs
+          php -l tests/intake-cross-role-fixture.php
+          node --check tests/intake-receipt-browser.mjs
+          node --check tests/intake-search-browser.mjs
+          php tests/ticket-issuance.php
+          php -d session.save_path="$REPAIRTRACK_SESSION_DIR" -S 127.0.0.1:8742 > "$RUNNER_TEMP/receipt-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; rm -f tests/browser-issue-id.txt' EXIT
+          curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null "$REPAIRTRACK_TEST_URL/admin/login.php"
+          reset_login_throttle() {
+            local throttle_dir
+            throttle_dir="$(php -r 'echo sys_get_temp_dir() . "/repairtrack-login-" . hash("sha256", realpath("app"));')"
+            rm -rf "$throttle_dir"
+          }
+          reset_login_throttle
+          node tests/ticket-issuance-browser.mjs
+          reset_login_throttle
+          node tests/tracking-qr-browser.mjs
+          php tests/intake-cross-role-fixture.php
+          reset_login_throttle
+          node tests/intake-issued-public-browser.mjs
+          reset_login_throttle
+          node tests/intake-receipt-browser.mjs
+          reset_login_throttle
+          node tests/intake-search-browser.mjs
+          reset_login_throttle
+          node tests/intake-cross-role-browser.mjs
+      - name: Upload intake dialogue screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repairtrack-intake-dialogue-screens
+          path: ${{ runner.temp }}/repairtrack-intake-screens/
+          if-no-files-found: warn
+          retention-days: 7
+
+  repair-qa-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      MYSQL_PWD: root
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare disposable QA regression database
+        run: |
+          set -euo pipefail
+          sudo systemctl start mysql
+          sed 's/^CREATE DATABASE IF NOT EXISTS repairtrack$/CREATE DATABASE IF NOT EXISTS repairtrack_test_qa/;s/^USE repairtrack;$/USE repairtrack_test_qa;/' database/schema.sql | mysql -h 127.0.0.1 -u root
+          sed 's/repairtrack_demo/repairtrack_test_qa/g' tests/fixtures/demo/seed_demo.sql | mysql -h 127.0.0.1 -u root
+          cat > config/config.php <<'PHP'
+          <?php
+          return [
+              'host' => '127.0.0.1',
+              'database' => 'repairtrack_test_qa',
+              'username' => 'root',
+              'password' => getenv('MYSQL_PWD'),
+          ];
+          PHP
+      - name: Verify staff authorization and independent QA decisions
+        run: |
+          set -euo pipefail
+          php -l app/console/repository.php
+          php -l tests/staff-consoles.php
+          php -l tests/staff-workspace.php
+          php tests/staff-consoles.php
+          php tests/repair-part-requests.php
+          php -l tests/admin-audit-history.php
+          php tests/admin-audit-history.php
+          mysql -h 127.0.0.1 -u root repairtrack_test_qa -e "
+            INSERT INTO audit_events
+              (actor_type, actor_user_id, entity_type, entity_id, action, created_at)
+            SELECT 'USER', u.user_id, 'repair_bill', rb.bill_id, 'BILL_ISSUED', UTC_TIMESTAMP()
+            FROM repair_bills rb
+            JOIN repair_tickets t ON t.ticket_id = rb.ticket_id AND t.record_stage = 'ISSUED'
+            JOIN users u ON u.email = 'admin@example.test' AND u.role = 'ADMIN'
+            WHERE rb.bill_number = 'DEMO-BILL-0001'
+            LIMIT 1;
+            SELECT ROW_COUNT() = 1 AS billing_audit_fixture_created;
+
+            SET @audit_device_id = (
+              SELECT d.ticket_device_id FROM ticket_devices d
+              JOIN repair_tickets t ON t.ticket_id = d.ticket_id
+              JOIN repair_bills rb ON rb.ticket_id = t.ticket_id
+              WHERE rb.bill_number = 'DEMO-BILL-0001' LIMIT 1
+            );
+            SET @audit_branch_id = (
+              SELECT accountable_branch_id FROM repair_tickets t
+              JOIN ticket_devices d ON d.ticket_id = t.ticket_id
+              WHERE d.ticket_device_id = @audit_device_id
+            );
+            SET @audit_technician_id = (
+              SELECT u.user_id FROM users u
+              JOIN user_branch_assignments a ON a.user_id = u.user_id
+              WHERE u.role = 'TECHNICIAN' AND a.branch_id = @audit_branch_id
+              LIMIT 1
+            );
+
+            INSERT INTO customer_interaction_threads
+              (ticket_device_id, thread_type, subject, request_category, status, opened_by)
+            VALUES (@audit_device_id, 'UPGRADE', 'Demo SSD upgrade', 'STORAGE', 'OPEN', 'CUSTOMER');
+            SET @audit_thread_id = LAST_INSERT_ID();
+            INSERT INTO audit_events
+              (actor_type, actor_user_id, entity_type, entity_id, action, after_data, created_at)
+            VALUES ('CUSTOMER', NULL, 'customer_interaction', @audit_thread_id,
+              'CUSTOMER_THREAD_CREATED',
+              JSON_OBJECT('ticket_device_id', @audit_device_id, 'thread_type', 'UPGRADE'),
+              UTC_TIMESTAMP());
+
+            INSERT INTO repair_part_requests
+              (ticket_device_id, branch_id, part_description, quantity, reason, requested_by_user_id)
+            VALUES (@audit_device_id, @audit_branch_id, 'Demo SSD request', 1,
+              'Synthetic browser fixture for administrator request history.', @audit_technician_id);
+            SET @audit_part_request_id = LAST_INSERT_ID();
+            INSERT INTO audit_events
+              (actor_type, actor_user_id, entity_type, entity_id, action, after_data, created_at)
+            VALUES ('USER', @audit_technician_id, 'repair_part_request', @audit_part_request_id,
+              'PART_REQUEST_CREATED', JSON_OBJECT('part_request_id', @audit_part_request_id),
+              UTC_TIMESTAMP());
+            SELECT ROW_COUNT() = 1 AS request_audit_fixture_created;
+          " | grep -q '1'
+          php tests/staff-workspace.php
+          php -l tests/public-tracking.php
+          php -l tests/repair-part-requests.php
+          node --check tests/repair-part-requests-browser.mjs
+          php tests/public-tracking.php
+          php -l tests/customer-interactions.php
+          php tests/customer-interactions.php
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify customer upgrade request dialogue in isolated browser
+        run: |
+          set -euo pipefail
+          npm install --no-save --package-lock=false playwright-core@1.56.1
+          export REPAIRTRACK_TEST_URL="http://127.0.0.1:8742"
+          export REPAIRTRACK_TEST_SITE="$GITHUB_WORKSPACE"
+          export CHROME_PATH="$(command -v google-chrome)"
+          export REPAIRTRACK_SESSION_DIR="$RUNNER_TEMP/customer-sessions"
+          mkdir -p "$REPAIRTRACK_SESSION_DIR"
+          chmod 700 "$REPAIRTRACK_SESSION_DIR"
+          php -d session.save_path="$REPAIRTRACK_SESSION_DIR" -S 127.0.0.1:8742 > "$RUNNER_TEMP/customer-interactions-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null "$REPAIRTRACK_TEST_URL/admin/login.php"
+          node --check tests/customer-interactions-browser.mjs
+          node --check tests/public-browser.mjs
+          node tests/public-browser.mjs
+          node tests/customer-interactions-browser.mjs
+          node tests/repair-part-requests-browser.mjs
+          node --check tests/admin-audit-history-browser.mjs
+          node tests/admin-audit-history-browser.mjs || { cat "$RUNNER_TEMP/customer-interactions-server.log"; exit 1; }
+      - name: Upload customer portal and cross-role browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repairtrack-public-and-cross-role-browser-evidence
+          path: |
+            ${{ github.workspace }}/public-tracking-*.png
+            ${{ github.workspace }}/mvp-*-mobile.png
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Upload technician part-request dialogue screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repairtrack-technician-part-request-dialogues
+          path: ${{ runner.temp }}/repair-part-request-dialogues/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Upload admin audit history screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repairtrack-admin-audit-history-dialogues
+          path: ${{ runner.temp }}/repairtrack-admin-audit-history/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Upload customer interaction dialogue screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repairtrack-customer-interaction-dialogues
+          path: ${{ github.workspace }}/customer-interaction-*.png
+          if-no-files-found: warn
+          retention-days: 7

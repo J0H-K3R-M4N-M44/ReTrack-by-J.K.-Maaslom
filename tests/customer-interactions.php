@@ -1,0 +1,291 @@
+<?php
+declare(strict_types=1);
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit();
+}
+require_once __DIR__ . '/../app/console/repository.php';
+require_once __DIR__ . '/../app/customer/interactions.php';
+
+$pdo = getPDO();
+if (!str_starts_with((string) $pdo->query('SELECT DATABASE()')->fetchColumn(), 'repairtrack_test_')) {
+    throw new RuntimeException('Use a disposable repairtrack_test_* database.');
+}
+function checkInteraction(bool $ok, string $message): void
+{
+    if (!$ok) {
+        throw new RuntimeException($message);
+    }
+}
+function rejectInteraction(callable $action, string $message): void
+{
+    try {
+        $action();
+    } catch (DomainException) {
+        return;
+    }
+    throw new RuntimeException($message);
+}
+
+$staff = json_decode(file_get_contents(__DIR__ . '/console-fixture.json'), true, 512, JSON_THROW_ON_ERROR);
+$portal = json_decode(file_get_contents(__DIR__ . '/public-fixture.json'), true, 512, JSON_THROW_ON_ERROR);
+$manager = $staff['accounts']['MANAGER'];
+$tech = $staff['accounts']['TECHNICIAN'];
+$deviceId = (int) $staff['device'];
+$code = (string) $portal['code'];
+$pin = (string) $portal['pin']; // The preceding public test leaves the short-code PIN fixture active.
+$deviceRecord = consoleDevice($pdo, $manager, $deviceId);
+$phoneQuery = $pdo->prepare(
+    "SELECT cc.normalized_value
+     FROM customer_contacts cc
+     JOIN repair_tickets rt ON rt.customer_id = cc.customer_id
+     WHERE rt.ticket_id = ? AND cc.contact_type = 'PHONE'
+     ORDER BY cc.is_primary DESC, cc.contact_id DESC LIMIT 1",
+);
+$phoneQuery->execute([(int) $deviceRecord['ticket_id']]);
+$phoneDigits = preg_replace('/[^0-9]/', '', (string) $phoneQuery->fetchColumn());
+if (strlen($phoneDigits) < 7 || strlen($phoneDigits) > 15) {
+    throw new RuntimeException('The browser fixture needs a valid customer phone number.');
+}
+file_put_contents(
+    __DIR__ . '/customer-interaction-fixture.json',
+    json_encode([
+        'device_id' => $deviceId,
+        'ticket_id' => (int) $deviceRecord['ticket_id'],
+        'item_code' => $deviceRecord['item_code'],
+        'portal_pin' => substr($phoneDigits, -4),
+    ], JSON_THROW_ON_ERROR),
+);
+
+// The service accepts only a private ticket token and a device on that exact ticket.
+$first = customerInteractionCreate(
+    $pdo,
+    $code, $pin,
+    $deviceId,
+    'CONVERSATION',
+    '',
+    'Could you explain the next repair step?',
+);
+$second = customerInteractionCreate(
+    $pdo,
+    $code, $pin,
+    $deviceId,
+    'CONVERSATION',
+    'Ignored conversation subject',
+    'Thank you. Please keep me updated.',
+);
+checkInteraction($first === $second, 'The device should keep one continuing conversation.');
+customerInteractionReply(
+    $pdo,
+    $code, $pin,
+    $deviceId,
+    $first,
+    'One more detail: please contact me before changing the estimate.',
+);
+
+rejectInteraction(
+    fn() => customerInteractionCreate(
+        $pdo, $code, $pin, $deviceId, 'UPGRADE', 'Missing category', 'Please advise.',
+    ),
+    'Upgrade request without a controlled category was accepted.',
+);
+rejectInteraction(
+    fn() => customerInteractionCreate(
+        $pdo, $code, $pin, $deviceId, 'CANCELLATION', 'Wrong category', 'Please cancel.', 'STORAGE',
+    ),
+    'Non-upgrade request accepted an upgrade category.',
+);
+
+$upgrade = customerInteractionCreate(
+    $pdo,
+    $code, $pin,
+    $deviceId,
+    'UPGRADE',
+    'Larger SSD',
+    'Please tell me the cost of a larger SSD before proceeding.',
+    'STORAGE',
+);
+rejectInteraction(
+    fn() => customerInteractionCreate(
+        $pdo, $code, $pin, $deviceId, 'UPGRADE', 'Second upgrade', 'Duplicate pending request.',
+    ),
+    'Duplicate active upgrade request was accepted.',
+);
+$customization = customerInteractionCreate(
+    $pdo,
+    $code, $pin,
+    $deviceId,
+    'CUSTOMIZATION',
+    'Memory configuration',
+    'Can the memory be upgraded to 16 GB?',
+    'MEMORY',
+);
+$cancellation = customerInteractionCreate(
+    $pdo,
+    $code, $pin,
+    $deviceId,
+    'CANCELLATION',
+    'Repair cancellation question',
+    'I may need to cancel. Please explain any agreed diagnostic charge.',
+);
+$beforeStatus = consoleDevice($pdo, $manager, $deviceId)['repair_status'];
+
+// A technician may reply, but request approval/decline is a manager/admin decision.
+rejectInteraction(
+    fn() => customerInteractionStaffSave(
+        $pdo, $tech, $deviceId, $upgrade, 'Technicians cannot approve service requests.', 'APPROVED',
+    ),
+    'Technician was allowed to approve a customer request.',
+);
+rejectInteraction(
+    fn() => customerInteractionStaffSave(
+        $pdo, $tech, $deviceId, $upgrade, 'Technicians cannot close service requests.', 'RESOLVED',
+    ),
+    'Technician was allowed to close a customer request.',
+);
+
+// Branch manager review and reply. Request approval is recorded separately from ticket cancellation.
+customerInteractionStaffSave(
+    $pdo, $manager, $deviceId, $upgrade, 'We can offer a compatible SSD. A revised estimate is required.', 'IN_REVIEW',
+);
+customerInteractionStaffSave(
+    $pdo, $manager, $deviceId, $upgrade, 'The upgrade request is approved in principle; we will prepare a revised estimate.', 'APPROVED',
+);
+checkInteraction(
+    consoleDevice($pdo, $manager, $deviceId)['repair_status'] === $beforeStatus,
+    'Approving a customization or upgrade request must not silently change repair status.',
+);
+$categoryQuery = $pdo->prepare('SELECT request_category, subject FROM customer_interaction_threads WHERE thread_id = ?');
+$categoryQuery->execute([$upgrade]);
+$categoryRecord = $categoryQuery->fetch();
+checkInteraction($categoryRecord['request_category'] === 'STORAGE' && $categoryRecord['subject'] === 'Larger SSD',
+    'Upgrade category and optional details were not saved.');
+$staffData = customerInteractionStaffData($pdo, $manager, $deviceId);
+$upgradeView = null;
+foreach ($staffData['threads'] as $thread) {
+    if ((int) $thread['thread_id'] === $upgrade) {
+        $upgradeView = $thread;
+        break;
+    }
+}
+checkInteraction(
+    $upgradeView !== null &&
+    $upgradeView['status'] === 'APPROVED' &&
+    count($upgradeView['messages']) === 3 &&
+    $upgradeView['messages'][2]['sender_type'] === 'STAFF',
+    'Staff response, history and request status were not persisted.',
+);
+
+// A customer may withdraw an unreviewed request; this does not cancel the repair.
+customerInteractionWithdraw($pdo, $code, $pin, $deviceId, $cancellation);
+$portalThreads = customerInteractionPortalData($pdo, $deviceId);
+$withdrawn = false;
+foreach ($portalThreads as $thread) {
+    if ((int) $thread['thread_id'] === $cancellation) {
+        $withdrawn = $thread['status'] === 'WITHDRAWN' && !$thread['can_reply'];
+    }
+}
+checkInteraction($withdrawn, 'Customer withdrawal did not close the pending request.');
+rejectInteraction(
+    fn() => customerInteractionReply($pdo, $code, $pin, $deviceId, $cancellation, 'Reopen this request.'),
+    'Reply to withdrawn request was accepted.',
+);
+
+// Approval of a cancellation request records a decision only; billing and repair closure remain separate.
+$secondCancellation = customerInteractionCreate(
+    $pdo,
+    $code, $pin,
+    $deviceId,
+    'CANCELLATION',
+    'Cancellation review',
+    'Please review whether this repair can be cancelled.',
+);
+$beforeTicketQuery = $pdo->prepare(
+    'SELECT case_state FROM repair_tickets WHERE ticket_id = ?',
+);
+$beforeTicketQuery->execute([(int) $deviceRecord['ticket_id']]);
+$beforeTicketState = $beforeTicketQuery->fetchColumn();
+$beforeBillQuery = $pdo->prepare('SELECT COUNT(*) FROM repair_bills WHERE ticket_id = ?');
+$beforeBillQuery->execute([(int) $deviceRecord['ticket_id']]);
+$beforeBillCount = (int) $beforeBillQuery->fetchColumn();
+customerInteractionStaffSave(
+    $pdo,
+    $manager,
+    $deviceId,
+    $secondCancellation,
+    'The request is approved for branch follow-up. Staff will complete the separate cancellation and billing process.',
+    'APPROVED',
+);
+$afterTicketQuery = $pdo->prepare('SELECT case_state FROM repair_tickets WHERE ticket_id = ?');
+$afterTicketQuery->execute([(int) $deviceRecord['ticket_id']]);
+$afterBillQuery = $pdo->prepare('SELECT COUNT(*) FROM repair_bills WHERE ticket_id = ?');
+$afterBillQuery->execute([(int) $deviceRecord['ticket_id']]);
+checkInteraction(
+    $afterTicketQuery->fetchColumn() === $beforeTicketState &&
+    (int) $afterBillQuery->fetchColumn() === $beforeBillCount,
+    'Approving a cancellation request must not close the ticket or change billing.',
+);
+
+// A technician can see/reply only where normal device assignment scope permits.
+$techData = customerInteractionStaffData($pdo, $tech, $deviceId);
+checkInteraction(is_array($techData['threads']), 'Assigned technician cannot read customer messages.');
+customerInteractionStaffSave(
+    $pdo,
+    $tech,
+    $deviceId,
+    $first,
+    'I have checked the device and will update you after the diagnostic test.',
+    'OPEN',
+);
+$techData = customerInteractionStaffData($pdo, $tech, $deviceId);
+$conversation = null;
+foreach ($techData['threads'] as $thread) {
+    if ((int) $thread['thread_id'] === $first) {
+        $conversation = $thread;
+        break;
+    }
+}
+$messages = $conversation['messages'] ?? [];
+$lastMessage = $messages[count($messages) - 1] ?? [];
+checkInteraction(
+    $conversation !== null &&
+    ($lastMessage['sender_type'] ?? '') === 'STAFF' &&
+    ($lastMessage['message_body'] ?? '') ===
+        'I have checked the device and will update you after the diagnostic test.',
+    'Assigned technician could not reply to the customer conversation.',
+);
+rejectInteraction(
+    fn() => customerInteractionStaffSave(
+        $pdo,
+        ['user_id' => $manager['user_id'], 'role' => 'VIEWER'],
+        $deviceId,
+        $first,
+        'Viewer must not reply.',
+        'OPEN',
+    ),
+    'Viewer role was allowed to reply.',
+);
+rejectInteraction(
+    fn() => customerInteractionStaffData($pdo, $staff['accounts']['VIEWER'], $deviceId),
+    'Viewer role was allowed to read customer interactions.',
+);
+rejectInteraction(
+    fn() => customerInteractionStaffData($pdo, $manager, (int) $staff['outside']),
+    'Manager was allowed to read a device outside the assigned branch.',
+);
+rejectInteraction(
+    fn() => customerInteractionAccess($pdo, $code, $pin, (int) $staff['outside']),
+    'Private code opened a device from another ticket.',
+);
+rejectInteraction(
+    fn() => customerInteractionReply($pdo, $code, $pin, $deviceId, 999999, 'Unknown thread.'),
+    'Unknown thread was accepted.',
+);
+
+$createdAudit = $pdo->prepare(
+    "SELECT COUNT(*) FROM audit_events WHERE entity_type='customer_interaction'
+     AND entity_id IN (?, ?, ?, ?, ?) AND action='CUSTOMER_THREAD_CREATED'",
+);
+$createdAudit->execute([$first, $upgrade, $customization, $cancellation, $secondCancellation]);
+checkInteraction((int) $createdAudit->fetchColumn() === 5, 'Request creation was not audited.');
+echo "PASS: customer conversation, upgrade/customization/cancellation requests, duplicate prevention, customer replies/withdrawal, staff review, role/device scope and audit records.\n";

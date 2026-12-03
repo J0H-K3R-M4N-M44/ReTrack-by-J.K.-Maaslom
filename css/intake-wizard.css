@@ -1,0 +1,379 @@
+.intake-wizard-card {
+  max-width: 980px;
+}
+.intake-wizard-heading {
+  align-items: flex-start;
+}
+.intake-step-count {
+  color: rgba(247, 245, 240, 0.56);
+  font-size: 0.76rem;
+  white-space: nowrap;
+}
+.intake-stepper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 26px 0 30px;
+}
+.intake-step-marker {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+  color: rgba(247, 245, 240, 0.45);
+  font-size: 0.76rem;
+}
+.intake-step-marker > span {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  place-items: center;
+  border: 1px solid rgba(247, 245, 240, 0.24);
+  border-radius: 50%;
+  font-size: 0.72rem;
+}
+.intake-step-marker.is-current {
+  color: var(--soft-white);
+}
+.intake-step-marker.is-current > span,
+.intake-step-marker.is-complete > span {
+  border-color: var(--gold-300);
+  background: var(--gold-300);
+  color: #1d1a16;
+}
+.intake-step-connector {
+  height: 1px;
+  flex: 1;
+  background: rgba(247, 245, 240, 0.16);
+  list-style: none;
+}
+.intake-step {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.intake-step h2 {
+  margin: 0 0 7px;
+  font-size: clamp(1.25rem, 2.5vw, 1.65rem);
+}
+.intake-step h2:focus {
+  outline: none;
+}
+.intake-step > p {
+  margin: 0 0 22px;
+  color: rgba(247, 245, 240, 0.58);
+  font-size: 0.84rem;
+  line-height: 1.6;
+}
+.intake-step[hidden],
+.customer-create-fields[hidden] {
+  display: none;
+}
+.intake-search-panel {
+  margin: 0 0 18px;
+  padding: 16px;
+  border: 1px solid rgba(223, 231, 234, 0.11);
+  border-radius: 12px;
+  background: rgba(12, 20, 25, 0.24);
+}
+.intake-search-panel > p {
+  margin: 0 0 12px;
+  color: rgba(247, 245, 240, 0.66);
+  font-size: 0.8rem;
+}
+.intake-search {
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin: 0;
+}
+.intake-search label {
+  gap: 6px;
+}
+.intake-search .secondary-btn,
+.intake-wizard-card button.secondary-btn {
+  min-height: 44px;
+}
+.intake-form {
+  margin-top: 18px;
+}
+.intake-subheading {
+  grid-column: 1 / -1;
+  margin: 12px 0 -4px;
+  color: var(--gold-300);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.intake-help-box {
+  padding: 13px 15px;
+  border: 1px solid rgba(212, 175, 102, 0.16);
+  border-radius: 10px;
+  background: rgba(212, 175, 102, 0.06);
+  color: rgba(247, 245, 240, 0.66);
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+.intake-review {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px 0 24px;
+}
+.intake-review > div {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid rgba(223, 231, 234, 0.12);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+}
+.intake-review dt {
+  margin-bottom: 7px;
+  color: rgba(247, 245, 240, 0.48);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.intake-review dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--soft-white);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+.intake-review .review-wide {
+  grid-column: 1 / -1;
+}
+.intake-step-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(223, 231, 234, 0.12);
+}
+.intake-step-actions .form-actions {
+  margin-left: auto;
+}
+.intake-step-actions .secondary-btn,
+.intake-step-actions .logout-btn {
+  min-height: 44px;
+  cursor: pointer;
+  font: inherit;
+}
+@media (max-width: 600px) {
+  .intake-wizard-card {
+    padding: 20px;
+  }
+  .intake-stepper {
+    gap: 5px;
+    margin: 22px 0 26px;
+  }
+  .intake-step-marker {
+    gap: 5px;
+    font-size: 0.65rem;
+  }
+  .intake-step-marker > span {
+    width: 27px;
+    height: 27px;
+  }
+  .intake-stepper > i {
+    min-width: 10px;
+  }
+  .intake-review {
+    grid-template-columns: 1fr;
+  }
+  .intake-review .review-wide {
+    grid-column: auto;
+  }
+  .intake-step-actions {
+    position: sticky;
+    bottom: 0;
+    margin: 24px -20px -20px;
+    padding: 14px 20px 20px;
+    background: rgba(17, 27, 34, 0.96);
+    backdrop-filter: blur(12px);
+  }
+  .intake-step-actions .secondary-btn,
+  .intake-step-actions .logout-btn {
+    flex: 1;
+  }
+  .intake-step-actions .form-actions {
+    width: 100%;
+  }
+}
+@media (max-width: 420px) {
+  .intake-step-marker:not(.is-current):not(.is-complete) > strong {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+  .intake-step-actions .secondary-btn {
+    padding-inline: 10px;
+  }
+}
+
+/* Each step spans the parent grid; its fields use their own responsive grid. */
+.intake-step {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.intake-step > h2,
+.intake-step > p {
+  grid-column: 1 / -1;
+}
+.intake-search-panel[hidden] {
+  display: none;
+}
+@media (max-width: 600px) {
+  .intake-step {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .intake-step-actions {
+    position: static;
+    flex-wrap: wrap;
+  }
+}
+
+.customer-fields-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.intake-review dd {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .customer-fields-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Use the available width for entry instead of constraining desktop forms. */
+.intake-wizard-card {
+  max-width: none;
+}
+.intake-stepper {
+  padding-left: 0;
+}
+.intake-subheading {
+  margin-bottom: 8px;
+}
+@media (max-width: 600px) {
+  .intake-wizard-heading {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .intake-search {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .intake-step > p {
+    margin-bottom: 0;
+  }
+  .intake-step-actions {
+    margin-top: 12px;
+  }
+}
+
+/* Menus replace repeated typing without hiding the free-text escape hatch. */
+.intake-choice-group {
+  min-width: 0;
+  border: 1px solid #647983;
+  border-radius: 12px;
+  padding: 18px;
+}
+.intake-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.intake-choice-grid label {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  padding: 12px;
+  background: #21353e;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.intake-choice-grid input {
+  width: auto;
+  flex: none;
+  margin-top: 3px;
+}
+.intake-review dd {
+  white-space: pre-line;
+}
+@media (max-width: 800px) {
+  .intake-choice-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 480px) {
+  .intake-choice-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* On narrow screens a top return bar leaves the full width for intake choices. */
+.intake-search .secondary-btn,
+.intake-wizard-card button.secondary-btn {
+  background: transparent;
+}
+@media (max-width: 700px) {
+  .dashboard-shell:has(.intake-wizard-card) {
+    display: block;
+  }
+  .dashboard-shell:has(.intake-wizard-card) .dashboard-sidebar {
+    width: 100%;
+    min-height: 0;
+    padding: 12px 18px;
+    position: static;
+  }
+  .dashboard-shell:has(.intake-wizard-card) .dashboard-sidebar > div:first-child {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .dashboard-shell:has(.intake-wizard-card) .dashboard-brand {
+    margin: 0;
+  }
+  .dashboard-shell:has(.intake-wizard-card) .dashboard-nav {
+    margin: 0;
+  }
+  .dashboard-shell:has(.intake-wizard-card) .sidebar-footer {
+    display: none;
+  }
+  .dashboard-shell:has(.intake-wizard-card) .dashboard-nav .nav-item {
+    white-space: nowrap;
+  }
+  .intake-choice-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .intake-choice-grid label {
+    font-size: 0.85rem;
+    padding: 10px 8px;
+  }
+}
+
+.intake-device-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.intake-device-choices {
+  min-width: 0;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+}
+@media (max-width: 600px) {
+  .intake-device-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

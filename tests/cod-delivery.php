@@ -1,0 +1,371 @@
+<?php
+declare(strict_types=1);
+
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit();
+}
+require_once __DIR__ . '/../app/db.php';
+require_once __DIR__ . '/../app/delivery/repository.php';
+require_once __DIR__ . '/../app/public/tracking.php';
+
+$pdo = getPDO();
+if (!str_starts_with((string) $pdo->query('SELECT DATABASE()')->fetchColumn(), 'repairtrack_test_')) {
+    throw new RuntimeException('Disposable RepairTrack test database required.');
+}
+function codInsert(PDO $pdo, string $sql, array $values): int
+{
+    $pdo->prepare($sql)->execute($values);
+    return (int) $pdo->lastInsertId();
+}
+function codAssert(bool $ok, string $message): void
+{
+    if (!$ok) {
+        throw new RuntimeException($message);
+    }
+}
+function codRefuse(callable $action, string $message): void
+{
+    try {
+        $action();
+    } catch (DomainException $error) {
+        codAssert(str_contains(strtolower($error->getMessage()), strtolower($message)), $error->getMessage());
+        return;
+    }
+    throw new RuntimeException('Expected refusal: ' . $message);
+}
+
+$token = bin2hex(random_bytes(5));
+$branch = codInsert($pdo, 'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
+    [$token, 'COD test branch']);
+$location = codInsert($pdo,
+    "INSERT INTO storage_locations (branch_id,location_code,location_name) VALUES (?,'COD-BENCH','COD test bench')",
+    [$branch]);
+$transit = codInsert($pdo,
+    "INSERT INTO storage_locations (branch_id,location_code,location_name,location_type) VALUES (?,'COD-TRANSIT','COD transit','TRANSIT')",
+    [$branch]);
+$browserFixture = in_array('--browser-fixture', $argv, true);
+$browserPassword = $browserFixture ? bin2hex(random_bytes(16)) : '';
+$users = [];
+foreach ([
+    ['MANAGER', 'Manager'],
+    ['COURIER', 'Courier'],
+    ['CASHIER', 'Cashier'],
+    ['COURIER', 'Other courier'],
+] as [$role, $label]) {
+    $id = codInsert($pdo,
+        'INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,?)',
+        [$label, $token . '-' . strtolower(str_replace(' ', '-', $label)) . '@example.test',
+            password_hash($browserFixture ? $browserPassword : bin2hex(random_bytes(16)), PASSWORD_DEFAULT), $role]);
+    $pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)')
+        ->execute([$id, $branch]);
+    $users[$label] = ['user_id' => $id, 'role' => $role];
+}
+$manager = $users['Manager'];
+$courier = $users['Courier'];
+$cashier = $users['Cashier'];
+$otherCourier = $users['Other courier'];
+
+$customer = codInsert($pdo, 'INSERT INTO customers (full_name,normalized_name) VALUES (?,?)',
+    ['COD Customer', 'cod customer']);
+$ticket = codInsert($pdo,
+    "INSERT INTO repair_tickets (ticket_code,record_stage,case_state,customer_id,intake_branch_id,
+        accountable_branch_id,accepted_by_user_id,arrival_method,intake_date,issued_at,
+        terms_accepted,terms_signature_path,terms_signed_at,portal_code,portal_pin_hash)
+     VALUES (?,'ISSUED','OPEN',?,?,?,?,'WALK_IN',UTC_DATE(),UTC_TIMESTAMP(),1,'fixture',UTC_TIMESTAMP(),?,?)",
+    [$token, $customer, $branch, $branch, $manager['user_id'], strtoupper(substr($token, 0, 5)), password_hash('1234', PASSWORD_DEFAULT)]);
+$device = codInsert($pdo,
+    "INSERT INTO ticket_devices (ticket_id,child_sequence,item_code,device_type_snapshot,reported_symptoms,
+        condition_notes,serial_number_snapshot,accessory_checklist_completed,repair_status,custody_state,physical_location_id)
+     VALUES (?,1,?,'Laptop','Power issue','Checked',?,1,'READY_FOR_PICKUP','AT_LOCATION',?)",
+    [$ticket, $token . '-01', $token . '-serial', $location]);
+$bill = codInsert($pdo,
+    "INSERT INTO repair_bills (ticket_id,version_no,bill_number,bill_status,subtotal,total_amount,
+        prepared_by_user_id,issued_at)
+     VALUES (?,1,?,'ISSUED',125.00,125.00,?,UTC_TIMESTAMP())",
+    [$ticket, 'COD-' . strtoupper($token), $manager['user_id']]);
+if ($browserFixture) {
+    echo json_encode([
+        'manager' => $token . '-manager@example.test',
+        'courier' => $token . '-courier@example.test',
+        'other_courier' => $token . '-other-courier@example.test',
+        'cashier' => $token . '-cashier@example.test',
+        'password' => $browserPassword,
+        'ticket_id' => $ticket,
+        'ticket_code' => strtoupper(substr($token, 0, 5)),
+        'portal_pin' => '1234',
+        'courier_id' => $courier['user_id'],
+        'other_courier_id' => $otherCourier['user_id'],
+        'amount' => '125.00',
+    ], JSON_THROW_ON_ERROR);
+    exit();
+}
+
+$run = deliveryAssignRun($pdo, $manager['user_id'], $ticket, $courier['user_id'],
+    'Private delivery address', 'COD Recipient', '09170000000', 'Call on arrival');
+$managerRuns = deliveryRunList($pdo, $manager);
+codAssert(count($managerRuns) === 1 && $managerRuns[0]['delivery_run_id'] === $run,
+    'Manager cannot see assigned delivery run.');
+deliveryReassignRun($pdo, $manager['user_id'], $run, $otherCourier['user_id']);
+$reassigned = deliveryRunDetails($pdo, $otherCourier, $run);
+codAssert($reassigned['courier_name'] === 'Other courier',
+    'Manager reassignment did not update the assigned courier.');
+codRefuse(fn() => deliveryRunDetails($pdo, $courier, $run), 'unavailable');
+codRefuse(fn() => deliveryReassignRun($pdo, $courier['user_id'], $run, $courier['user_id']),
+    'only an administrator or manager');
+deliveryReassignRun($pdo, $manager['user_id'], $run, $courier['user_id']);
+$runDetails = deliveryRunDetails($pdo, $courier, $run);
+codAssert($runDetails['destination_address'] === 'Private delivery address',
+    'Assigned courier cannot see private destination.');
+codRefuse(fn() => deliveryRunDetails($pdo, $otherCourier, $run), 'unavailable');
+codRefuse(fn() => deliveryDispatchRun($pdo, $otherCourier['user_id'], $run), 'assigned courier');
+$counterView = cashBillDetails($pdo, $cashier, $bill);
+codRefuse(fn() => cashRecordPayment($pdo, $cashier['user_id'], $bill, $counterView['version'],
+    '1.00', bin2hex(random_bytes(32))), 'active');
+codRefuse(fn() => cashCompleteHandover($pdo, $cashier['user_id'], $bill, $counterView['version'],
+    'COD Recipient', 'CUSTOMER', 'yes'), 'active');
+
+// Bill corrections and refunds must also wait until the courier has physically returned the run.
+codRefuse(fn() => cashRecordBillChange($pdo, $manager['user_id'], $bill,
+    $counterView['version'], 'correction', '120.00',
+    'Attempted bill correction while courier still has custody.', true), 'active');
+codRefuse(fn() => cashRecordBillChange($pdo, $cashier['user_id'], $bill,
+    $counterView['version'], 'refund', '1.00',
+    'Attempted refund while courier still has custody.', true), 'active');
+deliveryDispatchRun($pdo, $courier['user_id'], $run);
+codRefuse(fn() => deliveryCancelAssignedRun($pdo, $manager['user_id'], $run,
+    'Cancel after dispatch is not allowed.', true), 'not been dispatched');
+codRefuse(fn() => deliveryReassignRun($pdo, $manager['user_id'], $run, $otherCourier['user_id']),
+    'not-yet-dispatched');
+
+deliveryRecordAttempt($pdo, $courier['user_id'], $run, 'CUSTOMER_UNAVAILABLE',
+    'No one answered the door.', 'Delivery was attempted; we will contact you.', '', '', '', '');
+codAssert((int) $pdo->query('SELECT COUNT(*) FROM repair_bill_payments WHERE bill_id=' . $bill)->fetchColumn() === 0,
+    'Failed attempt created a payment.');
+$publicProgress = publicDeliveryProgress($pdo, $device);
+codAssert($publicProgress['status'] === 'IN_PROGRESS' &&
+    $publicProgress['attempts'][0]['label'] === 'Customer unavailable' &&
+    !str_contains(json_encode($publicProgress, JSON_THROW_ON_ERROR), 'Private COD address') &&
+    !str_contains(json_encode($publicProgress, JSON_THROW_ON_ERROR), '09170000000'),
+    'Customer delivery progress is missing or exposes private destination/contact details.');
+$unchanged = $pdo->query('SELECT repair_status,custody_state FROM ticket_devices WHERE ticket_device_id=' . $device)->fetch();
+codAssert($unchanged['repair_status'] === 'READY_FOR_PICKUP' && $unchanged['custody_state'] === 'IN_TRANSIT',
+    'Failed attempt changed repair status or incorrectly cleared courier custody.');
+codRefuse(fn() => deliveryRecordAttempt($pdo, $courier['user_id'], $run, 'DELIVERED',
+    '', '', 'COD Recipient', 'CUSTOMER', 'yes', '124.99'), 'exact current bill balance');
+
+deliveryRecordAttempt($pdo, $courier['user_id'], $run, 'DELIVERED',
+    '', 'Your repaired device was delivered.', 'COD Recipient', 'CUSTOMER', 'yes', '125.00');
+$payment = $pdo->query('SELECT payment_method,amount,delivery_attempt_id FROM repair_bill_payments WHERE bill_id=' . $bill)->fetch();
+$attempt = $pdo->query('SELECT public_summary FROM delivery_attempts WHERE delivery_run_id=' . $run .
+    " AND outcome='DELIVERED'")->fetch();
+codAssert($attempt['public_summary'] === 'Your repaired device was delivered.',
+    'Freeform courier text replaced the fixed customer-safe delivery update.');
+$publicProgress = publicDeliveryProgress($pdo, $device);
+codAssert($publicProgress['status'] === 'COMPLETED' &&
+    $publicProgress['label'] === 'Delivered' &&
+    $publicProgress['attempts'][0]['label'] === 'Delivered successfully',
+    'Customer tracking did not show the completed COD delivery.');
+codAssert($payment['payment_method'] === 'CASH_ON_DELIVERY' && $payment['amount'] === '125.00' &&
+    (int) $payment['delivery_attempt_id'] > 0, 'COD payment was not uniquely linked to its successful attempt.');
+$closed = $pdo->query('SELECT case_state,closure_outcome FROM repair_tickets WHERE ticket_id=' . $ticket)->fetch();
+$handedOver = $pdo->query('SELECT repair_status,custody_state,physical_location_id FROM ticket_devices WHERE ticket_device_id=' . $device)->fetch();
+codAssert($closed['case_state'] === 'CLOSED' && $closed['closure_outcome'] === 'ALL_COMPLETED',
+    'Successful COD did not close the ticket.');
+codAssert($handedOver['repair_status'] === 'COMPLETED' && $handedOver['custody_state'] === 'WITH_CUSTOMER' &&
+    $handedOver['physical_location_id'] === null, 'Successful COD did not transfer custody.');
+codRefuse(fn() => deliveryRecordAttempt($pdo, $courier['user_id'], $run, 'DELIVERED',
+    '', '', 'COD Recipient', 'CUSTOMER', 'yes', '125.00'), 'active delivery queue');
+
+deliveryReceiveRemittance($pdo, $cashier['user_id'], $run, '124.00', 'PHP 1.00 short on physical count.');
+$remittance = $pdo->query('SELECT * FROM delivery_cash_remittances WHERE delivery_run_id=' . $run)->fetch();
+codAssert($remittance['remittance_status'] === 'RECEIVED' && $remittance['counted_amount'] === '124.00' &&
+    $remittance['variance_reason'] === 'PHP 1.00 short on physical count.',
+    'Cashier remittance or variance evidence was not retained.');
+deliveryReviewRemittance($pdo, $manager['user_id'], $run, 'Reviewed shortage against the courier handover.');
+$remittance = $pdo->query('SELECT remittance_id,remittance_status,received_by_user_id,reviewed_by_user_id
+    FROM delivery_cash_remittances WHERE delivery_run_id=' . $run)->fetch();
+codAssert($remittance['remittance_status'] === 'REVIEWED' &&
+    (int) $remittance['received_by_user_id'] === $cashier['user_id'] &&
+    (int) $remittance['reviewed_by_user_id'] === $manager['user_id'],
+    'Independent cash receipt and review were not preserved.');
+codRefuse(fn() => deliveryResolveRemittance($pdo, $cashier['user_id'], $run,
+    'REPAYMENT_CONFIRMED', 'Cashier cannot decide a discrepancy.'), 'only an administrator or manager');
+codRefuse(fn() => deliveryResolveRemittance($pdo, $manager['user_id'], $run,
+    'VARIANCE_ACCEPTED', 'Shortage must not be silently accepted.'), 'shortage stays unresolved');
+codRefuse(fn() => deliveryResolveRemittance($pdo, $manager['user_id'], $run,
+    'FOLLOW_UP_REQUIRED', 'Do not close a discrepancy without evidence.'), 'valid discrepancy decision');
+deliveryResolveRemittance($pdo, $manager['user_id'], $run,
+    'REPAYMENT_CONFIRMED', 'Courier returned the missing PHP 1.00; receipt verified.');
+$resolution = $pdo->query('SELECT decision, decision_note FROM delivery_remittance_resolutions
+    WHERE remittance_id=' . (int) $remittance['remittance_id'])->fetch();
+codAssert($resolution['decision'] === 'REPAYMENT_CONFIRMED' &&
+    $resolution['decision_note'] === 'Courier returned the missing PHP 1.00; receipt verified.',
+    'Manager discrepancy decision was not retained.');
+codRefuse(fn() => deliveryResolveRemittance($pdo, $manager['user_id'], $run,
+    'REPAYMENT_CONFIRMED', 'Duplicate decision.'), 'already been recorded');
+
+
+// Preserve the original COD receipt and reviewed courier remittance during a later refund.
+$codBillBefore = cashBillDetails($pdo, $cashier, $bill);
+cashRecordBillChange($pdo, $manager['user_id'], $bill, $codBillBefore['version'],
+    'correction', '120.00', 'Corrected an overcharged delivery invoice.', true);
+$codBillCorrected = cashBillDetails($pdo, $cashier, $bill);
+codAssert($codBillCorrected['case_state'] === 'CLOSED' &&
+    $codBillCorrected['refund_due_cents'] === 500 &&
+    $codBillCorrected['balance_cents'] === 0,
+    'Post-delivery COD correction did not calculate the PHP 5 refund due.');
+cashRecordBillChange($pdo, $cashier['user_id'], $bill, $codBillCorrected['version'],
+    'refund', '5.00', 'Returned the corrected COD overpayment.', true);
+$codBillRefunded = cashBillDetails($pdo, $cashier, $bill);
+codRefuse(fn() => cashRecordBillChange($pdo, $cashier['user_id'], $bill,
+    $codBillCorrected['version'], 'refund', '5.00',
+    'Duplicate COD refund from a stale screen.', true), 'bill changed');
+codRefuse(fn() => cashRecordBillChange($pdo, $cashier['user_id'], $bill,
+    $codBillRefunded['version'], 'refund', '0.01',
+    'COD refund beyond remaining due.', true), 'refund due');
+codAssert($codBillRefunded['refund_due_cents'] === 0 &&
+    count($codBillRefunded['payments']) === 1 &&
+    $codBillRefunded['payments'][0]['payment_method'] === 'CASH_ON_DELIVERY' &&
+    $codBillRefunded['payments'][0]['amount'] === '125.00',
+    'Post-delivery refund changed the original COD receipt.');
+$remittanceAfterRefund = $pdo->query('SELECT remittance_status,expected_amount,counted_amount
+    FROM delivery_cash_remittances WHERE delivery_run_id=' . $run)->fetch();
+codAssert($remittanceAfterRefund['remittance_status'] === 'REVIEWED' &&
+    $remittanceAfterRefund['expected_amount'] === '125.00' &&
+    $remittanceAfterRefund['counted_amount'] === '124.00',
+    'Customer refund changed the separately reviewed courier remittance.');
+
+$returnTicket = codInsert($pdo,
+    "INSERT INTO repair_tickets (ticket_code,record_stage,case_state,customer_id,intake_branch_id,
+        accountable_branch_id,accepted_by_user_id,arrival_method,intake_date,issued_at,
+        terms_accepted,terms_signature_path,terms_signed_at)
+     VALUES (?,'ISSUED','OPEN',?,?,?,?,'WALK_IN',UTC_DATE(),UTC_TIMESTAMP(),1,'fixture',UTC_TIMESTAMP())",
+    [$token . 'R', $customer, $branch, $branch, $manager['user_id']]);
+$returnDevice = codInsert($pdo,
+    "INSERT INTO ticket_devices (ticket_id,child_sequence,item_code,device_type_snapshot,reported_symptoms,
+        condition_notes,serial_number_snapshot,accessory_checklist_completed,repair_status,custody_state,physical_location_id)
+     VALUES (?,1,?,'Laptop','Battery fault','Checked',?,1,'READY_FOR_PICKUP','AT_LOCATION',?)",
+    [$returnTicket, $token . '-R1', $token . '-serial-r', $location]);
+$returnBill = codInsert($pdo,
+    "INSERT INTO repair_bills (ticket_id,version_no,bill_number,bill_status,subtotal,total_amount,
+        prepared_by_user_id,issued_at)
+     VALUES (?,1,?,'ISSUED',50.00,50.00,?,UTC_TIMESTAMP())",
+    [$returnTicket, 'COD-R-' . strtoupper($token), $manager['user_id']]);
+$cancelRun = deliveryAssignRun($pdo, $manager['user_id'], $returnTicket, $courier['user_id'],
+    'Second private address', 'Return Recipient', '09171111111', 'Cancellation test');
+deliveryCancelAssignedRun($pdo, $manager['user_id'], $cancelRun,
+    'Customer changed the delivery arrangement before dispatch.', true);
+$cancelled = $pdo->query("SELECT r.run_status, i.item_status, d.custody_state
+    FROM delivery_runs r
+    JOIN delivery_run_items i ON i.delivery_run_id = r.delivery_run_id
+    JOIN ticket_devices d ON d.ticket_device_id = i.ticket_device_id
+    WHERE r.delivery_run_id = " . $cancelRun)->fetch();
+codAssert($cancelled['run_status'] === 'CANCELLED' &&
+    $cancelled['item_status'] === 'CANCELLED' && $cancelled['custody_state'] === 'AT_LOCATION',
+    'Pre-dispatch cancellation did not release the device while preserving branch custody.');
+$returnRun = deliveryAssignRun($pdo, $manager['user_id'], $returnTicket, $courier['user_id'],
+    'Second private address', 'Return Recipient', '09171111111', 'Return test');
+deliveryDispatchRun($pdo, $courier['user_id'], $returnRun);
+deliveryRecordAttempt($pdo, $courier['user_id'], $returnRun, 'CUSTOMER_UNAVAILABLE',
+    'Customer unavailable again.', '', '', '', '', '');
+deliveryReturnRun($pdo, $manager['user_id'], $returnRun, $location,
+    'Courier physically returned the device to the branch bench.', true);
+$returned = $pdo->query('SELECT repair_status,custody_state,physical_location_id
+    FROM ticket_devices WHERE ticket_device_id=' . $returnDevice)->fetch();
+codAssert($returned['repair_status'] === 'READY_FOR_PICKUP' &&
+    $returned['custody_state'] === 'AT_LOCATION' &&
+    (int) $returned['physical_location_id'] === $location,
+    'Failed delivery return did not restore branch custody.');
+codAssert((int) $pdo->query('SELECT COUNT(*) FROM repair_bill_payments WHERE bill_id=' . $returnBill)->fetchColumn() === 0,
+    'Failed delivery return unexpectedly created a COD payment.');
+codAssert((int) $pdo->query('SELECT COUNT(*) FROM delivery_cash_remittances WHERE delivery_run_id=' . $returnRun)->fetchColumn() === 0,
+    'Failed delivery return unexpectedly created a cash remittance.');
+
+// After physical return, normal counter settlement and later bill correction/refund may resume.
+$staleReturnBill = cashBillDetails($pdo, $cashier, $returnBill);
+cashRecordPayment($pdo, $cashier['user_id'], $returnBill, $staleReturnBill['version'],
+    '50.00', bin2hex(random_bytes(32)));
+$paidReturnBill = cashBillDetails($pdo, $cashier, $returnBill);
+codRefuse(fn() => cashRecordBillChange($pdo, $manager['user_id'], $returnBill,
+    $staleReturnBill['version'], 'correction', '40.00',
+    'Stale correction after counter payment.', true), 'bill changed');
+cashRecordBillChange($pdo, $manager['user_id'], $returnBill, $paidReturnBill['version'],
+    'correction', '40.00', 'Corrected charge after failed delivery return.', true);
+$correctedReturnBill = cashBillDetails($pdo, $cashier, $returnBill);
+codAssert($correctedReturnBill['refund_due_cents'] === 1000 &&
+    $correctedReturnBill['balance_cents'] === 0,
+    'Post-return bill correction did not calculate the PHP 10 refund due.');
+cashRecordBillChange($pdo, $cashier['user_id'], $returnBill, $correctedReturnBill['version'],
+    'refund', '10.00', 'Returned excess counter payment.', true);
+$refundedReturnBill = cashBillDetails($pdo, $cashier, $returnBill);
+codRefuse(fn() => cashRecordBillChange($pdo, $cashier['user_id'], $returnBill,
+    $correctedReturnBill['version'], 'refund', '10.00',
+    'Duplicate refund from stale screen.', true), 'bill changed');
+codRefuse(fn() => cashRecordBillChange($pdo, $cashier['user_id'], $returnBill,
+    $refundedReturnBill['version'], 'refund', '0.01',
+    'Refund beyond remaining due.', true), 'refund due');
+codAssert($refundedReturnBill['refund_due_cents'] === 0 &&
+    count($refundedReturnBill['payments']) === 1 &&
+    $refundedReturnBill['payments'][0]['amount'] === '50.00',
+    'Refund rewrote the original cash receipt or left a refund due.');
+$stillAtBranch = $pdo->query('SELECT custody_state,physical_location_id FROM ticket_devices WHERE ticket_device_id=' .
+    $returnDevice)->fetch();
+codAssert($stillAtBranch['custody_state'] === 'AT_LOCATION' &&
+    (int) $stillAtBranch['physical_location_id'] === $location,
+    'Financial correction/refund changed physical device custody.');
+
+// An overage is a separate physical discrepancy: only an independent manager may accept it.
+$overTicket = codInsert($pdo,
+    "INSERT INTO repair_tickets (ticket_code,record_stage,case_state,customer_id,intake_branch_id,
+        accountable_branch_id,accepted_by_user_id,arrival_method,intake_date,issued_at,
+        terms_accepted,terms_signature_path,terms_signed_at)
+     VALUES (?,'ISSUED','OPEN',?,?,?,?,'WALK_IN',UTC_DATE(),UTC_TIMESTAMP(),1,'fixture',UTC_TIMESTAMP())",
+    [$token . 'O', $customer, $branch, $branch, $manager['user_id']]);
+$overDevice = codInsert($pdo,
+    "INSERT INTO ticket_devices (ticket_id,child_sequence,item_code,device_type_snapshot,reported_symptoms,
+        condition_notes,serial_number_snapshot,accessory_checklist_completed,repair_status,custody_state,physical_location_id)
+     VALUES (?,1,?,'Laptop','Power fault','Checked',?,1,'READY_FOR_PICKUP','AT_LOCATION',?)",
+    [$overTicket, $token . '-O1', $token . '-serial-o', $location]);
+$overBill = codInsert($pdo,
+    "INSERT INTO repair_bills (ticket_id,version_no,bill_number,bill_status,subtotal,total_amount,
+        prepared_by_user_id,issued_at)
+     VALUES (?,1,?,'ISSUED',125.00,125.00,?,UTC_TIMESTAMP())",
+    [$overTicket, 'COD-O-' . strtoupper($token), $manager['user_id']]);
+$overRun = deliveryAssignRun($pdo, $manager['user_id'], $overTicket, $courier['user_id'],
+    'Third private address', 'Overage Recipient', '09172222222', 'Overage review');
+deliveryDispatchRun($pdo, $courier['user_id'], $overRun);
+deliveryRecordAttempt($pdo, $courier['user_id'], $overRun, 'DELIVERED',
+    '', 'Your repaired device was delivered.', 'Overage Recipient', 'CUSTOMER', 'yes', '125.00');
+deliveryReceiveRemittance($pdo, $cashier['user_id'], $overRun, '126.00',
+    'PHP 1.00 excess physically counted and recorded.');
+deliveryReviewRemittance($pdo, $manager['user_id'], $overRun,
+    'Independently checked the counted cash against the courier handover.');
+codRefuse(fn() => deliveryResolveRemittance($pdo, $manager['user_id'], $overRun,
+    'REPAYMENT_CONFIRMED', 'No shortage exists.'), 'only valid for a cash shortage');
+codRefuse(fn() => deliveryResolveRemittance($pdo, $cashier['user_id'], $overRun,
+    'VARIANCE_ACCEPTED', 'Cashier cannot approve own cash count.'), 'only an administrator or manager');
+deliveryResolveRemittance($pdo, $manager['user_id'], $overRun,
+    'VARIANCE_ACCEPTED', 'Manager physically verified the PHP 1.00 overage.');
+$overResolution = $pdo->query('SELECT decision, decision_note FROM delivery_remittance_resolutions
+    WHERE remittance_id = (SELECT remittance_id FROM delivery_cash_remittances
+        WHERE delivery_run_id = ' . (int) $overRun . ')')->fetch();
+codAssert($overResolution['decision'] === 'VARIANCE_ACCEPTED' &&
+    $overResolution['decision_note'] === 'Manager physically verified the PHP 1.00 overage.',
+    'Overage acceptance evidence was not retained.');
+$overAccounting = $pdo->query('SELECT
+        (SELECT COUNT(*) FROM repair_bill_payments WHERE bill_id = ' . (int) $overBill . ') AS payment_count,
+        (SELECT COALESCE(SUM(amount), 0) FROM repair_bill_payments WHERE bill_id = ' . (int) $overBill . ') AS payment_total,
+        (SELECT total_amount FROM repair_bills WHERE bill_id = ' . (int) $overBill . ') AS bill_total,
+        (SELECT expected_amount FROM delivery_cash_remittances WHERE delivery_run_id = ' . (int) $overRun . ') AS expected_cash,
+        (SELECT counted_amount FROM delivery_cash_remittances WHERE delivery_run_id = ' . (int) $overRun . ') AS counted_cash')->fetch();
+codAssert((int) $overAccounting['payment_count'] === 1 &&
+    $overAccounting['payment_total'] === '125.00' &&
+    $overAccounting['bill_total'] === '125.00' &&
+    $overAccounting['expected_cash'] === '125.00' &&
+    $overAccounting['counted_cash'] === '126.00',
+    'Overage decision changed the original payment, bill, expected cash or physical count.');
+codRefuse(fn() => deliveryResolveRemittance($pdo, $manager['user_id'], $overRun,
+    'VARIANCE_ACCEPTED', 'Duplicate overage decision.'), 'already been recorded');
+
+echo "PASS: COD delivery, failed physical return, post-return correction/refund, stale-write and custody safeguards.\n";
