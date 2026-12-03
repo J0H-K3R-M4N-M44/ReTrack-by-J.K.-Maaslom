@@ -76,6 +76,10 @@ These are positive source observations only; they do not replace host-level veri
 
 The first exact-branch run exposed an existing migration-runner defect: it snapshots the pending migration list once. When `customer_interactions.sql` creates the interaction tables, the dependent `customer_request_categories.sql` becomes pending only afterward, so the same run stops with an incomplete-upgrade error. The role foundation itself was reported ready and the policy contract passed. The runner is being changed to re-evaluate pending migrations after each file and stop if a selected migration fails to resolve its own condition. The existing disposable migration suite asserts the category column after upgrade, so this repair is covered by the same test.
 
+### 9. Stale legacy Front Desk test expectation — confirmed and aligned
+
+The existing workspace service and navigation already allow both `INTAKE_AGENT` and `CASHIER` to open intake and cash workflows, consistent with the approved Front Desk permission merge. `tests/staff-workspace.php` still asserted that Intake Agent must be denied the cash desk. That stale assertion caused a separate CI failure after the migration runner was repaired. The regression now asserts the approved combined Front Desk capability while keeping the two user identities separate. This does not merge accounts or change historical actor IDs.
+
 ## Implementation checkpoint — 4 December 2026
 
 On `integrity-review-2026-12-04`, the first safe foundation slice has been added:
