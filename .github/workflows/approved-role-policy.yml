@@ -1,0 +1,31 @@
+name: Approved role policy tests
+
+on:
+  push:
+    branches: [role-model-approved-2026-12-03]
+    paths:
+      - 'app/authorization/**'
+      - 'tests/authorization-policy.php'
+      - '.github/workflows/approved-role-policy.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/authorization/**'
+      - 'tests/authorization-policy.php'
+      - '.github/workflows/approved-role-policy.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  role-policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check policy and test syntax
+        run: |
+          php -l app/authorization/policy.php
+          php -l tests/authorization-policy.php
+      - name: Verify role and branch capability boundaries
+        run: php tests/authorization-policy.php
