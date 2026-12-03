@@ -264,3 +264,15 @@ The notice contrast test is automated across all three themes; screenshots are a
 **Remaining acceptance:** manual screenshot inspection, real-device touch review, assistive-technology/screen-reader review and final P1–P4 diff audit remain pending. The automated browser checks are not a substitute for these tasks.
 
 Keep UAT frozen and do not merge/deploy.
+
+
+**Final CSS cascade/scope audit — 3 December 2026:**
+
+- Confirmed the operational console stylesheet order in both `views/console/home.php` and `admin/dashboard.php`: `dashboard.css` loads before `workspace.css` and `workspace-design.css`. The later, more-specific `.rt-layout .dashboard-card` rule therefore overrides the legacy 220ms card transition only inside the modern staff shell.
+- Confirmed P1/P2 transitions use explicit properties and shared timing tokens; no `transition: all` was found in the audited motion blocks. The staff rail width snaps (no animated geometry), fine-pointer media queries gate hover transforms, and the global `css/base.css` reduced-motion rule plus staff-specific overrides disable transitions/animations.
+- Confirmed visible focus outlines are defined separately from transition declarations and remain immediate; keyboard focus and reduced-motion browser assertions exist in `tests/staff-motion-browser.mjs`.
+- Confirmed customer estimate button motion is scoped to `.public-body .public-button`; the customer repair timeline remains static and reduced-motion removes button transitions/filters.
+- Legacy dashboard selectors in `css/dashboard.css` remain global for pages outside `.rt-layout`. This was not broadened or rewritten in this visual pass; any future cleanup must first inventory those legacy routes and test them separately.
+- No PHP, JavaScript application behavior, routes, database, permission, financial, repair, payment or custody logic changed during this audit.
+
+**Audit outcome:** no blocking cascade or selector-scope defect was identified in the reviewed P1–P4 motion rules. This is a source-level audit, not a substitute for a complete manual visual, physical-device touch or assistive-technology review. Those acceptance items remain open.
