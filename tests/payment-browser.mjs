@@ -245,7 +245,7 @@ try {
   await countReview.locator('[name=reason]').fill(
     'Independent recount verified the additional usable batteries before approval.');
   await countReview.locator('[name=confirm]').check();
-  await press(admin,'Record count decision');
+  await press(lossReviewer,'Record count decision');
   await lossReviewer.getByRole('status').getByText('Count review decision recorded').waitFor();
   await lossReviewer.getByText('9.000', {exact:false}).first().waitFor();
   const receivingManager = await login('receiving_manager',1440);
@@ -264,14 +264,14 @@ try {
   await receivingManager.goto(base + '/admin/parts_transfers.php?branch=' + fixture.transfer_branch);
   await receivingManager.getByRole('heading', { name: 'Physical parts transfers' }).waitFor();
   await receivingManager.setViewportSize({width:360,height:900});
-  await checkWidth(admin);
+  await checkWidth(receivingManager);
   const item = receivingManager.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku});
   await item.locator('summary').filter({hasText:'Confirm receipt or report shortage'}).click();
   const firstReceipt = item.locator('form').filter({has: receivingManager.locator('button[value=receive]')});
   await firstReceipt.locator('[name=amount]').fill('1');
   await firstReceipt.locator('[name=note]').fill('One unit received; second expected unit missing from sealed box.');
   await firstReceipt.locator('[name=confirm]').check();
-  await press(admin,'Record physical receipt');
+  await press(receivingManager,'Record physical receipt');
   await receivingManager.getByRole('status').getByText('Physical receipt recorded', {exact:false}).waitFor();
   await receivingManager.getByText('Status EXCEPTION', {exact:false}).first().waitFor();
   const remaining = receivingManager.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku});
