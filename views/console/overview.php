@@ -17,9 +17,8 @@ $rtRowsTitle = '';
 $rtRowsNote = '';
 $rtEmptyText = 'There are no matching records in your assigned scope.';
 
-switch ($role) {
-    case 'MANAGER':
-    case 'ADMIN':
+switch ($canonicalRole) {
+    case RT_ROLE_BRANCH_MANAGER:
         $rtCards = [
             [
                 'label' => 'Open repairs',
@@ -61,8 +60,7 @@ switch ($role) {
         $rtEmptyText = 'No active repairs are currently listed in your assigned branches.';
         break;
 
-    case 'INTAKE_AGENT':
-    case 'CASHIER':
+    case RT_ROLE_FRONT_DESK:
         $rtCards = [
             [
                 'label' => 'My saved intake drafts',
@@ -72,13 +70,6 @@ switch ($role) {
                 'icon' => 'drafts',
             ],
             [
-                'label' => 'Open repairs',
-                'value' => $rtActiveTotal,
-                'note' => 'Issued devices in assigned branches',
-                'tip' => 'Counts open issued devices in the branches assigned to your account.',
-                'icon' => 'repairs',
-            ],
-            [
                 'label' => 'Non-draft bill records',
                 'value' => $rtCashTotal,
                 'note' => 'Issued bills in your branch scope',
@@ -86,18 +77,17 @@ switch ($role) {
                 'icon' => 'cash',
             ],
             [
-                'label' => 'Ready for pickup',
-                'value' => $rtStatusTotal('READY_FOR_PICKUP'),
-                'note' => 'Repair marked ready',
-                'tip' => 'Ready for pickup devices awaiting counter settlement and handover.',
-                'icon' => 'ready',
+                'label' => 'Assigned counter branches',
+                'value' => count($branches),
+                'note' => 'Your authorized branch scope',
+                'tip' => 'Front Desk permissions are limited to the active branch assignments shown here.',
+                'icon' => 'branch',
             ],
         ];
         $rtActions = [
             ['New intake', 'Start a new customer check-in and save a draft.', 'intake_create.php', 'intake'],
             ['Saved drafts', 'Reopen an incomplete intake record.', 'staff_home.php?view=drafts', 'drafts'],
             ['Cash desk', 'Search issued bills and record counter cash.', 'staff_home.php?view=cash', 'cash'],
-            ['Repair queue', 'Check the current stage of issued devices.', 'staff_home.php?view=queue', 'queue'],
         ];
         $rtRows = $overviewDrafts['rows'] ?? [];
         $rtRowsType = 'draft';
@@ -106,7 +96,7 @@ switch ($role) {
         $rtEmptyText = 'No saved intake drafts are waiting for completion.';
         break;
 
-    case 'TECHNICIAN':
+    case RT_ROLE_TECHNICIAN:
         $rtCapacity = technicianActiveLimit();
         $rtRemaining = max(0, $rtCapacity - (int) $activeLoad);
         $rtCards = [
@@ -150,7 +140,7 @@ switch ($role) {
         $rtEmptyText = 'No open devices are currently assigned to you.';
         break;
 
-    case 'COURIER':
+    case RT_ROLE_COURIER:
         $rtOpenTransfers = (int) ($overviewTransfers['total'] ?? 0);
         $rtHistoryTransfers = (int) ($overviewTransferHistory['total'] ?? 0);
         $rtCards = [
@@ -181,7 +171,7 @@ switch ($role) {
         $rtEmptyText = 'No open handovers are currently listed for your assigned branches.';
         break;
 
-    case 'VIEWER':
+    case RT_ROLE_VIEWER:
     default:
         $rtCards = [
             [
