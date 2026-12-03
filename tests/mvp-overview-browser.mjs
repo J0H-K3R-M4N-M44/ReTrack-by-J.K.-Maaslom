@@ -135,10 +135,17 @@ try {
   await page.waitForURL('**/admin/dashboard.php');
   assert.equal(new URL(page.url()).pathname, '/admin/dashboard.php',
     'Super Admin was not redirected out of the branch workspace.');
-  await page.goto(base + '/admin/dashboard.php?tab=overview');
+  const overviewResponse = await page.goto(base + '/admin/dashboard.php?tab=overview');
   await page.waitForLoadState('load');
+  const overviewState = await page.evaluate(() => ({
+    title: document.title,
+    headings: [...document.querySelectorAll('h1,h2')].map(element => element.innerText),
+    body: document.body.innerText.slice(0, 900),
+  }));
+  assert.equal(overviewResponse?.status(), 200,
+    'Platform dashboard returned a non-200 response: ' + page.url() + ' ' + JSON.stringify(overviewState));
   assert.equal(await page.getByRole('heading', { name: 'Operations overview' }).count(), 1,
-    'Platform overview did not render after the branch workspace redirect: ' + page.url());
+    'Platform overview did not render after the branch workspace redirect: ' + page.url() + ' ' + JSON.stringify(overviewState));
   assert.equal(await page.getByText('Under construction', { exact: true }).count(), 0);
   assert.equal(await page.locator('.construction-mark').count(), 0);
   const quick = page.getByRole('navigation', { name: 'Quick actions' });
