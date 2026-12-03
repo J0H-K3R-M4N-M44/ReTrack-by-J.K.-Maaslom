@@ -242,7 +242,7 @@ for ($i = 0; $i < 13; $i++) {
 }
 $page = staffList($pdo, 1, ['q' => 'Paging Staff', 'page' => '2']);
 ensure(
-    $page['total'] === 13 && count($page['rows']) === 1 && $page['from'] === 13,
+    $page['total'] === 13 && count($page['rows']) === 3 && $page['from'] === 11 && $page['to'] === 13,
     'Staff pagination',
 );
 // Active staff can reset passwords; password changes invalidate earlier sessions.
