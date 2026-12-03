@@ -72,4 +72,16 @@ policyAssert(!rtCanAccessBranchCapability(
     'BRANCH_MANAGER', 'not.a.capability', [8], 8, true, true
 ), 'Unknown capability must fail closed');
 
+// Additional fail-closed edge cases.
+policyAssert(rtCanonicalRole('admin') === null, 'Role matching must remain exact');
+policyAssert(rtCanonicalRole('SUPER_ADMIN ') === null, 'Whitespace-altered role must fail closed');
+policyAssert(!rtRoleHasCapability('UNKNOWN', 'branch.operations.view'), 'Unknown role cannot receive capabilities');
+policyAssert(!rtRoleHasCapability('BRANCH_MANAGER', '*'), 'Wildcard capability must never be granted');
+policyAssert(rtHasExplicitBranchAssignment(['8'], 8, true, true), 'Numeric-string assignment should be accepted');
+policyAssert(!rtHasExplicitBranchAssignment([8.0], 8, true, true), 'Unexpected numeric types must fail closed');
+policyAssert(!rtHasExplicitBranchAssignment([8], 0, true, true), 'Invalid resource branch must fail closed');
+policyAssert(!rtHasExplicitBranchAssignment([8], -8, true, true), 'Negative resource branch must fail closed');
+policyAssert(!rtCanAccessBranchCapability('SUPER_ADMIN', 'branch.operations.view', [8], 8, true, true), 'Super Admin must not inherit branch operations');
+policyAssert(!rtCanAccessBranchCapability('FRONT_DESK', 'finance.exception.approve', [8], 8, true, true), 'Front Desk must never approve financial exceptions');
+
 echo "PASS: canonical role policy, capability separation and explicit branch scope.\n";
