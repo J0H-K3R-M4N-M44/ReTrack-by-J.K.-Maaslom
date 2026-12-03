@@ -142,6 +142,7 @@ $stocktakeController = file_get_contents($root . '/admin/stocktaking.php');
 financialMigrationAssert(
     str_contains((string) $stocktakeService, "in_array(\$role,['BRANCH_MANAGER','MANAGER'],true)") &&
     str_contains((string) $stocktakeService, 'stocktakeAccess($pdo,$actor,$branch);') &&
+    !str_contains((string) $stocktakeService, 'stockAuthorizeManager(') &&
     !str_contains((string) $stocktakeService, "if (\$role!=='ADMIN')") &&
     str_contains((string) $stocktakeController, "requireRoles(['BRANCH_MANAGER','MANAGER'])") &&
     str_contains((string) $stocktakeController, "'BRANCH_MANAGER','MANAGER'"),
