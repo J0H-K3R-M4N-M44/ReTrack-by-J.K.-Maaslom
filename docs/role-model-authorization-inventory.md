@@ -423,3 +423,16 @@ Added `tests/financial-exception-migration-contract.php` and wired it into the a
 **Limits:** this is a schema and static-contract checkpoint only. No MySQL DDL was executed; no database-backed behavior, transaction, concurrency, or rollback test was run. No runtime financial authorization changed, and existing direct void/refund/correction services remain temporarily active until replaced in a tested service/controller slice.
 
 **Next:** implement request creation, independent same-branch Branch Manager decision, and atomic execution in the payment repository; add disposable-MySQL regression coverage before wiring the new workflow into the cash UI.
+
+## Financial exception service API checkpoint — 2026-12-03
+
+Added payment-repository service entry points for persisted financial exception submission and independent Branch Manager decision/execution. Submission supports unpaid bill void requests, paid bill total corrections, and refunds. The service locks and revalidates the bill, checks canonical requester roles and branch scope, rejects duplicate pending requests, stores a hash of the one-use nonce, and audits the request. Identical nonce retries return the existing request ID; nonce reuse with different payload is refused.
+
+The decision service requires an active assigned \`BRANCH_MANAGER\`, rejects self-approval, locks the bill and request, and revalidates the current bill version and delivery/payment/change state. It commits rejection or stale outcomes without financial mutation. Approval executes the bill void or inserts the bill-change ledger row and marks the request approved in the same transaction. The independent checker is the actor on a correction/refund ledger row.
+
+Added static service-contract assertions and included payment repository syntax lint and the contract test in the approved-role workflow.
+
+**Not complete:** the cash controller/UI still uses the legacy direct void/refund/correction mutators, which remain callable and bypass the new maker/checker workflow. The new API is not yet exposed in the UI. The static test does not exercise MySQL behavior. No disposable-MySQL service tests, concurrency tests, rollback injection, or UI regression have been run; no CI result for this latest service commit has been confirmed. Do not treat the new functions as an active end-to-end control until regression tests pass and legacy paths are removed.
+
+**Next:** implement disposable-MySQL service tests for authorized and denied roles, same-branch independent approval, self/cross-branch/inactive-account denial, duplicate nonce and pending-request behavior, stale requests, and transaction rollback. Only after those tests pass should the cash controller be migrated and the direct mutators disabled.
+
