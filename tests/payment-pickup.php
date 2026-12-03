@@ -254,6 +254,98 @@ $pdo->prepare("INSERT INTO repair_quote_items (quote_id,item_type,description,qu
     VALUES (?,'LABOR','Battery diagnosis',1,75,75)")->execute([$voidQuote]);
 $voidVersion = cashTicketVersion(cashPageTicket($pdo, $manager, $voidTicket));
 $voidBill = cashIssueFinalBill($pdo, $manager['user_id'], $voidTicket, $voidVersion);
+
+if (in_array('--financial-exceptions', $argv, true)) {
+    $makeActor = static function (string $role, int $assignedBranch) use ($pdo, $run): int {
+        $email = $run . '-' . strtolower($role) . '-' . bin2hex(random_bytes(3)) . '@example.test';
+        $id = insertFixture($pdo,
+            'INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,?)',
+            ['Exception ' . $role, $email, 'unused', $role]);
+        $pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)')
+            ->execute([$id, $assignedBranch]);
+        return $id;
+    };
+    $makerManager = $makeActor('BRANCH_MANAGER', $branch);
+    $checkerManager = $makeActor('BRANCH_MANAGER', $branch);
+    $frontDesk = $makeActor('FRONT_DESK', $branch);
+    $superAdmin = $makeActor('SUPER_ADMIN', $branch);
+    $otherBranch = insertFixture($pdo,
+        'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
+        [$run . '-OTHER', 'Exception isolation branch']);
+    $otherManager = $makeActor('BRANCH_MANAGER', $otherBranch);
+
+    $voidRecord = cashBillDetails($pdo, $first, $voidBill);
+    $makerNonce = bin2hex(random_bytes(32));
+    $makerRequest = cashRequestBillException(
+        $pdo, $makerManager, $voidBill, $voidRecord['version'], 'VOID', null,
+        'Duplicate bill created during counter review.', $makerNonce, true,
+    );
+    expectRefusal(
+        fn() => cashDecideBillException($pdo, $makerManager, $makerRequest, true, ''),
+        'requester cannot approve',
+    );
+    expectRefusal(
+        fn() => cashDecideBillException($pdo, $otherManager, $makerRequest, true, ''),
+        'unavailable or outside',
+    );
+    expectRefusal(
+        fn() => cashDecideBillException($pdo, $superAdmin, $makerRequest, true, ''),
+        'Only an assigned Branch Manager',
+    );
+    expectResult(
+        cashDecideBillException($pdo, $checkerManager, $makerRequest, true, 'Verified duplicate bill. ') === 'APPROVED',
+        'Independent same-branch Branch Manager should approve and execute the void.',
+    );
+    expectResult(
+        cashRequestBillException(
+            $pdo, $makerManager, $voidBill, $voidRecord['version'], 'VOID', null,
+            'Duplicate bill created during counter review.', $makerNonce, true,
+        ) === $makerRequest,
+        'An identical nonce retry must return the existing request after execution.',
+    );
+    expectResult(
+        cashBillDetails($pdo, $first, $voidBill)['bill_status'] === 'VOIDED',
+        'Approved exception must void the bill.',
+    );
+
+    $primaryVersion = cashTicketVersion(cashPageTicket($pdo, $manager, $ticket));
+    $primaryBill = cashIssueFinalBill($pdo, $manager['user_id'], $ticket, $primaryVersion);
+    $primaryRecord = cashBillDetails($pdo, $first, $primaryBill);
+    expectRefusal(
+        fn() => cashRequestBillException(
+            $pdo, $superAdmin, $primaryBill, $primaryRecord['version'], 'VOID', null,
+            'Unauthorized governance request.', bin2hex(random_bytes(32)), true,
+        ),
+        'cannot request',
+    );
+    $frontNonce = bin2hex(random_bytes(32));
+    $frontRequest = cashRequestBillException(
+        $pdo, $frontDesk, $primaryBill, $primaryRecord['version'], 'VOID', null,
+        'Customer record was duplicated.', $frontNonce, true,
+    );
+    expectRefusal(
+        fn() => cashRequestBillException(
+            $pdo, $frontDesk, $primaryBill, $primaryRecord['version'], 'VOID', null,
+            'Second pending request.', bin2hex(random_bytes(32)), true,
+        ),
+        'already pending',
+    );
+    cashRecordPayment(
+        $pdo, $first['user_id'], $primaryBill, $primaryRecord['version'], '1.00',
+        bin2hex(random_bytes(32)),
+    );
+    expectResult(
+        cashDecideBillException($pdo, $checkerManager, $frontRequest, true, '') === 'STALE',
+        'A bill changed after submission must close as STALE without executing the void.',
+    );
+    expectResult(
+        cashBillDetails($pdo, $first, $primaryBill)['bill_status'] === 'ISSUED',
+        'A stale request must not mutate the bill.',
+    );
+    echo "PASS: financial exception maker/checker, branch isolation, self-approval, idempotency and stale-state controls.\\n";
+    exit();
+}
+
 $voidRecord = cashBillDetails($pdo, $first, $voidBill);
 $originalLineCount = count($voidRecord['items']);
 expectRefusal(fn() => cashVoidUnpaidBill($pdo, $first['user_id'], $voidBill,
