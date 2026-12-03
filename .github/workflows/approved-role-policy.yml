@@ -8,6 +8,10 @@ on:
       - 'app/console/workspace.php'
       - 'app/console/repository.php'
       - 'app/payments/repository.php'
+      - 'app/inventory/stocktaking.php'
+      - 'admin/stocktaking.php'
+      - 'tests/stocktaking.php'
+      - 'views/workspace/navigation.php'
       - 'admin/cash.php'
       - 'admin/cash-exceptions.php'
       - 'views/payments/**'
@@ -41,6 +45,10 @@ jobs:
         run: |
           php -l app/authorization/policy.php
           php -l app/payments/repository.php
+          php -l app/inventory/stocktaking.php
+          php -l admin/stocktaking.php
+          php -l tests/stocktaking.php
+          php -l views/workspace/navigation.php
           php -l app/console/workspace.php
           php -l app/console/repository.php
           php -l admin/cash.php
