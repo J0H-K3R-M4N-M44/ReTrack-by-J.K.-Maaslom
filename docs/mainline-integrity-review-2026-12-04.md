@@ -9,7 +9,7 @@
 
 **Mainline is not yet verified against the approved role and financial-control model.** The latest main commit message describes a Front Desk consolidation and Super Admin / Branch Manager separation, but the inspected PHP and schema still implement the legacy role model. A separate role-model branch contains a canonical capability policy, compatibility migration and additional financial exception work, but it has a separate root history and must not be bulk-merged into main.
 
-Do not treat this review as a production acceptance certificate. The review branch now contains a non-enforcing canonical role/capability policy, additive compatibility schema, and regression contracts. No existing controller or domain service has been switched to the new policy; the mainline runtime authorization behavior remains unchanged.
+Do not treat this review as a production acceptance certificate. The review branch now contains a non-enforcing canonical role/capability policy, additive compatibility schema, regression contracts, and a migration dependency sequencing repair. No existing controller or domain service has been switched to the new policy; the mainline runtime authorization behavior remains unchanged.
 
 ## Confirmed findings
 
@@ -71,6 +71,10 @@ These are positive source observations only; they do not replace host-level veri
 ### 7. Session lifetime documentation mismatch — medium
 
 `app/auth.php` currently expires staff sessions after 30 minutes and refreshes `last_activity` on every request. The workflow blueprint describes a 60-minute meaningful-inactivity timeout and explicitly excludes background polling from extending a session. This discrepancy needs a focused session-policy change and tests; do not change the timeout or polling behavior as part of the role/schema foundation.
+
+### 8. Migration dependency sequencing defect — confirmed by CI
+
+The first exact-branch run exposed an existing migration-runner defect: it snapshots the pending migration list once. When `customer_interactions.sql` creates the interaction tables, the dependent `customer_request_categories.sql` becomes pending only afterward, so the same run stops with an incomplete-upgrade error. The role foundation itself was reported ready and the policy contract passed. The runner is being changed to re-evaluate pending migrations after each file and stop if a selected migration fails to resolve its own condition. The existing disposable migration suite asserts the category column after upgrade, so this repair is covered by the same test.
 
 ## Implementation checkpoint — 4 December 2026
 
