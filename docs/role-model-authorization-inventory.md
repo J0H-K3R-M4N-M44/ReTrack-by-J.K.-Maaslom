@@ -382,3 +382,18 @@ Exact service and test inspection confirms the current legacy-role controls are 
 
 - `tests/payment-pickup.php`, `tests/stocktaking.php`, `tests/staff-management.php` are database-backed integration tests and require a disposable `repairtrack_test_*` MySQL database. Their existence or source inspection is not evidence they have executed in this session.
 - No test execution is claimed by this documentation commit. Runtime authorization remains unchanged.
+
+
+## Authorization regression baseline milestone — 2026-12-03
+
+The operation-level target contract has now been added to `docs/approved-role-model-permission-matrix.md`. It records the intended actor, branch scope, maker-checker requirements and explicit denials for intake, repair, billing, financial exceptions, inventory, inter-branch movement, delivery/COD/remittance, staff governance, audit/reporting and evidence downloads.
+
+The pure policy regression test now also freezes a deny baseline for sensitive role/capability pairs, verifies that governance capabilities cannot pass through the branch-operation helper, and verifies that the legacy Intake Agent and Cashier aliases do not gain approval or inventory-management powers.
+
+**Verification:** GitHub Actions run [47056610152](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47056610152) passed PHP syntax checks, the policy regression test and the additive role-migration contract test on commit `3cbfa3b60a94c6b6764c1d06015aa1f4a90dd183`.
+
+**Limits:** This is a policy-unit/static contract pass only. It does not execute payment, stocktaking, staff, inventory, delivery, evidence, report or audit service tests; it does not run MySQL migration tests; and it does not establish that controllers or services enforce the matrix. No runtime authorization behavior was changed.
+
+### Next required milestone
+
+Build the service-level regression baseline domain by domain, beginning with the highest-risk financial and inventory approval paths. Add canonical-role fixtures and direct-service negative tests using only a disposable `repairtrack_test_*` database. If the required MySQL test environment is unavailable, do not claim those tests passed and do not wire the policy into runtime authorization. After each service family has passing positive, negative, branch-isolation, maker-checker and concurrency tests, migrate that family to capability checks with fresh actor and resource validation.
