@@ -22,7 +22,13 @@ async function login(role, width = 1440) {
   await page.locator('#email').fill(fixture[role]);
   await page.locator('#password').fill(fixture.password);
   await page.getByRole('button', { name: 'Login', exact: true }).click();
-  await page.waitForURL('**/staff_home.php*');
+  try {
+    await page.waitForURL('**/staff_home.php*');
+  } catch (error) {
+    console.log('COD browser login diagnostic:', role, page.url(),
+      (await page.locator('body').innerText().catch(() => 'BODY UNAVAILABLE')).slice(0, 1800));
+    throw error;
+  }
   return page;
 }
 
