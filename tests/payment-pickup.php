@@ -34,7 +34,7 @@ function expectRefusal(callable $action, string $reason): void
     try {
         $action();
     } catch (DomainException $error) {
-        expectResult(str_contains($error->getMessage(), $reason), $error->getMessage());
+        expectResult(str_contains($error->getMessage(), $reason), 'Expected refusal fragment [' . $reason . '], received [' . $error->getMessage() . '].');
         return;
     }
     throw new RuntimeException('Expected refusal: ' . $reason);
