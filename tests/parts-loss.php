@@ -70,10 +70,9 @@ expectRefusal(fn()=>partsTransferReceive($pdo,$otherManager['user_id'],$itemA,
     '1.000','receive','2.000',$receiptNote,true),'pending approval');
 expectRefusal(fn()=>partsLossDecide($pdo,$cashier['user_id'],$caseId,
     'approve',$approval,true),'branch manager');
-// The shared fixture already assigns this receiving manager to the source branch.
- // Testing self-review denial must not insert that same assignment twice.
+// The receiving manager is deliberately restricted to the destination branch.
 expectRefusal(fn()=>partsLossDecide($pdo,$otherManager['user_id'],$caseId,
-    'approve',$approval,true),'different manager');
+    'approve',$approval,true),'not assigned');
 expectRefusal(fn()=>partsLossDecide($pdo,$manager['user_id'],$caseId,
     'approve',$approval,true),'dispatching manager');
 expectRefusal(fn()=>partsLossDecide($pdo,$reviewerId,$caseId,
