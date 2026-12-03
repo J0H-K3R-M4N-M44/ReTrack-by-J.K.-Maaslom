@@ -7,6 +7,16 @@ if (PHP_SAPI !== 'cli' || !isset($staff, $pdo)) {
 }
 require_once __DIR__ . '/../app/inventory/stock_ops.php';
 [$manager, $cashier, , $otherManager, $technician] = $staff;
+$branchManagerId=insertFixture($pdo,
+    "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'BRANCH_MANAGER')",
+    ['Canonical branch manager',"$run-stock-branch-manager@example.test",password_hash('fixture',PASSWORD_DEFAULT)]);
+stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
+    [$branchManagerId,$branch]);
+$superAdminId=insertFixture($pdo,
+    "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'ADMIN')",
+    ['Super Admin',"$run-stock-super-admin@example.test",password_hash('fixture',PASSWORD_DEFAULT)]);
+stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
+    [$superAdminId,$branch]);
 $part = insertFixture($pdo, 'INSERT INTO parts (sku,part_name) VALUES (?,?)',
     [$run . '-SHELF','Damaged pilot battery']);
 stockRun($pdo, 'INSERT INTO branch_inventory (branch_id,part_id,quantity_on_hand) VALUES (?,?,5)',
@@ -22,6 +32,16 @@ function checkShelf(PDO $pdo, int $branch, int $part, string $onHand): void
 }
 $reason = 'Physical recount verified and independently checked at shelf.';
 $damage = 'Damaged battery isolated in sealed quarantine container.';
+expectRefusal(fn()=>stockShelfAction($pdo,$superAdminId,$branch,$part,'5.000',0,
+    'count','4.000',$reason,true), 'branch manager');
+$canonicalPart=insertFixture($pdo,'INSERT INTO parts (sku,part_name) VALUES (?,?)',
+    [$run.'-CANONICAL','Canonical manager stock test']);
+stockRun($pdo,'INSERT INTO branch_inventory (branch_id,part_id,quantity_on_hand) VALUES (?,?,2)',
+    [$branch,$canonicalPart]);
+$canonicalState=pilotShelf($pdo,$branch,$canonicalPart);
+stockShelfAction($pdo,$branchManagerId,$branch,$canonicalPart,$canonicalState['on_hand'],
+    $canonicalState['movement_id'],'count','1.000',$reason,true);
+checkShelf($pdo,$branch,$canonicalPart,'1.000');
 expectRefusal(fn()=>stockShelfAction($pdo,$cashier['user_id'],$branch,$part,'5.000',0,
     'count','4.000',$reason,true), 'branch manager');
 expectRefusal(fn()=>stockShelfAction($pdo,$technician['user_id'],$branch,$part,'5.000',0,
@@ -131,15 +151,17 @@ expectResult(count($shelfQuarantines)===2,'Expected two separate shelf quarantin
 $releaseId=(int)$shelfQuarantines[0];
 $scrapId=(int)$shelfQuarantines[1];
 $reviewReason='Independently verified quantity, condition and sealed holding location.';
+expectRefusal(fn()=>stockDecideQuarantine($pdo,$superAdminId,$releaseId,
+    'RELEASE',$reviewReason,true),'branch manager');
 expectRefusal(fn()=>stockDecideQuarantine($pdo,$manager['user_id'],$releaseId,
     'RELEASE',$reviewReason,true),'different branch manager');
 expectRefusal(fn()=>stockDecideQuarantine($pdo,$cashier['user_id'],$releaseId,
     'RELEASE',$reviewReason,true),'branch manager');
-stockDecideQuarantine($pdo,$otherManager['user_id'],$releaseId,'RELEASE',$reviewReason,true);
+stockDecideQuarantine($pdo,$branchManagerId,$releaseId,'RELEASE',$reviewReason,true);
 checkShelf($pdo,$branch,$part,'4.000');
-expectRefusal(fn()=>stockDecideQuarantine($pdo,$otherManager['user_id'],$releaseId,
+expectRefusal(fn()=>stockDecideQuarantine($pdo,$branchManagerId,$releaseId,
     'RELEASE',$reviewReason,true),'already has a final disposition');
-stockDecideQuarantine($pdo,$otherManager['user_id'],$scrapId,'SCRAP',
+stockDecideQuarantine($pdo,$branchManagerId,$scrapId,'SCRAP',
     'Independently verified damage and consigned unit for permanent scrap.',true);
 checkShelf($pdo,$branch,$part,'4.000');
 expectResult((int)stockRun($pdo,'SELECT COUNT(*) FROM stock_quarantine_dispositions
@@ -150,7 +172,7 @@ expectResult((int)stockRun($pdo,"SELECT COUNT(*) FROM inventory_transactions
     ->fetchColumn()===1,'A quarantine release must create one positive stock movement.');
 $installedQuarantineId=(int)stockRun($pdo,"SELECT quarantine_id FROM stock_quarantines
     WHERE original_use_movement_id=?",[$firstUse])->fetchColumn();
-stockDecideQuarantine($pdo,$otherManager['user_id'],$installedQuarantineId,
+stockDecideQuarantine($pdo,$branchManagerId,$installedQuarantineId,
     'SCRAP','Broken SSD verified and sent to secure disposal; no usable stock recovered.',true);
 checkShelf($pdo,$branch,$replacementPart,'0.000');
 
@@ -163,6 +185,8 @@ checkShelf($pdo,$branch,$part,'4.000');
 $reviewId=(int)stockRun($pdo,"SELECT stock_count_review_id FROM stock_count_reviews
     WHERE branch_id=? AND part_id=? AND status='PENDING'",[$branch,$part])->fetchColumn();
 expectResult($reviewId>0,'Pending second-person count request missing.');
+expectRefusal(fn()=>stockDecideCount($pdo,$superAdminId,$reviewId,
+    'approve',$reviewReason,true),'branch manager');
 expectRefusal(fn()=>stockShelfAction($pdo,$manager['user_id'],$branch,$part,'4.000',
     $state['movement_id'],'count','10.000',$reason,true),'already awaits');
 expectRefusal(fn()=>stockDecideCount($pdo,$manager['user_id'],$reviewId,
@@ -173,11 +197,11 @@ expectRefusal(fn()=>stockDecideCount($pdo,$cashier['user_id'],$reviewId,
 stockShelfAction($pdo,$manager['user_id'],$branch,$part,'4.000',$state['movement_id'],
     'quarantine','1.000',$damage,true);
 checkShelf($pdo,$branch,$part,'3.000');
-expectRefusal(fn()=>stockDecideCount($pdo,$otherManager['user_id'],$reviewId,
+expectRefusal(fn()=>stockDecideCount($pdo,$branchManagerId,$reviewId,
     'approve',$reviewReason,true),'Stock changed');
-stockDecideCount($pdo,$otherManager['user_id'],$reviewId,
+stockDecideCount($pdo,$branchManagerId,$reviewId,
     'reject','Fresh shelf count is required after newly quarantined damage.',true);
-expectRefusal(fn()=>stockDecideCount($pdo,$otherManager['user_id'],$reviewId,
+expectRefusal(fn()=>stockDecideCount($pdo,$branchManagerId,$reviewId,
     'approve',$reviewReason,true),'no longer pending');
 $state=pilotShelf($pdo,$branch,$part);
 expectResult(stockShelfAction($pdo,$manager['user_id'],$branch,$part,$state['on_hand'],
@@ -185,9 +209,9 @@ expectResult(stockShelfAction($pdo,$manager['user_id'],$branch,$part,$state['on_
     'Corrected high discrepancy should still await independent review.');
 $newId=(int)stockRun($pdo,"SELECT stock_count_review_id FROM stock_count_reviews
     WHERE branch_id=? AND part_id=? AND status='PENDING'",[$branch,$part])->fetchColumn();
-stockDecideCount($pdo,$otherManager['user_id'],$newId,'approve',$reviewReason,true);
+stockDecideCount($pdo,$branchManagerId,$newId,'approve',$reviewReason,true);
 checkShelf($pdo,$branch,$part,'9.000');
-expectRefusal(fn()=>stockDecideCount($pdo,$otherManager['user_id'],$newId,
+expectRefusal(fn()=>stockDecideCount($pdo,$branchManagerId,$newId,
     'approve',$reviewReason,true),'no longer pending');
 expectResult((int)stockRun($pdo,"SELECT COUNT(*) FROM inventory_transactions
     WHERE reference_code=?",['COUNT-APPROVED-'.$newId])->fetchColumn()===1,
@@ -200,7 +224,7 @@ expectResult(stockShelfAction($pdo,$manager['user_id'],$branch,$part,$state['on_
     'Repeated small counts must not bypass independent approval.');
 $cancelId=(int)stockRun($pdo,"SELECT stock_count_review_id FROM stock_count_reviews
     WHERE branch_id=? AND part_id=? AND status='PENDING'",[$branch,$part])->fetchColumn();
-expectRefusal(fn()=>stockDecideCount($pdo,$otherManager['user_id'],$cancelId,
+expectRefusal(fn()=>stockDecideCount($pdo,$branchManagerId,$cancelId,
     'cancel',$reviewReason,true),'Only the requester');
 stockDecideCount($pdo,$manager['user_id'],$cancelId,'cancel',
     'Requester cancelled further correction pending a fresh count.',true);
@@ -218,7 +242,7 @@ for ($sample=0; $sample<11; $sample++) {
         'quarantine','1.000',$damage,true);
 }
 $firstPage=stockPendingWork($pdo,$manager['user_id'],$branch,1,1);
-$secondPage=stockPendingWork($pdo,$otherManager['user_id'],$branch,2,1);
+$secondPage=stockPendingWork($pdo,$branchManagerId,$branch,2,1);
 expectResult($firstPage['qpages']>=2 && count($firstPage['quarantines'])===10 &&
     count($secondPage['quarantines'])>=1,
     'Older pending quarantine decisions were hidden without pagination.');
