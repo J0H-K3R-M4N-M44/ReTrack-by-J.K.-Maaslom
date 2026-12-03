@@ -92,6 +92,14 @@ Existing branch-assignment SQL remains mandatory for every bill/ticket read and 
 
 **Deliberately not migrated in this slice:** bill voids, corrections, refunds and financial exception approval. Those paths need the complete maker-checker design and must not be casually mapped to a role-only permission. The policy matrix currently needs explicit approved capabilities for these actions before they can be migrated safely. The same applies to quote review/customer decision flows and the inventory valuation approver path.
 
+### 12. Quote service capability integration and Front Desk data minimization
+
+`app/quotes/repository.php` now uses the canonical policy for quote preparation/review and customer communication. Technician and Branch Manager retain the capabilities assigned in the approved matrix; Front Desk identities can record customer quote decisions but cannot prepare or share technician estimates; Super Admin receives neither branch quote capability by default.
+
+To avoid reopening the repair-detail boundary fixed earlier, Front Desk quote decisions use a dedicated branch-scoped query that returns only the ticket/device fields needed to validate the current quote state and record the customer's decision. It does not call the technician repair-detail loader or return internal custody/assignment/repair-note fields. The existing quote regression now asserts the role capabilities and exercises the Front Desk decision path.
+
+Remaining service coverage is still incomplete: inventory, delivery, staff governance, direct repair actions and financial exception/correction/refund paths require separate capability integrations and service-level regression. This milestone is not complete until those are audited.
+
 ## Implementation checkpoint — 4 December 2026
 
 On `integrity-review-2026-12-04`, the first safe foundation slice has been added:
