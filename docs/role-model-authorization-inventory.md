@@ -479,6 +479,6 @@ The cash desk and Branch Manager approval workflow is integrated on this branch.
 - Final sign-off and recount return require a different assigned Branch Manager. The opener and any historical counter remain excluded by the service's maker-checker checks.
 - The controller and navigation now expose the stocktake workspace to Branch Managers, not Super Admins. The service remains the enforcement boundary.
 - Regression coverage includes canonical BRANCH_MANAGER reviewer, legacy MANAGER maker/counter, Super Admin denial, cross-branch denial, opener/counter exclusion, recount and stale shelf snapshots.
-- Disposable-MySQL stocktaking suite and browser workspace journey passed in [run 47100916224](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47100916224). Static service/controller role contract passed in [run 47100499103](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47100499103).
+- Disposable-MySQL stocktaking suite and browser workspace journey passed in [run 47102063070](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47102063070). Static service/controller role contract passed in [run 47100499103](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47100499103).
 - This closes stocktaking only; stock operations, acquisition-cost approval, transfers, losses/recoveries and valuation still require their own operation-specific authorization work.
 
