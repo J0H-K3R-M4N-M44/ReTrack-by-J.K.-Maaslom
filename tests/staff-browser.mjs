@@ -26,7 +26,7 @@ try {
   const page = await pageFor({ javaScriptEnabled: false });
   await login(page, 'admin@example.test', 'DemoRepair2026!');
   await page.waitForURL('**/dashboard.php');
-  await page.getByRole('link', { name: 'Staff management' }).click();
+  await page.getByRole('link', { name: 'Staff accounts', exact: true }).first().click();
   await page.getByRole('button', { name: 'Review staff details' }).click();
   assert(await page.locator('[role=alert]').isVisible());
   await page.locator('#full_name').fill('Browser Staff');
@@ -86,7 +86,22 @@ try {
   await page.getByRole('button', { name: 'Deactivate account', exact: true }).click();
   await staff.goto(url + '/admin/staff_home.php');
   assert(staff.url().endsWith('/admin/login.php'));
-  console.log('PASS: staff lifecycle, permissions, CSRF, replay and mobile layout.');
+
+  const manager = await pageFor();
+  await login(manager, 'demo.user2@example.test', 'DemoRepair2026!');
+  await manager.waitForURL('**/staff_home.php');
+  await manager.getByRole('link', { name: 'Staff accounts', exact: true }).click();
+  await manager.waitForURL('**/staff.php');
+  assert.equal(await manager.locator('#role option[value="MANAGER"]').count(), 0,
+    'Branch Manager must not be able to promote or create another Branch Manager.');
+  assert.equal(await manager.locator('#role option[value="ADMIN"]').count(), 0,
+    'Branch Manager must not grant Super Admin access.');
+  assert.equal(await manager.locator('[name="branches[]"]').count(), 1,
+    'Branch Manager may select only their assigned branch.');
+  const superAdminRecord = await manager.request.get(url + '/admin/staff.php?id=1');
+  assert.equal(superAdminRecord.status(), 409,
+    'Branch Manager must not load or edit the Super Admin account.');
+  console.log('PASS: staff lifecycle, branch-scoped governance, role restrictions, CSRF, replay and mobile layout.');
 } finally {
   await browser.close();
 }
