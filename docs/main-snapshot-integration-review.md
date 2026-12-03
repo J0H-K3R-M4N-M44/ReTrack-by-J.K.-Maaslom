@@ -204,3 +204,34 @@ The full source-file inventory and Git blob identity comparison is recorded in [
 The independent tree comparison confirms **295 source files**, **285 Visual files**, **275 shared paths**, **221 byte-identical shared blobs**, **54 different shared blobs**, and **20 source-only paths**. Every one of the 295 source paths has an explicit row; all 54 changed shared paths have a semantic disposition note; all 20 source-only paths are listed. The 20 source-only files comprise 5 API endpoints, 4 notification/outbox files, 3 map/QR library assets, 2 image assets, 1 courier-location migration, 3 map/QR/workspace JavaScript files, 1 offline-tile cache tool and 1 root research DOCX (see exact register for the authoritative list).
 
 **Phase 1 status:** path-by-path inventory and byte-level comparison are complete. No feature import is approved by this completion. The six blocker gates, group decisions, selective integration, documentation/UAT/CI updates and full test execution remain open.
+
+
+## 7. Integration gate status — 3 December 2026
+
+| Required gate | Status | Evidence / remaining work |
+|---|---|---|
+| 1. Full path-by-path comparison | **COMPLETE** | [Exhaustive path/blob inventory](main-snapshot-path-inventory.md): 295/295 source paths inventoried; 275 shared; 221 identical blobs; 54 changed blobs; 20 source-only paths; each changed path has a semantic disposition. |
+| 2. Six security/privacy blockers and regression tests | **CONTAINED ON INTEGRATION BRANCH** | [Security remediation record](integration-security-remediation.md); 24 static guardrails passed in [run 47036207688](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47036207688). Unsafe source-only feature bundles are excluded rather than merged. This does not remediate the orphan source snapshot or deployed host. |
+| 3. Front Desk and global Admin policy decisions | **PENDING GROUP** | [Issue #65](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/issues/65). Visual role separation and branch scope remain unchanged until explicit decisions are recorded. |
+| 4. Selective feature imports | **REVIEW COMPLETE; NO NEW SOURCE FEATURE APPROVED FOR IMPORT YET** | [Selective feature import register](selective-feature-import-register.md). Features already present identically remain untouched; live GPS is rejected from customer tracking; maps, QR, notifications and drag/drop are deferred behind their stated gates; Visual UI and test implementations are preserved. |
+| 5. Documentation, UAT, CI and full test suite | **AUTOMATED WORK COMPLETED; HUMAN UAT PENDING** | UAT-35..40 added; requirements traceability and Windows/XAMPP handoff updated; integration guardrail workflow added; full MVP [run 47036340780](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47036340780) passed 4/4 jobs; payment/pickup/COD [run 47036347579](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47036347579) passed 1/1 job. Human UAT-01..40 and Windows/XAMPP restore are not yet performed. |
+
+### Work performed on the integration branch
+
+- Added the complete source path/blob inventory and per-path dispositions.
+- Added a static integration security guardrail suite and CI workflow; 24 checks passed.
+- Added six security-specific UAT scenarios (UAT-35 through UAT-40).
+- Updated requirements traceability, MVP test report and Windows/XAMPP handoff.
+- Added a selective feature import register.
+- Added Issue #65 for the two authorization policy decisions.
+- Enabled the full MVP and payment/COD suites on the integration branch and observed both complete successfully.
+
+### Explicitly not done
+
+- No source-snapshot feature implementation was copied into the Visual-based integration branch.
+- No role migration or global Admin scope change was made.
+- No schema migration was applied.
+- No changes were made to `main`, the frozen UAT branch or the Visual baseline.
+- No merge, force-push, production deployment, live host scan or customer-data operation was performed.
+
+**Release decision:** keep `integrate-main-features` isolated. The branch has passed its current automated integration/security checks, but it is not a release candidate until the group decisions are recorded, any accepted feature work is completed, human UAT-01..40 is dispositioned, Windows/XAMPP restore is signed off, and host-specific privacy/security checks are verified.
