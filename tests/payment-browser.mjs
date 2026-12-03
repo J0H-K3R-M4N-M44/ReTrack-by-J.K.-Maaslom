@@ -119,7 +119,7 @@ async function checkRole(role, destination) {
       nav = page.locator('.rt-side');
     }
     const cashLink = page.locator('#rt-menu nav a[href$="view=cash"]');
-    assert.equal(await cashLink.count(), ['manager', 'cashier', 'intake_agent'].includes(role) ? 1 : 0);
+    assert.equal(await cashLink.count(), ['manager', 'branch_manager', 'cashier', 'intake_agent'].includes(role) ? 1 : 0);
     const inventoryLink = nav.getByRole('link', { name: 'Branch inventory', exact: true });
     assert.equal(await inventoryLink.count(), ['manager', 'branch_manager'].includes(role) ? 1 : 0);
     await nav.getByRole('link', { name: destination, exact: true }).click();
