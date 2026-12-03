@@ -164,7 +164,7 @@ try {
   await billingAdmin.screenshot({ path: correctionScreens + '/bill-void-confirmation-1440.png', fullPage: true });
   await press(billingAdmin, 'Confirm bill void');
   await billingAdmin.getByText(/This bill was voided\. Its original lines and audit history are retained\./).waitFor();
-  await billingAdmin.getByText('Replacement browser test repair', { exact: true }).waitFor();
+  await billingAdmin.locator('#rt-main').getByText('Replacement browser test repair', { exact: true }).waitFor();
   await billingAdmin.screenshot({ path: correctionScreens + '/original-voided-bill-history-1440.png', fullPage: true });
   await billingAdmin.getByRole('link', { name: 'Prepare replacement bill' }).click();
   await billingAdmin.getByRole('heading', { name: 'Issue final bill' }).waitFor();
