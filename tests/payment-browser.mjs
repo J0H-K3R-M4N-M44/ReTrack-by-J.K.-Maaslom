@@ -212,17 +212,17 @@ try {
   assert.equal(await manager.locator('form').filter({
     has: manager.locator('input[name=quarantine_id]')
   }).count(),0,'Quarantine creator can approve their own decision.');
-  const admin = await login('admin',1440);
-  await admin.goto(base + '/admin/inventory.php?branch=' + fixture.branch);
-  const disposition = admin.locator('form').filter({
-    has: admin.locator('input[name=quarantine_id]')
+  const lossReviewer = await login('loss_reviewer',1440);
+  await lossReviewer.goto(base + '/admin/inventory.php?branch=' + fixture.branch);
+  const disposition = lossReviewer.locator('form').filter({
+    has: lossReviewer.locator('input[name=quarantine_id]')
   }).first();
   await disposition.locator('[name=decision]').selectOption('RELEASE');
   await disposition.locator('[name=reason]').fill(
     'Second-person inspection confirmed the previously isolated battery is reusable.');
   await disposition.locator('[name=confirm]').check();
   await press(admin,'Record disposition');
-  await admin.getByRole('status').getByText('Independent quarantine disposition recorded').waitFor();
+  await lossReviewer.getByRole('status').getByText('Independent quarantine disposition recorded').waitFor();
   // Five units of newly counted stock must wait for second-person approval.
   await manager.goto(base + '/admin/inventory.php?branch=' + fixture.branch);
   const nextBattery = manager.locator('article.dashboard-card').filter({ hasText: 'Quarantine test battery' });
@@ -233,17 +233,18 @@ try {
   await highCount.locator('[name=confirm]').check();
   await press(manager,'Save verified count');
   await manager.getByRole('status').getByText('Large count difference queued', {exact:false}).waitFor();
-  await admin.goto(base + '/admin/inventory.php?branch=' + fixture.branch);
-  const countReview = admin.locator('form').filter({
-    has: admin.locator('input[name=review_id]')
+  await lossReviewer.goto(base + '/admin/inventory.php?branch=' + fixture.branch);
+  const countReview = lossReviewer.locator('form').filter({
+    has: lossReviewer.locator('input[name=review_id]')
   }).first();
   await countReview.locator('[name=decision]').selectOption('approve');
   await countReview.locator('[name=reason]').fill(
     'Independent recount verified the additional usable batteries before approval.');
   await countReview.locator('[name=confirm]').check();
   await press(admin,'Record count decision');
-  await admin.getByRole('status').getByText('Count review decision recorded').waitFor();
-  await admin.getByText('9.000', {exact:false}).first().waitFor();
+  await lossReviewer.getByRole('status').getByText('Count review decision recorded').waitFor();
+  await lossReviewer.getByText('9.000', {exact:false}).first().waitFor();
+  const receivingManager = await login('receiving_manager',1440);
   // Cross-branch parts move out at dispatch and into the destination only on receipt.
   await manager.goto(base + '/admin/parts_transfers.php?branch=' + fixture.branch);
   await manager.getByRole('heading', { name: 'Physical parts transfers' }).waitFor();
@@ -256,27 +257,27 @@ try {
   await send.locator('[name=confirm]').check();
   await press(manager,'Record parts dispatch');
   await manager.getByRole('status').getByText('Parts dispatched under manifest', {exact:false}).waitFor();
-  await admin.goto(base + '/admin/parts_transfers.php?branch=' + fixture.transfer_branch);
-  await admin.getByRole('heading', { name: 'Physical parts transfers' }).waitFor();
-  await admin.setViewportSize({width:360,height:900});
+  await receivingManager.goto(base + '/admin/parts_transfers.php?branch=' + fixture.transfer_branch);
+  await receivingManager.getByRole('heading', { name: 'Physical parts transfers' }).waitFor();
+  await receivingManager.setViewportSize({width:360,height:900});
   await checkWidth(admin);
-  const item = admin.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku});
+  const item = receivingManager.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku});
   await item.locator('summary').filter({hasText:'Confirm receipt or report shortage'}).click();
-  const firstReceipt = item.locator('form').filter({has: admin.locator('button[value=receive]')});
+  const firstReceipt = item.locator('form').filter({has: receivingManager.locator('button[value=receive]')});
   await firstReceipt.locator('[name=amount]').fill('1');
   await firstReceipt.locator('[name=note]').fill('One unit received; second expected unit missing from sealed box.');
   await firstReceipt.locator('[name=confirm]').check();
   await press(admin,'Record physical receipt');
-  await admin.getByRole('status').getByText('Physical receipt recorded', {exact:false}).waitFor();
-  await admin.getByText('Status EXCEPTION', {exact:false}).first().waitFor();
-  const remaining = admin.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku});
+  await receivingManager.getByRole('status').getByText('Physical receipt recorded', {exact:false}).waitFor();
+  await receivingManager.getByText('Status EXCEPTION', {exact:false}).first().waitFor();
+  const remaining = receivingManager.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku});
   await remaining.locator('summary').filter({hasText:'Confirm receipt or report shortage'}).click();
-  const late = remaining.locator('form').filter({has: admin.locator('button[value=receive]')});
+  const late = remaining.locator('form').filter({has: receivingManager.locator('button[value=receive]')});
   await late.locator('[name=amount]').fill('1');
   await late.locator('[name=note]').fill('Missing sealed battery arrived and was physically counted.');
   await late.locator('[name=confirm]').check();
   await press(admin,'Record physical receipt');
-  await admin.getByText('Status RECEIVED', {exact:false}).first().waitFor();
+  await receivingManager.getByText('Status RECEIVED', {exact:false}).first().waitFor();
   // A second shipment is independently investigated; no missing part is received
   // or credited merely because the source branch accepts an operational loss.
   await manager.goto(base + '/admin/parts_transfers.php?branch=' + fixture.branch);
@@ -288,51 +289,51 @@ try {
   await lossDispatch.locator('[name=confirm]').check();
   await press(manager,'Record parts dispatch');
   await manager.getByRole('status').getByText('Parts dispatched under manifest',{exact:false}).waitFor();
-  await admin.goto(base + '/admin/parts_transfers.php?branch=' + fixture.transfer_branch);
-  const missingItem = admin.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku}).first();
+  await receivingManager.goto(base + '/admin/parts_transfers.php?branch=' + fixture.transfer_branch);
+  const missingItem = receivingManager.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku}).first();
   await missingItem.locator('summary').filter({hasText:'Confirm receipt or report shortage'}).click();
-  const missingForm = missingItem.locator('form').filter({has:admin.locator('button[value=missing]')});
+  const missingForm = missingItem.locator('form').filter({has:receivingManager.locator('button[value=missing]')});
   await missingForm.locator('[name=note]').fill('Courier and receiving manager verified a missing sealed battery case.');
   await missingForm.locator('[name=confirm]').check();
   await missingForm.locator('button[value=missing]').click();
-  await admin.getByRole('status').getByText('Missing-part discrepancy recorded',{exact:false}).waitFor();
-  const investigationItem = admin.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku}).first();
+  await receivingManager.getByRole('status').getByText('Missing-part discrepancy recorded',{exact:false}).waitFor();
+  const investigationItem = receivingManager.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku}).first();
   await investigationItem.locator('summary').filter({hasText:'Open formal loss investigation'}).click();
-  const investigation = investigationItem.locator('form').filter({has:admin.locator('button[value=report-loss]')});
+  const investigation = investigationItem.locator('form').filter({has:receivingManager.locator('button[value=report-loss]')});
   await investigation.locator('[name=evidence_reference]').fill('SEAL-'+fixture.transfer_sku+'-INCIDENT');
   await investigation.locator('[name=reason]').fill(
     'Checked signed dispatch sheet, shipment seal and receiver count; battery remains missing.');
   await investigation.locator('[name=confirm]').check();
   await investigation.locator('button[value=report-loss]').click();
-  await admin.getByRole('status').getByText('Formal loss investigation recorded',{exact:false}).waitFor();
+  await receivingManager.getByRole('status').getByText('Formal loss investigation recorded',{exact:false}).waitFor();
   const verifiedPng = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8//8/AwMDEwMDAwMDAwAkBgMB/DXemwAAAABJRU5ErkJggg==',
     'base64'
   );
-  const evidenceItem = admin.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku}).first();
+  const evidenceItem = receivingManager.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku}).first();
   await evidenceItem.locator('summary').filter({hasText:'Attach private loss evidence'}).click();
   const evidenceForm = evidenceItem.locator('form').filter({
-    has: admin.locator('button[value=attach-evidence]')
+    has: receivingManager.locator('button[value=attach-evidence]')
   });
   // Browser-provided MIME/extension cannot bypass server-side file validation.
   await evidenceForm.locator('[name=evidence]').setInputFiles({
     name:'false.png',mimeType:'image/png',buffer:Buffer.from('<svg>not an image</svg>')
   });
   await evidenceForm.locator('button[value=attach-evidence]').click();
-  await admin.getByRole('alert').getByText('Only verified PNG/JPEG', {exact:false}).waitFor();
-  const retryItem = admin.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku}).first();
+  await receivingManager.getByRole('alert').getByText('Only verified PNG/JPEG', {exact:false}).waitFor();
+  const retryItem = receivingManager.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku}).first();
   await retryItem.locator('summary').filter({hasText:'Attach private loss evidence'}).click();
   const retryForm = retryItem.locator('form').filter({
-    has: admin.locator('button[value=attach-evidence]')
+    has: receivingManager.locator('button[value=attach-evidence]')
   });
   await retryForm.locator('[name=evidence]').setInputFiles({
     name:'signed-count.png',mimeType:'image/png',buffer:verifiedPng
   });
   await retryForm.locator('button[value=attach-evidence]').click();
-  await admin.getByRole('status').getByText('Private inspection evidence attached', {exact:false}).waitFor();
-  const lossEvidenceUrl = await admin.getByRole('link', {name:'signed-count.png'}).first().getAttribute('href');
+  await receivingManager.getByRole('status').getByText('Private inspection evidence attached', {exact:false}).waitFor();
+  const lossEvidenceUrl = await receivingManager.getByRole('link', {name:'signed-count.png'}).first().getAttribute('href');
   assert(lossEvidenceUrl?.startsWith('stock_evidence.php?id='));
-  const authorizedDownload = await admin.context().request.get(base+'/admin/'+lossEvidenceUrl);
+  const authorizedDownload = await receivingManager.context().request.get(base+'/admin/'+lossEvidenceUrl);
   assert.equal(authorizedDownload.status(),200);
   assert.match(authorizedDownload.headers()['content-disposition']||'',/attachment;/);
   assert.equal(authorizedDownload.headers()['cache-control']?.includes('no-store'),true);
@@ -387,19 +388,19 @@ try {
   await costDecision.locator('[name=confirm]').check();
   await costDecision.locator('button[value=decide-cost]').click();
   await financeAdmin.getByRole('status').getByText('Independent supplier-cost decision recorded',{exact:false}).waitFor();
-  await admin.goto(base + '/admin/parts_transfers.php?branch=' + fixture.transfer_branch);
-  const pricedItem = admin.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku}).first();
+  await receivingManager.goto(base + '/admin/parts_transfers.php?branch=' + fixture.transfer_branch);
+  const pricedItem = receivingManager.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku}).first();
   await pricedItem.locator('summary').filter({
     hasText:'Value loss using independently verified supplier cost'
   }).click();
   const priceForm = pricedItem.locator('form').filter({
-    has:admin.locator('input[name=cost_record_id]')
+    has:receivingManager.locator('input[name=cost_record_id]')
   });
   await priceForm.locator('[name=reason]').fill(
     'Matched the independently approved source-branch purchase cost with the missing battery.');
   await priceForm.locator('[name=confirm]').check();
   await priceForm.locator('button[value=propose-valuation]').click();
-  await admin.getByRole('status').getByText('PHP financial exposure submitted',{exact:false}).waitFor();
+  await receivingManager.getByRole('status').getByText('PHP financial exposure submitted',{exact:false}).waitFor();
   await financeAdmin.goto(base + '/admin/parts_transfers.php?branch=' + fixture.branch);
   const financialItem = financeAdmin.locator('article.dashboard-card').filter({
     hasText:fixture.transfer_sku
@@ -417,16 +418,16 @@ try {
   await financeAdmin.getByText('Current approved exposure',{exact:false}).first().waitFor();
   // Recover the previously approved lost battery. It stays out of usable
   // inventory until a separate source-branch manager approves inspection.
-  await admin.goto(base + '/admin/parts_transfers.php?branch=' + fixture.transfer_branch);
+  await receivingManager.goto(base + '/admin/parts_transfers.php?branch=' + fixture.transfer_branch);
   await checkWidth(admin);
-  const recoveryItem = admin.locator('article.dashboard-card').filter({
+  const recoveryItem = receivingManager.locator('article.dashboard-card').filter({
     hasText: fixture.transfer_sku
   }).first();
   await recoveryItem.locator('summary').filter({
     hasText:'Report parts recovered after approved loss'
   }).click();
   const recoveryForm = recoveryItem.locator('form').filter({
-    has: admin.locator('button[value=report-recovery]')
+    has: receivingManager.locator('button[value=report-recovery]')
   });
   await recoveryForm.locator('[name=quantity]').fill('1');
   await recoveryForm.locator('[name=evidence_reference]').fill('SIGNED-RECOVERY-'+fixture.transfer_sku);
@@ -434,18 +435,18 @@ try {
     'The missing sealed battery was found intact and held in the inspected receiving bin.');
   await recoveryForm.locator('[name=confirm]').check();
   await recoveryForm.locator('button[value=report-recovery]').click();
-  await admin.getByRole('status').getByText('Recovered parts held pending',{exact:false}).waitFor();
-  const recoveryEvidenceItem = admin.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku}).first();
+  await receivingManager.getByRole('status').getByText('Recovered parts held pending',{exact:false}).waitFor();
+  const recoveryEvidenceItem = receivingManager.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku}).first();
   await recoveryEvidenceItem.locator('summary').filter({hasText:'Attach private recovery evidence'}).click();
   const recoveryEvidenceForm = recoveryEvidenceItem.locator('form').filter({
-    has: admin.locator('button[value=attach-evidence]')
+    has: receivingManager.locator('button[value=attach-evidence]')
   });
   await recoveryEvidenceForm.locator('[name=evidence]').setInputFiles({
     name:'recovered-condition.png',mimeType:'image/png',buffer:verifiedPng
   });
   await recoveryEvidenceForm.locator('button[value=attach-evidence]').click();
-  await admin.getByRole('status').getByText('Private inspection evidence attached',{exact:false}).waitFor();
-  const recoveryEvidenceUrl = await admin.getByRole('link',{name:'recovered-condition.png'})
+  await receivingManager.getByRole('status').getByText('Private inspection evidence attached',{exact:false}).waitFor();
+  const recoveryEvidenceUrl = await receivingManager.getByRole('link',{name:'recovered-condition.png'})
     .first().getAttribute('href');
   assert(recoveryEvidenceUrl?.startsWith('stock_evidence.php?id='));
   await reviewer.goto(base + '/admin/parts_transfers.php?branch=' + fixture.branch);
@@ -468,20 +469,20 @@ try {
   await reviewer.getByRole('status').getByText('Independent recovery decision saved',{exact:false}).waitFor();
   await reviewer.getByText('Status RECEIVED',{exact:false}).first().waitFor();
   // The original monetary approval must be marked stale, not silently reduced.
-  await admin.goto(base + '/admin/parts_transfers.php?branch=' + fixture.transfer_branch);
-  await admin.getByText('Reassessment needed:',{exact:false}).first().waitFor();
-  const revisedItem=admin.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku}).first();
+  await receivingManager.goto(base + '/admin/parts_transfers.php?branch=' + fixture.transfer_branch);
+  await receivingManager.getByText('Reassessment needed:',{exact:false}).first().waitFor();
+  const revisedItem=receivingManager.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku}).first();
   await revisedItem.locator('summary').filter({
     hasText:'Value loss using independently verified supplier cost'
   }).click();
   const revisedForm=revisedItem.locator('form').filter({
-    has:admin.locator('input[name=cost_record_id]')
+    has:receivingManager.locator('input[name=cost_record_id]')
   });
   await revisedForm.locator('[name=reason]').fill(
     'Full physical recovery makes the remaining financial exposure zero while retaining original purchase evidence.');
   await revisedForm.locator('[name=confirm]').check();
   await revisedForm.locator('button[value=propose-valuation]').click();
-  await admin.getByRole('status').getByText('PHP financial exposure submitted',{exact:false}).waitFor();
+  await receivingManager.getByRole('status').getByText('PHP financial exposure submitted',{exact:false}).waitFor();
   await financeAdmin.goto(base + '/admin/parts_transfers.php?branch=' + fixture.branch);
   const zeroItem=financeAdmin.locator('article.dashboard-card').filter({
     hasText:fixture.transfer_sku
@@ -563,7 +564,7 @@ try {
   await financeAdmin.getByText('SIGNED_OFF',{exact:false}).first().waitFor();
   await financeAdmin.context().close();
   await reviewer.context().close();
-  await admin.context().close();
+  await receivingManager.context().close();
   await manager.goto(base + '/admin/staff_home.php');
   const sidebar = await manager.locator('.rt-side').boundingBox();
   const main = await manager.locator('#rt-main').boundingBox();
