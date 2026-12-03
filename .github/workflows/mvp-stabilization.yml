@@ -73,6 +73,7 @@ on:
       - 'database/schema.sql'
       - 'database/migrations/repair_qa.sql'
       - 'tools/migration_support.php'
+      - 'tools/migrate.php'
       - 'tests/migrations.php'
   pull_request:
     branches: [main]
