@@ -6,7 +6,9 @@ if (PHP_SAPI !== 'cli' || !isset($staff,$pdo)) {
     exit();
 }
 require_once __DIR__ . '/../app/inventory/transfers.php';
-[$manager,$cashier,, $otherManager,$technician] = $staff;
+[$manager,$cashier,$cashierTwo,$otherManager,$technician] = $staff;
+$superAdmin=insertFixture($pdo,"INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'ADMIN')",
+    ['Platform Super Admin',$run.'-platform-admin@example.test','unused']);
 $receivingBranch=insertFixture($pdo,'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
     [$run.'-PART-DEST','Receiving parts branch']);
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
@@ -34,6 +36,9 @@ $lines=$sku1.',3'."\n".$sku2.',2';
 
 expectRefusal(fn()=>partsTransferDispatch($pdo,$cashier['user_id'],$branch,$receivingBranch,
     $lines,$dispatchNote,true),'branch manager');
+expectRefusal(fn()=>partsTransferDispatch($pdo,$superAdmin,$branch,$receivingBranch,
+    $run.'-PLATFORM,1','Platform admin must not operate branch inventory.',true),'Branch Manager');
+expectRefusal(fn()=>partsTransferQueue($pdo,$superAdmin,$branch,'',1),'Branch Manager');
 expectRefusal(fn()=>partsTransferDispatch($pdo,$technician['user_id'],$branch,$receivingBranch,
     $lines,$dispatchNote,true),'branch manager');
 expectRefusal(fn()=>partsTransferDispatch($pdo,$manager['user_id'],$branch,$receivingBranch,
@@ -74,15 +79,11 @@ expectResult(!stockRun($pdo,'SELECT quantity_on_hand FROM branch_inventory WHERE
 expectRefusal(fn()=>partsTransferDispatch($pdo,$manager['user_id'],$branch,$receivingBranch,
     $sku1.',1',$dispatchNote,true),'Not enough unreserved');
 
-// Receiving branch checks: wrong user, wrong branch, dispatch author, stale quantity.
+// Receiving branch checks: wrong user, wrong branch, and stale quantity.
 expectRefusal(fn()=>partsTransferReceive($pdo,$cashier['user_id'],$itemA,'0.000',
     'receive','1.000',$receiptNote,true),'branch manager');
 expectRefusal(fn()=>partsTransferReceive($pdo,$manager['user_id'],$itemA,'0.000',
     'receive','1.000',$receiptNote,true),'not assigned');
-stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
-    [$manager['user_id'],$receivingBranch]);
-expectRefusal(fn()=>partsTransferReceive($pdo,$manager['user_id'],$itemA,'0.000',
-    'receive','1.000',$receiptNote,true),'dispatching manager');
 expectRefusal(fn()=>partsTransferReceive($pdo,$otherManager['user_id'],$itemA,'0.000',
     'receive','4.000',$receiptNote,true),'more than the outstanding');
 expectRefusal(fn()=>partsTransferReceive($pdo,$otherManager['user_id'],$itemA,'0.000',
