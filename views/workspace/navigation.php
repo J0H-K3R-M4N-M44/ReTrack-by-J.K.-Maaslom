@@ -18,7 +18,7 @@ if ($rtWorkspaceRole === 'ADMIN') {
         'audit-history' => ['Audit history', 'audit-history.php', 'history'],
     ];
 }
-if ($rtWorkspaceRole !== 'CASHIER') {
+if (!in_array($rtWorkspaceRole, ['CASHIER', 'FRONT_DESK', 'INTAKE_AGENT'], true)) {
     $rtNavigation['queue'] = [$rtWorkspaceRole === 'COURIER' ? 'Transfers' : 'Repair queue', 'staff_home.php?view=queue', $rtWorkspaceRole === 'COURIER' ? 'transfers' : 'queue'];
     if ($rtWorkspaceRole !== 'COURIER') {
         $rtNavigation['board'] = ['Status board', 'staff_home.php?view=board', 'board'];
