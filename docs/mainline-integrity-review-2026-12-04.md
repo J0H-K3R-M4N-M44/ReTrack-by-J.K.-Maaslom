@@ -100,6 +100,12 @@ To avoid reopening the repair-detail boundary fixed earlier, Front Desk quote de
 
 Remaining service coverage is still incomplete: inventory, delivery, staff governance, direct repair actions and financial exception/correction/refund paths require separate capability integrations and service-level regression. This milestone is not complete until those are audited.
 
+### 13. Inventory loss valuation approval moved to the approved Branch Manager capability
+
+`partsValuationDecide()` now requires the explicit `inventory.exception.approve` capability and an active assignment to the source branch. The existing separation-of-duties checks remain intact: the approver cannot be the transfer initiator, loss reporter, operational loss reviewer or valuation preparer. `partsValuationHistory()` now requires `inventory.view` plus assignment to an active source or destination branch. Super Admin no longer receives branch inventory valuation/history access merely from the legacy `ADMIN` alias.
+
+The disposable stock-valuation regression now seeds a separate Branch Manager as the financial reviewer and verifies the operational reviewer, dispatcher/receiver, Front Desk, unrelated branch manager and repeated decision paths are denied as appropriate. The independent verified acquisition-cost register still has its own legacy ADMIN-only approval guard; that is intentionally deferred for a separate review rather than silently changing a second financial workflow.
+
 ## Implementation checkpoint — 4 December 2026
 
 On `integrity-review-2026-12-04`, the first safe foundation slice has been added:
