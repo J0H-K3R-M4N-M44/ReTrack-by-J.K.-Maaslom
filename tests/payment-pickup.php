@@ -342,7 +342,109 @@ if (in_array('--financial-exceptions', $argv, true)) {
         cashBillDetails($pdo, $first, $primaryBill)['bill_status'] === 'ISSUED',
         'A stale request must not mutate the bill.',
     );
-    echo "PASS: financial exception maker/checker, branch isolation, self-approval, idempotency and stale-state controls.\\n";
+
+    $afterStale = cashBillDetails($pdo, $first, $primaryBill);
+    $correctionNonce = bin2hex(random_bytes(32));
+    $correctionRequest = cashRequestBillException(
+        $pdo, $makerManager, $primaryBill, $afterStale['version'], 'CORRECTION', '0.50',
+        'Corrected final total after review.', $correctionNonce, true,
+    );
+    expectResult(
+        cashDecideBillException($pdo, $checkerManager, $correctionRequest, true, '') === 'APPROVED',
+        'Independent Branch Manager should approve and execute a paid-bill correction.',
+    );
+    $correctionChange = $pdo->prepare(
+        "SELECT change_type, amount, actor_user_id FROM repair_bill_changes
+         WHERE bill_id = ? ORDER BY bill_change_id DESC LIMIT 1",
+    );
+    $correctionChange->execute([$primaryBill]);
+    $correctionRow = $correctionChange->fetch();
+    expectResult(
+        $correctionRow && $correctionRow['change_type'] === 'CORRECTION' &&
+        $correctionRow['amount'] === '0.50' &&
+        (int) $correctionRow['actor_user_id'] === $checkerManager,
+        'Correction ledger must record the checker as the executor.',
+    );
+    expectRefusal(
+        fn() => cashDecideBillException($pdo, $checkerManager, $correctionRequest, true, ''),
+        'no longer pending',
+    );
+
+    $afterCorrection = cashBillDetails($pdo, $first, $primaryBill);
+    expectResult((int) $afterCorrection['refund_due_cents'] === 50, 'Correction should expose the 0.50 overpayment.');
+    expectRefusal(
+        fn() => cashRequestBillException(
+            $pdo, $frontDesk, $primaryBill, $afterCorrection['version'], 'REFUND', '0.51',
+            'Over the remaining refundable balance.', bin2hex(random_bytes(32)), true,
+        ),
+        'exceeds the currently refundable balance',
+    );
+    $refundNonce = bin2hex(random_bytes(32));
+    $refundRequest = cashRequestBillException(
+        $pdo, $frontDesk, $primaryBill, $afterCorrection['version'], 'REFUND', '0.25',
+        'Partial approved refund.', $refundNonce, true,
+    );
+
+    // Force the final audit insert to fail after the ledger and request updates.
+    // The approval transaction must roll every write back to PENDING.
+    $trigger = 'rt_exception_audit_fail_' . substr($run, 0, 8);
+    $pdo->exec("CREATE TRIGGER $trigger BEFORE INSERT ON audit_events FOR EACH ROW
+        BEGIN
+            IF NEW.action = 'BILL_EXCEPTION_APPROVED' THEN
+                SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'injected financial exception audit failure';
+            END IF;
+        END");
+    $beforeChangeCount = (int) $pdo->query(
+        'SELECT COUNT(*) FROM repair_bill_changes WHERE bill_id = ' . (int) $primaryBill,
+    )->fetchColumn();
+    try {
+        cashDecideBillException($pdo, $checkerManager, $refundRequest, true, '');
+        throw new RuntimeException('Expected injected audit failure during refund approval.');
+    } catch (PDOException $error) {
+        expectResult(str_contains($error->getMessage(), 'injected financial exception audit failure'),
+            'Unexpected failure while testing atomic rollback: ' . $error->getMessage());
+    } finally {
+        $pdo->exec("DROP TRIGGER IF EXISTS $trigger");
+    }
+    $requestStatus = $pdo->prepare(
+        'SELECT status FROM repair_bill_exception_requests WHERE request_id = ?',
+    );
+    $requestStatus->execute([$refundRequest]);
+    expectResult($requestStatus->fetchColumn() === 'PENDING', 'Failed approval must roll back the request decision.');
+    expectResult(
+        (int) $pdo->query('SELECT COUNT(*) FROM repair_bill_changes WHERE bill_id = ' . (int) $primaryBill)
+            ->fetchColumn() === $beforeChangeCount,
+        'Failed approval must roll back the refund ledger insert.',
+    );
+
+    expectResult(
+        cashDecideBillException($pdo, $checkerManager, $refundRequest, true, '') === 'APPROVED',
+        'Refund approval should succeed after the injected audit failure is removed.',
+    );
+    $afterRefund = cashBillDetails($pdo, $first, $primaryBill);
+    expectResult((int) $afterRefund['refunded_cents'] === 25, 'Approved refund must be reflected in bill history.');
+
+    $rejectRequest = cashRequestBillException(
+        $pdo, $frontDesk, $primaryBill, $afterRefund['version'], 'REFUND', '0.25',
+        'Request the remaining refund for rejection test.', bin2hex(random_bytes(32)), true,
+    );
+    $changesBeforeReject = (int) $pdo->query(
+        'SELECT COUNT(*) FROM repair_bill_changes WHERE bill_id = ' . (int) $primaryBill,
+    )->fetchColumn();
+    expectRefusal(
+        fn() => cashDecideBillException($pdo, $checkerManager, $rejectRequest, false, ''),
+        'rejection reason',
+    );
+    expectResult(
+        cashDecideBillException($pdo, $checkerManager, $rejectRequest, false, 'Refund evidence was insufficient.') === 'REJECTED',
+        'A reasoned rejection should close the request.',
+    );
+    expectResult(
+        (int) $pdo->query('SELECT COUNT(*) FROM repair_bill_changes WHERE bill_id = ' . (int) $primaryBill)
+            ->fetchColumn() === $changesBeforeReject,
+        'Rejected requests must not create a financial ledger mutation.',
+    );
+    echo "PASS: financial exception maker/checker, branch isolation, void/correction/refund, rejection, idempotency, stale-state and rollback controls.\\n";
     exit();
 }
 
