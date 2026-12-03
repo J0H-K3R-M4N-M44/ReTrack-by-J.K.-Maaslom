@@ -98,7 +98,7 @@ Existing branch-assignment SQL remains mandatory for every bill/ticket read and 
 
 To avoid reopening the repair-detail boundary fixed earlier, Front Desk quote decisions use a dedicated branch-scoped query that returns only the ticket/device fields needed to validate the current quote state and record the customer's decision. It does not call the technician repair-detail loader or return internal custody/assignment/repair-note fields. The existing quote regression now asserts the role capabilities and exercises the Front Desk decision path.
 
-Remaining service coverage is still incomplete: inventory, delivery, staff governance, direct repair actions and financial exception/correction/refund paths require separate capability integrations and service-level regression. This milestone is not complete until those are audited.
+Remaining service coverage is still incomplete: inventory beyond loss valuation, direct repair actions not covered by the console repository, and financial exception/correction/refund paths require separate capability integrations and service-level regression. Branch-scoped staff governance is now implemented on the integration branch (see section 16). This milestone is not complete until those are audited.
 
 ### 13. Inventory loss valuation approval moved to the approved Branch Manager capability
 
@@ -112,7 +112,7 @@ The disposable stock-valuation regression now seeds a separate Branch Manager as
 
 The COD delivery regression now asserts capability separation and exercises the existing manager/courier/front-desk workflow. Courier identity remains the existing `COURIER` role; legacy `CASHIER` is treated as Front Desk only for its approved remittance-receiving capability.
 
-Remaining authorization work includes staff governance, direct repair actions, inventory operations beyond loss valuation, verified acquisition-cost approval, and financial bill void/correction/refund controls. The PR remains draft pending exact-head test completion and review.
+Remaining authorization work includes direct repair actions not covered by the console repository, inventory operations beyond loss valuation, verified acquisition-cost approval, and financial bill void/correction/refund controls. Branch-scoped staff governance has been implemented separately (section 16). The PR remains draft pending exact-head test completion and review.
 
 ### 15. Super Admin branch-workspace leakage — corrected in console services and navigation
 
@@ -121,6 +121,14 @@ A follow-up audit found the legacy `ADMIN` alias still inherited Branch Manager 
 The console now derives report, queue, board, cash, repair-detail, assignment, progress and QA access from explicit capabilities. Super Admin is limited to its platform workspace and no longer inherits branch repair/cash operations. Front Desk navigation exposes intake/drafts/cash but not repair queues, boards or history. The shared workspace navigation is now capability-driven for those areas. The payment browser journey now uses a Branch Manager for unpaid-bill void/reissue and asserts that Super Admin cannot open branch repair or cash destinations. Staff activity groups are also capability-driven: Super Admin receives no branch staff activity feed, Front Desk receives counter-payment/pickup activity, and Branch Manager retains repair/payment/pickup oversight. Courier workspace lists are limited to tickets with a delivery run currently assigned to that courier.
 
 Some remaining branch inventory routes and the verified acquisition-cost register still have legacy ADMIN guards; those are explicitly not considered migrated. This correction does not imply complete Super Admin isolation across the entire application.
+
+### 16. Branch-scoped staff governance integrated; exact-head regression pending
+
+`admin/staff.php` now admits only actors with `platform.staff.oversee` or `branch.staff.manage`. Super Admin can manage non-platform staff across active branches and can create/manage Branch Managers, but cannot create another Super Admin. Branch Managers receive only their one active assigned branch in the staff form; they can create, update and deactivate non-manager staff exclusively assigned to that branch. The SQL scope requires the target's complete branch-assignment set to be inside the manager's branch and excludes Super Admin and peer Branch Manager accounts. Branch Managers cannot create/promote another Branch Manager or grant platform-level roles. Their staff-management link is capability-driven in the workspace navigation.
+
+Legacy account rows and roles remain unchanged. Existing `MANAGER` and `CASHIER` accounts are interpreted through the policy; no account is merged or remapped. `staff-management.php` now covers Super Admin manager creation, Branch Manager creation/update/deactivation, single-branch restrictions, cross-branch/shared-account denial, peer-manager denial, Super Admin denial, token lifecycle and pagination. A separate disposable CI job now runs the PHP governance regression and the Super Admin/Branch Manager browser journey to avoid mutating the shared repair-operations fixture.
+
+At this checkpoint, the new isolated staff-governance workflow is running. Do not call the milestone fully verified until the exact current head passes both the PHP and browser portions.
 
 ## Implementation checkpoint — 4 December 2026
 
@@ -142,7 +150,7 @@ This is **schema and policy preparation only**, not activation of the approved r
 3. **Complete authorization mapping.** Inventory every page, API, service, transaction, export, evidence download, CLI tool, seed/reset path and report. Use canonical capability checks plus fresh active-account and explicit resource-branch checks.
 4. **Finish financial exception integration.** Route all void/correction/refund actions through persisted request/approval services. Remove or fail-close direct legacy mutators. Require a different active Branch Manager assigned to the affected branch; no Super Admin fallback or self-approval.
 5. **Complete inventory and transfer authorization.** Separate Branch Manager stock management from Technician assigned-part actions. Validate origin and destination membership independently. Preserve distinct-actor controls for count, quarantine, stocktake, loss, recovery, acquisition cost and valuation.
-6. **Update staff governance and UI only after server enforcement.** Super Admin governs branches and Branch Manager assignments; Branch Managers manage permitted staff within assigned branches; Front Desk remains one permission role while legacy Intake Agent and Cashier accounts remain separate identities.
+6. **Complete staff-governance verification.** The service and route now enforce platform-wide Super Admin scope and single-branch Branch Manager scope; verify the isolated PHP and browser regression on the exact PR head. Keep Front Desk as one permission role while legacy Intake Agent and Cashier accounts remain separate identities.
 7. **Run exact-SHA CI.** PHP lint, disposable MySQL migrations (fresh, existing and interrupted/re-run), service authorization tests, branch-isolation tests, financial/inventory concurrency and rollback tests, browser journeys, and web-root guardrails. Record the exact tested SHA.
 8. **Reconcile documentation and limitations.** Mark implemented only where the current mainline source and exact-SHA test evidence agree.
 
