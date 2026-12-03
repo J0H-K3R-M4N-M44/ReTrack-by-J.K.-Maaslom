@@ -35,6 +35,7 @@ jobs:
       - name: Check policy and test syntax
         run: |
           php -l app/authorization/policy.php
+          php -l app/payments/repository.php
           php -l tests/authorization-policy.php
           php -l tests/migrations.php
           php -l tests/role-migration-contract.php
