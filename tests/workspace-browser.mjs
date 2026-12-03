@@ -301,6 +301,8 @@ try {
   await page.screenshot({ path: site + '/workspace-mobile-dock-more-320.png', fullPage: true });
   await page.keyboard.press('Escape');
   assert(!(await page.locator('#rt-menu').evaluate((element) => element.open)), 'Escape did not close More');
+  assert.equal(await page.locator('.rt-menu-body').evaluate(element => getComputedStyle(element).display), 'none',
+    'Closed workspace menu must not remain in layout or create page overflow.');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'rt-more',
     'Escape did not return focus to the More trigger');
 
