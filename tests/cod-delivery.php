@@ -49,6 +49,7 @@ $browserPassword = $browserFixture ? bin2hex(random_bytes(16)) : '';
 $users = [];
 foreach ([
     ['MANAGER', 'Manager'],
+    ['MANAGER', 'Independent Manager'],
     ['COURIER', 'Courier'],
     ['CASHIER', 'Cashier'],
     ['COURIER', 'Other courier'],
@@ -62,6 +63,7 @@ foreach ([
     $users[$label] = ['user_id' => $id, 'role' => $role];
 }
 $manager = $users['Manager'];
+$independentManager = $users['Independent Manager'];
 $courier = $users['Courier'];
 $cashier = $users['Cashier'];
 $otherCourier = $users['Other courier'];
@@ -210,19 +212,25 @@ codRefuse(fn() => deliveryResolveRemittance($pdo, $manager['user_id'], $run,
 
 // Preserve the original COD receipt and reviewed courier remittance during a later refund.
 $codBillBefore = cashBillDetails($pdo, $cashier, $bill);
-cashRecordBillChange($pdo, $manager['user_id'], $bill, $codBillBefore['version'],
-    'correction', '120.00', 'Corrected an overcharged delivery invoice.', true);
+$codCorrectionRequest = cashRequestBillException(
+    $pdo, $manager['user_id'], $bill, $codBillBefore['version'], 'CORRECTION', '120.00',
+    'Corrected an overcharged delivery invoice.', bin2hex(random_bytes(32)), true,
+);
+cashDecideBillException($pdo, $independentManager['user_id'], $codCorrectionRequest, true, '');
 $codBillCorrected = cashBillDetails($pdo, $cashier, $bill);
 codAssert($codBillCorrected['case_state'] === 'CLOSED' &&
     $codBillCorrected['refund_due_cents'] === 500 &&
     $codBillCorrected['balance_cents'] === 0,
     'Post-delivery COD correction did not calculate the PHP 5 refund due.');
-cashRecordBillChange($pdo, $cashier['user_id'], $bill, $codBillCorrected['version'],
-    'refund', '5.00', 'Returned the corrected COD overpayment.', true);
+$codRefundRequest = cashRequestBillException(
+    $pdo, $cashier['user_id'], $bill, $codBillCorrected['version'], 'REFUND', '5.00',
+    'Returned the corrected COD overpayment.', bin2hex(random_bytes(32)), true,
+);
+cashDecideBillException($pdo, $independentManager['user_id'], $codRefundRequest, true, '');
 $codBillRefunded = cashBillDetails($pdo, $cashier, $bill);
-codRefuse(fn() => cashRecordBillChange($pdo, $cashier['user_id'], $bill,
-    $codBillCorrected['version'], 'refund', '5.00',
-    'Duplicate COD refund from a stale screen.', true), 'bill changed');
+codRefuse(fn() => cashRequestBillException($pdo, $cashier['user_id'], $bill,
+    $codBillCorrected['version'], 'REFUND', '5.00',
+    'Duplicate COD refund from a stale screen.', bin2hex(random_bytes(32)), true), 'bill changed');
 codRefuse(fn() => cashRecordBillChange($pdo, $cashier['user_id'], $bill,
     $codBillRefunded['version'], 'refund', '0.01',
     'COD refund beyond remaining due.', true), 'refund due');
