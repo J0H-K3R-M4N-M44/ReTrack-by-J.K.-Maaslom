@@ -76,6 +76,9 @@ $independentManagerId = insertFixture($pdo,
     ['Independent branch manager', "$run-independent-manager@example.test", $hash]);
 $pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)')
     ->execute([$independentManagerId, $branch]);
+if ($browserFixture) {
+    $emails['stocktake_reviewer'] = "$run-independent-manager@example.test";
+}
 $customer = insertFixture($pdo, 'INSERT INTO customers (full_name,normalized_name) VALUES (?,?)',
     ['Pickup Test','pickup test']);
 $ticket = insertFixture($pdo,
