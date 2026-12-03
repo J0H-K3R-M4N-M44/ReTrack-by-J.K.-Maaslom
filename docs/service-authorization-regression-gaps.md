@@ -61,10 +61,10 @@ Inspected `app/inventory/stock_ops.php`, `app/inventory/stocktaking.php`, `app/i
 
 ## Safe execution boundary
 
-- These are code-inspection findings, not executed database tests.
+- The matrices and gap statements above are target contracts and code-inspection findings; they are not proof that every service or route currently enforces the full contract.
+- Subsequent implementation checkpoints and their exact test evidence are recorded in `docs/role-model-authorization-inventory.md`. Financial exception and stocktaking suites have passed disposable-MySQL and browser regression. Branch shelf operations have passed their disposable-MySQL service regression; the full browser suite still has a separate transfer/evidence failure.
 - Existing DB-backed scripts require a disposable database whose name starts with `repairtrack_test_`.
-- Do not run against a shared, staging, hosted or production database.
-- No MySQL execution was performed for this milestone.
+- Do not run against a shared, staging, hosted or production database. No live database operation, merge or deployment is authorized.
 - Do not wire the pure policy globally or make a blanket ADMIN-to-SUPER_ADMIN replacement.
-- The financial exception request/approval workflow is a prerequisite to granting any canonical role a refund, void, correction, discount or write-off mutation.
+- The financial exception request/approval workflow is now implemented for bill void, correction and refund. Exceptional discounts and write-offs remain outside the implemented cash exception slice.
 - Keep legacy role aliases and historical actor IDs intact; migrate one service family at a time after positive, negative, branch-isolation, maker-checker and concurrency tests pass.
