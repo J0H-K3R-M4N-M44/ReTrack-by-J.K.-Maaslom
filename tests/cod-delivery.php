@@ -126,12 +126,14 @@ codRefuse(fn() => cashCompleteHandover($pdo, $cashier['user_id'], $bill, $counte
     'COD Recipient', 'CUSTOMER', 'yes'), 'active');
 
 // Bill corrections and refunds must also wait until the courier has physically returned the run.
-codRefuse(fn() => cashRecordBillChange($pdo, $manager['user_id'], $bill,
-    $counterView['version'], 'correction', '120.00',
-    'Attempted bill correction while courier still has custody.', true), 'active');
-codRefuse(fn() => cashRecordBillChange($pdo, $cashier['user_id'], $bill,
-    $counterView['version'], 'refund', '1.00',
-    'Attempted refund while courier still has custody.', true), 'active');
+codRefuse(fn() => cashRequestBillException($pdo, $manager['user_id'], $bill,
+    $counterView['version'], 'CORRECTION', '120.00',
+    'Attempted bill correction while courier still has custody.',
+    bin2hex(random_bytes(32)), true), 'delivery is active');
+codRefuse(fn() => cashRequestBillException($pdo, $cashier['user_id'], $bill,
+    $counterView['version'], 'REFUND', '1.00',
+    'Attempted refund while courier still has custody.',
+    bin2hex(random_bytes(32)), true), 'delivery is active');
 deliveryDispatchRun($pdo, $courier['user_id'], $run);
 codRefuse(fn() => deliveryCancelAssignedRun($pdo, $manager['user_id'], $run,
     'Cancel after dispatch is not allowed.', true), 'not been dispatched');
