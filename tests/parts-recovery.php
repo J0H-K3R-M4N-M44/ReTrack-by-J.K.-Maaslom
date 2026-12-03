@@ -68,7 +68,7 @@ expectRefusal(fn()=>partsRecoveryDecide($pdo,$cashier['user_id'],$rejectedRecove
 expectRefusal(fn()=>partsRecoveryDecide($pdo,$manager['user_id'],$rejectedRecovery,
     'approve',$review,true),'dispatching manager');
 expectRefusal(fn()=>partsRecoveryDecide($pdo,$receiver['user_id'],$rejectedRecovery,
-    'approve',$review,true),'different manager');
+    'approve',$review,true),'not assigned');
 expectRefusal(fn()=>partsRecoveryDecide($pdo,$reviewerId,$rejectedRecovery,
     'approve',$review,false),'Confirm');
 partsRecoveryDecide($pdo,$reviewerId,$rejectedRecovery,'reject',
