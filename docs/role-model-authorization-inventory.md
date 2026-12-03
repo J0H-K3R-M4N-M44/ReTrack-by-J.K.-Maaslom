@@ -184,3 +184,20 @@ The inspected test suites confirm that many tests are intentionally asserting th
 - Browser tests for staff, workspace, reports, intake, cash, COD delivery, stocktaking, audit and branch management must validate both visible navigation and direct URL/POST denial. UI-only assertions are not sufficient.
 
 Do not mechanically replace role strings in tests. A passing suite must demonstrate the new separation of governance, branch operations, Front Desk, Technician, Courier and Viewer, including negative tests.
+
+
+## Stage 1 initial implementation checkpoint
+
+A new isolated policy module has been added at `app/authorization/policy.php`, with a standalone test at `tests/authorization-policy.php` and a focused GitHub Actions workflow at `.github/workflows/approved-role-policy.yml`.
+
+The module currently provides:
+- Canonical role identifiers and explicit legacy normalization aliases.
+- A closed capability map with no wildcard permissions.
+- Separate Super Admin governance capabilities and Branch Manager operational capabilities.
+- Explicit Front Desk, Technician, Courier and Viewer boundaries.
+- A branch assignment predicate requiring an active account, active branch and exact explicit branch assignment.
+- A branch-capability helper that deliberately refuses to treat platform governance as branch operational access.
+
+**Important limitation:** the module is not yet included by `app/auth.php`, controllers or services. It does not change current application behavior. It is a policy foundation only; the route/service capability map, role schema compatibility, maker-checker finance workflow and domain-specific adoption are still pending.
+
+A push-triggered CI workflow has been committed, but no workflow run was returned for its commit at the time of this inventory update. Therefore the policy tests are **not yet reported as CI-passing**. The next verification step is to obtain an actual Actions run or execute the test in the repository's supported PHP environment before wiring this module into authorization paths.
