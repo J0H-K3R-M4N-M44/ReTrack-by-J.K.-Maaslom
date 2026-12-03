@@ -75,12 +75,21 @@ if ($browserFixture) {
     $roles = array_merge($roles, ['ADMIN', 'INTAKE_AGENT', 'TECHNICIAN', 'COURIER', 'VIEWER']);
 }
 $emails = [];
+$destinationManagerMode = array_intersect($argv, [
+    '--parts-transfer', '--parts-loss', '--parts-recovery', '--stock-evidence',
+    '--stock-valuation', '--part-costs',
+]) !== [];
 foreach ($roles as $index => $role) {
     $emails[strtolower($role)] ??= "$run-$index@example.test";
     $id = insertFixture($pdo,
         'INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,?)',
         ['Test ' . $role, "$run-$index@example.test", $hash, $role]);
-    $pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)')->execute([$id,$branch]);
+    // Super Admin is platform-scoped, never a branch assignee. In transfer/exception
+    // fixtures the second Branch Manager is reserved for the receiving branch.
+    $isReceivingManager = $destinationManagerMode && $index === 3 && $role === 'MANAGER';
+    if ($role !== 'ADMIN' && !$isReceivingManager) {
+        $pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)')->execute([$id,$branch]);
+    }
     $staff[] = ['user_id' => $id, 'role' => $role];
 }
 [$manager,$first,$second] = $staff;
@@ -153,14 +162,18 @@ if ($browserFixture) {
         [$run.'-BAT','Quarantine test battery']);
     stockRun($pdo,'INSERT INTO branch_inventory (branch_id,part_id,quantity_on_hand) VALUES (?,?,3)',
         [$branch,$stockPart]);
-    // The same signed-in browser fixture exercises manager dispatch and independent
-    // administrator receipt at another branch without production accounts.
+    // A distinct Branch Manager owns the receiving branch; Super Admin remains
+    // platform-only and is never granted operational branch membership.
     $transferBranch = insertFixture($pdo,
         'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
         [$run.'-RECV','Browser receiving branch']);
-    $adminId = stockRun($pdo,'SELECT user_id FROM users WHERE email=?',[$emails['admin']])->fetchColumn();
+    $receivingManagerEmail = "$run-receiving-manager@example.test";
+    $receivingManagerId = insertFixture($pdo,
+        "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'MANAGER')",
+        ['Receiving Branch Manager', $receivingManagerEmail, $hash]);
     stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
-        [$adminId,$transferBranch]);
+        [$receivingManagerId,$transferBranch]);
+    $emails['receiving_manager'] = $receivingManagerEmail;
     $lossReviewerEmail = "$run-independent-origin@example.test";
     $lossReviewerId = insertFixture($pdo,
         "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'MANAGER')",
