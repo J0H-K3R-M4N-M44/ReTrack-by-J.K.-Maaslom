@@ -472,6 +472,15 @@ The cash desk and Branch Manager approval workflow is integrated on this branch.
 - PHP service, disposable MySQL integration, and browser regression suite passed in post-cleanup run 47098976908; approved-role static contracts passed in run 47099039764.
 - This closes the financial-exception workflow implementation slice only. It does not establish authorization completeness for inventory, transfers, reports/audit, evidence downloads, staff governance or all route/service entry points.
 
+### Branch inventory operations authorization checkpoint — 2026-12-03
+
+- Shelf count, quarantine creation, quarantine disposition and independent count-review decisions now use a dedicated `stockAuthorizeBranchManager()` gate: active `BRANCH_MANAGER` or legacy `MANAGER`, with an explicit active assignment to the target branch.
+- The broad `stockAuthorizeManager()` helper was deliberately left unchanged because transfer, loss, recovery, acquisition-cost and valuation services have distinct endpoint and approval rules. No blanket shared-helper conversion was made.
+- `admin/inventory.php` and the workspace navigation now expose branch inventory to Branch Managers (and the legacy Manager alias); Super Admin is denied the operational inventory route.
+- Regression coverage includes canonical Branch Manager stock writes and independent quarantine/count approvals, legacy Manager compatibility, Super Admin denials at direct service entry points, branch assignment denial, stale shelf snapshots, reservations, duplicate disposition and maker-checker enforcement.
+- Disposable-MySQL PHP regression passed in [run 47104493689](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47104493689). The Chrome run completed the branch-inventory quarantine and count flows, then failed later in the separate cross-branch transfer/evidence journey when financial-loss history was unavailable for the current actor/branch. This is not a pass for the full browser suite.
+- This closes only branch shelf operations and their inventory page boundary. Transfer/evidence, loss/recovery, acquisition-cost and valuation services still need independent role and branch-scope completion.
+
 ### Stocktaking authorization implementation checkpoint — 2026-12-03
 
 - All stocktake service entry points now use a stocktaking-specific gate: active BRANCH_MANAGER or legacy MANAGER, plus an explicit active assignment to the stocktake branch. The broad shared inventory-manager helper is not used here.
