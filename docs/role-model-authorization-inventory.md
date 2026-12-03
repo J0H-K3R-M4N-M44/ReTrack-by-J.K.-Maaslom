@@ -454,3 +454,9 @@ The expanded PHP payment/pickup regression step passed in GitHub Actions run [47
 
 Remaining service-test gap: simultaneous maker submissions and simultaneous checker approvals. The cash controller still uses the old direct mutation methods, so the new request/approval services are not yet the active end-to-end workflow.
 
+### Financial exception concurrency checkpoint — 2026-12-03
+
+Added two-process tests using independent PHP workers and database connections. Competing makers submitting against the same bill produce exactly one pending request; competing Branch Manager approvals produce exactly one execution and one refusal after the request becomes terminal. The PHP payment/pickup regression step in run [47091688659](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47091688659) passed, including these races, against disposable MySQL.
+
+The full workflow browser checks were still in progress at the time of this note. The remaining major implementation gap is integration: the cash controller still uses legacy direct mutation functions, and the new request/approval services are not yet the active end-to-end path.
+
