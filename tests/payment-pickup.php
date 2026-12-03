@@ -29,6 +29,19 @@ function expectResult(bool $ok, string $message): void
     }
 }
 
+// Service-level checks must honor the canonical capability matrix, including legacy aliases.
+expectResult(cashCanOpen(['role' => 'MANAGER']), 'Branch Manager must be able to open billing to issue bills.');
+expectResult(cashCanOpen(['role' => 'INTAKE_AGENT']), 'Legacy Intake Agent must map to Front Desk billing access.');
+expectResult(cashCanOpen(['role' => 'CASHIER']), 'Legacy Cashier must map to Front Desk billing access.');
+expectResult(!cashCanOpen(['role' => 'ADMIN']), 'Super Admin must not inherit branch cash-desk access.');
+expectResult(!cashCanOpen(['role' => 'SUPER_ADMIN']), 'Canonical Super Admin must not inherit branch cash-desk access.');
+expectResult(rtRoleHasCapability('MANAGER', 'billing.issue'), 'Legacy manager must retain final-bill issue capability.');
+expectResult(!rtRoleHasCapability('MANAGER', 'billing.payment.record'), 'Branch Manager must not record counter payments.');
+expectResult(!rtRoleHasCapability('MANAGER', 'billing.pickup.complete'), 'Branch Manager must not complete counter pickup.');
+expectResult(rtRoleHasCapability('CASHIER', 'billing.payment.record'), 'Legacy cashier must retain Front Desk payment capability.');
+expectResult(rtRoleHasCapability('INTAKE_AGENT', 'billing.pickup.complete'), 'Legacy intake agent must retain Front Desk pickup capability.');
+expectResult(!rtRoleHasCapability('ADMIN', 'billing.issue'), 'Super Admin must not issue branch bills.');
+
 function expectRefusal(callable $action, string $reason): void
 {
     try {
