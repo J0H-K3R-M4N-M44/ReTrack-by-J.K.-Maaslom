@@ -43,7 +43,6 @@ async function checkWidth(page) {
 
 async function checkRole(role, destination) {
   const page = await login(role, 1440);
-  console.log('checkRole page:', role, page.url(), (await page.locator('body').innerText().catch(() => 'BODY UNAVAILABLE')).slice(0, 900));
   if (role === 'admin') {
     // Admin starts in the overview; secondary destinations are inside the closed Menu.
     await page.locator('#rt-menu summary').click();
@@ -120,7 +119,6 @@ async function checkRole(role, destination) {
       nav = page.locator('.rt-side');
     }
     const cashLink = page.locator('#rt-menu nav a[href$="view=cash"]');
-    console.log('role navigation:', role, 'cash link count:', await cashLink.count(), 'menu:', await nav.innerText());
     assert.equal(await cashLink.count(), ['manager', 'cashier', 'intake_agent'].includes(role) ? 1 : 0);
     await nav.getByRole('link', { name: destination, exact: true }).click();
     await page.locator('#work-list').waitFor();
@@ -186,8 +184,6 @@ try {
   await billingManager.getByText('Replacement browser test repair', { exact: true }).waitFor();
   const cashierPayment = await login('cashier', 1440);
   await cashierPayment.goto(replacementUrl);
-  console.log('cashier replacement URL:', cashierPayment.url());
-  console.log('cashier replacement body:', (await cashierPayment.locator('body').innerText()).slice(0, 2400));
   await cashierPayment.locator('.payments-next-action h2').filter({ hasText: 'Record counter cash' }).waitFor();
   await cashierPayment.getByText('Replacement browser test repair', { exact: true }).waitFor();
   await cashierPayment.screenshot({ path: correctionScreens + '/replacement-issued-bill-1440.png', fullPage: true });
