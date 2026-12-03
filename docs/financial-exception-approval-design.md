@@ -194,3 +194,18 @@ The first implementation slice is now present:
 GitHub Actions run [47088817060](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47088817060) passed the PHP syntax and static policy/migration contract job on commit `e3f09e71f35bb3a28013c39ba799b0935917497f`.
 
 This is not proof that MySQL accepted the DDL or that request/approval services work. No database migration or database-backed test was run. Runtime financial behavior is unchanged; the old direct mutation methods remain in place until the service and regression layers are implemented together.
+
+## Transactional service API checkpoint — 2026-12-03
+
+Added \`cashRequestBillException()\` and \`cashDecideBillException()\` to the payment repository.
+
+The request service validates the canonical requester role, locks the actor and bill, checks the bill version and current payment/change/delivery state, prevents a second pending request, hashes a one-use nonce for idempotency, persists the maker request, and appends its audit event. Identical nonce retries return the existing request ID even after a successful decision; reusing the nonce with different request data is refused.
+
+The decision service requires an active \`BRANCH_MANAGER\`, uses the bill's assigned active branch scope, prevents maker self-approval, locks the bill and pending request, and revalidates the current bill state. Rejection is terminal and audited. A stale bill becomes terminal \`STALE\` without financial mutation. Approval executes the void or inserts the correction/refund ledger row, updates the request terminal state, and records audit events in the same transaction. The checker is recorded as the actor on the resulting bill-change row.
+
+Added static service-contract assertions to \`tests/financial-exception-migration-contract.php\` and included payment repository changes in the approved-role CI workflow.
+
+**Important limits:** static contract assertions are not database-backed regression tests. No MySQL transaction, concurrent request/approval, rollback injection, branch isolation, or end-to-end UI test has been run. The existing cash controller still calls the legacy direct void/refund/correction functions; those paths remain a security gap until the controller is switched and the direct mutators are disabled. The new service functions are not yet wired into the UI. Do not treat this checkpoint as complete or release-ready.
+
+**Next:** add disposable-MySQL tests for the new service APIs (including self-approval, cross-branch denial, stale requests, duplicate nonce and atomic rollback), then replace the cash controller flow and disable the direct mutation entry points in the same tested increment.
+
