@@ -88,4 +88,43 @@ foreach ([
     );
 }
 
+
+$cashController = file_get_contents($root . '/admin/cash.php');
+$reviewController = file_get_contents($root . '/admin/cash-exceptions.php');
+$cashView = file_get_contents($root . '/views/payments/desk.php');
+$reviewView = file_get_contents($root . '/views/payments/exceptions.php');
+foreach ([
+    'cashPendingBillExceptions',
+    'cashBillExceptionForReview',
+    'cashLoadBillExceptionHistory',
+    'cashCanCollect',
+] as $contract) {
+    financialMigrationAssert(
+        str_contains((string) $payments, $contract),
+        'Financial exception review service is missing: ' . $contract,
+    );
+}
+financialMigrationAssert(
+    !str_contains((string) $cashController, 'cashVoidUnpaidBill(') &&
+    !str_contains((string) $cashController, 'cashRecordBillChange(') &&
+    str_contains((string) $cashController, 'cashRequestBillException('),
+    'Cash controller must submit exception requests and must not call direct mutators',
+);
+financialMigrationAssert(
+    str_contains((string) $reviewController, 'cashDecideBillException(') &&
+    str_contains((string) $reviewController, 'csrfIsValid') &&
+    str_contains((string) $reviewController, 'cashBillExceptionForReview'),
+    'Branch review controller must enforce CSRF and service-level scoped decisions',
+);
+financialMigrationAssert(
+    str_contains((string) $cashView, 'Financial exception request history') &&
+    str_contains((string) $reviewView, 'Approve and execute') &&
+    str_contains((string) $reviewView, 'Reject request'),
+    'Cash and Branch Manager interfaces must expose request status and decision actions',
+);
+financialMigrationAssert(
+    substr_count((string) $payments, 'Direct financial mutation is disabled') === 2,
+    'Legacy direct void and bill-change mutators must fail closed',
+);
+
 echo "PASS: financial exception schema and service contracts are present.\n";
