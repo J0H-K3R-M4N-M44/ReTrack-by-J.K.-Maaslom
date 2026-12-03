@@ -351,3 +351,34 @@ Exact-ref inspection of `admin/reports.php`, `app/console/reports.php`, `app/con
 ### Current disposition
 
 This pass found no basis to close Stage 0. The role migration must not start replacing route guards until the complete externally reachable route list, export/download list, audit projection design and direct-service denial tests are recorded. No runtime permission code was changed in this pass.
+
+
+## High-risk direct-service authorization review — stocktake, staff and financial valuation
+
+Exact service and test inspection confirms the current legacy-role controls are not equivalent to the approved role policy. Existing regression tests are valuable for business invariants, but their ADMIN/MANAGER fixtures must be deliberately translated rather than mechanically renamed.
+
+### Stocktaking
+
+- `stocktakeAccess()` permits active assigned ADMIN or MANAGER. `stocktakeOpen()`, `stocktakeCount()`, `stocktakeSubmit()`, `stocktakeCancel()` and desk/history access rely on `stockAuthorizeManager()` and/or this access predicate. Under the approved model, only BRANCH_MANAGER should perform branch stocktaking; SUPER_ADMIN must not gain operational stock access merely because it previously mapped to ADMIN.
+- `stocktakeDecide()` separately requires literal ADMIN after branch-manager scope authorization. This maps to a different active BRANCH_MANAGER assigned to the same branch, not SUPER_ADMIN. Existing independent-review constraints remain: opener, any counter (including historical counters), and other maker actors cannot sign off; zero variance and fresh shelf state are required for sign-off.
+- Current `tests/stocktaking.php` already covers wrong branch, cashier denial, stale shelf snapshots, maker-checker, historical counter exclusion, recount and no inventory movement. Add canonical-role fixtures and explicit denial for SUPER_ADMIN, FRONT_DESK, TECHNICIAN, COURIER and VIEWER; add cross-branch reviewer denial and a same-branch independent BRANCH_MANAGER approval case. Preserve the operational integrity assertions.
+- A likely subtle gap to investigate before conversion: the generic `stockAuthorizeManager()` helper is shared across multiple inventory services. Its current ADMIN allowance is an operational privilege leak relative to the approved split. Do not globally remove ADMIN until every caller is classified; replace with narrowly named role/capability checks and per-service tests.
+
+### Staff governance
+
+- `staffRoles()` offers MANAGER, INTAKE_AGENT, TECHNICIAN, COURIER, CASHIER and VIEWER. It does not offer the approved canonical roles. The create/edit service and UI treat the acting actor as an administrator, and `staffLockAdmin()` insists on literal ADMIN.
+- The current staff roster scope excludes ADMIN targets and requires ownership of every assigned branch. That all-assignments rule is a sound isolation constraint for Branch Manager staff management, but it needs a separate governance service for Super Admin to create/deactivate/recover Branch Manager accounts and assign/revoke explicit branch scopes.
+- Branch Managers must not create or modify Super Admin or other Branch Manager identities, elevate staff, or edit an account with any assignment outside their own explicit branch set. Super Admin must not be handed the routine branch staff roster mutation path.
+- Existing `tests/staff-management.php` tests staff creation, rollback, activation, token separation/expiry, account deactivation, stale edits and multi-branch scope. Rework fixtures to distinguish Super Admin governance from Branch Manager roster actions. Add explicit denials for cross-branch assignment tampering, role elevation to BRANCH_MANAGER/SUPER_ADMIN, and management of peer Branch Managers.
+
+### Loss valuation and acquisition cost approval
+
+- `partsValuationPropose()` uses `stockAuthorizeManager()` at the receiving branch and blocks the dispatcher from proposing their own loss valuation. This should become BRANCH_MANAGER-only at the receiving branch.
+- `partsValuationDecide()` uses the same helper at the sending branch, then separately requires literal ADMIN and excludes dispatcher, reporter, loss reviewer and proposer. Replace literal ADMIN with a different active BRANCH_MANAGER assigned to the source branch; preserve all actor-separation and physical-ledger reconciliation checks. SUPER_ADMIN must not approve operational valuations.
+- `partsValuationHistory()` permits ADMIN/MANAGER with assignment to either endpoint. This is too broad for a one-branch manager if the returned projection includes both branch identities or sensitive source-cost data. Review the selected fields and scope the manager projection to the assigned side; Super Admin can receive the governance-wide view.
+- Acquisition-cost proposal/decision and other loss/recovery/transfer approvals use similar legacy ADMIN/MANAGER patterns. They need a per-operation policy table and tests for branch endpoint, role, actor separation and stale physical state. Avoid blanket conversion of the shared helper.
+
+### Existing test harness limitation
+
+- `tests/payment-pickup.php`, `tests/stocktaking.php`, `tests/staff-management.php` are database-backed integration tests and require a disposable `repairtrack_test_*` MySQL database. Their existence or source inspection is not evidence they have executed in this session.
+- No test execution is claimed by this documentation commit. Runtime authorization remains unchanged.
