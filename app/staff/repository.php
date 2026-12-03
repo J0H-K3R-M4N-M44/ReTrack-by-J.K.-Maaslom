@@ -95,7 +95,9 @@ function staffValidate(PDO $pdo, array $values, int $adminId, int $editingId = 0
     $actorRole = staffActorRole($pdo, $adminId);
     if (!isset(staffAllowedRoles($pdo, $adminId)[$values['role']])) {
         $errors['role'] = rtRoleHasCapability($actorRole, 'branch.staff.manage')
-            ? 'Branch Managers cannot create or promote another Branch Manager.'
+            ? (in_array($values['role'], ['MANAGER', 'BRANCH_MANAGER'], true)
+                ? 'Branch Managers cannot create or promote another Branch Manager.'
+                : 'Branch Managers cannot grant platform-level roles.')
             : 'Choose an approved staff role. Super Admin access cannot be granted here.';
     }
     $allowed = array_map('intval', array_column(staffBranches($pdo, $adminId), 'branch_id'));
