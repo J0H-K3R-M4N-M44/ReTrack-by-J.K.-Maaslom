@@ -4,18 +4,18 @@
 
 ## Why this exists
 
-Intake issuance requires a physical storage location of type `BRANCH_BIN` or `WORKBENCH` in its existing branch, but the PHP project previously had no staff-facing way to create one. For branches without a suitable active location, `views/intake/issue.php` displayed an error with no completion route. The new `admin/locations.php` gives authorized ADMIN/MANAGER staff a reviewed form for adding a location within **only** their active assigned branches.
+Intake issuance requires a physical storage location of type `BRANCH_BIN` or `WORKBENCH` in its existing branch, but the PHP project previously had no staff-facing way to create one. For branches without a suitable active location, `views/intake/issue.php` displayed an error with no completion route. The new `admin/locations.php` gives authorized Branch Managers a reviewed form for adding a location within **only** their active assigned branches. Super Admin global governance does not confer operational location-management authority.
 
 This is *not* branch-creation, location transfer, reassigning ticket ownership, a parts ledger, or a substitute for physical inventory checks. There are no database migrations.
 
 ## Staff workflow
 
-1. An administrator or manager opens **Storage locations** from their staff workspace or the Staff page; a missing-location warning on intake issuance also links there when the role permits.
+1. An assigned Branch Manager opens **Storage locations** from their staff workspace or the Staff page; a missing-location warning on intake issuance also links there when the role permits.
 2. Choose an already active, assigned branch, enter a readable name, a unique uppercase code (2–40 letters/numbers/hyphens), and select Branch bin or Workbench.
 3. Review the selected branch and details, then explicitly confirm. A successful insert is recorded in `storage_locations` and `audit_events` in one database transaction; the result is included in the paginated assigned-branch list.
 4. Return to issuance. The existing issuance logic only offers active bins/workbenches at the intake branch. The original signed terms, evidence, item identity and private storage rules are unchanged.
 
-A manager cannot create a new branch or add a location for an unassigned/inactive branch, even by crafting a request. Intake agents, technicians, cashiers, couriers and viewers cannot access the setup page. Duplicate location codes per branch are refused; a failing audit insert rolls back the location.
+A Branch Manager cannot create a new branch or add a location for an unassigned/inactive branch, even by crafting a request. Super Admin, Front Desk, technicians, couriers and viewers cannot access the setup page or create a location. Duplicate location codes per branch are refused; a failing audit insert rolls back the location.
 
 ## Automated tests and acceptance boundaries
 
