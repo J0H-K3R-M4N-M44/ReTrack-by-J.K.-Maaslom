@@ -230,3 +230,19 @@ Added a two-process MySQL race test using independent PHP workers. Concurrent ma
 
 **Remaining gaps:** the cash controller still uses the legacy direct mutators; the service is not yet end-to-end active. Controller/UI migration and direct-mutator removal remain blocked until the complete service boundary and all call sites are reviewed.
 
+## Cash desk and approval workflow integration — 2026-12-03
+
+The persisted workflow is now connected to the user-facing cash desk:
+
+- \`admin/cash.php\` submits VOID, CORRECTION and REFUND requests; it no longer calls direct bill mutators.
+- \`admin/cash-exceptions.php\` provides a Branch Manager pending queue and approve/reject flow. The queue excludes the requester, enforces active explicit branch assignment, and the POST uses CSRF plus a short-lived one-use form key.
+- Bill detail history shows the request, maker, checker, status and decision reason.
+- \`cashVoidUnpaidBill()\` and \`cashRecordBillChange()\` remain as fail-closed compatibility stubs. Direct mutation is disabled.
+- Canonical BRANCH_MANAGER and FRONT_DESK roles are supported alongside the approved legacy aliases MANAGER, INTAKE_AGENT and CASHIER. ADMIN/SUPER_ADMIN are excluded from operational cash. Only Front Desk can collect counter payments and complete paid pickups; Branch Managers issue bills and review exceptions.
+- Workspace navigation and cash search gates were updated for the split roles.
+- Bill locking now uses a consistent ticket → branch → assignment → bill order. Financial exception transactions retry transient MySQL deadlocks/lock timeouts up to three attempts; race tests verify one maker request and one checker execution.
+
+**Verification:** GitHub Actions run [47098725308](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47098725308) passed the disposable-MySQL PHP suite and Chrome billing, void/reissue, cashier payment/pickup, COD and staff-workspace checks. The service suite includes correction/refund/rejection, stale-state, audit rollback injection and concurrent maker/checker races. No manual UAT was performed.
+
+**Remaining:** review the latest post-cleanup run after removing temporary browser diagnostics, then continue with adjacent authorization services (inventory, transfers, audit/evidence and staff governance). This does not certify every RepairTrack route or the entire role model. No production database, merge or deployment operation occurred.
+
