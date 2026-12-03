@@ -104,7 +104,7 @@ expectRefusal(fn()=>partsValuationDecide($pdo,$cashier['user_id'],$first,
 expectRefusal(fn()=>partsValuationDecide($pdo,$receiver['user_id'],$first,
     'approve',$financeReason,true),'different independent Branch Manager');
 expectRefusal(fn()=>partsValuationDecide($pdo,$operationalReviewer,$first,
-    'approve',$financeReason,true),'administrator');
+    'approve',$financeReason,true),'different independent Branch Manager');
 expectRefusal(fn()=>partsValuationDecide($pdo,$unrelated,$first,
     'approve',$financeReason,true),'not assigned');
 expectRefusal(fn()=>partsValuationDecide($pdo,$financeAdmin,$first,
