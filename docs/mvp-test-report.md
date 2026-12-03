@@ -82,3 +82,13 @@ The integration branch now runs the Visual-based full suites on push to `integra
 - Windows/XAMPP restore, actual hosting web-root/TLS/proxy/private-storage checks, live mail delivery configuration and production revision verification remain outstanding.
 - The two policy decisions remain pending in [Issue #65](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/issues/65).
 - No merge, deployment, live migration or production-data operation was performed.
+
+
+### Post-UAT/documentation CI rerun
+
+After adding UAT-35..40 and the security traceability rows, the path-filtered full suites ran again on the integration branch:
+
+- [MVP dashboard/full-journey run 47036430482](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47036430482) — **PASS, 4/4 jobs** (dashboard, quote/tracking browser, branch-management browser, single-ticket journey + restore).
+- [Payment/pickup/COD run 47036430514](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47036430514) — **PASS, 1/1 job**.
+
+These reruns confirm the documentation/UAT/traceability changes did not disturb the tested Visual-based application workflows. They do not count as execution of the new human UAT scenarios.
