@@ -62,10 +62,12 @@ ensure(
 );
 
 ensure(staffValidate($pdo, $values, $managerId) === [], 'Branch Manager can create staff in their branch.');
-ensure(
-    staffValidate($pdo, array_replace($values, ['role' => 'MANAGER']), $managerId) !== [],
-    'Branch Manager cannot create or promote another Branch Manager.',
-);
+foreach (['MANAGER', 'BRANCH_MANAGER', 'ADMIN', 'SUPER_ADMIN'] as $forbiddenRole) {
+    ensure(
+        staffValidate($pdo, array_replace($values, ['role' => $forbiddenRole]), $managerId) !== [],
+        'Branch Manager cannot grant ' . $forbiddenRole . ' access.',
+    );
+}
 ensure(
     staffValidate($pdo, array_replace($values, [
         'branches' => [$branchId, $otherBranchId],
