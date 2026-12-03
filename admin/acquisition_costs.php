@@ -139,6 +139,7 @@ PHP <?= h((string)$cost['unit_cost_php']) ?> per unit</p>
 <p><?= h($cost['explanation']) ?></p>
 <?php if ($cost['review_reason']): ?><p>Independent review: <?= h($cost['review_reason']) ?></p><?php endif; ?>
 <?php if ($cost['status']==='PENDING' && rtRoleHasCapability((string)$user['role'],'inventory.exception.approve') &&
+    (int)$cost['prepared_by_user_id'] !== (int)$user['user_id'] &&
     (int)$cost['prepared_by_user_id']!==(int)$user['user_id']): ?>
 <details><summary>Independently approve or reject supplier cost</summary>
 <form method="post">
