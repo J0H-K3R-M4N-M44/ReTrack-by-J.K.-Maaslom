@@ -76,6 +76,14 @@ jobs:
           ];
           PHP
           php -l app/payments/repository.php
+          php -l app/console/workspace.php
+          php -l app/console/repository.php
+          php -l admin/cash.php
+          php -l admin/cash-exceptions.php
+          php -l admin/staff_home.php
+          php -l views/payments/desk.php
+          php -l views/payments/exceptions.php
+          php -l views/workspace/navigation.php
           php -l tests/payment-pickup.php
           php -l app/inventory/stock_ops.php
           php -l app/inventory/transfers.php
