@@ -403,3 +403,13 @@ Build the service-level regression baseline domain by domain, beginning with the
 Added `docs/service-authorization-regression-gaps.md` after inspecting the actual payment, stock-management, stocktaking and valuation service gates. The inspection confirms that canonical roles are not yet recognized in these services. Legacy ADMIN also retains cash-desk and inventory powers, while existing direct refund/void/correction paths lack the independent request/approval control required by the approved model. The inventory approval paths still require literal ADMIN. These are documented implementation gaps, not accepted behavior.
 
 No service code or runtime permissions changed. No database-backed tests or MySQL migration were run. Next work is to design and test the persisted financial exception request/approval lifecycle, then migrate ordinary bill/payment/pickup gates and inventory service gates in isolated increments using disposable test databases only.
+
+## Financial exception approval design milestone — 2026-12-03
+
+Added `docs/financial-exception-approval-design.md` after inspecting the current payment repository, cash controller, bill-change migration, fresh schema, migration runner, and payment/pickup regression fixture.
+
+The design specifies persisted requests for unpaid-bill voids, paid-bill total corrections and refunds; a separate active Branch Manager explicitly assigned to the bill's accountable branch must approve and execute the request. Self-approval, Super Admin fallback, cross-branch approval, stale bill versions and duplicate execution are denied. Approval and financial execution are one transaction, with maker/checker identity and lifecycle audit events retained.
+
+The current bill-issuance path has no supported exceptional-discount workflow. The design deliberately defers discount requests until pricing, rounding, tax, payment and bill-history semantics can be specified; it does not disguise a discount as a correction.
+
+**Current state:** design/documentation only. No schema, service, controller, UI, or runtime authorization behavior changed. No database migration or database-backed test was run. The design includes an implementation sequence and disposable-database regression matrix. Next is to implement the additive request schema and service APIs, then tests, before exposing approval controls in the UI.
