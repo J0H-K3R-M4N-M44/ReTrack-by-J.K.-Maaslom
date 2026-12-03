@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../app/auth.php';
 require_once __DIR__ . '/../app/payments/repository.php';
+require_once __DIR__ . '/../app/console/workspace.php';
 startAppSession();
 $user = requireRoles(['BRANCH_MANAGER', 'MANAGER']);
 header('Cache-Control: no-store, private');
