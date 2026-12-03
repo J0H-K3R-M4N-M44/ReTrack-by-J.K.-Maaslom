@@ -313,3 +313,41 @@ The inventory is materially expanded but **Stage 0 remains open**. The following
 5. Add direct-call denial tests for high-risk services before policy adoption; no broad central-policy wiring yet.
 
 This is a student EDP project. The working objective is a defensible, demonstrable academic system with coherent role boundaries and repeatable local automated evidence. A production deployment, live migration, hosted pilot, full manual UAT campaign or release certification is not assumed or required unless the project owner separately chooses that scope. The no-merge/no-deploy boundary remains in force, but it is a safety constraint rather than a presumption that deployment will occur.
+
+
+## Report, audit and private-download deep review — 2026-12-03
+
+Exact-ref inspection of `admin/reports.php`, `app/console/reports.php`, `app/console/workspace.php`, `app/console/repository.php`, `app/console/audit_history.php`, `admin/audit-history.php`, `admin/intake_evidence.php`, `app/intake/evidence.php`, `track.php` and `app/public/tracking.php` adds the following findings.
+
+### Reports and branch scoping
+
+- Report page access is guarded by `consoleCanViewReports()`, whose allow-list is still the four legacy roles ADMIN, MANAGER, TECHNICIAN and CASHIER. Report definitions and calculations also branch on legacy strings. FRONT_DESK has no report definition; SUPER_ADMIN and BRANCH_MANAGER are not recognized.
+- Cashier reports aggregate counter cash payments and outstanding bill balances. The payment query joins payments to tickets/bills and applies `consoleScope()`; the service also has a role-specific branch. Do not grant this report to all Front Desk users without deciding whether it exposes payment history and balances beyond their counter responsibilities.
+- Technician report scope adds `d.assigned_technician_id = current user` to the explicit branch-assignment predicate. Preserve both conditions; branch assignment alone is not sufficient for technician-only performance data.
+- Manager/admin demand analysis reads symptom and condition selections plus customer upgrade/customization request categories. It is branch-filtered through `consoleScope()`; classify it as branch-management reporting, not a global report.
+- The report controller starts a repeatable-read transaction, obtains assigned branches via `intakeBranches()`, rejects a requested branch not in that list, and passes the selected branch to report queries. The shared scope still uses explicit assignment and active-branch checks. No report CSV/export endpoint was found in this targeted route batch; the exhaustive route/export inventory remains open.
+- `consoleScope()` itself only checks assignment and active branch, not the account's active status. Current page entry points call `requireAccount()`, which freshly checks active status, but direct service callers/tests must supply a freshly authenticated actor. Keep that precondition explicit in service tests.
+
+### Audit history: material scoping hazard
+
+- Both `admin/audit-history.php` and `auditHistoryPage()` reject every role except literal ADMIN. This must become two explicit views: Super Admin platform audit and Branch Manager assigned-branch operational audit.
+- The audit query is a large `UNION ALL` with separate entity ownership joins for repairs, devices, estimates, bills, inventory, transfers, evidence, stocktakes, customer requests, part requests, staff and branches. Unknown entity types are omitted, which is a good fail-closed property.
+- The final query filters by explicit branch assignments, including either endpoint of a transfer. However, this is not sufficient to safely reuse the current query for Branch Managers:
+  - The staff-event UNION aggregates all active branch names for a target account after joining any branch assignment shared with the acting administrator. A manager could therefore see a target user's email and names of other branches outside their own scope.
+  - The transfer UNION exposes both origin and destination branch names when the actor is assigned to either endpoint. That may disclose the other branch's identity and transfer metadata to a one-branch manager.
+  - The branch-event UNION is not intrinsically branch-operational; it includes global branch lifecycle events, then relies on the final assignment filter. Global governance events must remain Super Admin-only.
+  - The staff UNION's `MIN(branch_id)` representative branch can also cause inconsistent inclusion: a target assigned to multiple branches may be omitted if the minimum branch is not assigned to the viewer, or included with aggregate metadata spanning other branches if it is.
+- Therefore, do not merely replace the ADMIN string check with BRANCH_MANAGER. Build a separate branch-audit query/projection that scopes every UNION arm and every displayed field to the manager's assigned branches, avoids cross-branch aggregation, and excludes platform governance events. Add tests for multi-branch staff targets and transfers where only one endpoint is assigned.
+- Super Admin global audit must not inherit the branch-assignment predicate as its only scope mechanism; it needs a distinct global query and must still exclude routine operational powers.
+
+### Evidence and public tracking
+
+- `admin/intake_evidence.php` is authenticated with `requireRoles(['ADMIN','MANAGER','INTAKE_AGENT'])`. The issued-ticket path joins the ticket's accountable branch to the requesting user's assignment and an active branch. It validates evidence kind, private storage path, symlink status and actual image bytes, and sends no-store/nosniff/CSP headers. The temporary issue-form path calls `intakeIssueDraft()` before serving form-held evidence.
+- `app/intake/evidence.php` requires configured storage outside both the project and document root, rejects unsafe names/symlinks and validates image bytes. These are useful storage controls; role conversion must preserve them. Direct URL tests must cover wrong role, revoked assignment, inactive branch, invalid ticket, temporary form expiry and symlink/path tampering.
+- Public `track.php` is a separate token/PIN customer portal. `publicRepair()` explicitly selects customer-safe columns, hides PIN hashes, contacts, serials, evidence and private notes, and revalidates the access token on each request. The short code path verifies a PIN and uses a dummy hash for unknown codes. Login attempts are rate-limited in the route; customer mutation paths use the portal session and CSRF checks in the controller flow. Keep this route outside staff role authorization and retain dedicated privacy/abuse tests.
+- Public tracking currently returns branch name/phone and, only while custody is recorded at a location, the location branch's address and coordinates. This is branch-location data, not live courier GPS. It must not be confused with or used to re-enable the previously excluded customer-facing live courier GPS feature. Confirm the product's intended location disclosure in privacy tests.
+- `.htaccess` denies direct HTTP access to app/config/database/docs/tests/tools/views/storage and common source/secret/archive file extensions, and disables directory indexes. It contains no rewrite rules in the inspected file. This is defense in depth only; deployment document-root configuration and any server-level aliases remain outside this repository-file check.
+
+### Current disposition
+
+This pass found no basis to close Stage 0. The role migration must not start replacing route guards until the complete externally reachable route list, export/download list, audit projection design and direct-service denial tests are recorded. No runtime permission code was changed in this pass.
