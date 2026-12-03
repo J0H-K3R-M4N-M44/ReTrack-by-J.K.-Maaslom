@@ -472,3 +472,13 @@ The cash desk and Branch Manager approval workflow is integrated on this branch.
 - PHP service, disposable MySQL integration, and browser regression suite passed in post-cleanup run 47098976908; approved-role static contracts passed in run 47099039764.
 - This closes the financial-exception workflow implementation slice only. It does not establish authorization completeness for inventory, transfers, reports/audit, evidence downloads, staff governance or all route/service entry points.
 
+### Stocktaking authorization implementation checkpoint — 2026-12-03
+
+- All stocktake service entry points now use a stocktaking-specific gate: active BRANCH_MANAGER or legacy MANAGER, plus an explicit active assignment to the stocktake branch. The broad shared inventory-manager helper is not used here.
+- SUPER_ADMIN / legacy ADMIN cannot open, count, submit, cancel, sign off or return stocktakes.
+- Final sign-off and recount return require a different assigned Branch Manager. The opener and any historical counter remain excluded by the service's maker-checker checks.
+- The controller and navigation now expose the stocktake workspace to Branch Managers, not Super Admins. The service remains the enforcement boundary.
+- Regression coverage includes canonical BRANCH_MANAGER reviewer, legacy MANAGER maker/counter, Super Admin denial, cross-branch denial, opener/counter exclusion, recount and stale shelf snapshots.
+- Disposable-MySQL stocktaking suite and browser workspace journey passed in [run 47100916224](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47100916224). Static service/controller role contract passed in [run 47100499103](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47100499103).
+- This closes stocktaking only; stock operations, acquisition-cost approval, transfers, losses/recoveries and valuation still require their own operation-specific authorization work.
+
