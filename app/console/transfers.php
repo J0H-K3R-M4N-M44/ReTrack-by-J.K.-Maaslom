@@ -13,7 +13,7 @@ function transferAuthorize(PDO $pdo, int $user, int $branch): void
     if (!$role ||
         (!rtRoleHasCapability((string) $role, 'inventory.transfer.manage') &&
          !rtRoleHasCapability((string) $role, 'delivery.run.execute'))) {
-        throw new DomainException('This action requires an assigned Branch Manager or Courier at the handling branch.');
+        throw new DomainException('This action requires an assignment at the handling branch and Branch Manager or Courier capability.');
     }
 }
 
