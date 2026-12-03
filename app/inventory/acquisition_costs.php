@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/valuation.php';
 
-/** Purchasing documents are manually checked by a different branch administrator. */
+/** Purchasing documents are manually checked by a different Branch Manager with inventory exception approval. */
 function partCostDetails(string $source, string $supplier, string $reference,
     string $date, string $reason): array
 {
@@ -116,7 +116,7 @@ function partCostDecide(PDO $pdo,int $actor,int $recordId,
             throw new DomainException('This acquisition cost is no longer awaiting review.');
         }
         if ($actor===(int)$record['prepared_by_user_id']) {
-            throw new DomainException('A different administrator must independently verify this supplier document.');
+            throw new DomainException('A different Branch Manager must independently verify this supplier document.');
         }
         stockRun($pdo,"UPDATE part_acquisition_cost_records
             SET status=?,reviewed_by_user_id=?,reviewed_at=UTC_TIMESTAMP(),review_reason=?
