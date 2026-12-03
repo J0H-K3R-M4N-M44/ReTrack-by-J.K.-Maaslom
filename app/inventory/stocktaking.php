@@ -120,7 +120,7 @@ function stocktakeCount(PDO $pdo,int $actor,int $id,int $part,
     $branch=(int)$locator['branch_id'];
     $pdo->beginTransaction();
     try {
-        stockAuthorizeManager($pdo,$actor,$branch);
+        stocktakeAccess($pdo,$actor,$branch);
         $state=stockShelfState($pdo,$branch,$part,true);
         $batch=stockRun($pdo,'SELECT * FROM inventory_stocktakes
             WHERE stocktake_id=? AND branch_id=? FOR UPDATE',[$id,$branch])->fetch();
@@ -203,7 +203,7 @@ function stocktakeSubmit(PDO $pdo,int $actor,int $id,string $reason,bool $confir
     $branch=(int)stocktakeLocator($pdo,$id)['branch_id'];
     $pdo->beginTransaction();
     try {
-        stockAuthorizeManager($pdo,$actor,$branch);
+        stocktakeAccess($pdo,$actor,$branch);
         $states=stocktakeLockShelves($pdo,$branch);
         $session=stockRun($pdo,'SELECT * FROM inventory_stocktakes
             WHERE stocktake_id=? AND branch_id=? FOR UPDATE',[$id,$branch])->fetch();
@@ -240,7 +240,7 @@ function stocktakeDecide(PDO $pdo,int $actor,int $id,
     $branch=(int)stocktakeLocator($pdo,$id)['branch_id'];
     $pdo->beginTransaction();
     try {
-        stockAuthorizeManager($pdo,$actor,$branch);
+        stocktakeAccess($pdo,$actor,$branch);
         $states=$decision==='signoff'?stocktakeLockShelves($pdo,$branch):[];
         $session=stockRun($pdo,'SELECT * FROM inventory_stocktakes
             WHERE stocktake_id=? AND branch_id=? FOR UPDATE',[$id,$branch])->fetch();
@@ -294,7 +294,7 @@ function stocktakeCancel(PDO $pdo,int $actor,int $id,string $reason,bool $confir
     $branch=(int)stocktakeLocator($pdo,$id)['branch_id'];
     $pdo->beginTransaction();
     try {
-        stockAuthorizeManager($pdo,$actor,$branch);
+        stocktakeAccess($pdo,$actor,$branch);
         $session=stockRun($pdo,'SELECT * FROM inventory_stocktakes
             WHERE stocktake_id=? AND branch_id=? FOR UPDATE',[$id,$branch])->fetch();
         if (!$session || $session['status']!=='OPEN') {
