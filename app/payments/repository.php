@@ -4,7 +4,14 @@ require_once __DIR__ . '/../quotes/repository.php';
 
 function cashCanOpen(array $user): bool
 {
-    return in_array($user['role'] ?? '', ['ADMIN', 'MANAGER', 'CASHIER'], true);
+    return in_array($user['role'] ?? '', [
+        'BRANCH_MANAGER', 'FRONT_DESK', 'MANAGER', 'INTAKE_AGENT', 'CASHIER',
+    ], true);
+}
+
+function cashCanCollect(array $user): bool
+{
+    return in_array($user['role'] ?? '', ['FRONT_DESK', 'INTAKE_AGENT', 'CASHIER'], true);
 }
 
 function cashAmountCents(string $value): int
@@ -22,7 +29,7 @@ function cashAmountText(int $cents): string
 
 function cashPageTicket(PDO $pdo, array $user, int $ticketId): array
 {
-    if (!in_array($user['role'] ?? '', ['ADMIN', 'MANAGER'], true)) {
+    if (!in_array($user['role'] ?? '', ['BRANCH_MANAGER', 'MANAGER'], true)) {
         throw new DomainException('Only an administrator or manager can issue a final bill.');
     }
     $query = $pdo->prepare(
@@ -134,6 +141,7 @@ function cashBillDetails(PDO $pdo, array $user, int $billId): array
     $payments->execute([$billId]);
     $bill['payments'] = $payments->fetchAll();
     cashLoadBillChanges($pdo, $bill);
+    cashLoadBillExceptionHistory($pdo, $bill);
     $bill['version'] = cashBillVersion($bill);
     return $bill;
 }
@@ -408,7 +416,7 @@ function cashIssueFinalBill(
 
 function cashPageTicketForUpdate(PDO $pdo, array $actor, int $ticketId): array
 {
-    if (!in_array($actor['role'], ['ADMIN', 'MANAGER'], true)) {
+    if (!in_array($actor['role'], ['BRANCH_MANAGER', 'MANAGER'], true)) {
         throw new DomainException('Only an administrator or manager can issue a final bill.');
     }
     $ticketQuery = $pdo->prepare(
@@ -470,7 +478,7 @@ function cashRecordPayment(
     $pdo->beginTransaction();
     try {
         $actor = cashLockActor($pdo, $actorId);
-        if (!cashCanOpen($actor)) {
+        if (!cashCanCollect($actor)) {
             throw new DomainException('Your role cannot record cash payments.');
         }
         $bill = cashBillForUpdate($pdo, $actor, $billId);
@@ -705,7 +713,7 @@ function cashCompleteHandover(
     $pdo->beginTransaction();
     try {
         $actor = cashLockActor($pdo, $actorId);
-        if (!cashCanOpen($actor)) {
+        if (!cashCanCollect($actor)) {
             throw new DomainException('Your role cannot complete a counter handover.');
         }
         $bill = cashBillForUpdate($pdo, $actor, $billId);
@@ -923,8 +931,8 @@ function cashRequestBillException(
     try {
         $actor = cashLockActor($pdo, $actorId);
         $allowed = $action === 'CORRECTION'
-            ? ['BRANCH_MANAGER']
-            : ['FRONT_DESK', 'BRANCH_MANAGER'];
+            ? ['BRANCH_MANAGER', 'MANAGER']
+            : ['FRONT_DESK', 'INTAKE_AGENT', 'CASHIER', 'BRANCH_MANAGER', 'MANAGER'];
         if (!in_array($actor['role'], $allowed, true)) {
             throw new DomainException('Your role cannot request this bill exception.');
         }
@@ -1030,7 +1038,7 @@ function cashDecideBillException(
     $pdo->beginTransaction();
     try {
         $approver = cashLockActor($pdo, $approverId);
-        if ($approver['role'] !== 'BRANCH_MANAGER') {
+        if (!in_array($approver['role'], ['BRANCH_MANAGER', 'MANAGER'], true)) {
             throw new DomainException('Only an assigned Branch Manager can decide a bill exception.');
         }
         $lookup = $pdo->prepare(
@@ -1180,5 +1188,77 @@ function cashDecideBillException(
         }
         throw $error;
     }
+}
+
+function cashLoadBillExceptionHistory(PDO $pdo, array &$bill): void
+{
+    $query = $pdo->prepare(
+        'SELECT r.request_id, r.action_type, r.requested_amount, r.reason, r.status,
+            r.requested_at, r.decided_at, r.executed_at, r.decision_reason,
+            maker.full_name AS requester_name, checker.full_name AS checker_name
+         FROM repair_bill_exception_requests r
+         JOIN users maker ON maker.user_id = r.requested_by_user_id
+         LEFT JOIN users checker ON checker.user_id = r.decided_by_user_id
+         WHERE r.bill_id = ? ORDER BY r.request_id DESC',
+    );
+    $query->execute([(int) $bill['bill_id']]);
+    $bill['exception_requests'] = $query->fetchAll();
+}
+
+function cashPendingBillExceptions(PDO $pdo, array $user): array
+{
+    if (!in_array($user['role'] ?? '', ['BRANCH_MANAGER', 'MANAGER'], true)) {
+        throw new DomainException('Only a Branch Manager can review financial exceptions.');
+    }
+    $query = $pdo->prepare(
+        "SELECT r.request_id, r.bill_id, r.branch_id, r.action_type, r.requested_amount,
+            r.reason, r.requested_at, r.requested_by_user_id,
+            maker.full_name AS requester_name, rb.bill_number, rb.bill_status,
+            t.ticket_code, b.branch_name
+         FROM repair_bill_exception_requests r
+         JOIN repair_bills rb ON rb.bill_id = r.bill_id
+         JOIN repair_tickets t ON t.ticket_id = rb.ticket_id
+         JOIN branches b ON b.branch_id = r.branch_id AND b.branch_id = t.accountable_branch_id
+         JOIN users maker ON maker.user_id = r.requested_by_user_id
+         WHERE r.status = 'PENDING' AND r.requested_by_user_id <> ?
+            AND b.is_active = 1
+            AND EXISTS (
+                SELECT 1 FROM user_branch_assignments a
+                WHERE a.user_id = ? AND a.branch_id = r.branch_id
+            )
+         ORDER BY r.requested_at, r.request_id",
+    );
+    $query->execute([(int) $user['user_id'], (int) $user['user_id']]);
+    return $query->fetchAll();
+}
+
+function cashBillExceptionForReview(PDO $pdo, array $user, int $requestId): array
+{
+    if (!in_array($user['role'] ?? '', ['BRANCH_MANAGER', 'MANAGER'], true)) {
+        throw new DomainException('Only a Branch Manager can review financial exceptions.');
+    }
+    $query = $pdo->prepare(
+        "SELECT r.request_id, r.bill_id, r.branch_id, r.action_type, r.requested_amount,
+            r.reason, r.requested_at, r.requested_by_user_id,
+            maker.full_name AS requester_name, rb.bill_number, rb.bill_status,
+            rb.total_amount, t.ticket_code, b.branch_name
+         FROM repair_bill_exception_requests r
+         JOIN repair_bills rb ON rb.bill_id = r.bill_id
+         JOIN repair_tickets t ON t.ticket_id = rb.ticket_id
+         JOIN branches b ON b.branch_id = r.branch_id AND b.branch_id = t.accountable_branch_id
+         JOIN users maker ON maker.user_id = r.requested_by_user_id
+         WHERE r.request_id = ? AND r.status = 'PENDING'
+            AND r.requested_by_user_id <> ? AND b.is_active = 1
+            AND EXISTS (
+                SELECT 1 FROM user_branch_assignments a
+                WHERE a.user_id = ? AND a.branch_id = r.branch_id
+            )",
+    );
+    $query->execute([$requestId, (int) $user['user_id'], (int) $user['user_id']]);
+    $request = $query->fetch();
+    if (!$request) {
+        throw new DomainException('Pending request unavailable or outside your assigned branches.');
+    }
+    return $request;
 }
 
