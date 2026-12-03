@@ -186,7 +186,7 @@ try {
   await cashierPayment.goto(replacementUrl);
   console.log('cashier replacement URL:', cashierPayment.url());
   console.log('cashier replacement body:', (await cashierPayment.locator('body').innerText()).slice(0, 2400));
-  await cashierPayment.getByRole('heading', { name: 'Record counter cash' }).waitFor();
+  await cashierPayment.locator('.payments-next-action h2').filter({ hasText: 'Record counter cash' }).waitFor();
   await cashierPayment.getByText('Replacement browser test repair', { exact: true }).waitFor();
   await cashierPayment.screenshot({ path: correctionScreens + '/replacement-issued-bill-1440.png', fullPage: true });
   const replacementLink = await cashierPayment.locator('a[href*="bill_id="]').first().getAttribute('href').catch(() => null);
