@@ -97,3 +97,18 @@ These findings reinforce that the central policy must express **capabilities plu
 - Inventory: branch manager-only count adjustment, quarantine disposition and stocktake approval; maker/approver separation; cross-branch denial.
 - Transfer/custody: sender/receiver branch manager distinction, Courier limits, accepting responsibility only at assigned destination.
 - Repair: Front Desk denied assignment/status/QA; Technician denied cashiering/staff management; Branch Manager denied global branch lifecycle.
+
+
+## Identity, seeding and presentation findings
+
+- `tools/create_admin.php` inserts a literal `ADMIN` account. It must become a deliberate Super Admin bootstrap path, remain CLI-only, refuse unsafe duplicate/ambiguous setup, and never create a branch-scoped operational identity by implication.
+- `tools/simulation_data.php` currently seeds separate Manager, Technician, Intake Agent and Cashier users and uses those identities as historical actors in fictional workflow records. The two Front Desk demo identities must remain distinct users even though both receive `FRONT_DESK`; fixture keys must therefore be identity-based, not role-keyed, while audit attribution stays attached to each user.
+- `app/learning/simulations.php` and `views/workspace/navigation.php` encode old role names and old workflow boundaries. Update them only after the permission matrix and service guards are established; the learning examples must not teach deprecated powers.
+- `tools/seed.php` advertises the old demo account set. Seed/reset scripts, demo docs and credentials guidance must agree with the new roles without leaking or reusing live credentials.
+- Existing branch-management tests seed a legacy MANAGER and validate legacy ADMIN branch lifecycle. They need new-role fixtures plus negative tests for Super Admin operational denial and Branch Manager global-governance denial. Existing test coverage should be extended rather than discarded.
+
+## Test and rollout implications
+
+- The repository has substantial CLI integration tests, concurrency tests, browser workflows and multiple GitHub Actions workflows. The role migration must add to the established migration test harness and CI rather than creating a disconnected one-off check.
+- Because the current migration runner has no all-files transaction, migration recovery tests need to simulate a partially completed schema/data migration and prove a rerun completes safely without remapping or losing account identities.
+- A role-based change touches many tests and seed fixtures; do not update expected strings mechanically. Tests must assert authority boundaries and deny paths, not merely that a new role label appears.
