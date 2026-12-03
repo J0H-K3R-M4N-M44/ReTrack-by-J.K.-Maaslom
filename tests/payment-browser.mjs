@@ -120,10 +120,20 @@ async function checkRole(role, destination) {
     }
     const cashLink = page.locator('#rt-menu nav a[href$="view=cash"]');
     assert.equal(await cashLink.count(), ['manager', 'cashier', 'intake_agent'].includes(role) ? 1 : 0);
+    const inventoryLink = nav.getByRole('link', { name: 'Branch inventory', exact: true });
+    assert.equal(await inventoryLink.count(), ['manager', 'branch_manager'].includes(role) ? 1 : 0);
     await nav.getByRole('link', { name: destination, exact: true }).click();
     await page.locator('#work-list').waitFor();
     await checkWidth(page);
     await page.screenshot({ path: screenshots + '/' + role + '-' + width + '.png' });
+  }
+  if (role === 'branch_manager') {
+    const response = await page.goto(base + '/admin/inventory.php?branch=' + fixture.branch);
+    assert.equal(response?.status(), 200, 'Assigned Branch Manager cannot open branch inventory.');
+    await page.getByRole('heading', { name: 'Branch inventory' }).waitFor();
+  } else if (role === 'admin') {
+    const response = await page.goto(base + '/admin/inventory.php?branch=' + fixture.branch);
+    assert.equal(response?.status(), 403, 'Super Admin must not enter operational branch inventory.');
   }
   await page.context().close();
 }
@@ -820,7 +830,7 @@ try {
   await checkWidth(cashier);
   console.log('PASS: manager billing at 1440px, cashier search, payment and pickup at 360px.');
   for (const [role, destination] of Object.entries({
-    admin: 'Repair queue', manager: 'Repair queue', intake_agent: 'Saved drafts',
+    admin: 'Repair queue', manager: 'Repair queue', branch_manager: 'Repair queue', intake_agent: 'Saved drafts',
     technician: 'Status board', courier: 'History', cashier: 'Cash desk',
     viewer: 'Status board',
   })) {
