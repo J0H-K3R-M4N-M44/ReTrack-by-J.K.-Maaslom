@@ -30,6 +30,10 @@ if ($rtCanManageRepairs || $rtCanSeeAssignedRepairs || $rtCanSeeReadOnlyRepairs 
 if ($rtCanManageRepairs || $rtCanSeeAssignedRepairs || $rtCanSeeReadOnlyRepairs) {
     $rtNavigation['board'] = ['Status board', 'staff_home.php?view=board', 'board'];
 }
+if (rtRoleHasCapability($rtWorkspaceRole, 'platform.staff.oversee') ||
+    rtRoleHasCapability($rtWorkspaceRole, 'branch.staff.manage')) {
+    $rtNavigation['staff'] = ['Staff accounts', 'staff.php', 'people'];
+}
 if (rtRoleHasCapability($rtWorkspaceRole, 'intake.register')) {
     $rtNavigation['drafts'] = ['Saved drafts', 'staff_home.php?view=drafts', 'drafts'];
 }
