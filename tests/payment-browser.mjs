@@ -232,17 +232,17 @@ try {
   assert.equal(await manager.locator('form').filter({
     has: manager.locator('input[name=quarantine_id]')
   }).count(),0,'Quarantine creator can approve their own decision.');
-  const admin = await login('admin',1440);
-  await admin.goto(base + '/admin/inventory.php?branch=' + fixture.branch);
-  const disposition = admin.locator('form').filter({
-    has: admin.locator('input[name=quarantine_id]')
+  const inventoryReviewer = await login('branch_manager',1440);
+  await inventoryReviewer.goto(base + '/admin/inventory.php?branch=' + fixture.branch);
+  const disposition = inventoryReviewer.locator('form').filter({
+    has: inventoryReviewer.locator('input[name=quarantine_id]')
   }).first();
   await disposition.locator('[name=decision]').selectOption('RELEASE');
   await disposition.locator('[name=reason]').fill(
     'Second-person inspection confirmed the previously isolated battery is reusable.');
   await disposition.locator('[name=confirm]').check();
   await press(admin,'Record disposition');
-  await admin.getByRole('status').getByText('Independent quarantine disposition recorded').waitFor();
+  await inventoryReviewer.getByRole('status').getByText('Independent quarantine disposition recorded').waitFor();
   // Five units of newly counted stock must wait for second-person approval.
   await manager.goto(base + '/admin/inventory.php?branch=' + fixture.branch);
   const nextBattery = manager.locator('article.dashboard-card').filter({ hasText: 'Quarantine test battery' });
@@ -253,17 +253,19 @@ try {
   await highCount.locator('[name=confirm]').check();
   await press(manager,'Save verified count');
   await manager.getByRole('status').getByText('Large count difference queued', {exact:false}).waitFor();
-  await admin.goto(base + '/admin/inventory.php?branch=' + fixture.branch);
-  const countReview = admin.locator('form').filter({
-    has: admin.locator('input[name=review_id]')
+  await inventoryReviewer.goto(base + '/admin/inventory.php?branch=' + fixture.branch);
+  const countReview = inventoryReviewer.locator('form').filter({
+    has: inventoryReviewer.locator('input[name=review_id]')
   }).first();
   await countReview.locator('[name=decision]').selectOption('approve');
   await countReview.locator('[name=reason]').fill(
     'Independent recount verified the additional usable batteries before approval.');
   await countReview.locator('[name=confirm]').check();
   await press(admin,'Record count decision');
-  await admin.getByRole('status').getByText('Count review decision recorded').waitFor();
-  await admin.getByText('9.000', {exact:false}).first().waitFor();
+  await inventoryReviewer.getByRole('status').getByText('Count review decision recorded').waitFor();
+  await inventoryReviewer.getByText('9.000', {exact:false}).first().waitFor();
+  await inventoryReviewer.context().close();
+  const admin = await login('admin',1440);
   // Cross-branch parts move out at dispatch and into the destination only on receipt.
   await manager.goto(base + '/admin/parts_transfers.php?branch=' + fixture.branch);
   await manager.getByRole('heading', { name: 'Physical parts transfers' }).waitFor();
