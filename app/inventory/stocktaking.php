@@ -219,7 +219,7 @@ function stocktakeSubmit(PDO $pdo,int $actor,int $id,string $reason,bool $confir
     }
 }
 
-/** Independent ADMIN may either return it for recount or sign off ZERO variance. */
+/** An independent Branch Manager may return the count for recount or sign off zero variance. */
 function stocktakeDecide(PDO $pdo,int $actor,int $id,
     string $decision,string $reason,bool $confirmed): void
 {
@@ -231,9 +231,9 @@ function stocktakeDecide(PDO $pdo,int $actor,int $id,
     $pdo->beginTransaction();
     try {
         stockAuthorizeManager($pdo,$actor,$branch);
-        $role=stockRun($pdo,'SELECT role FROM users WHERE user_id=?',[$actor])->fetchColumn();
-        if ($role!=='ADMIN') {
-            throw new DomainException('Only a separate branch administrator may sign off a stocktake.');
+        $role=(string)stockRun($pdo,'SELECT role FROM users WHERE user_id=? AND is_active=1',[$actor])->fetchColumn();
+        if (!rtRoleHasCapability($role,'inventory.exception.approve')) {
+            throw new DomainException('Only a separate Branch Manager with inventory exception approval may sign off a stocktake.');
         }
         $states=$decision==='signoff'?stocktakeLockShelves($pdo,$branch):[];
         $session=stockRun($pdo,'SELECT * FROM inventory_stocktakes
