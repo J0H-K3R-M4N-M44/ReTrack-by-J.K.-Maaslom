@@ -114,6 +114,14 @@ The COD delivery regression now asserts capability separation and exercises the 
 
 Remaining authorization work includes staff governance, direct repair actions, inventory operations beyond loss valuation, verified acquisition-cost approval, and financial bill void/correction/refund controls. The PR remains draft pending exact-head test completion and review.
 
+### 15. Super Admin branch-workspace leakage — corrected in console services and navigation
+
+A follow-up audit found the legacy `ADMIN` alias still inherited Branch Manager repair queue, board, cash-desk and repair-detail access in the console despite the canonical policy mapping `ADMIN` to `SUPER_ADMIN`. This was an actual role-separation defect, not merely a navigation inconsistency.
+
+The console now derives report, queue, board, cash, repair-detail, assignment, progress and QA access from explicit capabilities. Super Admin is limited to its platform workspace and no longer inherits branch repair/cash operations. Front Desk navigation exposes intake/drafts/cash but not repair queues, boards or history. The shared workspace navigation is now capability-driven for those areas. The payment browser journey now uses a Branch Manager for unpaid-bill void/reissue and asserts that Super Admin cannot open branch repair or cash destinations.
+
+Some remaining branch inventory routes and the verified acquisition-cost register still have legacy ADMIN guards; those are explicitly not considered migrated. This correction does not imply complete Super Admin isolation across the entire application.
+
 ## Implementation checkpoint — 4 December 2026
 
 On `integrity-review-2026-12-04`, the first safe foundation slice has been added:
