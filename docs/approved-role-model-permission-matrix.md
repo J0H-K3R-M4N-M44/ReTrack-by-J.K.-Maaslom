@@ -24,7 +24,8 @@ This matrix expresses the approved role model as capabilities constrained by exp
 | Assign technicians and oversee queue | No | Yes | No | No | No | No |
 | Perform diagnosis, repair, parts use and technical testing | No | No | No | Yes, assigned work | No | No |
 | QA review of technician work | No | Yes, with self-review prohibition | No | No | No | No |
-| Record validated counter-cash payment | No | Only if separately authorized operationally; default deny | Yes | No | COD collection only under delivery flow | No |
+| Issue final bill from fully approved estimates | No | Yes, assigned branch and current workflow checks | No | No | No | No |
+| Record validated counter-cash payment | No | No by default | Yes | No | COD collection only under delivery flow | No |
 | Paid customer pickup/handover | No | Oversight; no default cashier role | Yes, only after server-verified settlement and handover checks | No | No | No |
 | Request financial exception | No | Yes, if distinct approver is available | Yes | No | No | No |
 | Approve refund, void, reversal/correction, exceptional discount or write-off | No | Yes, assigned branch and different active approver | No | No | No | No |
