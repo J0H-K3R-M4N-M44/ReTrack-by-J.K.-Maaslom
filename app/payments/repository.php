@@ -711,6 +711,50 @@ function cashLockActor(PDO $pdo, int $actorId): array
 
 function cashBillForUpdate(PDO $pdo, array $actor, int $billId): array
 {
+    // Lock in the same order as bill issuance: ticket, branch, assignment, bill.
+    // Avoid a multi-table aggregate SELECT ... FOR UPDATE, which deadlocked when
+    // two independent makers simultaneously requested an exception on one bill.
+    $lookup = $pdo->prepare('SELECT ticket_id FROM repair_bills WHERE bill_id = ?');
+    $lookup->execute([$billId]);
+    $ticketId = $lookup->fetchColumn();
+    if (!$ticketId) {
+        throw new DomainException('Bill unavailable or outside your assigned branches.');
+    }
+
+    $ticketLock = $pdo->prepare(
+        "SELECT ticket_id, accountable_branch_id FROM repair_tickets
+         WHERE ticket_id = ? AND record_stage = 'ISSUED' FOR UPDATE",
+    );
+    $ticketLock->execute([(int) $ticketId]);
+    $ticket = $ticketLock->fetch();
+    if (!$ticket) {
+        throw new DomainException('Bill unavailable or outside your assigned branches.');
+    }
+
+    $branchLock = $pdo->prepare(
+        'SELECT branch_id FROM branches WHERE branch_id = ? AND is_active = 1 FOR UPDATE',
+    );
+    $branchLock->execute([(int) $ticket['accountable_branch_id']]);
+    if (!$branchLock->fetchColumn()) {
+        throw new DomainException('Bill unavailable or outside your assigned branches.');
+    }
+
+    $assignmentLock = $pdo->prepare(
+        'SELECT user_id FROM user_branch_assignments WHERE user_id = ? AND branch_id = ? FOR UPDATE',
+    );
+    $assignmentLock->execute([(int) $actor['user_id'], (int) $ticket['accountable_branch_id']]);
+    if (!$assignmentLock->fetchColumn()) {
+        throw new DomainException('Bill unavailable or outside your assigned branches.');
+    }
+
+    $billLock = $pdo->prepare(
+        'SELECT bill_id FROM repair_bills WHERE bill_id = ? AND ticket_id = ? FOR UPDATE',
+    );
+    $billLock->execute([$billId, (int) $ticketId]);
+    if (!$billLock->fetchColumn()) {
+        throw new DomainException('Bill unavailable or outside your assigned branches.');
+    }
+
     $query = $pdo->prepare(
         'SELECT rb.bill_id, rb.ticket_id, rb.bill_number, rb.bill_status, rb.total_amount,
             rb.currency, rb.updated_at, t.ticket_code, t.case_state, t.closure_outcome,
@@ -724,15 +768,9 @@ function cashBillForUpdate(PDO $pdo, array $actor, int $billId): array
             SELECT bill_id, SUM(amount) AS amount_paid, MAX(payment_id) AS latest_payment_id
             FROM repair_bill_payments GROUP BY bill_id
         ) payments ON payments.bill_id = rb.bill_id
-        WHERE rb.bill_id = ? AND t.record_stage = \'ISSUED\'
-        AND EXISTS (
-            SELECT 1 FROM user_branch_assignments a
-            JOIN branches active ON active.branch_id = a.branch_id
-            WHERE a.user_id = ? AND active.is_active = 1
-                AND a.branch_id = t.accountable_branch_id
-        ) FOR UPDATE',
+        WHERE rb.bill_id = ? AND t.record_stage = 'ISSUED'",
     );
-    $query->execute([$billId, (int) $actor['user_id']]);
+    $query->execute([$billId]);
     $bill = $query->fetch();
     if (!$bill) {
         throw new DomainException('Bill unavailable or outside your assigned branches.');
@@ -740,7 +778,6 @@ function cashBillForUpdate(PDO $pdo, array $actor, int $billId): array
     return $bill;
 }
 
-// Lock and total payment rows after locking the bill, so concurrent cash actions see the latest balance.
 function cashRefreshPaymentTotals(PDO $pdo, array &$bill): void
 {
     $query = $pdo->prepare(
