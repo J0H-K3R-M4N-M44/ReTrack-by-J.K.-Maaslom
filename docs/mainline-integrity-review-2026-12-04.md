@@ -144,6 +144,18 @@ A new CLI regression covers Super Admin/Admin dashboard routing, Branch Manager/
 
 **Boundary:** this is authentication compatibility only. It does not grant Branch Managers access to global Admin controllers, does not merge Front Desk accounts, and does not yet migrate direct domain-service authorization. The latter remains the next workstream.
 
+### 12. Canonical staff-role creation and branch-scoped governance — implemented, CI pending
+
+`staffRoles()` now offers canonical `BRANCH_MANAGER` and `FRONT_DESK` values for new accounts. Branch Managers cannot create/promote another Branch Manager; they can only manage non-manager staff whose full assignment set remains inside their one active branch. Staff roster role filters normalize legacy aliases so existing `MANAGER`, `INTAKE_AGENT` and `CASHIER` accounts remain discoverable. The edit form normalizes legacy role values for display and saving, and the roster uses canonical labels without merging identities. Regression fixtures now cover canonical and legacy Branch Manager actors and canonical Front Desk creation.
+
+### 13. Global branch governance and operational location setup — tightened
+
+Branch create/update/activation and direct `branchList()` / `branchLoad()` reads now require the `platform.branches.manage` capability, including a fresh active-account check. Branch Managers are denied these global operations at both controller and service layers. Creating a branch no longer auto-assigns Super Admin accounts to it; global governance is not operational branch membership. Branch tests cover canonical and legacy Super Admin governance, no implicit Super Admin assignments, and Branch Manager direct-service denial.
+
+Storage-location setup now requires the `locations.manage` capability at both the page and write service. This deliberately excludes Super Admin from branch operations while allowing a Branch Manager to create locations only in explicitly assigned active branches. Tests add a Super Admin denial case; existing Front Desk/Technician/cross-branch denials remain.
+
+Exact-SHA CI for these latest staff, branch and location changes is queued. The role-policy/authentication contract passed on its tested commit, and the disposable full-ticket journey passed; the branch/staff/location test batch must still pass before this slice is considered verified. No deployment or live database migration was performed.
+
 ## Implementation checkpoint — 4 December 2026
 
 On `integrity-review-2026-12-04`, the first safe foundation slice has been added:
