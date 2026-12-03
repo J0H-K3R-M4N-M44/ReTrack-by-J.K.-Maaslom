@@ -322,7 +322,7 @@ function staffUpdate(PDO $pdo, int $adminId, int $userId, string $version, array
 {
     $pdo->beginTransaction();
     try {
-        staffLockAdmin($pdo, $adminId);
+        staffLockActor($pdo, $adminId);
         $before = staffLoad($pdo, $userId, $adminId, true);
         if (!hash_equals($version, staffVersion($before))) {
             throw new DomainException('This account changed. Reload it before editing.');
@@ -366,7 +366,7 @@ function staffChangeAccess(
 ): ?string {
     $pdo->beginTransaction();
     try {
-        staffLockAdmin($pdo, $adminId);
+        staffLockActor($pdo, $adminId);
         $user = staffLoad($pdo, $userId, $adminId, true);
         if (!hash_equals($version, staffVersion($user))) {
             throw new DomainException('This account changed. Reload it before continuing.');
