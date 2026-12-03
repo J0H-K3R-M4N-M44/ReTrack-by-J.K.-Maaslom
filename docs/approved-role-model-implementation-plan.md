@@ -93,3 +93,10 @@ These defaults are safe and apply unless the project owner changes them:
 ## 7. Safety boundary
 
 This branch is the only authorized implementation target. Do not modify the default branch, Visual baseline, frozen UAT evidence branch, deployed host, production database or customer data. Do not merge or deploy under this approval alone.
+
+
+## Student EDP scope clarification — 2026-12-03
+
+The project owner clarified that RepairTrack is a student EDP project and may never be deployed. The implementation plan is therefore to deliver a coherent, demonstrable academic system with repeatable local automated evidence. Do not treat production deployment, hosted pilot, live migration, full manual UAT campaign or release certification as assumed deliverables. Preserve the existing no-merge/no-deploy/no-live-database boundary; any later deployment is optional and would require separate scope and authorization.
+
+This clarification does not justify weakening the design. Role separation, branch isolation, payment integrity, privacy and reliable workflows remain important because they determine whether the academic system is internally coherent and safe to demonstrate. Replace production-only release ceremony with a documented local/demo acceptance checklist and automated regression evidence. Use disposable test databases and synthetic demo records only.
