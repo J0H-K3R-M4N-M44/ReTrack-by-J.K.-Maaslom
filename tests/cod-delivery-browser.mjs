@@ -22,7 +22,7 @@ async function login(role, width = 1440) {
   await page.locator('#email').fill(fixture[role]);
   await page.locator('#password').fill(fixture.password);
   await page.getByRole('button', { name: 'Login', exact: true }).click();
-  await page.waitForURL(role === 'manager' ? '**/staff_home.php' : '**/staff_home.php');
+  await page.waitForURL('**/staff_home.php*');
   return page;
 }
 
