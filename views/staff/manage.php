@@ -10,7 +10,7 @@ $currentSection = 'staff';
 require __DIR__ . '/../workspace/navigation.php';
 ?>
 <main id="rt-main" class="staff-page rt-content" tabindex="-1">
-<header class="staff-heading rt-page-head"><div><div class="eyebrow">Administration · People and access</div><h1>Staff management</h1><p>Add people, choose their role and assign the branches they work in.</p></div><a class="secondary-btn" href="dashboard.php">Back to dashboard</a></header>
+<header class="staff-heading rt-page-head"><div><div class="eyebrow">People and access</div><h1>Staff accounts</h1><p>Add people, assign an approved role and manage access within your authorized branch scope.</p></div><a class="secondary-btn" href="<?= h($staffBackUrl) ?>">Back to workspace</a></header>
 <?php if ($notice): ?><p class="staff-notice" role="status"><?= h($notice) ?></p><?php endif; ?>
 <?php if (
     $invitation
@@ -38,7 +38,7 @@ require __DIR__ . '/../workspace/navigation.php';
 ) ?></dd></div><div><dt>Email</dt><dd><?= h(
     $values['email'],
 ) ?></dd></div><div><dt>Role</dt><dd><?= h(
-    staffRoles()[$values['role']],
+    $allowedRoles[$values['role']],
 ) ?></dd></div><div><dt>Branches</dt><dd><?php foreach ($branches as $branch) {
     if (in_array((int) $branch['branch_id'], $values['branches'], true)) {
         echo '<p>' .
@@ -99,7 +99,7 @@ require __DIR__ . '/../workspace/navigation.php';
         <label for="role">Staff role<select id="role" name="role" required<?= isset($errors['role'])
             ? ' aria-invalid="true" aria-describedby="role-error"'
             : '' ?>><option value="">Choose a role</option><?php foreach (
-    staffRoles()
+    $allowedRoles
     as $role => $label
 ): ?><option value="<?= h($role) ?>"<?= $values['role'] === $role ? ' selected' : '' ?>><?= h(
     $label,
