@@ -203,7 +203,7 @@ try {
   await Promise.all([
     billingManager.waitForURL(url =>
       url.pathname.endsWith('/admin/cash.php') &&
-      url.searchParams.get('ticket_id') === String(fixture.void_ticket)),
+      url.searchParams.get('ticket_id') === String(fixture.void_ticket), { waitUntil: 'commit' }),
     replacementBillLink.click(),
   ]);
   await billingManager.getByRole('heading', { name: 'Issue final bill' }).waitFor();
