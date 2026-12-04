@@ -136,7 +136,8 @@ function testCheckoutRaces(PDO $pdo, int $ticket, int $device, array $staff): vo
     $record = cashBillDetails($pdo, $firstCashier, $bill);
     $sharedPaymentKey = bin2hex(random_bytes(32));
     $firstReplayActor = $firstCashier + ['request_key' => $sharedPaymentKey];
-    $secondReplayActor = $secondCashier + ['request_key' => $sharedPaymentKey];
+    // A browser retry belongs to the same authenticated actor/session.
+    $secondReplayActor = $firstCashier + ['request_key' => $sharedPaymentKey];
     $results = raceCheckout('payment-replay', [$firstReplayActor, $secondReplayActor], $bill, $record['version']);
     expectResult($results === ['ok', 'ok'],
         'Concurrent exact payment retries must both resolve successfully: ' . implode(' / ', $results));
