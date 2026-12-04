@@ -22,7 +22,7 @@ async function press(page, name) {
   await page.getByRole('button', { name, exact: true }).click();
 }
 async function captureReview(page, fileName) {
-  const dialogue = page.locator('.payments-review');
+  const dialogue = page.locator('section.dashboard-card:has(dl.staff-review)');
   const reviewCount = await dialogue.count();
   if (reviewCount !== 1) {
     await page.screenshot({ path: shot('debug-' + fileName), fullPage: true });
