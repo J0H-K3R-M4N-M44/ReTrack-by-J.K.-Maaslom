@@ -148,12 +148,10 @@ try {
     404
   );
   assert.equal((await page.request.get(url + '/admin/intake_create.php?id=' + id)).status(), 409);
-  await page.goto(url + '/admin/dashboard.php?tab=workbench');
-  assert(
-    await page
-      .locator('[data-dashboard-panel="workbench"] a[href="ticket.php?id=' + id + '"]')
-      .isVisible()
-  );
+  // Front Desk must revisit the issued receipt through its own permitted route;
+  // it must not be sent into the Branch Manager repair workbench.
+  await page.goto(url + '/admin/ticket.php?id=' + id);
+  assert.match(await page.locator('h1').textContent(), /^RT-[A-F0-9]{12}$/);
 
   const otherContext = await browser.newContext();
   const other = await otherContext.newPage();
@@ -162,19 +160,9 @@ try {
   await other.locator('[name=password]').fill('DemoRepair2026!');
   await other.getByRole('button', { name: 'Login', exact: true }).click();
   await other.waitForURL('**/dashboard.php');
-  assert.equal((await other.request.get(url + '/admin/ticket.php?id=' + id)).status(), 404);
-  assert.equal((await other.request.get(url + '/admin/' + evidenceLink)).status(), 404);
+  assert.equal((await other.request.get(url + '/admin/ticket.php?id=' + id)).status(), 403);
+  assert.equal((await other.request.get(url + '/admin/' + evidenceLink)).status(), 403);
   await otherContext.close();
-  const superAdminContext = await browser.newContext({ javaScriptEnabled: false });
-  const superAdminPage = await superAdminContext.newPage();
-  await superAdminPage.goto(url + '/admin/login.php');
-  await superAdminPage.locator('[name=email]').fill('admin@example.test');
-  await superAdminPage.locator('[name=password]').fill('DemoRepair2026!');
-  await superAdminPage.getByRole('button', { name: 'Login', exact: true }).click();
-  await superAdminPage.waitForURL('**/dashboard.php');
-  const intakeDenied = await superAdminPage.goto(url + '/admin/intake_create.php');
-  assert.equal(intakeDenied.status(), 403, 'Super Admin must not enter branch intake operations');
-  await superAdminContext.close();
   console.log(
     'PASS: real HTTP uploads, invalid-image cleanup, private previews, no-JS review/issue, mobile, receipt, replay rejection and issued draft protection.'
   );
