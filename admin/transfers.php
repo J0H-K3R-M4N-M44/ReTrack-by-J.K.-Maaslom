@@ -8,7 +8,7 @@ startAppSession();
 $user = requireAccount();
 $role = (string) $user['role'];
 $canManageTransfers = rtRoleHasCapability($role, 'inventory.transfer.manage');
-$canReceiveTransfers = $canManageTransfers || rtRoleHasCapability($role, 'inventory.transfer.receive');
+$canReceiveTransfers = $canManageTransfers || rtRoleHasCapability($role, 'device.transfer.receive');
 if (!$canReceiveTransfers) {
     unavailablePage('Your role cannot access branch-to-branch device transfers.', 403);
 }
