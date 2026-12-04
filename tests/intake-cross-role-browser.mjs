@@ -22,18 +22,16 @@ async function press(page, name) {
   await page.getByRole('button', { name, exact: true }).click();
 }
 async function captureReview(page, fileName) {
-  const reviewForm = page.locator('form').filter({
-    has: page.locator('button[name="intent"][value="save"]'),
-  });
-  const reviewCount = await reviewForm.count();
+  const dialogue = page.locator('.payments-review');
+  const reviewCount = await dialogue.count();
   if (reviewCount !== 1) {
     await page.screenshot({ path: shot('debug-' + fileName), fullPage: true });
   }
   assert.equal(reviewCount, 1,
     'Expected one active review dialogue: ' + fileName + ' — ' +
     (await page.locator('body').innerText()).slice(-1800));
-  const dialogue = reviewForm.locator('xpath=ancestor::section[1]');
-  assert.equal(await dialogue.count(), 1, 'Review dialogue panel not found: ' + fileName);
+  assert.equal(await dialogue.locator('form button[name="intent"][value="save"]').count(), 1,
+    'Review dialogue must expose exactly one final confirmation action: ' + fileName);
   await dialogue.scrollIntoViewIfNeeded();
   await dialogue.screenshot({ path: shot(fileName) });
 }
