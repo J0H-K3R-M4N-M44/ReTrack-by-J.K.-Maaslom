@@ -68,7 +68,7 @@ This is a source-derived inventory, not a claim that every request/role combinat
 
 - `index.php` — public landing page.
 - `learn.php` — public learning entry point.
-- `track.php` — public customer tracking entry point; private repair data is gated by the tracking token/PIN flow and session.
+- `track.php` — public customer tracking entry point; GET displays the access form and POST creates/closes tracking sessions or records customer decisions/interactions. CSRF, private tracking token/PIN session and write throttling protect state changes.
 
 ### CLI-only scripts
 
@@ -96,7 +96,7 @@ The following 24 admin handlers accept state-changing POST operations and are re
 - Finance and delivery: `cash.php`, `cash-exceptions.php`, `deliveries.php`
 - Inventory and logistics: `acquisition_costs.php`, `inventory.php`, `locations.php`, `part_requests.php`, `parts_transfers.php`, `stocktaking.php`, `transfers.php`
 
-The two mutating API routes are `api/cache_viewport_tiles.php` and `api/courier_location.php`; both validate a fresh account and CSRF token. All other listed application routes are intended to be read-only or token/session-gated.
+The two mutating API routes are `api/cache_viewport_tiles.php` and `api/courier_location.php`; both validate a fresh account and CSRF token. The public `track.php` route also accepts POST for the customer tracking session and customer decisions/interactions; it validates CSRF and requires a live token/PIN-backed tracking session for private writes.
 
 ## Security review findings and remaining verification
 
