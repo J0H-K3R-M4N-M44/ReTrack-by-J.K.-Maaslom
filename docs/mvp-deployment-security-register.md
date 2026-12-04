@@ -170,3 +170,16 @@ The separate Windows/XAMPP rehearsal remains removed as a project requirement. R
 - PHP `mail()` provider delivery, retry behavior and SPF/DKIM/DMARC remain unverified.
 - Production monitoring/alerting and the complete GitHub Dependabot/secret-scanning/code-scanning alert inventory remain unverified.
 - These are not source-only closure items. They require redacted host/provider evidence from the deployment owner; no secrets should be placed in repository issues or ChatGPT.
+
+
+## Fourth-pass output-sink regression — 4 December 2026
+
+The first-party JavaScript sink regression now also inspects inline script blocks embedded in PHP templates under `admin/` and `views/`. It rejects HTML parsing/dynamic-code sinks and rejects PHP short-echo interpolation into executable inline JavaScript unless serialized through `json_encode()`.
+
+Verified on code checkpoint `33260635de289cca352fc7904c9bd559f7d669db`:
+- [Staff activity isolation — run 47337565835](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47337565835) — all four jobs passed.
+- The output-sink step reported 14 production JavaScript files, 52 PHP templates and 59 inline script blocks scanned.
+- [MVP dashboard usability — run 47337565785](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47337565785) — passed.
+- [PHP shop workflow — run 47337565945](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47337565945) — passed.
+
+This is a static guard for inline script sinks, not proof that every HTML attribute, URL, document-rendering context or every endpoint/role combination has been manually audited. Those remain open. The branch head may advance with documentation-only commits after this tested code checkpoint; re-run all relevant workflows after any subsequent source/test change.
