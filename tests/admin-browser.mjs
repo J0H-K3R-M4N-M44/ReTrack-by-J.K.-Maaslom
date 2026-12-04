@@ -155,9 +155,9 @@ try {
   // Capture recovery mail locally; never contact an external mail provider.
   try {
     const mailConfig = config.replace(
-      /\\]\\s*;\\s*$/,
+      /\]\s*;\s*$/,
       "    'app_url' => " + JSON.stringify(url) +
-        ",\\n    'mail_from' => 'repairtrack@example.test',\\n];\\n"
+        ",\n    'mail_from' => 'repairtrack@example.test',\n];\n"
     );
     assert.notEqual(mailConfig, config, 'Recovery configuration can be extended safely');
     fs.writeFileSync(configPath, mailConfig);
