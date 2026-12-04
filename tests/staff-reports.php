@@ -216,6 +216,32 @@ try {
     $pdo->prepare('UPDATE ticket_devices SET assigned_technician_id = ? WHERE ticket_device_id = ?')
         ->execute([$staff['tech']['user_id'], $first]);
     $cash = loadStaffReport($pdo, $staff['cash'], $period, $market);
+    // Independently reconcile the displayed gross counter receipts against source payment
+    // rows. Bill corrections and refunds affect balances, not the historical receipt total.
+    $sourceCash = $pdo->prepare("SELECT CAST(ROUND(COALESCE(SUM(p.amount),0)*100) AS SIGNED), COUNT(*)
+        FROM repair_bill_payments p
+        JOIN repair_bills rb ON rb.bill_id=p.bill_id
+        JOIN repair_tickets t ON t.ticket_id=rb.ticket_id
+        WHERE t.accountable_branch_id=? AND rb.currency='PHP'
+          AND rb.bill_status IN ('ISSUED','VOIDED') AND p.payment_method='COUNTER_CASH'
+          AND p.received_at>=? AND p.received_at<?");
+    $sourceCash->execute([$market,$period['fromUtc'],$period['untilUtc']]);
+    [$sourceCashCents,$sourcePaymentCount] = $sourceCash->fetch(PDO::FETCH_NUM);
+    checkReport((int)$sourceCashCents === $cash['totals']['cash_cents'] &&
+        (int)$sourcePaymentCount === $cash['totals']['payments'],
+        'Gross counter report totals reconcile independently to the underlying payment ledger.');
+    $adjustedBalance = $pdo->prepare("SELECT CAST(ROUND(100 * (
+        (SELECT c.amount FROM repair_bill_changes c WHERE c.bill_id=?
+            AND c.change_type='CORRECTION' ORDER BY c.bill_change_id DESC LIMIT 1)
+        - (SELECT COALESCE(SUM(p.amount),0) FROM repair_bill_payments p WHERE p.bill_id=?)
+        + (SELECT COALESCE(SUM(c.amount),0) FROM repair_bill_changes c
+            WHERE c.bill_id=? AND c.change_type='REFUND')
+    )) AS SIGNED)");
+    $adjustedBalance->execute([$adjustedBill,$adjustedBill,$adjustedBill]);
+    checkReport((int)$adjustedBalance->fetchColumn() === 3000,
+        'The corrected PHP 80.00 bill, PHP 60.00 receipts and PHP 10.00 refund leave PHP 30.00 due.');
+    checkReport($cash['balance']['cents'] === 12000,
+        'Report balance aggregate reconciles to the independently calculated outstanding bill balances.');
     checkReport(consoleCanViewReports($staff['intake']), 'Merged Intake Agent identity retains Front Desk cash reporting');
     checkReport(loadStaffReport($pdo, $staff['intake'], $period, $market)['totals'] === $cash['totals'],
         'Front Desk legacy aliases receive the same branch-scoped cash report');
