@@ -198,9 +198,14 @@ codAssert($unchanged['repair_status'] === 'READY_FOR_PICKUP' && $unchanged['cust
     'Failed attempt changed repair status or incorrectly cleared courier custody.');
 codRefuse(fn() => deliveryRecordAttempt($pdo, $courier['user_id'], $run, 'DELIVERED',
     '', '', 'COD Recipient', 'CUSTOMER', 'yes', '124.99'), 'exact current bill balance');
+codRefuse(fn() => deliveryRecordAttempt($pdo, $courier['user_id'], $run, 'DELIVERED',
+    '', '', 'Different Person', 'CUSTOMER', 'yes', '125.00'), 'does not match the named delivery recipient');
 
 deliveryRecordAttempt($pdo, $courier['user_id'], $run, 'DELIVERED',
     '', 'Your repaired device was delivered.', 'COD Recipient', 'CUSTOMER', 'yes', '125.00');
+codRefuse(fn() => deliveryRecordAttempt($pdo, $courier['user_id'], $run, 'DELIVERED',
+    '', 'Replay of the same successful handover.', 'COD Recipient', 'CUSTOMER', 'yes', '125.00'),
+    'not currently assigned to your active delivery queue');
 $cashierQueue = deliveryRemittanceQueue($pdo, $cashier);
 codAssert(count($cashierQueue) === 1 &&
     $cashierQueue[0]['remittance_status'] === 'PENDING' &&
