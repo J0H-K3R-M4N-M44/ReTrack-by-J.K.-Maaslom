@@ -119,3 +119,23 @@ The 30-day/12-month proposal is an operational starting point, not a legal concl
 - [ ] No production migration or deployment is performed without explicit authorization.
 
 Actual grants, backup retention, trigger definers and restore capability cannot be verified from repository source alone. They remain environment verification items.
+
+
+## Current source verification — 4 December 2026
+
+The current candidate is `integrity-review-2026-12-04`. Its automated disposable recovery test restores the SQL database and the separate private intake/inventory evidence directories into a new schema and new paths, then compares table inventories, row counts, the completed repair/custody/payment fixture and SHA-256 file manifests.
+
+The latest completed full recovery checkpoint is `dc3bfd65b1b2f400aff94043fee11013b16c586c`; its restore job verified 56 base tables and matching private evidence hashes. The full workflow results are recorded in [mvp-recovery-rehearsal.md](mvp-recovery-rehearsal.md).
+
+### Project scope clarification
+
+A Windows/XAMPP-specific restore rehearsal is **not** a project completion requirement. Runtime portability is addressed through PHP's platform-neutral filesystem APIs and PDO MySQL. On Windows, NTFS ACLs—not Unix `chmod(0600)`/`mkdir(0700)` mode bits—must protect the configured private evidence directories. The Bash/GNU-based CI restore harness is Linux-only test tooling, not application runtime code.
+
+### Verification boundaries
+
+- The automated tests verify the repository's migration and recovery behavior in a disposable CI environment; they do not verify grants or trigger definers on a separately hosted database.
+- The runtime/migration/setup credential split is implemented in source and documented. Actual account provisioning is not performed by this student-project integrity pass.
+- Backup encryption, rotation, offsite copies, retention periods and RPO/RTO remain owner decisions if a live deployment is later proposed. The provisional 30-day daily / 12-month month-end rotation above is not approved policy.
+- No production credentials, grants, migrations, backups, restores or live data were accessed or changed.
+
+The checklist items referring to actual grants, trigger definers and backup operations are target-environment controls for a future deployment, not blockers to code-level project completion.
