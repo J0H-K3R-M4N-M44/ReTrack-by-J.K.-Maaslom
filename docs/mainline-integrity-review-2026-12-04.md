@@ -240,13 +240,13 @@ No merge, deployment, production migration, or live customer-data operation has 
 
 ## Financial exception integration checkpoint — 4 December 2026
 
-**Code checkpoint:** `427db625a03c87c6076115df5c527adbc66e4971` (maker-checker service/concurrency coverage, COD and valuation controls, browser request/review journey, workspace-history navigation and branch-map test corrections)  
+**Code checkpoint:** `9be84ca29325b778a6996a643012799f42146968` (maker-checker service/concurrency coverage, COD and valuation controls, stocktake privacy fix, browser request/review journey, workspace-history navigation and branch-map test corrections)  
 **Branch:** `integrity-review-2026-12-04` · **PR #66 remains draft** · **main remains unchanged**
 
 The reference implementation was not merged wholesale. Its service suffix and dedicated review UI were selectively ported; current-branch cash authorization, COD and payment code were preserved. Direct bill void/correction/refund functions now fail closed. The separate request/approval service uses the existing canonical financial exception capabilities and checks the active assigned branch independently of the UI. Independent loss-valuation review now also excludes the linked supplier-cost approver, closing a separate conflict-of-interest gap.
 
 The payment regression covers maker/checker separation, branch isolation, idempotency, stale bill versions, rejection, rollback and concurrent requests/approvals. The migration regression drops and reapplies the new table against disposable legacy schema. The browser journey now covers request, independent approval, original bill history, replacement bill issuance, and Front Desk/Super Admin denial. Automated browser tests also now follow the history preview's explicit full-page link and count the map's actual custom pin elements.
 
-The latest observed PHP workflow is still running on an earlier checkpoint (`91ce9326...`), not this branch head. Earlier runs passed the maker-checker service/concurrency regression but exposed the supplier-cost reviewer conflict now fixed in this checkpoint. The branch-management and workspace browser fixes are also awaiting a passing run on this exact head.
+The latest completed PHP run on an earlier checkpoint (`91ce9326...`) passed the maker-checker service/concurrency, COD, stock, evidence, valuation and supplier-cost regressions, then failed only on the stocktake workspace's overly specific unauthorized-denial assertion. That denial is now generic and the test expects the generic response, but it has not yet been rerun on this head. Earlier browser runs exposed stale test assumptions about the history preview and custom map pin DOM; those selectors/flows are corrected, as is the final-bill review panel selector, but the latest browser runs have not yet confirmed them.
 
 **Not yet verified:** final exact-head PHP, payment-browser, workspace-history, branch-map and staff-activity outcomes; any live database upgrade. No human UAT, deployment, merge or production migration was performed.
