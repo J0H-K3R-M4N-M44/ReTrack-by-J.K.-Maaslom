@@ -1,0 +1,61 @@
+# Authorization matrix and endpoint inventory — observed source review (4 December 2026)
+
+> **Status: observed implementation, not an approved operating policy.** This document records the checked source on `integrity-review-2026-12-04`. It does not resolve issue #65. In particular, the current policy module maps legacy `INTAKE_AGENT` and `CASHIER` to the same `FRONT_DESK` capability set, and exposes `platform.staff.oversee` to Super Admin. Issue #65 still requires the group to choose A1/A2 and B1/B2. Do not treat this source snapshot or this matrix as evidence of approval. Until that decision is recorded, these two policy areas remain acceptance blockers.
+
+## Role/capability matrix as currently declared
+
+The role-only grants below come from `app/authorization/policy.php`. Every branch operation still requires a fresh account and explicit active branch/resource authorization; a capability alone is insufficient.
+
+| Canonical role | Declared capabilities | Scope / important exclusions |
+|---|---|---|
+| Super Admin | `platform.settings.manage`, `platform.branches.manage`, `platform.branch_managers.manage`, `platform.audit.view`, `platform.reports.view`, `platform.staff.oversee` | Platform governance and aggregate reporting. No wildcard branch-operation grant. |
+| Branch Manager | `branch.staff.manage`, `branch.operations.view`, `branch.reports.view`, `branch.audit.view`, `intake.register`, `intake.issue`, `customer.tracking.manage`, `quote.customer_communicate`, `quote.review`, `repair.queue.manage`, `repair.assign`, `repair.qa.review`, `billing.issue`, `finance.exception.request`, `finance.exception.approve`, `inventory.view`, `inventory.manage`, `inventory.exception.approve`, `inventory.transfer.manage`, `delivery.manage`, `delivery.remittance.review`, `locations.manage` | Explicitly assigned active branch(es); not counter payment/pickup or courier COD collection. |
+| Front Desk | `branch.operations.view`, `intake.register`, `intake.issue`, `customer.tracking.manage`, `quote.customer_communicate`, `billing.payment.record`, `billing.pickup.complete`, `finance.exception.request`, `delivery.remittance.receive`, `cash.report.view` | Explicitly assigned active branch(es). **This combines legacy Intake Agent and Cashier grants in the current source; issue #65 decision A remains unresolved.** |
+| Technician | `branch.operations.view`, `repair.assigned.view`, `repair.diagnose`, `repair.progress.update`, `repair.parts.request`, `repair.parts.install`, `repair.test`, `quote.technical.prepare`, `repair.own_reports.view` | Assigned active branch and assigned device/technician relationship; no cash, branch inventory administration, or QA approval. |
+| Courier | `delivery.assigned.view`, `delivery.run.execute`, `delivery.cod.collect`, `device.transfer.receive` | Assigned active delivery run / destination receipt; no general repair-record or counter-cash access. |
+| Viewer | `branch.readonly.view` | Read-only, assigned active branch scope. |
+
+Legacy aliases currently normalize as follows: `ADMIN → SUPER_ADMIN`, `MANAGER → BRANCH_MANAGER`, and both `INTAKE_AGENT` and `CASHIER → FRONT_DESK`. Unknown roles fail closed.
+
+## Sensitive endpoint inventory reviewed
+
+| Endpoint / area | Current gate observed | Required resource scope / notes |
+|---|---|---|
+| `admin/reports.php` | `consoleCanViewReports()` | Branch selection must match `intakeBranches()`; invalid/revoked branch IDs return 403. Super Admin report is aggregate/read-only across active branches. GET only. |
+| `admin/audit-history.php` | Platform or branch audit capability | Platform audit is distinct from branch audit; branch history is scoped. |
+| `admin/intake_evidence.php` | `intake.issue` | Rechecks ticket's accountable branch against the actor's active assignment before streaming. |
+| `admin/stock_evidence.php` | `inventory.view` | Service reauthorizes evidence against both transfer branches; only an assigned Branch Manager can read it. Private storage, verified content, attachment response and no-store headers. |
+| `admin/inventory.php`, `admin/stocktaking.php`, `admin/acquisition_costs.php`, `admin/parts_transfers.php` | Inventory/transfer capabilities | Branch parameter is not authority; service layer must validate actor assignment and branch/resource state. |
+| `admin/cash.php` | Bill issue vs payment/pickup capability by action | Branch Manager issues final bills; Front Desk records counter payment and completes paid pickup. Service checks repeat authorization and bill state. |
+| `admin/cash-exceptions.php` | Finance exception approval | Branch-scoped; maker/checker separation is required. |
+| `admin/mail_outbox.php` | Platform audit/governance gate | Platform-wide operational metadata; not a branch staff tool. |
+| `admin/staff.php` / staff management | Platform staff oversight or branch staff management | **Global Super Admin staff visibility is present in source; issue #65 decision B remains unresolved.** Branch Manager scope is constrained to assigned branch. |
+| Delivery and transfer actions | Delivery/transfer capabilities | Courier actions are assigned-run/destination scoped; manager dispatch/reassignment and receiving-branch custody checks are separate. |
+| Device, quote, intake, customer interaction and parts-request actions | Domain-specific capability plus service checks | Device/ticket accountable branch, technician assignment, quote state and resource ownership are rechecked in service functions. |
+
+No separate CSV/PDF report-export endpoint was identified in the reviewed PHP route inventory. The protected downloads found in this pass are private intake evidence and private inventory-transfer evidence.
+
+## Existing negative-test evidence
+
+- `tests/payment-browser.mjs`: direct URL authorization checks for seeded roles, plus anonymous direct requests to sensitive admin routes.
+- `tests/stock-evidence.php`: service-level denials for cashier and unrelated branch, with authorized transfer-branch reviewer access.
+- `tests/staff-reports.php`: invalid branch selection, assigned-branch filtering and aggregate report scope.
+- `tests/payment-pickup.php`: cross-branch financial-exception denial and maker/checker separation.
+- `tests/cod-delivery.php`: courier assigned-run, location and remittance boundaries.
+- `tests/mvp-single-ticket-journey.php`: synthetic service journey through intake, customer portal, technician, quote, QA, bill, partial/full payment and pickup.
+
+The direct browser suite still needs explicit cross-branch requests for private intake evidence, private inventory evidence, reports and operational pages using an authenticated user assigned only to an unrelated branch. Existing service-level tests do not substitute for those HTTP endpoint checks.
+
+## Session and request invariants
+
+- Session is regenerated at login; strict cookie mode, HttpOnly, SameSite=Lax, idle expiry and CSRF helpers are enabled.
+- Each authenticated request reloads the active account and compares role, credential fingerprint and live branch-assignment fingerprint. Deactivation, credential/role changes and branch assignment/default-branch changes invalidate the session.
+- Page navigation is not an authorization boundary. Direct routes and service/repository functions must independently enforce capability, branch/resource scope, state/version and CSRF for writes.
+- Runtime database grants, production storage permissions, mail/SMS provider configuration and deployed environment controls are not verified by source tests.
+
+## Completion gates
+
+1. Resolve issue #65 explicitly before treating the Front Desk and Super Admin staff scopes as approved.
+2. Add direct HTTP cross-branch negative tests for evidence, reports and operational routes with a third, unrelated branch actor.
+3. Complete a source-wide inventory of every PHP route and every legacy role comparison; classify each as capability-gated, intentionally public, CLI-only or obsolete.
+4. Run all three CI workflow groups on the exact resulting branch head before claiming #68 complete.
