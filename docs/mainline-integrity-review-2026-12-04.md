@@ -193,7 +193,7 @@ This is **schema and policy preparation only**, not activation of the approved r
 
 ## Latest integration recheck — 4 December 2026
 
-**Integration branch checkpoint:** `25fca90ff0f10f998b91cd39fe27daeaff175320`  
+**Integration branch code checkpoint:** `a1856e74c6c14f6aa3285e6b6a5e0d3736b2f92f` (this addendum is documentation-only)  
 **Main remains unchanged:** `685c55885f9271cf5f19312f5b43561405b953dc`  
 **CI:** exact-head PHP shop, staff activity, and MVP dashboard runs were queued/in progress at the time of this addendum. No all-green claim is made here.
 
@@ -208,6 +208,9 @@ This addendum supersedes earlier statements in this document that the integratio
 5. **Report service authorization:** `loadStaffReport()` did not enforce the same report capability check as the controller. Direct service calls now fail closed. Narrow `cash.report.view` and `repair.own_reports.view` capabilities preserve the existing branch-scoped Front Desk cash report and assigned-technician report without granting either role Branch Manager or platform reporting. The exact role contract and report regressions are included in the active CI batch.
 6. **Navigation landmark mismatch:** the shared workspace navigation was labelled “Workspace pages” while the browser/accessibility contract expected “Primary navigation”. The landmark label now matches the primary navigation role.
 7. **Inventory regression fixture wording:** stock denial assertions were case-sensitive and did not match the existing service messages. The messages and assertions have been normalized without weakening authorization.
+8. **Customer delivery / internal device-transfer coupling:** customer COD delivery had reused the internal device-transfer authorization helper. Separating the helpers restores the assigned Courier's customer-delivery execution while keeping branch-to-branch dispatch and whole-ticket responsibility with Branch Managers.
+9. **Courier transfer scope:** the approved device-handover workflow includes physical receipt at an explicitly assigned destination branch. A narrow `inventory.transfer.receive` capability now permits Courier receipt only; dispatch and repair-responsibility acceptance remain Branch Manager-only. The workspace hides dispatch and acceptance controls from Couriers, and stock-parts transfers remain unavailable to Couriers.
+10. **Cash workspace role boundary:** canonical Branch Managers can now open final-bill issuance; counter payment and pickup controls are limited to Front Desk capabilities. Direct void/correction/refund mutation remains a separate unresolved financial maker-checker blocker.
 
 ### Remaining critical integration blocker
 
