@@ -142,7 +142,12 @@ function partCostDecide(PDO $pdo,int $actor,int $recordId,
 /** Only assigned branches can browse the cost evidence register. */
 function partCostDesk(PDO $pdo,int $actor,int $branch,string $search,int $requestedPage): array
 {
-    stockRequireBranchCapability($pdo, $actor, $branch, 'inventory.view');
+    try {
+        stockRequireBranchCapability($pdo, $actor, $branch, 'inventory.view');
+    } catch (DomainException $error) {
+        // Keep private branch supplier-cost history indistinguishable from a missing record.
+        throw new DomainException('Supplier acquisition cost history is unavailable.');
+    }
     $pattern=likePattern(mb_substr(trim($search),0,60));
     $where=" FROM part_acquisition_cost_records c
         JOIN parts p ON p.part_id=c.part_id
