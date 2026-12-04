@@ -10,10 +10,8 @@ function transferAuthorize(PDO $pdo, int $user, int $branch): void
         WHERE a.user_id=? AND a.branch_id=? AND u.is_active=1 AND b.is_active=1 FOR UPDATE");
     $q->execute([$user, $branch]);
     $role = $q->fetchColumn();
-    if (!$role ||
-        (!rtRoleHasCapability((string) $role, 'inventory.transfer.manage') &&
-         !rtRoleHasCapability((string) $role, 'delivery.run.execute'))) {
-        throw new DomainException('This action requires an assignment at the handling branch and Branch Manager or Courier capability.');
+    if (!$role || !rtRoleHasCapability((string) $role, 'inventory.transfer.manage')) {
+        throw new DomainException('This action requires an assigned Branch Manager with inventory transfer capability.');
     }
 }
 
