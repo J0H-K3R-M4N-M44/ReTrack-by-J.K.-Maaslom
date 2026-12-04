@@ -831,6 +831,9 @@ try {
     padding: getComputedStyle(element).padding,
     boxSizing: getComputedStyle(element).boxSizing,
     transform: getComputedStyle(element).transform,
+    formClass: element.closest('form')?.className || '(no form)',
+    ancestorClasses: [...function* (node) { while (node && node !== document.body) { yield node.className || node.tagName; node = node.parentElement; } }(element)].slice(0, 5),
+    stylesheets: [...document.styleSheets].map(sheet => sheet.href).filter(Boolean),
   }));
   console.log('Cash amount control metrics:', cashAmountMetrics);
   assert(cashAmountMetrics.height >= 44,
