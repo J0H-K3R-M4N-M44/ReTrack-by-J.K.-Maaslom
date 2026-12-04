@@ -159,6 +159,11 @@ try {
   await page.screenshot({ path: site + '/public-tracking-timeline-mobile.png', fullPage: false });
   await page.getByRole('button', { name: 'Close tracking' }).click();
   assert(await page.locator('#tracking-code').isVisible());
+  const anonymousTileCache = await context.request.post(url + '/api/cache_viewport_tiles.php', {
+    data: { lat: 10, lng: 124, csrf_token: '' },
+  });
+  assert.equal(anonymousTileCache.status(), 403,
+    'Anonymous customer sessions must not create persistent map tile caches');
   const nojs = await browser.newContext({
     javaScriptEnabled: false,
     viewport: { width: 390, height: 844 },
@@ -175,6 +180,23 @@ try {
   await page.locator('[name=password]').fill(['ConsoleDemo', '2026!'].join(''));
   await page.getByRole('button', { name: 'Login', exact: true }).click();
   await page.waitForURL('**/staff_home.php');
+  await page.goto(url + '/admin/deliveries.php');
+  const cacheMap = page.locator('#manager-deliveries-map');
+  assert.equal(await cacheMap.count(), 1, 'Delivery manager map should expose the tile-cache control');
+  const tileCsrf = await cacheMap.getAttribute('data-csrf-token');
+  assert(tileCsrf && tileCsrf.length >= 32, 'Tile-cache request is missing its session CSRF token');
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const response = await context.request.post(url + '/api/cache_viewport_tiles.php', {
+      data: { csrf_token: tileCsrf, lat: 90, lng: 124 },
+    });
+    assert.equal(response.status(), 400, 'Authorized cache requests reach coordinate validation');
+  }
+  const rateLimitedCache = await context.request.post(url + '/api/cache_viewport_tiles.php', {
+    data: { csrf_token: tileCsrf, lat: 90, lng: 124 },
+  });
+  assert.equal(rateLimitedCache.status(), 429, 'Persistent tile-cache requests must be globally rate limited');
+  assert.equal(rateLimitedCache.headers()['retry-after'], '900');
+  await page.goto(url + '/admin/staff_home.php');
   console.log('Manager workspace role:', await page.locator('.rt-side-user small').innerText());
   const primaryNavigation = page.locator('.rt-side nav').first();
   console.log('Manager primary navigation:', await primaryNavigation.innerText());
