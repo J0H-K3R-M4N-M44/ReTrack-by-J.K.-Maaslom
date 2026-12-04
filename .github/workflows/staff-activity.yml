@@ -402,8 +402,6 @@ jobs:
           sudo systemctl start mysql
           sed 's/^CREATE DATABASE IF NOT EXISTS repairtrack$/CREATE DATABASE IF NOT EXISTS repairtrack_test_admin/;s/^USE repairtrack;$/USE repairtrack_test_admin;/' database/schema.sql | mysql -h 127.0.0.1 -u root
           sed 's/repairtrack_demo/repairtrack_test_admin/g' tests/fixtures/demo/seed_demo.sql | mysql -h 127.0.0.1 -u root
-          # Disposable CI only: permit the test fixture to create its injected rollback trigger.
-          mysql -h 127.0.0.1 -u root -e "SET GLOBAL log_bin_trust_function_creators = 1;"
           mkdir -p "$RUNNER_TEMP/admin-intake" "$RUNNER_TEMP/admin-inventory" "$RUNNER_TEMP/admin-sessions"
           chmod 700 "$RUNNER_TEMP/admin-intake" "$RUNNER_TEMP/admin-inventory" "$RUNNER_TEMP/admin-sessions"
           cat > config/config.php <<'PHP'
