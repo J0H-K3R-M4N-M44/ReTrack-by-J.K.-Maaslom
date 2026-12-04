@@ -44,7 +44,7 @@ async function openReports(page, key) {
   if (key === 'admin') {
     await page.getByRole('link', { name: 'Reports and records' }).click();
   } else {
-    await page.getByRole('navigation', { name: 'Workspace pages' }).getByRole('link', { name: 'Reports' }).click();
+    await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Reports' }).click();
   }
   await page.waitForURL('**/admin/reports.php');
 }
