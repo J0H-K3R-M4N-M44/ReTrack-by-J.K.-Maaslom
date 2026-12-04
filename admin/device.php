@@ -7,7 +7,7 @@ $user = requireAccount();
 if (!rtRoleHasCapability((string) $user['role'], 'repair.queue.manage') &&
     !rtRoleHasCapability((string) $user['role'], 'repair.assigned.view') &&
     !rtRoleHasCapability((string) $user['role'], 'branch.readonly.view')) {
-    unavailablePage('Your role cannot open repair device details.', 403);
+    unavailablePage('Device details are unavailable in your workspace.', 404);
 }
 header('Cache-Control: no-store, private');
 $returnQuery = workspaceReturnQuery($user, requestText($_GET, 'return'));
