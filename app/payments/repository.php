@@ -892,3 +892,396 @@ function cashAudit(
         VALUES ('USER', ?, ?, ?, ?, ?, UTC_TIMESTAMP())",
     )->execute([$actorId, $entityType, $entityId, $action, json_encode($after, JSON_THROW_ON_ERROR)]);
 }
+
+function cashIsRetryableTransactionError(Throwable $error): bool
+{
+    if (!$error instanceof PDOException) {
+        return false;
+    }
+    $sqlState = (string) ($error->errorInfo[0] ?? $error->getCode());
+    $driverCode = (int) ($error->errorInfo[1] ?? 0);
+    return $sqlState === '40001' || in_array($driverCode, [1205, 1213], true);
+}
+
+function cashRequestBillException(
+    PDO $pdo,
+    int $actorId,
+    int $billId,
+    string $expectedVersion,
+    string $action,
+    ?string $amountText,
+    string $reason,
+    string $requestNonce,
+    bool $confirmed,
+): int {
+    $action = strtoupper(trim($action));
+    $reason = trim($reason);
+    if (!$confirmed || !in_array($action, ['VOID', 'CORRECTION', 'REFUND'], true) ||
+        $reason === '' || mb_strlen($reason) > 500 ||
+        !preg_match('/^[a-f0-9]{64}$/D', $requestNonce)) {
+        throw new DomainException('Enter a valid reason and confirm the exception request.');
+    }
+    $amount = null;
+    if ($action === 'VOID') {
+        if ($amountText !== null && trim($amountText) !== '') {
+            throw new DomainException('An unpaid bill void must not include an amount.');
+        }
+    } else {
+        if ($amountText === null) {
+            throw new DomainException('Enter the requested financial amount.');
+        }
+        $amount = cashAmountCents($amountText);
+        if ($amount <= 0) {
+            throw new DomainException('The requested amount must be greater than zero.');
+        }
+    }
+    $requestKey = hash('sha256', $requestNonce);
+    for ($attempt = 1; $attempt <= 3; $attempt++) {
+        $pdo->beginTransaction();
+        try {
+        $actor = cashLockActor($pdo, $actorId);
+        $allowed = $action === 'CORRECTION'
+            ? ['BRANCH_MANAGER', 'MANAGER']
+            : ['FRONT_DESK', 'INTAKE_AGENT', 'CASHIER', 'BRANCH_MANAGER', 'MANAGER'];
+        if (!in_array($actor['role'], $allowed, true)) {
+            throw new DomainException('Your role cannot request this bill exception.');
+        }
+        // Resolve an identical nonce retry before checking mutable bill state: an
+        // already-approved request necessarily changed the bill version.
+        $existingKey = $pdo->prepare(
+            'SELECT request_id, bill_id, branch_id, action_type, requested_amount, reason,
+                requested_by_user_id
+             FROM repair_bill_exception_requests WHERE request_key = ? FOR UPDATE',
+        );
+        $existingKey->execute([$requestKey]);
+        $existing = $existingKey->fetch();
+        if ($existing) {
+            $same = (int) $existing['bill_id'] === $billId &&
+                $existing['action_type'] === $action &&
+                $existing['requested_amount'] === ($amount === null ? null : cashAmountText($amount)) &&
+                $existing['reason'] === $reason &&
+                (int) $existing['requested_by_user_id'] === $actorId;
+            if (!$same) {
+                throw new DomainException('This request nonce was already used for different request data.');
+            }
+            $pdo->commit();
+            return (int) $existing['request_id'];
+        }
+        $bill = cashBillForUpdate($pdo, $actor, $billId);
+        cashRefreshPaymentTotals($pdo, $bill);
+        cashLoadBillChanges($pdo, $bill, true);
+        $version = cashBillVersion($bill);
+        if (!hash_equals($version, $expectedVersion) || $bill['bill_status'] !== 'ISSUED') {
+            throw new DomainException('The bill changed. Reopen it before requesting an exception.');
+        }
+        if (cashActiveDeliveryExists($pdo, (int) $bill['ticket_id'])) {
+            throw new DomainException('A customer delivery is active. Return the run before requesting a bill change.');
+        }
+        if ($action === 'VOID') {
+            if ($bill['case_state'] !== 'OPEN' || (int) $bill['latest_payment_id'] > 0 ||
+                cashAmountCents((string) $bill['amount_paid']) > 0 || $bill['changes']) {
+                throw new DomainException('Only an unpaid issued bill on an open ticket with no prior changes can be voided.');
+            }
+        } elseif ($action === 'CORRECTION') {
+            if (cashAmountCents((string) $bill['amount_paid']) <= 0 ||
+                $amount === $bill['corrected_cents']) {
+                throw new DomainException('A correction requires a paid bill and a different target total.');
+            }
+        } elseif ($amount > (int) $bill['refund_due_cents']) {
+            throw new DomainException('The refund exceeds the currently refundable balance.');
+        }
+
+        $pending = $pdo->prepare(
+            "SELECT request_id FROM repair_bill_exception_requests
+             WHERE bill_id = ? AND status = 'PENDING' LIMIT 1 FOR UPDATE",
+        );
+        $pending->execute([$billId]);
+        if ($pending->fetchColumn()) {
+            throw new DomainException('A financial exception request is already pending for this bill.');
+        }
+        $insert = $pdo->prepare(
+            "INSERT INTO repair_bill_exception_requests
+            (bill_id, branch_id, action_type, requested_amount, reason, bill_version_hash,
+                request_key, status, requested_by_user_id, requested_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, 'PENDING', ?, UTC_TIMESTAMP())",
+        );
+        $insert->execute([
+            $billId, (int) $bill['accountable_branch_id'], $action,
+            $amount === null ? null : cashAmountText($amount), $reason, $version,
+            $requestKey, $actorId,
+        ]);
+        $requestId = (int) $pdo->lastInsertId();
+        cashAudit($pdo, $actorId, 'repair_bill_exception', $requestId, 'BILL_EXCEPTION_REQUESTED', [
+            'request_id' => $requestId, 'bill_id' => $billId,
+            'branch_id' => (int) $bill['accountable_branch_id'],
+            'action_type' => $action, 'requested_amount' => $amount === null ? null : cashAmountText($amount),
+            'maker_user_id' => $actorId, 'reason' => $reason,
+        ]);
+        $pdo->commit();
+        return $requestId;
+        } catch (Throwable $error) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            if ($attempt < 3 && cashIsRetryableTransactionError($error)) {
+                usleep(random_int(10000, 40000) * $attempt);
+                continue;
+            }
+            throw $error;
+        }
+    }
+    throw new RuntimeException('Financial exception transaction retry limit reached.');
+}
+
+/**
+ * Decide and, on approval, execute the bill exception in the same transaction.
+ * Returns the terminal request status; STALE is a committed no-mutation result.
+ */
+function cashDecideBillException(
+    PDO $pdo,
+    int $approverId,
+    int $requestId,
+    bool $approve,
+    string $decisionReason,
+): string {
+    $decisionReason = trim($decisionReason);
+    if (!$approve && ($decisionReason === '' || mb_strlen($decisionReason) > 500)) {
+        throw new DomainException('A rejection reason is required.');
+    }
+    if ($approve && mb_strlen($decisionReason) > 500) {
+        throw new DomainException('The approval note is too long.');
+    }
+    for ($attempt = 1; $attempt <= 3; $attempt++) {
+        $pdo->beginTransaction();
+        try {
+        $approver = cashLockActor($pdo, $approverId);
+        if (!in_array($approver['role'], ['BRANCH_MANAGER', 'MANAGER'], true)) {
+            throw new DomainException('Only an assigned Branch Manager can decide a bill exception.');
+        }
+        $lookup = $pdo->prepare(
+            'SELECT bill_id FROM repair_bill_exception_requests WHERE request_id = ?',
+        );
+        $lookup->execute([$requestId]);
+        $billId = $lookup->fetchColumn();
+        if (!$billId) {
+            throw new DomainException('The exception request is unavailable.');
+        }
+        $bill = cashBillForUpdate($pdo, $approver, (int) $billId);
+        $requestQuery = $pdo->prepare(
+            'SELECT * FROM repair_bill_exception_requests WHERE request_id = ? AND bill_id = ? FOR UPDATE',
+        );
+        $requestQuery->execute([$requestId, (int) $billId]);
+        $request = $requestQuery->fetch();
+        if (!$request || $request['status'] !== 'PENDING') {
+            throw new DomainException('This exception request is no longer pending.');
+        }
+        if ((int) $request['requested_by_user_id'] === $approverId) {
+            throw new DomainException('The requester cannot approve their own exception.');
+        }
+        if ((int) $request['branch_id'] !== (int) $bill['accountable_branch_id']) {
+            throw new DomainException('The bill branch changed. This request cannot be approved.');
+        }
+
+        cashRefreshPaymentTotals($pdo, $bill);
+        cashLoadBillChanges($pdo, $bill, true);
+        $currentVersion = cashBillVersion($bill);
+        if (!hash_equals((string) $request['bill_version_hash'], $currentVersion) ||
+            $bill['bill_status'] !== 'ISSUED' ||
+            cashActiveDeliveryExists($pdo, (int) $bill['ticket_id'])) {
+            $stale = $pdo->prepare(
+                "UPDATE repair_bill_exception_requests SET status = 'STALE',
+                    decided_by_user_id = ?, decision_reason = ?, decided_at = UTC_TIMESTAMP()
+                 WHERE request_id = ? AND status = 'PENDING'",
+            );
+            $stale->execute([$approverId, 'Bill state or version changed after submission.', $requestId]);
+            cashAudit($pdo, $approverId, 'repair_bill_exception', $requestId, 'BILL_EXCEPTION_STALE', [
+                'request_id' => $requestId, 'bill_id' => (int) $billId,
+                'maker_user_id' => (int) $request['requested_by_user_id'],
+                'checker_user_id' => $approverId, 'action_type' => $request['action_type'],
+            ]);
+            $pdo->commit();
+            return 'STALE';
+        }
+
+        if (!$approve) {
+            $reject = $pdo->prepare(
+                "UPDATE repair_bill_exception_requests SET status = 'REJECTED',
+                    decided_by_user_id = ?, decision_reason = ?, decided_at = UTC_TIMESTAMP()
+                 WHERE request_id = ? AND status = 'PENDING'",
+            );
+            $reject->execute([$approverId, $decisionReason, $requestId]);
+            if ($reject->rowCount() !== 1) {
+                throw new DomainException('This exception request was already decided.');
+            }
+            cashAudit($pdo, $approverId, 'repair_bill_exception', $requestId, 'BILL_EXCEPTION_REJECTED', [
+                'request_id' => $requestId, 'bill_id' => (int) $billId,
+                'maker_user_id' => (int) $request['requested_by_user_id'],
+                'checker_user_id' => $approverId, 'action_type' => $request['action_type'],
+                'reason' => $decisionReason,
+            ]);
+            $pdo->commit();
+            return 'REJECTED';
+        }
+
+        $action = (string) $request['action_type'];
+        $amount = $request['requested_amount'] === null
+            ? null
+            : cashAmountCents((string) $request['requested_amount']);
+        if ($action === 'VOID') {
+            if ($bill['case_state'] !== 'OPEN' || (int) $bill['latest_payment_id'] > 0 ||
+                cashAmountCents((string) $bill['amount_paid']) > 0 || $bill['changes']) {
+                throw new DomainException('The bill no longer meets unpaid-void requirements.');
+            }
+            $void = $pdo->prepare(
+                "UPDATE repair_bills SET bill_status = 'VOIDED', voided_at = UTC_TIMESTAMP(),
+                    void_reason = ?, updated_at = UTC_TIMESTAMP()
+                 WHERE bill_id = ? AND bill_status = 'ISSUED'",
+            );
+            $void->execute([(string) $request['reason'], (int) $billId]);
+            if ($void->rowCount() !== 1) {
+                throw new DomainException('The bill is no longer available to void.');
+            }
+            cashAudit($pdo, $approverId, 'repair_bill', (int) $billId, 'BILL_VOIDED', [
+                'request_id' => $requestId, 'maker_user_id' => (int) $request['requested_by_user_id'],
+                'checker_user_id' => $approverId, 'reason' => $request['reason'],
+                'total_amount' => $bill['total_amount'],
+            ]);
+        } elseif ($action === 'CORRECTION') {
+            if ($amount === null || cashAmountCents((string) $bill['amount_paid']) <= 0 ||
+                $amount === $bill['corrected_cents']) {
+                throw new DomainException('The bill no longer meets correction requirements.');
+            }
+        } elseif ($action === 'REFUND') {
+            if ($amount === null || $amount <= 0 || $amount > (int) $bill['refund_due_cents']) {
+                throw new DomainException('The refund exceeds the current refundable balance.');
+            }
+        } else {
+            throw new DomainException('Unknown bill exception action.');
+        }
+
+        $changeId = null;
+        if (in_array($action, ['CORRECTION', 'REFUND'], true)) {
+            $insertChange = $pdo->prepare(
+                'INSERT INTO repair_bill_changes
+                (bill_id, change_type, amount, reason, actor_user_id, created_at)
+                 VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP())',
+            );
+            $insertChange->execute([
+                (int) $billId, $action,
+                cashAmountText((int) $amount), (string) $request['reason'], $approverId,
+            ]);
+            $changeId = (int) $pdo->lastInsertId();
+            cashAudit($pdo, $approverId, 'repair_bill', (int) $billId, $action . '_RECORDED', [
+                'request_id' => $requestId, 'maker_user_id' => (int) $request['requested_by_user_id'],
+                'checker_user_id' => $approverId, 'amount' => cashAmountText((int) $amount),
+                'reason' => $request['reason'],
+            ]);
+        }
+        $complete = $pdo->prepare(
+            "UPDATE repair_bill_exception_requests SET status = 'APPROVED',
+                decided_by_user_id = ?, decision_reason = ?, decided_at = UTC_TIMESTAMP(),
+                executed_at = UTC_TIMESTAMP(), result_bill_change_id = ?
+             WHERE request_id = ? AND status = 'PENDING'",
+        );
+        $complete->execute([
+            $approverId, $decisionReason !== '' ? $decisionReason : null,
+            $changeId, $requestId,
+        ]);
+        if ($complete->rowCount() !== 1) {
+            throw new DomainException('This exception request was already decided.');
+        }
+        cashAudit($pdo, $approverId, 'repair_bill_exception', $requestId, 'BILL_EXCEPTION_APPROVED', [
+            'request_id' => $requestId, 'bill_id' => (int) $billId,
+            'maker_user_id' => (int) $request['requested_by_user_id'],
+            'checker_user_id' => $approverId, 'action_type' => $action,
+            'requested_amount' => $request['requested_amount'],
+            'result_bill_change_id' => $changeId,
+        ]);
+        $pdo->commit();
+        return 'APPROVED';
+        } catch (Throwable $error) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            if ($attempt < 3 && cashIsRetryableTransactionError($error)) {
+                usleep(random_int(10000, 40000) * $attempt);
+                continue;
+            }
+            throw $error;
+        }
+    }
+    throw new RuntimeException('Financial exception transaction retry limit reached.');
+}
+
+function cashLoadBillExceptionHistory(PDO $pdo, array &$bill): void
+{
+    $query = $pdo->prepare(
+        'SELECT r.request_id, r.action_type, r.requested_amount, r.reason, r.status,
+            r.requested_at, r.decided_at, r.executed_at, r.decision_reason,
+            maker.full_name AS requester_name, checker.full_name AS checker_name
+         FROM repair_bill_exception_requests r
+         JOIN users maker ON maker.user_id = r.requested_by_user_id
+         LEFT JOIN users checker ON checker.user_id = r.decided_by_user_id
+         WHERE r.bill_id = ? ORDER BY r.request_id DESC',
+    );
+    $query->execute([(int) $bill['bill_id']]);
+    $bill['exception_requests'] = $query->fetchAll();
+}
+
+function cashPendingBillExceptions(PDO $pdo, array $user): array
+{
+    if (!in_array($user['role'] ?? '', ['BRANCH_MANAGER', 'MANAGER'], true)) {
+        throw new DomainException('Only a Branch Manager can review financial exceptions.');
+    }
+    $query = $pdo->prepare(
+        "SELECT r.request_id, r.bill_id, r.branch_id, r.action_type, r.requested_amount,
+            r.reason, r.requested_at, r.requested_by_user_id,
+            maker.full_name AS requester_name, rb.bill_number, rb.bill_status,
+            t.ticket_code, b.branch_name
+         FROM repair_bill_exception_requests r
+         JOIN repair_bills rb ON rb.bill_id = r.bill_id
+         JOIN repair_tickets t ON t.ticket_id = rb.ticket_id
+         JOIN branches b ON b.branch_id = r.branch_id AND b.branch_id = t.accountable_branch_id
+         JOIN users maker ON maker.user_id = r.requested_by_user_id
+         WHERE r.status = 'PENDING' AND r.requested_by_user_id <> ?
+            AND b.is_active = 1
+            AND EXISTS (
+                SELECT 1 FROM user_branch_assignments a
+                WHERE a.user_id = ? AND a.branch_id = r.branch_id
+            )
+         ORDER BY r.requested_at, r.request_id",
+    );
+    $query->execute([(int) $user['user_id'], (int) $user['user_id']]);
+    return $query->fetchAll();
+}
+
+function cashBillExceptionForReview(PDO $pdo, array $user, int $requestId): array
+{
+    if (!in_array($user['role'] ?? '', ['BRANCH_MANAGER', 'MANAGER'], true)) {
+        throw new DomainException('Only a Branch Manager can review financial exceptions.');
+    }
+    $query = $pdo->prepare(
+        "SELECT r.request_id, r.bill_id, r.branch_id, r.action_type, r.requested_amount,
+            r.reason, r.requested_at, r.requested_by_user_id,
+            maker.full_name AS requester_name, rb.bill_number, rb.bill_status,
+            rb.total_amount, t.ticket_code, b.branch_name
+         FROM repair_bill_exception_requests r
+         JOIN repair_bills rb ON rb.bill_id = r.bill_id
+         JOIN repair_tickets t ON t.ticket_id = rb.ticket_id
+         JOIN branches b ON b.branch_id = r.branch_id AND b.branch_id = t.accountable_branch_id
+         JOIN users maker ON maker.user_id = r.requested_by_user_id
+         WHERE r.request_id = ? AND r.status = 'PENDING'
+            AND r.requested_by_user_id <> ? AND b.is_active = 1
+            AND EXISTS (
+                SELECT 1 FROM user_branch_assignments a
+                WHERE a.user_id = ? AND a.branch_id = r.branch_id
+            )",
+    );
+    $query->execute([$requestId, (int) $user['user_id'], (int) $user['user_id']]);
+    $request = $query->fetch();
+    if (!$request) {
+        throw new DomainException('Pending request unavailable or outside your assigned branches.');
+    }
+    return $request;
+}
+
