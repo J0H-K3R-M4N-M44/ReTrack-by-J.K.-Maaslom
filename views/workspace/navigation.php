@@ -46,7 +46,7 @@ if (rtRoleHasCapability($rtWorkspaceRole, 'billing.issue') ||
     rtRoleHasCapability($rtWorkspaceRole, 'billing.pickup.complete')) {
     $rtNavigation['cash'] = ['Cash desk', 'staff_home.php?view=cash', 'cash'];
 }
-if ($rtWorkspaceRole !== 'ADMIN' && consoleCanViewReports($workspaceUser)) {
+if (consoleCanViewReports($workspaceUser)) {
     $rtNavigation['reports'] = ['Reports', 'reports.php', 'chart'];
 }
 require_once __DIR__ . '/../../app/console/activity.php';
