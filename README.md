@@ -3,7 +3,7 @@
 RepairTrack is a PHP/MySQL student EDP project for managing computer repairs across assigned store branches. This repository branch is a development/integrity-review candidate, not a production release declaration.
 
 **Current working branch:** integrity-review-2026-12-04  
-**Status date:** 4 December 2026  
+**Status date:** 5 December 2026  
 **Deployment:** Not authorized or verified. The older hosted pilot's deployed commit and host configuration are unknown.
 
 ## Start here
