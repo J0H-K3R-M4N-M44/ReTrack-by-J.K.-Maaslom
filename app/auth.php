@@ -113,8 +113,8 @@ function accountHome(): string
         : 'staff_home.php';
 }
 
-// Fresh role/active checks and a password-hash fingerprint invalidate disabled
-// accounts and sessions whose password or role has changed, without a new column.
+// Fresh role/active checks and credential plus branch-scope fingerprints invalidate
+// disabled accounts and sessions after password, email, role or branch-assignment changes.
 function currentAccount(): ?array
 {
     $id = (int) ($_SESSION['user_id'] ?? ($_SESSION['admin_user_id'] ?? 0));
