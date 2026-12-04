@@ -5,7 +5,7 @@ require_once __DIR__ . '/../../app/console/workspace.php';
 require_once __DIR__ . '/../../app/authorization/policy.php';
 $rtWorkspaceRole = $workspaceUser['role'];
 $rtNavigation = [];
-if ($rtWorkspaceRole !== 'ADMIN') {
+if (rtCanonicalRole((string) $rtWorkspaceRole) !== RT_ROLE_SUPER_ADMIN) {
     $rtNavigation['overview'] = ['Overview', 'staff_home.php?view=overview', 'overview'];
 }
 if (rtRoleHasCapability($rtWorkspaceRole, 'platform.audit.view') ||
