@@ -49,6 +49,35 @@ const trackingQr = fs.readFileSync(path.resolve('js/tracking-qr.js'), 'utf8');
 assert(trackingQr.includes('createDataURL'));
 assert.doesNotMatch(trackingQr, /innerHTML|createImgTag/);
 
+// Contextual HTML/URL/document sink contracts for previously reviewed templates.
+const deviceTemplate = fs.readFileSync(path.resolve('views/console/device.php'), 'utf8');
+assert(deviceTemplate.includes('echo h($name);'),
+  'Technician names in assignment review must be HTML-escaped.');
+
+const publicTrackingTemplate = fs.readFileSync(path.resolve('views/public/tracking.php'), 'utf8');
+assert(publicTrackingTemplate.includes("rawurlencode($device['location_latitude'] . ',' . $device['location_longitude'])"));
+assert(publicTrackingTemplate.includes('target="_blank" rel="noopener noreferrer"'),
+  'External map directions must encode coordinates and isolate the opener.');
+
+const branchTemplate = fs.readFileSync(path.resolve('views/staff/branches.php'), 'utf8');
+assert(branchTemplate.includes("rawurlencode($row['latitude'] . ',' . $row['longitude'])"));
+assert(branchTemplate.includes('target="_blank" rel="noopener noreferrer"'));
+
+const mailOutboxTemplate = fs.readFileSync(path.resolve('admin/mail_outbox.php'), 'utf8');
+assert(mailOutboxTemplate.includes("h((string) ($msg['text_body'] ?? ''))"),
+  'Archived email content must be escaped before HTML display.');
+
+const transferTemplate = fs.readFileSync(path.resolve('admin/parts_transfers.php'), 'utf8');
+assert.equal((transferTemplate.match(/h\(\$file\['original_filename'\]\)/g) || []).length, 2,
+  'Uploaded original filenames must be escaped in both evidence lists.');
+
+const ticketTemplate = fs.readFileSync(path.resolve('admin/ticket.php'), 'utf8');
+assert(ticketTemplate.includes('h($trackingUrl)'),
+  'Configured customer tracking URLs must be HTML-attribute escaped.');
+
+const stockEvidenceRoute = fs.readFileSync(path.resolve('admin/stock_evidence.php'), 'utf8');
+assert(stockEvidenceRoute.includes("'Content-Disposition: attachment; filename=\\\"repairtrack-evidence-'"),
+  'Potentially active PDF evidence must remain attachment-only, not inline-rendered.');
 
 const templateRoots = ['admin', 'views'];
 function walkTemplates(directory) {
