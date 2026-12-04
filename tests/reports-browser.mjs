@@ -42,7 +42,7 @@ async function login(key, options) {
 
 async function openReports(page, key) {
   if (key === 'admin') {
-    await page.getByRole('link', { name: 'Reports and records' }).click();
+    await page.getByRole('navigation', { name: 'Quick actions' }).getByRole('link', { name: 'Platform reports' }).click();
   } else {
     await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Reports' }).click();
   }
