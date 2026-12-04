@@ -34,13 +34,32 @@
     };
     const c = colors[type] || colors.branch;
     const short = (label || (type === 'courier' ? 'C' : 'B')).slice(0, 2).toUpperCase();
+    const pin = document.createElement('span');
+    pin.className = 'rt-map-pin';
+    pin.style.backgroundColor = c.bg;
+    pin.style.borderColor = c.border;
+    pin.style.color = c.text;
+    pin.textContent = short;
     return L.divIcon({
       className: 'rt-map-pin-wrap',
-      html: `<span class="rt-map-pin" style="background:${c.bg};border-color:${c.border};color:${c.text}">${short}</span>`,
+      html: pin,
       iconSize: [30, 30],
       iconAnchor: [15, 15],
       popupAnchor: [0, -14],
     });
+  }
+
+  // Build Leaflet popup content with text nodes, never HTML interpolation.
+  function createPopup(title, details = []) {
+    const content = document.createElement('div');
+    const heading = document.createElement('strong');
+    heading.textContent = String(title ?? '');
+    content.appendChild(heading);
+    for (const detail of details) {
+      content.appendChild(document.createElement('br'));
+      content.appendChild(document.createTextNode(String(detail ?? '')));
+    }
+    return content;
   }
 
   function createOfflineGridLayer() {
@@ -146,6 +165,7 @@
     setMapMode,
     haversineKm,
     createPin,
+    createPopup,
     createMap,
     cacheArea,
   };
