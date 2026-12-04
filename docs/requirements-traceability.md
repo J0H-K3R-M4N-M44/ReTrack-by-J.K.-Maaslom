@@ -1,7 +1,7 @@
 # Requirements traceability — working audit
 
 Audit branch: `integrity-review-2026-12-04`  
-Status date: 4 December 2026 · application/source checkpoint reviewed: `5f06c97e43d4bde2f21ecc3d730f8ae6a26fd20b` (gross-counter label clarification). Integrity CI and the expanded report browser workflow are pending for the latest report UI/test changes; earlier database/security verification is documented separately. Focused workflow evidence from earlier commits is historical and is not represented as a pass on the reviewed source SHA.
+Status date: 5 December 2026 · latest documentation/test checkpoint: `e7d657f1bc0af182bd6d210449f0789a95274e89`. Integrity CI run [47379371261](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47379371261) passed all five jobs on parent checkpoint `1a1de5c08bc329f71fedec90470f8c8d9a8b87a1`. The report browser workflow failed on `6fe2ffc` because its balance assertion expected PHP 90.00 while the fixture and rendered aggregate are PHP 120.00; the stale assertion was corrected in `e7d657f`, and the corrected browser run is pending. Do not treat earlier workflow evidence as a pass on this latest checkpoint.
 
 This is a source/documentation-backed working audit, not a production acceptance certificate. “Implemented” means the workflow is represented in the current branch's application and supporting tests/docs; it does not imply production readiness. Browser/DB verification is called out separately where evidence is known.
 
@@ -71,6 +71,6 @@ No defensible single percentage is assigned in this working audit. A percentage 
 2. Finish #70 financial/inventory exception reconciliation and document policy-dependent cash-close limitations without inventing operational rules.
 3. Finish #73 operational-screen responsive/accessibility and report-scope review; preserve explicit definitions for gross counter receipts, outstanding balances and intake-to-return time.
 4. Finish #74 exact-head checks for relevant supplementary workflows, dependency/action review and a repository enforcement decision. Branch protection is currently disabled, so CI is not an enforced merge blocker.
-5. Complete #75 by mapping each optional proposal to an approved EDP requirement or marking it out of scope. Do not implement feature proposals without that mapping.
+5. The candidate-by-candidate #75 scope disposition is documented in `edp-scope-reconciliation.md`; the issue remains open for final review/closure. Do not implement excluded proposals without a new traceable requirement.
 
 The 34-case [manual UAT checklist](mvp-uat-checklist.md) is retained as an optional human walkthrough/reference, not a project completion gate. Windows/XAMPP-specific rehearsal is not required. Human accessibility review remains a documented limitation, not a reason to misstate automated evidence. Production HTTPS, mail relay, monitoring, host/source/config exposure, actual grants, retention and production recovery remain deployment-only requirements until deployment is proposed and an owner supplies evidence. No production migration, merge or deployment is authorized.
