@@ -147,6 +147,9 @@ try {
   const navLink = page.locator('.rt-side a[data-tooltip]').first(),
     navTooltip = page.locator('.rt-floating-tooltip');
   await navLink.hover();
+  await navLink.evaluate((element) => element.dispatchEvent(
+    new PointerEvent('pointerenter', { pointerType: 'mouse' })
+  ));
   await navTooltip.waitFor({ state: 'visible' });
   assert.equal((await navTooltip.innerText()).trim(), await navLink.getAttribute('aria-label'));
   assert.equal(await navLink.getAttribute('title'), null, 'Native title bubble should not duplicate the custom hover label');
