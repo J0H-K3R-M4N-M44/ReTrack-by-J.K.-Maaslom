@@ -4,7 +4,7 @@
 
 The `.github/workflows/integrity-ci.yml` workflow is the always-on gate. It runs on every branch push, every pull request, and manual dispatch; it deliberately has no path filter so a security or migration check cannot be skipped by changing a file outside a watched list.
 
-The gate contains four blocking jobs:
+The gate contains five blocking jobs:
 
 1. **Static, security and workflow contracts**
    - PHP syntax checks for application, route, view, tool and test PHP files.
@@ -17,7 +17,7 @@ The gate contains four blocking jobs:
    - Creates a fresh `repairtrack_test_ci_migrations` schema from `database/schema.sql`.
    - Runs migration status, cancellation, lock contention, additive upgrade, idempotency, interrupted-index recovery, audit append-only trigger checks, and preservation assertions in `tests/migrations.php`.
    - No production database or credentials are used.
-4. **Synthetic backup/restore regression**
+5. **Synthetic backup/restore regression**
    - Runs the full single-ticket lifecycle with generated fixture data and runner-local private evidence.
    - Restores the SQL dump and evidence into a separate disposable schema/directory.
    - Compares table inventories, row counts, key financial/custody facts and private evidence hashes.
@@ -39,7 +39,7 @@ CI databases are explicitly named `repairtrack_test_*`, `repairtrack_demo`, or a
 
 ## Migration and rollback policy
 
-RepairTrack migrations are forward-only additive/compatibility migrations; there is no general-purpose destructive `down` migration command. Do not improvise reverse SQL against a database containing operational history. The automated migration suite checks safe cancellation, runner locking, successful upgrade, idempotent rerun, recovery from a simulated interrupted index change, and preservation of existing account, ticket, branch-assignment and audit data.
+RepairTrack migrations are forward-only additive/compatibility migrations; there is no general-purpose destructive `down` migration command. Do not improvise reverse SQL against a database containing operational history. The automated migration suite checks two distinct legacy profiles: an older pre-workspace/pre-payment schema and a partially rolled-out schema missing QA, financial-exception and audit-trigger additions. It verifies safe cancellation, runner locking, successful upgrade, idempotent reruns, recovery from a simulated interrupted unique-index operation, and preservation of existing account, ticket, branch-assignment and audit data.
 
 For a release rollback, the accepted recovery path is restoration of a verified pre-release database backup and matching private evidence backup into an isolated recovery target, followed by validation before any production cutover. The CI restore rehearsal validates the backup/restore mechanism with synthetic data; it does not prove a real deployment's backup quality or authorize a production rollback. Any destructive schema change requires a separately reviewed recovery plan and a tested backup before release.
 
@@ -52,7 +52,7 @@ A candidate release is acceptable for technical handover only when all of the fo
 - PHP, JavaScript and shell syntax checks pass.
 - Security output-sink and endpoint inventory checks pass.
 - Authorization/role regression tests pass.
-- Migration status is clean after upgrade; migration tests prove idempotency and preserve existing identities, branch grants, tickets and audit history.
+- Fresh schema installation passes with InnoDB, foreign-key and unique-key checks; injected FK failure leaves no partial parent rows.\n- Migration status is clean after upgrade from each representative legacy profile; reruns are idempotent and preserve existing identities, branch grants, tickets and audit history.\n- Audit UPDATE and DELETE attempts are rejected by database triggers, and the original event remains unchanged.
 - Synthetic backup/restore succeeds, including exact private-evidence hashes.
 - Payment, inventory, repair lifecycle, customer tracking, staff and reporting regressions relevant to the changed code pass.
 - No test uses production/customer data or production credentials.
