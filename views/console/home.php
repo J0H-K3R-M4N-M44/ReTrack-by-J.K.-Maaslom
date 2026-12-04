@@ -40,7 +40,7 @@ require __DIR__ . '/../workspace/navigation.php';
         ): ?><p>Read-only access. Customer contacts and private notes are hidden.</p><?php endif; ?>
         <?php if (
             $isCourier
-        ): ?><p><a href="transfers.php">Open device handovers</a> to dispatch devices or confirm receipt.</p><?php endif; ?>
+        ): ?><p><a href="transfers.php">Open device handovers</a> to confirm receipt or report discrepancies.</p><?php endif; ?>
     </div>
     <?php if ($view === 'overview'): ?>
         <?php require __DIR__ . '/overview.php'; ?>
