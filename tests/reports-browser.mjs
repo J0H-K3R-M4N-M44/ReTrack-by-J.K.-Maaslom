@@ -137,7 +137,7 @@ try {
     await manager.getByRole('link', { name: 'View my assigned branches' }).click();
     assert.equal(await manager.getByLabel('Reporting period').inputValue(), '30');
   }
-  const alias = base + '/admin/staff_home.php?view=reports&days=90&branch=' + market + '&page=9';
+  const alias = base + '/admin/dashboard.php?tab=reports&days=90&branch=' + market + '&page=9';
   await manager.goto(alias);
   assert(new URL(manager.url()).pathname.endsWith('/reports.php'));
   assert(await manager.getByText('Page 9 of 9').isVisible());
