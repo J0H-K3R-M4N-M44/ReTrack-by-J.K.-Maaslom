@@ -44,8 +44,7 @@ async function checkRole(role, destination) {
   const page = await login(role, 1440);
   if (role === 'admin') {
     // Super Admin is platform governance, not a branch repair/cash operator.
-    await page.locator('#rt-menu summary').click();
-    const menu = page.locator('#rt-menu nav');
+    const menu = page.locator('.rt-side nav');
     assert.equal(await menu.locator('a[href$="view=queue"]').count(), 0);
     assert.equal(await menu.locator('a[href$="view=board"]').count(), 0);
     assert.equal(await menu.locator('a[href$="view=cash"]').count(), 0);
@@ -130,8 +129,7 @@ async function checkRole(role, destination) {
       await page.locator('#rt-more').click();
       nav = page.locator('#rt-menu nav');
     } else {
-      await page.locator('#rt-menu summary').click();
-      nav = page.locator('#rt-menu nav');
+      nav = page.locator('.rt-side');
     }
     const cashLink = page.locator('#rt-menu nav a[href$="view=cash"]');
     assert.equal(await cashLink.count(), ['manager', 'cashier', 'intake_agent'].includes(role) ? 1 : 0);
