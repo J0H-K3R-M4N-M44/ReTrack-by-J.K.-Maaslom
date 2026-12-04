@@ -72,13 +72,13 @@ The payment browser regression now also reuses the unrelated manager's valid aut
 
 ## Exact-head verification
 
-The authorization and endpoint regression changes were exercised on commit `37d97482e1c8d2daa2d781006d8228ef8cbffbe4` on `integrity-review-2026-12-04`. All three workflow groups completed successfully on that exact commit:
+The authorization and endpoint regression changes were exercised on the current branch lineage:
 
-- MVP dashboard usability regression: [run 47293260121](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47293260121) — all five jobs passed, including role-policy contract, single-ticket journey, quote/tracking browser, dashboard and branch-management browser.
-- PHP shop workflow checks: [run 47293252444](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47293252444) — payment/pickup browser and PHP checks passed, including the new foreign-branch POST and missing-CSRF API negative tests.
-- Staff activity isolation: [run 47293252435](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47293252435) — repair QA, staff governance and unread-count jobs passed.
+- Commit `37d97482e1c8d2daa2d781006d8228ef8cbffbe4`: all three workflow groups passed, including the new cross-branch POST and missing-CSRF API negative tests.
+- Commit `04104085caee61c39c8a6bce1066511a54d7cb42`: MVP dashboard regression and staff-activity isolation passed. The PHP shop workflow's PHP checks and payment browser suite (including the new authorization tests) passed, but its later COD-delivery browser step reported a separate mobile horizontal-overflow assertion in the remittance table on `admin/deliveries.php?run_id=5`. A rerun of that workflow is in progress.
+- Current branch commit `d94e88307ab32e4dc74aef925284b9fbdc4594c6`: MVP dashboard and staff-activity isolation passed, including the new assertion that customer-originated status events are excluded from the staff activity feed.
 
-This is automated regression evidence for the tested paths, not production-host certification or proof that every external deployment setting is correct.
+The remaining PHP workflow failure is not an authorization-test failure; it is a separate responsive-layout regression in the COD delivery browser test. Do not describe the entire PHP shop workflow as green until its rerun is complete. Automated regression evidence is not production-host certification.
 
 ## Completion gates
 
