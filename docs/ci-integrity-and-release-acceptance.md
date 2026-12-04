@@ -1,0 +1,65 @@
+# CI integrity and release acceptance
+
+## Required automated checks
+
+The `.github/workflows/integrity-ci.yml` workflow is the always-on gate. It runs on every branch push, every pull request, and manual dispatch; it deliberately has no path filter so a security or migration check cannot be skipped by changing a file outside a watched list.
+
+The gate contains three blocking jobs:
+
+1. **Static, security and workflow contracts**
+   - PHP syntax checks for application, route, view, tool and test PHP files.
+   - JavaScript/module syntax checks and shell syntax checks.
+   - Production JavaScript/PHP-template output-sink scan.
+   - Public/staff route inventory contract.
+   - CI failure-propagation and synthetic-fixture guard checks.
+   - Canonical authorization and role compatibility contracts.
+2. **Disposable migration regression**
+   - Creates a fresh `repairtrack_test_ci_migrations` schema from `database/schema.sql`.
+   - Runs migration status, cancellation, lock contention, additive upgrade, idempotency, interrupted-index recovery, audit append-only trigger checks, and preservation assertions in `tests/migrations.php`.
+   - No production database or credentials are used.
+3. **Synthetic backup/restore regression**
+   - Runs the full single-ticket lifecycle with generated fixture data and runner-local private evidence.
+   - Restores the SQL dump and evidence into a separate disposable schema/directory.
+   - Compares table inventories, row counts, key financial/custody facts and private evidence hashes.
+
+The existing focused workflows remain useful for their detailed browser and service regressions. They are supplementary, not substitutes for the always-on gate. Browser screenshots are diagnostic artifacts; artifact upload uses `if: always()` only so failed runs retain evidence. No test step is permitted to use `continue-on-error: true`.
+
+## Workflow review decisions
+
+- Keep the focused payment, staff, dashboard, report-browser and Apache webroot suites; they cover distinct application surfaces.
+- Remove duplicate PHP syntax-only invocations where the same file is already linted in the same job.
+- Enable both `quotes` and `public` entries in the dashboard workflow's existing matrix; the quotes branch previously existed in the script but was not selected by its one-item matrix.
+- Add the active integrity-review branch to the report-browser workflow trigger; it previously listened only to a retired branch.
+- Retain cleanup commands that ignore a process-kill error only inside EXIT traps. These are cleanup safeguards, not test assertions.
+- A workflow's successful artifact-upload step does not override a failed test step. Test commands execute with fail-fast shell behavior.
+
+## Synthetic fixture policy
+
+CI databases are explicitly named `repairtrack_test_*`, `repairtrack_demo`, or another clearly isolated test schema. The demo seed refuses a different database and refuses non-empty core tables. Contact addresses use the reserved `example.test` domain. Browser fixtures, passwords, HMAC keys, screenshots and private evidence are generated in the ephemeral GitHub runner. CI must never import customer records, production backups, real credentials, or live evidence.
+
+## Migration and rollback policy
+
+RepairTrack migrations are forward-only additive/compatibility migrations; there is no general-purpose destructive `down` migration command. Do not improvise reverse SQL against a database containing operational history. The automated migration suite checks safe cancellation, runner locking, successful upgrade, idempotent rerun, recovery from a simulated interrupted index change, and preservation of existing account, ticket, branch-assignment and audit data.
+
+For a release rollback, the accepted recovery path is restoration of a verified pre-release database backup and matching private evidence backup into an isolated recovery target, followed by validation before any production cutover. The CI restore rehearsal validates the backup/restore mechanism with synthetic data; it does not prove a real deployment's backup quality or authorize a production rollback. Any destructive schema change requires a separately reviewed recovery plan and a tested backup before release.
+
+## Release acceptance criteria
+
+A candidate release is acceptable for technical handover only when all of the following are true:
+
+- The always-on integrity gate is green for the exact candidate commit.
+- Every applicable focused workflow is green; no required job is skipped, cancelled, or marked non-blocking.
+- PHP, JavaScript and shell syntax checks pass.
+- Security output-sink and endpoint inventory checks pass.
+- Authorization/role regression tests pass.
+- Migration status is clean after upgrade; migration tests prove idempotency and preserve existing identities, branch grants, tickets and audit history.
+- Synthetic backup/restore succeeds, including exact private-evidence hashes.
+- Payment, inventory, repair lifecycle, customer tracking, staff and reporting regressions relevant to the changed code pass.
+- No test uses production/customer data or production credentials.
+- The exact commit, workflow run URLs, known limitations and recovery plan are recorded.
+
+A green CI run is not proof of production HTTPS/proxy configuration, host ACLs, installed malware scanner freshness, mail delivery, monitoring, production database grants, real backup integrity, or deployment readiness. Those remain environment-specific acceptance checks. No merge to the default branch, production migration, deployment, or production data access is authorized by this document.
+
+## Repository administration still required
+
+The current working branch has branch protection disabled and no required status checks configured. Repository settings must be configured manually to require the **RepairTrack required CI integrity gate** status checks before any future protected-branch merge. The GitHub connection available to this workflow can inspect branch protection but cannot enable it. Until that administrative setting is applied, the workflow runs automatically but GitHub does not enforce it as a merge blocker.
