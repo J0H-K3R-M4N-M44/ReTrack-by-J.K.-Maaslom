@@ -50,7 +50,7 @@ try {
     'staff.php','stocktaking.php','ticket.php','transfers.php',
   ];
   for (const route of protectedMutationRoutes) {
-    const response = await anonymous.request.post(url + '/admin/' + route, { form: {} });
+    const response = await anonymous.request.post(url + '/admin/' + route, { form: {}, maxRedirects: 0 });
     assert.equal(response.status(), 302,
       'Unauthenticated direct POST must redirect to sign-in before processing: ' + route +
       ' (got ' + response.status() + ')');
