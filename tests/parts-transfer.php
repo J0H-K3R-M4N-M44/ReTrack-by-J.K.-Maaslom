@@ -11,8 +11,11 @@ $superAdmin=insertFixture($pdo,"INSERT INTO users (full_name,email,password_hash
     ['Platform Super Admin',$run.'-platform-admin@example.test','unused']);
 $receivingBranch=insertFixture($pdo,'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
     [$run.'-PART-DEST','Receiving parts branch']);
+$receiverId=insertFixture($pdo,"INSERT INTO users
+    (full_name,email,password_hash,role) VALUES (?,?,?,'BRANCH_MANAGER')",
+    ['Parts receiving Branch Manager',$run.'-parts-receiver@example.test','unused']);
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
-    [$otherManager['user_id'],$receivingBranch]);
+    [$receiverId,$receivingBranch]);
 $sku1=$run.'-SSD';
 $sku2=$run.'-BAT';
 $partA=insertFixture($pdo,'INSERT INTO parts (sku,part_name) VALUES (?,?)',
@@ -84,12 +87,12 @@ expectRefusal(fn()=>partsTransferReceive($pdo,$cashier['user_id'],$itemA,'0.000'
     'receive','1.000',$receiptNote,true),'branch manager');
 expectRefusal(fn()=>partsTransferReceive($pdo,$manager['user_id'],$itemA,'0.000',
     'receive','1.000',$receiptNote,true),'not assigned');
-expectRefusal(fn()=>partsTransferReceive($pdo,$otherManager['user_id'],$itemA,'0.000',
+expectRefusal(fn()=>partsTransferReceive($pdo,$receiverId,$itemA,'0.000',
     'receive','4.000',$receiptNote,true),'more than the outstanding');
-expectRefusal(fn()=>partsTransferReceive($pdo,$otherManager['user_id'],$itemA,'0.000',
+expectRefusal(fn()=>partsTransferReceive($pdo,$receiverId,$itemA,'0.000',
     'receive','1.000',$receiptNote,false),'Confirm');
 
-partsTransferReceive($pdo,$otherManager['user_id'],$itemA,'0.000',
+partsTransferReceive($pdo,$receiverId,$itemA,'0.000',
     'receive','1.000',$receiptNote,true);
 $receipt=stockRun($pdo,'SELECT item_status,received_quantity FROM inventory_transfer_items
     WHERE inventory_transfer_item_id=?',[$itemA])->fetch();
@@ -97,16 +100,16 @@ expectResult($receipt['item_status']==='EXCEPTION' &&
     $receipt['received_quantity']==='1.000','Partial receipt must remain an exception.');
 expectResult(stockShelfState($pdo,$receivingBranch,$partA)['on_hand']==='1.000',
     'Only physically counted units can become destination stock.');
-expectRefusal(fn()=>partsTransferReceive($pdo,$otherManager['user_id'],$itemA,'0.000',
+expectRefusal(fn()=>partsTransferReceive($pdo,$receiverId,$itemA,'0.000',
     'receive','1.000',$receiptNote,true),'Receipt changed');
 // A partial receipt becomes an exception, but the missing-shipment report is a
 // separate piece of evidence; record it once before considering loss closure.
-partsTransferReceive($pdo,$otherManager['user_id'],$itemA,'1.000',
+partsTransferReceive($pdo,$receiverId,$itemA,'1.000',
     'missing','0.000',$missingNote,true);
-expectRefusal(fn()=>partsTransferReceive($pdo,$otherManager['user_id'],$itemA,'1.000',
+expectRefusal(fn()=>partsTransferReceive($pdo,$receiverId,$itemA,'1.000',
     'missing','0.000',$missingNote,true),'already reported');
 
-partsTransferReceive($pdo,$otherManager['user_id'],$itemA,'1.000',
+partsTransferReceive($pdo,$receiverId,$itemA,'1.000',
     'receive','2.000','Late container delivered and inspected against original transfer.',true);
 expectResult(stockShelfState($pdo,$receivingBranch,$partA)['on_hand']==='3.000',
     'Late arrival must add only previously unreceived physical stock.');
@@ -114,7 +117,7 @@ expectResult(stockRun($pdo,'SELECT status FROM inventory_transfers WHERE
     inventory_transfer_id=?',[$transferId])->fetchColumn()==='IN_TRANSIT',
     'Manifest should remain in transit while another line is unreceived.');
 
-partsTransferReceive($pdo,$otherManager['user_id'],$itemB,'0.000',
+partsTransferReceive($pdo,$receiverId,$itemB,'0.000',
     'missing','0.000',$missingNote,true);
 expectResult(stockRun($pdo,'SELECT status FROM inventory_transfers WHERE
     inventory_transfer_id=?',[$transferId])->fetchColumn()==='EXCEPTION',
@@ -122,13 +125,13 @@ expectResult(stockRun($pdo,'SELECT status FROM inventory_transfers WHERE
 expectResult(!stockRun($pdo,'SELECT quantity_on_hand FROM branch_inventory WHERE
     branch_id=? AND part_id=?',[$receivingBranch,$partB])->fetchColumn(),
     'Missing stock may not be credited to destination shelf.');
-expectRefusal(fn()=>partsTransferReceive($pdo,$otherManager['user_id'],$itemB,'0.000',
+expectRefusal(fn()=>partsTransferReceive($pdo,$receiverId,$itemB,'0.000',
     'missing','0.000',$missingNote,true),'already reported');
-partsTransferReceive($pdo,$otherManager['user_id'],$itemB,'0.000',
+partsTransferReceive($pdo,$receiverId,$itemB,'0.000',
     'receive','1.000',$receiptNote,true);
 expectResult(stockShelfState($pdo,$receivingBranch,$partB)['on_hand']==='1.000',
     'Only the one received battery should be counted.');
-partsTransferReceive($pdo,$otherManager['user_id'],$itemB,'1.000',
+partsTransferReceive($pdo,$receiverId,$itemB,'1.000',
     'receive','1.000','Final missing battery delivered with signed replenishment sheet.',true);
 expectResult(stockShelfState($pdo,$receivingBranch,$partB)['on_hand']==='2.000',
     'Both received batteries must reconcile.');
@@ -136,7 +139,7 @@ $closed=stockRun($pdo,'SELECT status,received_at FROM inventory_transfers WHERE
     inventory_transfer_id=?',[$transferId])->fetch();
 expectResult($closed['status']==='RECEIVED' && $closed['received_at']!==null,
     'All manifest items complete, but transfer was not closed.');
-expectRefusal(fn()=>partsTransferReceive($pdo,$otherManager['user_id'],$itemB,'2.000',
+expectRefusal(fn()=>partsTransferReceive($pdo,$receiverId,$itemB,'2.000',
     'receive','1.000',$receiptNote,true),'already completed');
 
 $ledger=stockRun($pdo,"SELECT branch_id,part_id,transaction_type,
@@ -161,10 +164,10 @@ expectResult((int)stockRun($pdo,"SELECT COUNT(*) FROM audit_events
     'Expected partial, explicit missing, late and final arrival audit events.');
 
 // Branch-scoped listing cannot be used to view another branch's physical stock movements.
-$visible=partsTransferQueue($pdo,$otherManager['user_id'],$receivingBranch,'PT-',1);
+$visible=partsTransferQueue($pdo,$receiverId,$receivingBranch,'PT-',1);
 expectResult($visible['total']===2,'Receiving branch transfer queue must list both part lines.');
 $restricted=insertFixture($pdo,'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
     [$run.'-NOACCESS','Unassigned independent shop']);
-expectRefusal(fn()=>partsTransferQueue($pdo,$otherManager['user_id'],$restricted,'',1),
+expectRefusal(fn()=>partsTransferQueue($pdo,$receiverId,$restricted,'',1),
     'not assigned');
 echo "PASS: parts dispatch, reservations, partial receipt, missing reports, late arrivals, role scope and ledger reconciliation.\n";
