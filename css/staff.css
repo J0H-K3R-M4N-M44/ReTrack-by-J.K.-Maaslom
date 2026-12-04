@@ -179,7 +179,7 @@
   .staff-page { padding: 20px 12px; }
   .staff-form, .branch-options, .staff-filters, .staff-review { grid-template-columns: 1fr; }
   .staff-heading { align-items: flex-start; }
-  .staff-directory .staff-table-wrap { overflow: visible; }
+  .staff-directory .staff-table-wrap { overflow-x: auto; overflow-y: visible; }
   .staff-directory .staff-table {
     display: block; width: 100%; min-width: 0; border-collapse: separate;
   }
