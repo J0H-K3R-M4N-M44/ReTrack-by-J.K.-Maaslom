@@ -111,7 +111,7 @@ The two mutating API routes are `api/cache_viewport_tiles.php` and `api/courier_
 
 ### Automated coverage added at this checkpoint
 
-1. `tests/staff-browser.mjs` exercises unauthenticated direct GET requests against all 27 protected admin routes, unauthenticated POST requests against 19 protected mutation routes, logout method/CSRF behavior, and unauthenticated access to the two private courier-location APIs plus both mutating APIs.
+1. `tests/staff-browser.mjs` exercises unauthenticated direct GET requests against all 27 protected admin routes, unauthenticated POST requests against all 19 protected mutation routes, logout method/CSRF behavior, and unauthenticated access to the two private courier-location APIs plus both mutating APIs. This is the unauthenticated baseline; it is not a complete role-by-route/action matrix.
 2. The same browser regression tests a Technician's direct GET access against 18 restricted admin routes; denial is asserted even when navigation links are not used.
 3. Existing automated fixtures cover cross-branch resource denial in repair, inventory, evidence and delivery services; staff deactivation and reassignment invalidate existing sessions.
 4. `accountScopeFingerprint()` now includes the live active status of each assigned branch. The staff-management regression simulates deactivation while a session exists and verifies that the session is invalidated; a fresh login after reactivation succeeds.
@@ -119,7 +119,7 @@ The two mutating API routes are `api/cache_viewport_tiles.php` and `api/courier_
 
 ### Contextual output-sink review
 
-The current source review covered all 32 admin entry points and 20 included PHP templates in `views/`, in addition to the existing first-party JavaScript and inline-script scanner.
+The current source review covered all 32 admin entry points and 20 included PHP templates in `views/`. The automated output-sink scanner additionally checks 14 first-party production JavaScript files and inline script blocks in all 52 `admin/` + `views/` PHP files and the 3 public root pages (`index.php`, `learn.php`, `track.php`). On code commit `da8ae778562bbf75999dbffe57d585dfadb04323`, CI scanned 55 PHP templates/public entry points and 60 inline script blocks with no configured HTML-parsing or dynamic-code sinks. This is a targeted static guard, not a general PHP taint analysis or proof every output context is safe.
 
 - HTML text and attribute output from database/user-controlled values is escaped with `h()` in the reviewed templates. Raw output expressions were checked for constrained numeric values, fixed enumerations, boolean attributes or static lookup values.
 - Dynamic redirect targets are internal route names with numeric identifiers or allowlisted query construction. No user-controlled external redirect was identified in the reviewed entry points.
