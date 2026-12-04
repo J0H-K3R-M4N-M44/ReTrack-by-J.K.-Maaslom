@@ -16,8 +16,11 @@ function consoleActiveSql(): string
 
 function consoleCanViewReports(array $user): bool
 {
-    return rtRoleHasCapability((string) ($user['role'] ?? ''), 'platform.reports.view') ||
-        rtRoleHasCapability((string) ($user['role'] ?? ''), 'branch.reports.view');
+    $role = (string) ($user['role'] ?? '');
+    return rtRoleHasCapability($role, 'platform.reports.view') ||
+        rtRoleHasCapability($role, 'branch.reports.view') ||
+        rtRoleHasCapability($role, 'cash.report.view') ||
+        rtRoleHasCapability($role, 'repair.own_reports.view');
 }
 
 // Old bookmarks and console view links open the same report with the same filters.
