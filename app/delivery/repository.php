@@ -570,6 +570,19 @@ function deliveryRecordAttempt(
         }
         deliveryRequireAssignedBranch($pdo, $actorId, (int) $run['branch_id']);
 
+        // A CUSTOMER confirmation must match the recipient verified at dispatch.
+        // A different person must be explicitly recorded as an authorized representative.
+        if ($successful && $relationship === 'CUSTOMER') {
+            $normalizeRecipient = static function (string $value): string {
+                $normalized = preg_replace('/\\s+/u', ' ', mb_strtolower(trim($value)));
+                return is_string($normalized) ? $normalized : '';
+            };
+            if ($normalizeRecipient($recipient) !==
+                $normalizeRecipient((string) ($run['recipient_name'] ?? ''))) {
+                throw new DomainException('The recipient does not match the named delivery recipient. Confirm an authorized representative instead.');
+            }
+        }
+
         $attemptCount = $pdo->prepare(
             'SELECT attempt_no FROM delivery_attempts WHERE delivery_run_id = ? ORDER BY attempt_no DESC LIMIT 1 FOR UPDATE'
         );
