@@ -33,11 +33,26 @@ Legacy aliases currently normalize as follows: `ADMIN → SUPER_ADMIN`, `MANAGER
 | Delivery and transfer actions | Delivery/transfer capabilities | Courier actions are assigned-run/destination scoped; manager dispatch/reassignment and receiving-branch custody checks are separate. |
 | Device, quote, intake, customer interaction and parts-request actions | Domain-specific capability plus service checks | Device/ticket accountable branch, technician assignment, quote state and resource ownership are rechecked in service functions. |
 
+### Public entry points and supporting API routes
+
+| Endpoint | Access classification | Required boundary |
+|---|---|---|
+| `index.php` | Public landing page | Static marketing content; no customer or staff records. |
+| `learn.php` | Public customer guide | Public learning content only; no staff-only operational records. |
+| `track.php` | Public customer tracking | Short-lived session bound to tracking token and PIN; quote decisions and customer interactions revalidate that session and requested device. |
+| `api/get_location.php` | Protected location read | Assigned active delivery scope for staff, or live public tracking session bound to the requested ticket. |
+| `api/courier_location.php` | Protected location write | POST only; active courier/manager capability, valid CSRF token, and exact assigned delivery-run/ticket scope. |
+| `api/all_courier_locations.php` | Protected map feed | GET only; delivery-manager capability and branch-assignment join limit results to assigned active branches. |
+| `api/cache_viewport_tiles.php` | Authenticated operational cache write | POST only; active staff account and valid CSRF token. Fixed OpenStreetMap upstream only; bounded coordinates and zoom levels. |
+| `api/tiles.php` | Public map-tile read | Validated tile coordinates only; serves public map imagery, not RepairTrack operational records. |
+
+The root Apache rules deny direct HTTP access to `app/`, `config/`, `database/`, `docs/`, `tests/`, `tools/`, `views/`, `storage/` and repository metadata. CLI-only `tools/*.php` scripts are not application routes and must remain outside the public document root or blocked by web-server rules.
+
 No separate CSV/PDF report-export endpoint was identified in the reviewed PHP route inventory. The protected downloads found in this pass are private intake evidence and private inventory-transfer evidence.
 
 ## Existing negative-test evidence
 
-- `tests/payment-browser.mjs`: direct URL authorization checks for seeded roles, plus anonymous direct requests to sensitive admin routes.
+- `tests/payment-browser.mjs`: direct URL authorization checks for seeded roles, anonymous direct requests, cross-branch private GETs, valid-CSRF cross-branch POSTs to inventory handlers, and authenticated API POST rejection when CSRF is absent.
 - `tests/stock-evidence.php`: service-level denials for cashier and unrelated branch, with authorized transfer-branch reviewer access.
 - `tests/staff-reports.php`: invalid branch selection, assigned-branch filtering and aggregate report scope.
 - `tests/payment-pickup.php`: cross-branch financial-exception denial and maker/checker separation.
