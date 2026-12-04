@@ -519,6 +519,14 @@ try {
   }
   await unrelatedManager.context().close();
 
+  // Authenticated staff sessions still need CSRF protection on API writes.
+  const tileCacheWithoutToken = await manager.context().request.post(
+    base + '/api/cache_viewport_tiles.php',
+    { data: { lat: 10.3869, lng: 124.9830, min_zoom: 13, max_zoom: 13 } },
+  );
+  assert.equal(tileCacheWithoutToken.status(),403,
+    'Authenticated cross-site tile-cache POST without CSRF token must be rejected.');
+
   const reviewer = await login('loss_reviewer',1440);
   const reviewerDownload = await reviewer.context().request.get(base+'/admin/'+lossEvidenceUrl);
   assert.equal(reviewerDownload.status(),200,'Origin reviewer cannot inspect destination evidence.');
