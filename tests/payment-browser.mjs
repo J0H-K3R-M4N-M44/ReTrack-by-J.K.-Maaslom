@@ -382,7 +382,7 @@ try {
   await press(lossReviewer,'Record count decision');
   await lossReviewer.getByRole('status').getByText('Count review decision recorded').waitFor();
   await lossReviewer.getByText('9.000', {exact:false}).first().waitFor();
-  receivingManager = await login('receiving_manager',1440);
+  const receivingManager = await login('receiving_manager',1440);
   // Cross-branch parts move out at dispatch and into the destination only on receipt.
   await manager.goto(base + '/admin/parts_transfers.php?branch=' + fixture.branch);
   await manager.getByRole('heading', { name: 'Physical parts transfers' }).waitFor();
