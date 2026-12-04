@@ -95,11 +95,14 @@ foreach ($roles as $index => $role) {
     $staff[] = ['user_id' => $id, 'role' => $role];
 }
 [$manager,$first,$second] = $staff;
-$independentManagerId = insertFixture($pdo,
-    "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'MANAGER')",
-    ['Independent Branch Manager', "$run-independent-manager@example.test", $hash]);
-$pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)')
-    ->execute([$independentManagerId, $branch]);
+$independentManagerId = 0;
+if (!$browserFixture) {
+    $independentManagerId = insertFixture($pdo,
+        "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'MANAGER')",
+        ['Independent Branch Manager', "$run-independent-manager@example.test", $hash]);
+    $pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)')
+        ->execute([$independentManagerId, $branch]);
+}
 $customer = insertFixture($pdo, 'INSERT INTO customers (full_name,normalized_name) VALUES (?,?)',
     ['Pickup Test','pickup test']);
 $ticket = insertFixture($pdo,
