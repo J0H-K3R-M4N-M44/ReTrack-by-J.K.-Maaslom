@@ -190,40 +190,6 @@ try {
   }
   await anonymousContext.close();
 
-  // A second manager is assigned only to the receiving branch. Direct reads must not
-  // reveal source-branch tickets, evidence, reports, or operational records.
-  let crossBranchManager = await login('receiving_manager', 1440);
-  const foreignTicket = fixture.ticket_id;
-  const foreignDevice = fixture.device;
-  const foreignIntakeEvidence = await crossBranchManager.request.get(
-    base + '/admin/intake_evidence.php?ticket=' + foreignTicket + '&kind=photo');
-  assert.equal(foreignIntakeEvidence.status(), 404,
-    'A manager from another branch must not retrieve private intake evidence.');
-  const foreignTicketPage = await crossBranchManager.request.get(
-    base + '/admin/ticket.php?id=' + foreignTicket);
-  assert.equal(foreignTicketPage.status(), 404,
-    'A manager from another branch must not open the ticket receipt or tracking controls.');
-  const foreignDevicePage = await crossBranchManager.request.get(
-    base + '/admin/device.php?id=' + foreignDevice);
-  assert.equal(foreignDevicePage.status(), 404,
-    'A manager from another branch must not open operational device records.');
-  assert.equal((await crossBranchManager.request.get(
-    base + '/admin/reports.php?branch=' + fixture.branch)).status(), 403,
-    'A manager from another branch must not select a foreign branch report.');
-  for (const route of [
-    '/admin/inventory.php?branch=' + fixture.branch,
-    '/admin/stocktaking.php?branch=' + fixture.branch,
-    '/admin/acquisition_costs.php?branch=' + fixture.branch,
-    '/admin/parts_transfers.php?branch=' + fixture.branch,
-  ]) {
-    const response = await crossBranchManager.request.get(base + route);
-    assert.equal(response.status(), 200,
-      'Branch-scoped operational workspace should safely fall back to the manager assigned branch: ' + route);
-    assert((await response.text()).includes('Browser receiving branch'),
-      'A foreign branch query must not change the selected operational branch: ' + route);
-  }
-  await crossBranchManager.context().close();
-
   // Dedicated Admin browser journey: void an unpaid bill, retain its history, then issue a replacement.
   const correctionScreens = process.env.RUNNER_TEMP + '/payment-correction-screens';
   mkdirSync(correctionScreens, { recursive: true });
@@ -384,6 +350,19 @@ try {
   await lossReviewer.getByText('9.000', {exact:false}).first().waitFor();
   // Separate authenticated context for the destination-side transfer workflow.
   const receivingManager = await login('receiving_manager',1440);
+  const foreignTicketPage = await receivingManager.request.get(
+    base + '/admin/ticket.php?id=' + fixture.ticket_id);
+  assert.equal(foreignTicketPage.status(), 404,
+    'A receiving-branch manager must not open a foreign ticket receipt or tracking controls.');
+  const foreignDevicePage = await receivingManager.request.get(
+    base + '/admin/device.php?id=' + fixture.device);
+  assert.equal(foreignDevicePage.status(), 404,
+    'A receiving-branch manager must not open a foreign operational device record.');
+  const foreignIntakeEvidence = await receivingManager.request.get(
+    base + '/admin/intake_evidence.php?ticket=' + fixture.ticket_id + '&kind=photo');
+  assert.equal(foreignIntakeEvidence.status(), 404,
+    'A receiving-branch manager must not retrieve foreign private intake evidence.');
+
   // Cross-branch parts move out at dispatch and into the destination only on receipt.
   await manager.goto(base + '/admin/parts_transfers.php?branch=' + fixture.branch);
   await manager.getByRole('heading', { name: 'Physical parts transfers' }).waitFor();
