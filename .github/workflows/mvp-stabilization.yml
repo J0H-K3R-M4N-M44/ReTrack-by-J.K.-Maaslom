@@ -70,6 +70,8 @@ on:
       - 'tests/auth-role-compatibility.php'
       - 'database/migrations/role_model_compatibility.sql'
       - 'tests/authorization-policy.php'
+      - 'tests/route-security-inventory.mjs'
+      - 'docs/security-route-inventory.md'
       - 'tests/role-migration-contract.php'
       - 'app/dashboard_data.php'
       - 'database/schema.sql'
@@ -96,6 +98,8 @@ jobs:
           php -l app/authorization/policy.php
           php -l tests/authorization-policy.php
           php tests/authorization-policy.php
+          node --check tests/route-security-inventory.mjs
+          node tests/route-security-inventory.mjs
           php -l app/auth.php
           php -l tests/auth-role-compatibility.php
           php tests/auth-role-compatibility.php
