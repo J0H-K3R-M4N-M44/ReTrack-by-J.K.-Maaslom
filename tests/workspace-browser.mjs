@@ -146,6 +146,7 @@ try {
   assert.equal(await page.evaluate(() => document.documentElement.dataset.rail), 'narrow');
   const navLink = page.locator('.rt-side a[data-tooltip]').first(),
     navTooltip = page.locator('.rt-floating-tooltip');
+  await navLink.scrollIntoViewIfNeeded();
   await navLink.hover();
   await navLink.evaluate((element) => element.dispatchEvent(
     new PointerEvent('pointerenter', { pointerType: 'mouse' })
