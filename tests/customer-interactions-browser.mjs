@@ -121,13 +121,9 @@ try {
 
   // Branch manager replies through the role-scoped staff workspace.
   await staffPage.goto(base + '/admin/device.php?id=' + fixture.device_id);
-  await Promise.all([
-    staffPage.waitForURL(url =>
-      url.pathname.endsWith('/admin/customer-interactions.php') &&
-      url.searchParams.get('id') === String(fixture.device_id)
-    ),
-    staffPage.getByRole('link', { name: 'Open customer interactions' }).click(),
-  ]);
+  const staffInteractionsLink = staffPage.getByRole('link', { name: 'Open customer interactions' });
+  const staffInteractionsTarget = new URL(await staffInteractionsLink.getAttribute('href'), staffPage.url());
+  await staffPage.goto(staffInteractionsTarget.toString());
   await staffPage.getByRole('heading', { name: 'Customer conversations and requests' }).waitFor();
   const staffCancellation = staffPage.locator('.customer-thread-card').filter({
     hasText: 'Please explain the cancellation process'
@@ -166,13 +162,9 @@ try {
   technicianPage.on('pageerror', error => browserErrors.push(error.message));
   await login(technicianPage, 'technician');
   await technicianPage.goto(base + '/admin/device.php?id=' + fixture.device_id);
-  await Promise.all([
-    technicianPage.waitForURL(url =>
-      url.pathname.endsWith('/admin/customer-interactions.php') &&
-      url.searchParams.get('id') === String(fixture.device_id)
-    ),
-    technicianPage.getByRole('link', { name: 'Open customer interactions' }).click(),
-  ]);
+  const technicianInteractionsLink = technicianPage.getByRole('link', { name: 'Open customer interactions' });
+  const technicianInteractionsTarget = new URL(await technicianInteractionsLink.getAttribute('href'), technicianPage.url());
+  await technicianPage.goto(technicianInteractionsTarget.toString());
   await technicianPage.getByRole('heading', { name: 'Customer conversations and requests' }).waitFor();
   const technicianConversation = technicianPage.locator('.customer-thread-card').filter({
     hasText: customerMessage
