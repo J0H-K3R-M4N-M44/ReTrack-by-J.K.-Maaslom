@@ -5,7 +5,7 @@ import path from 'node:path';
 const roots = ['js', 'assets/js'];
 const ignoredDirectories = new Set(['vendor']);
 const ignoredFiles = new Set(['leaflet.js']);
-const unsafeSink = /\\b(?:innerHTML|outerHTML|insertAdjacentHTML|document\\.write)\\b|\\beval\\s*\\(|\\bnew\\s+Function\\b/;
+const unsafeMarkers = ['innerHTML', 'outerHTML', 'insertAdjacentHTML', 'document.write', 'eval(', 'new Function'];
 
 function walk(directory) {
   const found = [];
@@ -29,7 +29,7 @@ const productionFiles = roots.flatMap((root) => walk(path.resolve(root)));
 const findings = [];
 for (const file of productionFiles) {
   const source = fs.readFileSync(file, 'utf8');
-  if (unsafeSink.test(source)) {
+  if (unsafeMarkers.some((marker) => source.includes(marker))) {
     findings.push(path.relative(process.cwd(), file));
   }
 }
@@ -40,12 +40,12 @@ assert.deepEqual(
 );
 
 const drawer = fs.readFileSync(path.resolve('js/workspace-drawer.js'), 'utf8');
-assert.match(drawer, /url\\.origin !== window\\.location\\.origin/);
-assert.match(drawer, /DRAWER_ROUTE_SUFFIXES/);
-assert.match(drawer, /bodyEl\\.appendChild\\(node\\)/);
+assert(drawer.includes('url.origin !== window.location.origin'));
+assert(drawer.includes('DRAWER_ROUTE_SUFFIXES'));
+assert(drawer.includes('bodyEl.appendChild(node)'));
 
 const trackingQr = fs.readFileSync(path.resolve('js/tracking-qr.js'), 'utf8');
-assert.match(trackingQr, /createDataURL/);
+assert(trackingQr.includes('createDataURL'));
 assert.doesNotMatch(trackingQr, /innerHTML|createImgTag/);
 
 console.log(`PASS: scanned ${productionFiles.length} production JavaScript files; no HTML parsing or dynamic-code sinks found.`);
