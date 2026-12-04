@@ -172,7 +172,8 @@ try {
   const mobile = await login('cash', {
     viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true, colorScheme: 'light',
   });
-  await mobile.getByRole('navigation', { name: 'Mobile shortcuts' }).getByRole('link', { name: 'Reports' }).tap();
+  await mobile.getByRole('navigation', { name: 'Mobile shortcuts' }).getByRole('link', { name: 'More' }).tap();
+  await mobile.getByRole('navigation', { name: 'All destinations' }).getByRole('link', { name: 'Reports' }).tap();
   await apply(mobile, 7, market);
   assert.deepEqual(await totals(mobile), ['₱1,000.20', '3', '2']);
   assert(await mobile.getByText('Gross counter receipts', { exact: true }).isVisible());
