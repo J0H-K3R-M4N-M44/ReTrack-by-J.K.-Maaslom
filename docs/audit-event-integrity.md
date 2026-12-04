@@ -35,3 +35,23 @@ Before any real deployment, the project owner must set a retention period and ba
 - No external append-only log sink, signed hash chain, or cryptographic verification is currently implemented.
 - Database grants and backup retention cannot be verified from repository source alone; they must be checked in the actual environment before deployment.
 - This documentation does not authorize production migration or deployment.
+
+## Transactional financial and inventory regression evidence
+
+The disposable PHP shop workflow exercises the following application-level invariants:
+
+- Counter receipt insertion and its `COUNTER_CASH_RECEIVED` audit event share one transaction. A regression injects an audit-insert failure and verifies that the payment row, audit count, and bill update timestamp all remain unchanged.
+- Exact payment retries with the same bill, amount, actor, and request key resolve without a second receipt or audit event. Reuse of the key with different payment data is rejected.
+- Concurrent exact retries from the same cashier identity produce one receipt and one payment audit event.
+- Bill exception requests use independent maker/checker approval, branch scope, version revalidation, immutable correction/refund rows, and transactional audit writes. The refund approval regression injects an audit failure and verifies the request remains pending and no refund row is committed.
+- Repair-part installation and return tests reconcile each movement to its usage row, source device, branch, part and exact quantity; duplicate operations are refused and actor-attributed audit events are checked.
+- COD tests reconcile the successful delivery attempt, COD payment and courier remittance; they also inject a remittance mismatch and verify it is detected.
+
+At verified code head `e30a04c7151fc6f695b191fa1a12cc8179b8d583`, the PHP shop workflow passed on push run [47358916348](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47358916348) and pull-request run [47358927266](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47358927266). These are disposable automated tests, not production database verification.
+
+## Explicit ledger and operating boundaries
+
+- Repair-part returns are all-or-nothing against the exact installed quantity. Partial returns are not a supported business operation; tests prove malformed under-quantity and over-quantity reversals are detectable, not that a valid partial-return workflow exists.
+- Counter cash receipts and COD courier remittances are separate reconciliations. There is no signed end-of-day cash drawer close/count/sign-off workflow, and the daily operational report must not be described as one.
+- Audit rows currently have indefinite active-database retention; no approved legal retention period or automated purge is configured.
+- The ordinary application credential's actual target-environment grants, trigger DEFINER identities, backup rotation and restore permissions remain unverified by repository CI.
