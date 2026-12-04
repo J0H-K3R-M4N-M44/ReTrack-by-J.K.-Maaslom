@@ -832,8 +832,11 @@ try {
     boxSizing: getComputedStyle(element).boxSizing,
     transform: getComputedStyle(element).transform,
     formClass: element.closest('form')?.className || '(no form)',
+    matchesPaymentsRule: element.matches('.payments-action input:not([type="checkbox"])'),
     ancestorClasses: (() => { const values = []; let node = element; while (node && node !== document.body && values.length < 5) { values.push(node.className || node.tagName); node = node.parentElement; } return values; })(),
     stylesheets: [...document.styleSheets].map(sheet => sheet.href).filter(Boolean),
+    paymentsRules: [...document.styleSheets].filter(sheet => sheet.href?.endsWith('/css/payments.css'))
+      .flatMap(sheet => { try { return [...sheet.cssRules].filter(rule => rule.selectorText?.includes('.payments-action')).map(rule => rule.cssText); } catch { return ['(stylesheet rules inaccessible)']; } }),
   }));
   console.log('Cash amount control metrics:', cashAmountMetrics);
   assert(cashAmountMetrics.height >= 44,
