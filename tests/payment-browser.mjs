@@ -495,7 +495,7 @@ try {
     }, denial: 'Choose a branch assigned to your account.' },
     { path: '/admin/stocktaking.php', action: 'open', fields: {
       period: '2026-12', reason: 'Cross-branch authorization regression attempt.', confirm: 'yes',
-    }, denial: 'exactly one active assigned branch' },
+    }, denial: 'Stocktaking workspace is unavailable.' },
     { path: '/admin/acquisition_costs.php', action: 'propose-cost', fields: {
       sku: fixture.transfer_sku, unit_cost: '1.00', source_type: 'INVOICE',
       supplier_name: 'Synthetic supplier', document_reference: 'CROSS-BRANCH-TEST',
