@@ -211,19 +211,48 @@ try {
     journeyCheck(quoteLatest($pdo, $deviceId)['quote_status'] === 'APPROVED',
         'Quote decision missing.');
 
-    // 5. Technician submits to Testing; a separate manager records the QA pass.
+    // 5. Technician submits to Testing; QA rejects once, then independently passes rework.
     foreach (['IN_PROGRESS', 'TESTING'] as $status) {
         $current = consoleDevice($pdo, $technician, $deviceId);
         consoleSave($pdo, $technician['user_id'], $deviceId, consoleVersion($current),
             ['action' => 'progress', 'status' => $status,
              'public_message' => 'Repair update: ' . $status]);
     }
+    $testing = consoleDevice($pdo, $technician, $deviceId);
+    journeyDeny(fn() => consoleSave($pdo, $technician['user_id'], $deviceId,
+        consoleVersion($testing), [
+            'action' => 'qa_review', 'qa_result' => 'PASS',
+            'qa_note' => 'Technician must not approve own repair.',
+        ]), 'Assigned technician approved their own repair.');
+    $current = consoleDevice($pdo, $manager, $deviceId);
+    consoleSave($pdo, $manager['user_id'], $deviceId, consoleVersion($current), [
+        'action' => 'qa_review',
+        'qa_result' => 'FAIL',
+        'qa_note' => 'First inspection found an intermittent charging fault; rework the connector and repeat the load test.',
+    ]);
+    $rework = consoleDevice($pdo, $technician, $deviceId);
+    journeyCheck($rework['repair_status'] === 'IN_PROGRESS',
+        'Failed QA did not return the device to active repair.');
+    $reworkUpdate = publicRepair($pdo, $portalCode, '4567');
+    journeyCheck($reworkUpdate['devices'][0]['repair_status'] === 'IN_PROGRESS',
+        'Customer portal did not reflect QA rejection and rework.');
+    $current = consoleDevice($pdo, $technician, $deviceId);
+    consoleSave($pdo, $technician['user_id'], $deviceId, consoleVersion($current), [
+        'action' => 'progress', 'status' => 'TESTING',
+        'public_message' => 'Rework completed; the device is undergoing a second quality check.',
+    ]);
     $current = consoleDevice($pdo, $manager, $deviceId);
     consoleSave($pdo, $manager['user_id'], $deviceId, consoleVersion($current), [
         'action' => 'qa_review',
         'qa_result' => 'PASS',
-        'qa_note' => 'Final inspection passed in the journey fixture.',
+        'qa_note' => 'Rework verified; repeat charging and load tests passed.',
     ]);
+    $qa = $pdo->prepare('SELECT result, review_note FROM repair_qa_reviews WHERE ticket_device_id=? ORDER BY review_id');
+    $qa->execute([$deviceId]);
+    $reviews = $qa->fetchAll();
+    journeyCheck(count($reviews) === 2 && $reviews[0]['result'] === 'FAIL' &&
+        $reviews[1]['result'] === 'PASS',
+        'QA rejection and subsequent independent pass were not both retained.');
     $update = publicRepair($pdo, $portalCode, '4567');
     journeyCheck($update['devices'][0]['repair_status'] === 'READY_FOR_PICKUP',
         'Customer portal did not show pickup readiness.');
