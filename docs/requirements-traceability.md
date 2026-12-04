@@ -1,7 +1,7 @@
 # Requirements traceability — working audit
 
-Audit branch: `MVP-Cross-Role-Browser-Evidence-2026-11-29`  
-Checkpoint: 30 November 2026 · application source checkpoint `01e0068c36a89a935ba8a4a9573f9f9a42221984`; exact-branch regression checkpoint `b77f0e0764f4aaabb3f4dcc148a71b55419e2010` passed in runs `46350089072` and `46350089086`.
+Audit branch: `integrity-review-2026-12-04`  
+Status date: 4 December 2026 · current branch head at this audit: `63b5dbb7d9ec5468a5c0a52410ed9159ae65128e`. Required integrity CI passed on that exact SHA in [run 47354653019](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47354653019). Focused workflow evidence from earlier commits is historical and is not represented as a pass on this latest SHA.
 
 This is a source/documentation-backed working audit, not a production acceptance certificate. “Implemented” means the workflow is represented in the current branch's application and supporting tests/docs; it does not imply production readiness. Browser/DB verification is called out separately where evidence is known.
 
@@ -46,8 +46,8 @@ This is a source/documentation-backed working audit, not a production acceptance
 |---|---|---|
 | Prepared statements, CSRF, role/branch checks, stale-write guards | Implemented / verification pending | Re-run security and authorization suites; this is not a public-deployment certification. |
 | Customer portal privacy and no-cache/referrer protections | Implemented / verification pending | Re-test portal headers, rate limiting, session expiry and data disclosure. |
-| MySQL migration rehearsal | Implemented / disposable CI evidence; target-host version unverified | `tools/migrate.php`, `tests/migrations.php`, `.github/workflows/payment-pickup.yml` | Existing-schema upgrade and repeat-migration checks are exercised in the payment/stock workflow. Confirm the actual XAMPP MySQL version and rehearse there before any deployment. |
-| Backup and restore rehearsal | Implemented / disposable CI evidence; Windows/XAMPP operator run pending | `tests/mvp-backup-restore.sh`, `docs/mvp-recovery-rehearsal.md` | Latest current-branch full journey job passed SQL plus private-evidence restore into a separate disposable schema in [run 46349738402](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46349738402); it verified 56 tables, matching counts, closed ticket, PHP 3,025 ledger, returned custody, database-linked intake evidence and matching private-file hashes. This is not a restore rehearsal on the target Windows/XAMPP installation. |
+| MySQL migration rehearsal | Implemented / disposable CI evidence; target-host version unverified | `tools/migrate.php`, `tests/migrations.php`, `.github/workflows/integrity-ci.yml` | Fresh schema, two representative legacy profiles, migration idempotency, locking/cancellation and interrupted-index recovery passed in disposable CI. Host-specific version/grants remain deployment evidence, not an EDP UAT gate. |
+| Backup and restore rehearsal | Implemented / disposable CI evidence; production operations unverified | `tests/mvp-backup-restore.sh`, `docs/mvp-recovery-rehearsal.md` | Synthetic SQL and private evidence were restored into a separate disposable database and directories. Exact-head integrity CI run [47354653019](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47354653019) passed. This does not verify production encryption, offsite retention, host ACLs, RPO/RTO or real restore permissions. |
 | Production HTTPS, mail delivery, monitoring and retention policy | Missing / release blocker | Local mail sink or local test success does not prove production delivery. |
 | Production deployment | Deferred | Current hosted deployment is not an acceptance target; do not expose real customer data. |
 
@@ -59,7 +59,7 @@ This is a source/documentation-backed working audit, not a production acceptance
 
 ## Documentation consistency review
 
-The staff-management guide lists Cashier as an available role, the home-content guide describes the implemented customer portal and counter-cash workflow, and the development-branch README documents the COD workflow. Older baseline documents may describe earlier scope; use this branch audit and the feature-specific workflow documents as the current source of truth. The hosted site remains outside acceptance scope.
+Canonical roles are SUPER_ADMIN, BRANCH_MANAGER, FRONT_DESK, TECHNICIAN, COURIER and VIEWER. Older staff guides and acceptance scenarios may still use ADMIN, MANAGER, INTAKE_AGENT or CASHIER terminology; treat these only as legacy labels/aliases and use `docs/role-permissions-and-workflows.md` as the policy source. This audit and the linked current-branch status/security/database documents supersede older milestone snapshots. The hosted pilot remains outside source-branch acceptance.
 
 ## Coverage calculation
 
@@ -67,10 +67,10 @@ No defensible single percentage is assigned in this working audit. A percentage 
 
 ## Remaining work and release gates
 
-1. Complete the 34-case manual UAT in [the UAT checklist](mvp-uat-checklist.md) using fictional accounts on an isolated Windows/XAMPP copy. Record actual outcomes and named stakeholder acceptance; CI is not a substitute.
-2. Rehearse the exact migration and SQL/private-file restore against the target PHP/MySQL/XAMPP versions. Confirm restored files and hashes, session behavior and app URL without touching the hosted deployment.
-3. Complete manual keyboard-only, screen-reader and contrast review of the public portal, staff workspaces, fixed mobile navigation, tables and dialogs. Automated browser checks are not a full accessibility audit.
-4. Keep deferred items visible: customer SMS/email delivery; consent attachments and post-start change orders; dedicated in-app QR camera scanning; profile/catalog image previews; verified shop coordinates and operating hours; reassignment-aware historical workload; and partial-device delivery return/recovery. Do not silently add these to MVP or claim they are implemented.
-5. Freeze weighted acceptance criteria before calculating implementation and verification coverage separately. Do not report a single completion percentage from an unweighted feature count.
+1. Finish the open #72 endpoint × role × method negative-test matrix, including inactive-account and deactivated-branch cases; complete the contextual output review.
+2. Finish #70 financial/inventory exception reconciliation and document policy-dependent cash-close limitations without inventing operational rules.
+3. Finish #73 responsive/accessibility and report-scope review; preserve explicit definitions for gross receipts, outstanding balances and intake-to-return time.
+4. Finish #74 exact-head checks for relevant supplementary workflows, dependency/action review and a repository enforcement decision. Branch protection is currently disabled, so CI is not an enforced merge blocker.
+5. Complete #75 by mapping each optional proposal to an approved EDP requirement or marking it out of scope. Do not implement feature proposals without that mapping.
 
-Production HTTPS, actual mail relay, monitoring, retention, host/source/config exposure checks and authorized production recovery remain release blockers. No production migration, merge or deployment is authorized by this audit.
+The 34-case [manual UAT checklist](mvp-uat-checklist.md) is retained as an optional human walkthrough/reference, not a project completion gate. Windows/XAMPP-specific rehearsal is not required. Human accessibility review remains a documented limitation, not a reason to misstate automated evidence. Production HTTPS, mail relay, monitoring, host/source/config exposure, actual grants, retention and production recovery remain deployment-only requirements until deployment is proposed and an owner supplies evidence. No production migration, merge or deployment is authorized.
