@@ -38,6 +38,13 @@ This is a coverage map, not a claim that every possible role/method/resource com
 - [Staff activity isolation run 47346217046](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47346217046): staff report reconciliation test passed in the unread-counts job.
 - [MVP stabilization run 47337565785](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47337565785) and [staff activity isolation run 47337565835](https://github.com/J0H-K3R-M4N-Maaslom/actions/runs/47337565835): selected output-sink and browser/service regression jobs passed on the then-current source checkpoint 33260635de289cca352fc7904c9bd559f7d669db.
 
+### Latest review checkpoint — 5 December 2026
+
+- Working branch: `integrity-review-2026-12-04`.
+- Documentation/test checkpoint: `303815eb754fed543d3e7f6fdf9f22bffb2c44dc` (roadmap date/status update). The GitHub connector did not return a push-triggered workflow run for this checkpoint; exact-head CI is therefore **not verified**.
+- Integrity CI run [47379371261](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47379371261) passed all five jobs on parent checkpoint `1a1de5c08bc329f71fedec90470f8c8d9a8b87a1`.
+- Report browser run [47366923023](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47366923023) failed on `6fe2ffc` at a stale expectation: rendered aggregate outstanding balance PHP 120.00 versus test expected PHP 90.00. The PHP fixture independently asserts aggregate PHP 120.00 and the corrected bill-specific balance PHP 30.00. The browser assertion was corrected to PHP 120.00 in commit `e7d657f1bc0af182bd6d210449f0789a95274e89`; a passing rerun on that correction has not been observed.
+
 Evidence is commit-specific. Do not describe an earlier green run as validation of later changes unless the workflow ran on that exact SHA.
 
 ## CI limitations
