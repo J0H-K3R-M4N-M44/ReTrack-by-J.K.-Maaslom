@@ -132,10 +132,10 @@ require __DIR__ . '/../workspace/navigation.php';
     ?>
     <section class="dashboard-card branch-map-section" aria-labelledby="branch-map-heading">
         <h2 id="branch-map-heading">Branch map</h2>
-        <p>All branches with verified coordinates appear together on Google Maps. Select a marker for branch details or open its directions in Google Maps.</p>
+        <p>All branches with verified coordinates appear together on an interactive map. Select a marker for branch details, or open directions in Google Maps.</p>
         <?php if ($mappedBranches): ?>
             <div id="branch-shared-map" class="branch-shared-map" role="region"
-                 aria-label="Google map of repair branches"
+                 aria-label="Interactive map of repair branches"
                  data-api-key="<?= h($googleMapsApiKey) ?>"
                  data-branch-count="<?= count($mappedBranches) ?>">
                 <p class="branch-map-fallback" role="status">Google Maps is not configured. Use the branch links below to open locations and directions.</p>
