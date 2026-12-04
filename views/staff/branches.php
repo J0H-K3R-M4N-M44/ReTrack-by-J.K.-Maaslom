@@ -177,7 +177,10 @@ require __DIR__ . '/../workspace/navigation.php';
                         icon: window.RepairTrackMap.createPin(branch.active ? 'branch' : 'inactive', branch.code),
                     })
                         .addTo(inst.map)
-                        .bindPopup(`<strong>${branch.name} (${branch.code})</strong><br>${branch.address || 'Address not provided'}<br>${branch.active ? 'Active branch' : 'Inactive branch'}`);
+                        .bindPopup(window.RepairTrackMap.createPopup(
+                            `${branch.name} (${branch.code})`,
+                            [branch.address || 'Address not provided', branch.active ? 'Active branch' : 'Inactive branch'],
+                        ));
                 });
 
                 if (branches.length > 1) {
