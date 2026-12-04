@@ -118,6 +118,11 @@ function consoleVersion(array $device): string
     return hash('sha256', json_encode($device, JSON_THROW_ON_ERROR));
 }
 
+function consoleCanAssignTechnicians(array $user): bool
+{
+    return rtRoleHasCapability((string) ($user['role'] ?? ''), 'repair.assign');
+}
+
 function consoleTechnicians(PDO $pdo, int $branchId): array
 {
     $query = $pdo->prepare("SELECT u.user_id, u.full_name,
