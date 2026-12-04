@@ -166,11 +166,14 @@ try {
         $handover = cashHandoverPreview($pdo, $user, (int) $bill['ticket_id']);
         $pageId = (int) $bill['bill_id'];
         $requested = requestText($_GET, 'cash_action');
-        $canCorrect = in_array($user['role'], ['BRANCH_MANAGER', 'MANAGER'], true) &&
+        $canonicalCashRole = rtCanonicalRole((string) $user['role']);
+        $canCorrect = $canonicalCashRole === RT_ROLE_BRANCH_MANAGER &&
             cashAmountCents((string) $bill['amount_paid']) > 0;
-        $canRefund = in_array($user['role'], ['BRANCH_MANAGER', 'MANAGER', 'FRONT_DESK', 'INTAKE_AGENT', 'CASHIER'], true) && $bill['refund_due_cents'] > 0;
+        $canRefund = in_array($canonicalCashRole, [RT_ROLE_BRANCH_MANAGER, RT_ROLE_FRONT_DESK], true) &&
+            $bill['refund_due_cents'] > 0;
         if ($bill['bill_status'] === 'ISSUED') {
-            if ($requested === 'void' && in_array($user['role'], ['BRANCH_MANAGER', 'MANAGER', 'FRONT_DESK', 'INTAKE_AGENT', 'CASHIER'], true) &&
+            if ($requested === 'void' &&
+                in_array($canonicalCashRole, [RT_ROLE_BRANCH_MANAGER, RT_ROLE_FRONT_DESK], true) &&
                 cashAmountCents((string) $bill['amount_paid']) === 0 && !$bill['changes'] &&
                 !cashActiveDeliveryExists($pdo, (int) $bill['ticket_id']) && $bill['case_state'] === 'OPEN') {
                 $pageAction = 'void';
