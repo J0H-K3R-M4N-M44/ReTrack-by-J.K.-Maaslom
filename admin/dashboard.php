@@ -35,7 +35,7 @@ $dashboardData = [
 ];
 
 try {
-    $dashboardData = loadDashboardData(getPDO(), $_GET, (int) $admin['user_id']);
+    $dashboardData = loadDashboardData(getPDO(), $_GET, (int) $admin['user_id'], $tab);
 } catch (Throwable $error) {
     error_log('RepairTrack dashboard data error: ' . $error->getMessage());
     $metricsAvailable = false;
