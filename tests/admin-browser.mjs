@@ -181,6 +181,23 @@ try {
   } finally {
     fs.writeFileSync(configPath, config);
   }
+  // Public recovery must be rate-limited by both IP and submitted email,
+  // including unknown addresses, without revealing whether an account exists.
+  await page.goto(url + '/admin/forgot_password.php');
+  const resetCsrf = await page.locator('[name=csrf_token]').inputValue();
+  const throttleEmail = 'reset-throttle-' + Date.now() + '@example.test';
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const response = await page.request.post(url + '/admin/forgot_password.php', {
+      form: { csrf_token: resetCsrf, email: throttleEmail },
+    });
+    assert.notEqual(response.status(), 429, 'Requests within the email limit are accepted');
+  }
+  const throttledReset = await page.request.post(url + '/admin/forgot_password.php', {
+    form: { csrf_token: resetCsrf, email: throttleEmail },
+  });
+  assert.equal(throttledReset.status(), 429, 'Sixth reset request for one address is throttled');
+  assert.equal(throttledReset.headers()['retry-after'], '900');
+
   const csrfFailure = await page.request.post(url + '/admin/login.php', {
     form: { csrf_token: 'bad', email: 'admin@example.test', password: 'DemoRepair2026!' },
   });
