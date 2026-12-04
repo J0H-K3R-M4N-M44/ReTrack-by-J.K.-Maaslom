@@ -32,6 +32,16 @@ foreach ($aliases as $legacy => $expected) {
 }
 policyAssert(rtCanonicalRole('UNKNOWN') === null, 'Unknown role must fail closed');
 
+// Issue #65 decision: A2 merged Front Desk with split platform/branch governance.
+policyAssert(rtRoleHasCapability('FRONT_DESK', 'intake.issue'), 'Recorded Front Desk role includes intake');
+policyAssert(rtRoleHasCapability('FRONT_DESK', 'billing.payment.record'), 'Recorded Front Desk role includes counter payment');
+policyAssert(!rtRoleHasCapability('FRONT_DESK', 'repair.progress.update'), 'Front Desk remains excluded from technician work');
+policyAssert(!rtRoleHasCapability('FRONT_DESK', 'finance.exception.approve'), 'Front Desk cannot approve its own financial exception');
+policyAssert(rtRoleHasCapability('SUPER_ADMIN', 'platform.staff.oversee'), 'Super Admin has platform-wide staff oversight');
+policyAssert(!rtRoleHasCapability('SUPER_ADMIN', 'branch.staff.manage'), 'Super Admin governance does not imply branch staff operations');
+policyAssert(rtRoleHasCapability('BRANCH_MANAGER', 'branch.staff.manage'), 'Branch Manager manages assigned-branch staff');
+policyAssert(!rtRoleHasCapability('BRANCH_MANAGER', 'platform.staff.oversee'), 'Branch Manager cannot perform platform-wide staff oversight');
+
 // Governance and operational separation.
 policyAssert(rtRoleHasCapability('SUPER_ADMIN', 'platform.branches.manage'), 'Super Admin branch governance');
 policyAssert(!rtRoleHasCapability('SUPER_ADMIN', 'billing.payment.record'), 'Super Admin is not implicitly cashier');
