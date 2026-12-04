@@ -88,6 +88,12 @@ jobs:
           php -l app/inventory/valuation.php
           php -l app/inventory/acquisition_costs.php
           php -l app/delivery/repository.php
+          php -l app/payments/repository.php
+          php -l admin/cash.php
+          php -l admin/cash-exceptions.php
+          php -l tests/payment-pickup.php
+          php -l tests/cod-delivery.php
+          php -l tests/financial-exception-migration-contract.php
           php -l admin/deliveries.php
           php -l tests/cod-delivery.php
           php -l app/inventory/stocktaking.php
