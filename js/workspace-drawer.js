@@ -2,7 +2,6 @@
   const DRAWER_PATTERNS = [
     /^device\.php\?/i,
     /^quote\.php\?/i,
-    /^cash\.php\?/i,
     /^ticket\.php\?/i,
     /^deliveries\.php\?run_id=/i,
     /^customer-interactions\.php\?/i,
