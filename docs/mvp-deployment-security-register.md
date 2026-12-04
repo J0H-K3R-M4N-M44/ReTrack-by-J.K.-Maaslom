@@ -183,3 +183,10 @@ Verified on code checkpoint `33260635de289cca352fc7904c9bd559f7d669db`:
 - [PHP shop workflow — run 47337565945](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47337565945) — passed.
 
 This is a static guard for inline script sinks, not proof that every HTML attribute, URL, document-rendering context or every endpoint/role combination has been manually audited. Those remain open. The branch head may advance with documentation-only commits after this tested code checkpoint; re-run all relevant workflows after any subsequent source/test change.
+
+
+## Public-root output-sink scan extension — 4 December 2026
+
+The targeted static output-sink scanner now includes inline scripts in the three public root PHP entry points (`index.php`, `learn.php`, `track.php`), in addition to the 32 admin entry points and 20 included view templates. Exact code commit `da8ae778562bbf75999dbffe57d585dfadb04323` passed all five jobs in [integrity CI run 47356409324](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47356409324). The static job reported 14 first-party production JavaScript files, 55 PHP templates/public entry points and 60 inline script blocks scanned, with no configured HTML parsing/dynamic-code sinks.
+
+This scanner is a targeted guardrail, not general PHP taint analysis. It does not establish that every dynamic HTML attribute, URL, generated document or browser rendering context is safe. The full role × route/action × branch/resource direct-request matrix remains incomplete; issue #72 remains open. No deployment or production data was involved.
