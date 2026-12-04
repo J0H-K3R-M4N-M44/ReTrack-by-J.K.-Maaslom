@@ -70,9 +70,19 @@ The payment browser regression now also reuses the unrelated manager's valid aut
 - Page navigation is not an authorization boundary. Direct routes and service/repository functions must independently enforce capability, branch/resource scope, state/version and CSRF for writes.
 - Runtime database grants, production storage permissions, mail/SMS provider configuration and deployed environment controls are not verified by source tests.
 
+## Exact-head verification
+
+The authorization and endpoint regression changes were exercised on commit `37d97482e1c8d2daa2d781006d8228ef8cbffbe4` on `integrity-review-2026-12-04`. All three workflow groups completed successfully on that exact commit:
+
+- MVP dashboard usability regression: [run 47293260121](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47293260121) — all five jobs passed, including role-policy contract, single-ticket journey, quote/tracking browser, dashboard and branch-management browser.
+- PHP shop workflow checks: [run 47293252444](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47293252444) — payment/pickup browser and PHP checks passed, including the new foreign-branch POST and missing-CSRF API negative tests.
+- Staff activity isolation: [run 47293252435](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47293252435) — repair QA, staff governance and unread-count jobs passed.
+
+This is automated regression evidence for the tested paths, not production-host certification or proof that every external deployment setting is correct.
+
 ## Completion gates
 
 1. Resolve issue #65 explicitly before treating the Front Desk and Super Admin staff scopes as approved.
-2. Add direct HTTP cross-branch negative tests for evidence, reports and operational routes with a third, unrelated branch actor.
+2. Maintain direct HTTP cross-branch negative tests for evidence, reports and operational routes with a third, unrelated branch actor; the current inventory, stocktaking, acquisition-cost and parts-transfer POST cases now run in CI.
 3. Complete a source-wide inventory of every PHP route and every legacy role comparison; classify each as capability-gated, intentionally public, CLI-only or obsolete.
 4. Run all three CI workflow groups on the exact resulting branch head before claiming #68 complete.
