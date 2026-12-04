@@ -1,7 +1,7 @@
 # RepairTrack project milestones
 
 **Working branch:** `integrity-review-2026-12-04`  
-**Planning date:** 4 December 2026  
+**Planning date:** 5 December 2026  
 **Project boundary:** Student EDP project. Prefer deterministic automated checks with disposable databases and synthetic records. Manual UAT is not a gate. No merge, production migration or deployment is authorized by this roadmap.
 
 > GitHub milestone objects could not be created through the connected repository controls in this session. This file is the authoritative interim milestone plan on the existing working branch; create matching GitHub milestones and associate the listed issues when milestone-management access is available.
@@ -97,7 +97,7 @@
 ## Milestone 8 — Deployment readiness and handover
 **Issues:** [#67](../issues/67), [#70](../issues/70), [#73](../issues/73)  
 **Priority:** P0 / P2  
-**Status:** Environment verification pending
+**Status:** Source-level documentation consolidated; environment verification pending
 
 - Identify the exact deployed revision if a hosted instance remains in use.
 - Obtain redacted evidence for document root/server rules, HTTPS/TLS/proxy, secure cookies, private-storage ACLs, DB grants and secrets handling.
