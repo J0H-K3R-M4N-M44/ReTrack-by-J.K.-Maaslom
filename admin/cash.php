@@ -51,6 +51,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (cashAmountCents($formValues['amount']) > $currentBill['balance_cents']) {
                     throw new DomainException('The amount cannot be greater than the current balance due.');
                 }
+                // Reuse this authorized, current bill snapshot for the review response below.
+                $bill = $currentBill;
             }
             $_SESSION['cash_forms'][$formKey]['values'] = $formValues;
             $formState = $_SESSION['cash_forms'][$formKey];
@@ -139,7 +141,7 @@ try {
         if (in_array($pageAction, ['issue', 'cancel'], true)) {
             $ticket = cashPageTicket($pdo, $user, $pageId);
         } else {
-            $bill = cashBillDetails($pdo, $user, $pageId);
+            $bill = $bill ?? cashBillDetails($pdo, $user, $pageId);
             $handover = cashHandoverPreview($pdo, $user, (int) $bill['ticket_id']);
         }
     } elseif (isset($_GET['ticket_id']) && ctype_digit(requestText($_GET, 'ticket_id'))) {
