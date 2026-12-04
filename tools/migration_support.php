@@ -92,6 +92,9 @@ function migrationPending(PDO $pdo): array
     if (!migrationHasTable($pdo, 'repair_bill_changes')) {
         $pending[] = 'bill_corrections.sql';
     }
+    if (!migrationHasTable($pdo, 'repair_bill_exception_requests')) {
+        $pending[] = 'financial_exception_approvals.sql';
+    }
     if (!migrationHasTable($pdo, 'stock_reservations') ||
         !migrationHasColumn($pdo, 'repair_quote_items', 'tracks_branch_stock')) {
         $pending[] = 'stock_reservations.sql';
