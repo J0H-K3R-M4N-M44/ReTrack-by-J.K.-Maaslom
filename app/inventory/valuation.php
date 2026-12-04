@@ -252,13 +252,25 @@ function partsValuationDecide(PDO $pdo, int $actorId, int $valuationId,
         if (!$loss || !$valuation || $valuation['status']!=='PENDING') {
             throw new DomainException('This financial valuation is no longer awaiting review.');
         }
+        $costReviewerId = 0;
+        if ($valuation['part_acquisition_cost_id'] !== null) {
+            $costReviewerId = (int) stockRun(
+                $pdo,
+                'SELECT reviewed_by_user_id FROM part_acquisition_cost_records
+                 WHERE cost_record_id = ? FOR UPDATE',
+                [(int) $valuation['part_acquisition_cost_id']],
+            )->fetchColumn();
+        }
         if (in_array($actorId,[
             (int)$manifest['initiated_by_user_id'],
             (int)$loss['reported_by_user_id'],
             (int)$loss['reviewed_by_user_id'],
-            (int)$valuation['prepared_by_user_id']
+            (int)$valuation['prepared_by_user_id'],
+            $costReviewerId,
         ],true)) {
-            throw new DomainException('A different independent Branch Manager must review the financial loss.');
+            throw new DomainException(
+                'A different independent Branch Manager must review the financial loss, not an operational or supplier-cost reviewer.',
+            );
         }
         if ($decision==='approve') {
             $physical=lossValuationPhysicalSnapshot($pdo,$lossId,
