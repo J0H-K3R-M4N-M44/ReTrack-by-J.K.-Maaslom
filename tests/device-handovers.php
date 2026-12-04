@@ -38,7 +38,7 @@ $originView=consoleTransfers($pdo,['user_id'=>$originCourier,'role'=>'COURIER'],
 $destinationView=consoleTransfers($pdo,['user_id'=>$receiver,'role'=>'COURIER'],['view'=>'queue']);
 checkTransfer($originView['total']===0,'origin-only Courier cannot view outgoing transfer manifests');
 checkTransfer($destinationView['total']===2,'destination Courier can view incoming transfer manifests');
-deniedTransfer(fn()=>confirmTransferItem($pdo,['user_id'=>$originCourier,'role'=>'COURIER'],$a,'IN_TRANSIT','receive',''));
+deniedTransfer(fn()=>confirmTransferItem($pdo,$originCourier,$a,'IN_TRANSIT','receive',''));
 deniedTransfer(fn()=>dispatchDevices($pdo,$sender,$origin,$bin,$codes));
 deniedTransfer(fn()=>confirmTransferItem($pdo,$sender,$a,'IN_TRANSIT','receive',''));
 confirmTransferItem($pdo,$receiver,$a,'IN_TRANSIT','receive','Arrived');
