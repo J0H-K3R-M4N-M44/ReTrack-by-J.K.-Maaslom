@@ -67,17 +67,21 @@ if ($symlinkCreated && !is_link($symlinkPath)) {
     throw new RuntimeException('Cleanup followed or removed a symlinked counter.');
 }
 // Exercise the automatic threshold path with synthetic expired identities.
+$thresholdPaths = [];
 for ($i = 0; $i < LOGIN_THROTTLE_CLEANUP_THRESHOLD + 1; $i++) {
     $path = $folder . DIRECTORY_SEPARATOR . hash('sha256', 'threshold-' . $i) . '.json';
     file_put_contents($path, json_encode(['count' => 1, 'until' => $now - 1]));
+    $thresholdPaths[] = $path;
 }
 $triggerIdentity = 'threshold-trigger-' . bin2hex(random_bytes(8));
 $triggerAddress = 'threshold-address-' . bin2hex(random_bytes(8));
 if (!reserveLoginAttempt($triggerIdentity, $triggerAddress)) {
     throw new RuntimeException('A fresh identity was rejected after threshold cleanup.');
 }
-if (count(loginAttemptCounterPaths($folder)) > 8) {
-    throw new RuntimeException('Automatic cleanup did not bound expired counter-file growth.');
+foreach ($thresholdPaths as $path) {
+    if (file_exists($path)) {
+        throw new RuntimeException('Automatic cleanup left an expired threshold counter behind.');
+    }
 }
 if (LOGIN_THROTTLE_MAX_COUNTER_FILES !== 2048 ||
     LOGIN_THROTTLE_CLEANUP_THRESHOLD >= LOGIN_THROTTLE_MAX_COUNTER_FILES) {
