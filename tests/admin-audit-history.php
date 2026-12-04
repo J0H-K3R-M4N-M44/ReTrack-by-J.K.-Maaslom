@@ -236,8 +236,8 @@ try {
         'customer conversation and technician part-request event category');
     auditExpect(2, auditHistoryPage($pdo, $admin, ['q' => 'RTB-AUDIT-VOID'])['total'],
         'bill search shows issuance and void events under the original bill number');
-    auditExpect(2, auditHistoryPage($pdo, $admin, ['category' => 'branches'])['total'],
-        'platform branch event category includes all active branches');
+    auditExpect(1, auditHistoryPage($pdo, $admin, ['category' => 'branches'])['total'],
+        'Branch Manager branch event category is restricted to the assigned branch');
     auditExpect(7, auditHistoryPage($pdo, $admin, ['category' => 'inventory'])['total'],
         'inventory stock, acquisition-cost, transfer, loss, evidence-access and stocktake event category');
     auditExpect(1, auditHistoryPage($pdo, $admin, ['q' => 'Stocktake #42'])['total'],
