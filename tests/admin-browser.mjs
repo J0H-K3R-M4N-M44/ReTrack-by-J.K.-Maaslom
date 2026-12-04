@@ -154,13 +154,13 @@ try {
   assert((await page.locator('[role=alert]').textContent()).includes('could not process'));
   // Capture recovery mail locally; never contact an external mail provider.
   try {
-    fs.writeFileSync(
-      configPath,
-      config.replace(
-        "'password'=>''",
-        "'password'=>'','app_url'=>'" + url + "','mail_from'=>'repairtrack@example.test'"
-      )
+    const mailConfig = config.replace(
+      /\\]\\s*;\\s*$/,
+      "    'app_url' => " + JSON.stringify(url) +
+        ",\\n    'mail_from' => 'repairtrack@example.test',\\n];\\n"
     );
+    assert.notEqual(mailConfig, config, 'Recovery configuration can be extended safely');
+    fs.writeFileSync(configPath, mailConfig);
     await page.goto(url + '/admin/forgot_password.php');
     await page.locator('[name=email]').fill('admin@example.test');
     await page.locator('button[type=submit]').click();
