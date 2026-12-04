@@ -101,9 +101,9 @@ expectRefusal(fn()=>partCostApproved($pdo,$byAdmin,$branch,$otherPart),'Only an 
 expectRefusal(fn()=>partCostApproved($pdo,$first,$branch,$part),'Only an approved');
 expectResult(partCostDesk($pdo,$sender['user_id'],$branch,$sku,1)['total']===2,
     'Per-branch cost history is incomplete.');
-expectRefusal(fn()=>partCostDesk($pdo,$outsider,$branch,'',1),'outside your assigned');
+expectRefusal(fn()=>partCostDesk($pdo,$outsider,$branch,'',1),'unavailable');
 expectRefusal(fn()=>partCostDesk($pdo,$cashier['user_id'],$branch,'',1),
-    'outside your assigned');
+    'unavailable');
 
 // This same approved record must be used by loss valuation, never caller-supplied
 // unit cost, cost basis, or document reference.
