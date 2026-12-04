@@ -178,6 +178,12 @@ try {
   console.log('Manager workspace role:', await page.locator('.rt-side-user small').innerText());
   const primaryNavigation = page.locator('.rt-side nav').first();
   console.log('Manager primary navigation:', await primaryNavigation.innerText());
+  // The desktop sidebar can start in its collapsed rail state. Expand it before
+  // asserting that a navigation destination is interactable.
+  const railToggle = page.locator('#rt-rail');
+  if (!(await primaryNavigation.locator('a').filter({ hasText: 'Repair queue' }).isVisible())) {
+    await railToggle.click();
+  }
   await primaryNavigation.locator('a').filter({ hasText: 'Repair queue' }).click();
   await page.locator('#queue-status').selectOption('DIAGNOSING');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
