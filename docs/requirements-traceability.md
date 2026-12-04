@@ -1,7 +1,7 @@
 # Requirements traceability — working audit
 
 Audit branch: `integrity-review-2026-12-04`  
-Status date: 5 December 2026 · latest documentation/test checkpoint: `e7d657f1bc0af182bd6d210449f0789a95274e89`. Integrity CI run [47379371261](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47379371261) passed all five jobs on parent checkpoint `1a1de5c08bc329f71fedec90470f8c8d9a8b87a1`. The report browser workflow failed on `6fe2ffc` because its balance assertion expected PHP 90.00 while the fixture and rendered aggregate are PHP 120.00; the stale assertion was corrected in `e7d657f`, and the corrected browser run is pending. Do not treat earlier workflow evidence as a pass on this latest checkpoint.
+Status date: 5 December 2026 · latest documentation checkpoint: `31634ac7a1b09a86ebfb2d03a70b3ba83983ce5f`. Integrity CI run [47379371261](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47379371261) passed all five jobs on parent checkpoint `1a1de5c08bc329f71fedec90470f8c8d9a8b87a1`. The report browser workflow failed on `6fe2ffc` because its balance assertion expected PHP 90.00 while the fixture and rendered aggregate are PHP 120.00; the stale assertion was corrected in `e7d657f`, and the corrected browser run is pending. Do not treat earlier workflow evidence as a pass on this latest checkpoint.
 
 This is a source/documentation-backed working audit, not a production acceptance certificate. “Implemented” means the workflow is represented in the current branch's application and supporting tests/docs; it does not imply production readiness. Browser/DB verification is called out separately where evidence is known.
 
