@@ -91,7 +91,7 @@ require __DIR__ . '/../workspace/navigation.php';
     <section class="dashboard-card staff-directory" aria-labelledby="branch-list-heading">
         <h2 id="branch-list-heading">Branches</h2>
         <p>Branch records are retained for historical tickets and audit records. Deactivation is blocked while open tickets or active staff assignments remain.</p>
-        <div class="staff-table-wrap">
+        <div class="staff-table-wrap" tabindex="0" aria-label="Branch directory, scroll horizontally on small screens" style="max-width:100%; overflow-x:auto; overflow-y:hidden">
             <table class="staff-table">
                 <thead><tr><th scope="col">Branch</th><th scope="col">Contact</th><th scope="col">Active staff</th><th scope="col">Open tickets</th><th scope="col">State</th><th scope="col">Actions</th></tr></thead>
                 <tbody>
