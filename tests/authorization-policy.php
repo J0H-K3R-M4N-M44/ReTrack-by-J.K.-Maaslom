@@ -97,7 +97,7 @@ policyAssert(!rtCanAccessBranchCapability('FRONT_DESK', 'finance.exception.appro
      'BRANCH_MANAGER' => ['branch.staff.manage','branch.operations.view','branch.reports.view','branch.audit.view','intake.register','intake.issue','quote.customer_communicate','quote.review','repair.queue.manage','repair.assign','repair.qa.review','billing.issue','finance.exception.request','finance.exception.approve','inventory.view','inventory.manage','inventory.exception.approve','inventory.transfer.manage','delivery.manage','delivery.remittance.review','locations.manage'],
      'FRONT_DESK' => ['branch.operations.view','intake.register','intake.issue','quote.customer_communicate','billing.payment.record','billing.pickup.complete','finance.exception.request','delivery.remittance.receive','cash.report.view'],
      'TECHNICIAN' => ['branch.operations.view','repair.assigned.view','repair.diagnose','repair.progress.update','repair.parts.request','repair.parts.install','repair.test','quote.technical.prepare','repair.own_reports.view'],
-     'COURIER' => ['delivery.assigned.view','delivery.run.execute','delivery.cod.collect'],
+     'COURIER' => ['delivery.assigned.view','delivery.run.execute','inventory.transfer.receive','delivery.cod.collect'],
      'VIEWER' => ['branch.readonly.view'],
  ];
  $actualCapabilities = rtRoleCapabilities();
