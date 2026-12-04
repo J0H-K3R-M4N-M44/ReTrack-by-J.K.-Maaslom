@@ -1,6 +1,6 @@
 # EDP scope reconciliation
 
-**As of:** 4 December 2026  
+**As of:** 5 December 2026  
 **Applies to:** `integrity-review-2026-12-04`  
 **Purpose:** Prevent feature-count expansion. This is a student EDP repair-shop workflow, not a commercial ERP or SaaS roadmap. The repository/user-approved baseline is the existing branch-scoped repair lifecycle, staff roles, customer tracking, controlled stock, payments/COD, audit and reporting. A candidate is not approved merely because it appears in a previous gap list.
 
