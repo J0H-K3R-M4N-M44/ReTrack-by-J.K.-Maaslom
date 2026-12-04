@@ -144,7 +144,6 @@ if (in_array('--financial-exceptions', $argv, true)) {
         VALUES (?,'LABOR','Exception workflow fixture repair',1,75,75)")->execute([$exceptionQuote]);
     $exceptionTicketVersion = cashTicketVersion(cashPageTicket($pdo, $manager, $exceptionTicket));
     $voidBill = cashIssueFinalBill($pdo, $manager['user_id'], $exceptionTicket, $exceptionTicketVersion);
-if (in_array('--financial-exceptions', $argv, true)) {
     $makeActor = static function (string $role, int $assignedBranch) use ($pdo, $run): int {
         $email = $run . '-' . strtolower($role) . '-' . bin2hex(random_bytes(3)) . '@example.test';
         $id = insertFixture($pdo,
@@ -425,7 +424,6 @@ if (in_array('--financial-exceptions', $argv, true)) {
     );
     echo "PASS: financial exception maker/checker, branch isolation, void/correction/refund, rejection, idempotency, stale-state, rollback and concurrency controls.\\n";
     exit();
-}
 }
 
 if (in_array('--stock-pilot', $argv, true)) {
