@@ -206,6 +206,10 @@ try {
   await billingManager.goto(replacementTarget.toString(), { waitUntil: 'domcontentloaded' });
   assert.equal(new URL(billingManager.url()).searchParams.get('ticket_id'), String(fixture.void_ticket),
     'Replacement preparation must load the voided bill\'s ticket.');
+  console.log('Replacement preparation page:', billingManager.url(),
+    'heading:', await billingManager.locator('h1').first().innerText().catch(() => '(missing)'),
+    'alert:', await billingManager.locator('[role=alert]').allInnerTexts().catch(() => []),
+    'notice:', await billingManager.locator('.staff-notice').allInnerTexts().catch(() => []));
   await billingManager.getByRole('heading', { name: 'Issue final bill' }).waitFor();
   console.log('Replacement preparation route:', billingManager.url(),
     'fixture ticket:', fixture.void_ticket, 'original bill:', fixture.void_bill);
