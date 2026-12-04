@@ -123,6 +123,14 @@ function reserveLoginAttempt(string $email, string $address): bool
         if (is_link($lockPath) || !flock($cleanupLock, LOCK_EX)) {
             throw new RuntimeException('Cannot lock login attempt cleanup.');
         }
+        $lockStat = fstat($cleanupLock);
+        if (
+            !$lockStat ||
+            !is_file($lockPath) ||
+            (DIRECTORY_SEPARATOR !== '\\' && ($lockStat['mode'] & 0170000) !== 0100000)
+        ) {
+            throw new RuntimeException('Login attempt cleanup lock is not a regular file.');
+        }
         if (DIRECTORY_SEPARATOR !== '\\') {
             @chmod($lockPath, 0600);
         }
