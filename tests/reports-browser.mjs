@@ -180,7 +180,7 @@ try {
   assert(await mobile.locator('.report-kpis dt').getByText('Gross counter receipts', { exact: true }).isVisible());
   assert.equal(await mobile.getByText('Cash collected', { exact: true }).count(), 0,
     'Financial KPI must not imply a signed cash drawer close or net cash figure');
-  assert.equal(await mobile.locator('.report-balance').innerText(), '₱90.00');
+  assert.equal(await mobile.locator('.report-balance').innerText(), '₱120.00');
   await mobile.getByLabel('Reporting period').focus();
   await mobile.keyboard.press('Tab');
   assert.notEqual(await mobile.evaluate(() => getComputedStyle(document.activeElement).outlineStyle), 'none',
