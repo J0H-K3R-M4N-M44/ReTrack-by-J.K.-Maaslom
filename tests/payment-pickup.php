@@ -520,6 +520,15 @@ if ($browserFixture) {
     stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
         [$valuationReviewerId,$branch]);
     $emails['valuation_reviewer']=$valuationReviewerEmail;
+    // A fourth independent manager approves the financial-loss valuation. The
+    // supplier-cost approver cannot also approve the resulting loss valuation.
+    $lossFinanceReviewerEmail="$run-independent-loss-finance@example.test";
+    $lossFinanceReviewerId=insertFixture($pdo,
+        "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'MANAGER')",
+        ['Independent loss valuation manager',$lossFinanceReviewerEmail,$hash]);
+    stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
+        [$lossFinanceReviewerId,$branch]);
+    $emails['loss_finance_reviewer']=$lossFinanceReviewerEmail;
     $techId = stockRun($pdo, 'SELECT user_id FROM users WHERE email=?', [$emails['technician']])->fetchColumn();
     stockRun($pdo, "UPDATE ticket_devices SET repair_status='DIAGNOSING',assigned_technician_id=?
         WHERE ticket_device_id=?", [$techId,$device]);
