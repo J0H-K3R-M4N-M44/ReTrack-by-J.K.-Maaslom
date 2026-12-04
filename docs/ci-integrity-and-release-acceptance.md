@@ -7,19 +7,22 @@ The `.github/workflows/integrity-ci.yml` workflow is the always-on gate. It runs
 The gate contains five blocking jobs:
 
 1. **Static, security and workflow contracts**
-   - PHP syntax checks for application, route, view, tool and test PHP files.
-   - JavaScript/module syntax checks and shell syntax checks.
-   - Production JavaScript/PHP-template output-sink scan.
-   - Public/staff route inventory contract.
-   - CI failure-propagation and synthetic-fixture guard checks.
-   - Canonical authorization and role compatibility contracts.
-2. **Disposable authentication, session and throttle security regressions**\n   - Seeds a runner-local synthetic demo fixture in a dedicated disposable database.\n   - Runs password-reset/admin-intake, limiter-storage and session-cookie security tests on every push and pull request.\n3. **Disposable migration regression**
-   - Creates a fresh `repairtrack_test_ci_migrations` schema from `database/schema.sql`.
-   - Runs migration status, cancellation, lock contention, additive upgrade, idempotency, interrupted-index recovery, audit append-only trigger checks, and preservation assertions in `tests/migrations.php`.
-   - No production database or credentials are used.
+   - PHP, JavaScript and shell syntax checks.
+   - Production JavaScript/PHP-template output-sink scan and public/staff route inventory.
+   - CI failure-propagation and synthetic-fixture contracts.
+   - Canonical authorization and role compatibility checks.
+2. **Fresh-schema, constraints, rollback and audit-trigger regression**
+   - Installs `database/schema.sql` into a new disposable database.
+   - Verifies InnoDB engines, foreign-key and unique constraints, duplicate rejection, rollback after an injected foreign-key failure, and audit UPDATE/DELETE trigger enforcement.
+3. **Disposable authentication, session and throttle security regressions**
+   - Seeds a runner-local synthetic demo fixture in a dedicated disposable database.
+   - Runs admin-intake, limiter-storage and session-cookie security tests.
+4. **Disposable migration regression**
+   - Creates a disposable schema and tests two representative legacy profiles: a pre-workspace/pre-payment schema and a partially rolled-out schema missing QA, financial-exception and audit-trigger additions.
+   - Verifies cancellation, runner locking, successful upgrade, idempotent reruns, recovery from an interrupted unique-index operation, and preservation of existing account, ticket, branch-assignment and audit data.
 5. **Synthetic backup/restore regression**
    - Runs the full single-ticket lifecycle with generated fixture data and runner-local private evidence.
-   - Restores the SQL dump and evidence into a separate disposable schema/directory.
+   - Restores SQL and evidence into a separate disposable schema/directory.
    - Compares table inventories, row counts, key financial/custody facts and private evidence hashes.
 
 The existing focused workflows remain useful for their detailed browser and service regressions. They are supplementary, not substitutes for the always-on gate. Browser screenshots are diagnostic artifacts; artifact upload uses `if: always()` only so failed runs retain evidence. No test step is permitted to use `continue-on-error: true`.
