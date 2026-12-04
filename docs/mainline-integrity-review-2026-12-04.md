@@ -322,3 +322,32 @@ The duplicate-notice correction is now committed on the same existing branch at 
 ### Current boundary
 
 PR #66 remains draft. No merge, deployment, production migration, or live customer-data operation has occurred. Do not mark the system fully verified until the latest-head payment/COD run and all other required checks complete successfully. Human UAT, production-host configuration, external mail delivery and Windows/XAMPP restore remain unverified.
+
+
+## Authorization and endpoint integrity milestone — 4 December 2026
+
+**Code checkpoint:** `87bd2352526615a9d866cc6270c57de6591147f6`  
+**Branch:** `integrity-review-2026-12-04` · **PR #66 remains draft** · **main remains unchanged**
+
+### Confirmed defects corrected
+
+- Canonical Branch Manager and Front Desk accounts were rejected by legacy role-name checks in part requests, intake draft registration/issuance, tracking-code management, and customer conversations/service requests. Those service checks and their page gates now use the canonical capability policy. Regression fixtures exercise canonical `BRANCH_MANAGER` and `FRONT_DESK` identities.
+- Operational pages for device details, quotes, cash, deliveries, customer interactions, intake, part requests and tracking now use their actual service capabilities rather than broad legacy role aliases. Global email outbox access is restricted to platform audit oversight; Branch Managers no longer receive an unfiltered global view of outbound email/reset messages.
+- Courier GPS endpoints previously allowed branch membership or a manager role to substitute for courier ownership. Location writes now require an assigned Courier, the Courier execution capability, an explicit run ID, an active dispatched/in-progress run, active branch assignment and matching `courier_user_id`. GPS writes also require a session CSRF token. Branch Managers may view locations only in assigned branches; Couriers may view only their own run; Front Desk cannot read courier GPS.
+
+### Regression evidence on this exact code checkpoint
+
+- MVP dashboard usability regression passed (run [47272563522](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47272563522)): dashboard, branch management, role-policy contract, public quote/tracking, and isolated single-ticket/restore journey.
+- PHP shop workflow passed (run [47272558433](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47272558433)): PHP service regressions and browser billing/pickup/COD delivery journey, including courier ownership, CSRF and role-boundary assertions.
+- Staff activity isolation passed (run [47272558140](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47272558140)): staff governance, intake/ticket issuance, customer interaction and repair/QA browser coverage.
+
+These are automated source-branch checks, not production verification or a full authorization certification.
+
+### Remaining authorization work
+
+- Continue endpoint-by-endpoint review of report/export/download and customer/device evidence routes, including negative cross-branch tests for every sensitive read and mutation.
+- Verify account deactivation, role change, branch reassignment/removal and password reset consistently invalidate sessions and active assignments.
+- Reconcile the legacy role migration and canonical capability matrix with the pending Front Desk operating-model decision in issue #65; do not silently split or further merge Intake Agent/Cashier permissions.
+- Continue audit-event immutability and transaction-boundary review under issue #70.
+
+**Boundary:** no merge, deployment, production migration, production-data operation, or host configuration change occurred. The deployed revision, HTTPS/session proxy configuration, private evidence filesystem, Windows/XAMPP restore and external mail delivery remain unverified. Manual UAT remains deferred as previously agreed.
