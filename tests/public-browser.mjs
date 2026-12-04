@@ -245,7 +245,7 @@ try {
 
   // Verify that actual staff form controls follow the selected theme, not legacy defaults.
   await page.locator('#rt-menu summary').click();
-  await page.locator('[data-rt-setting="theme"]').selectOption('linen');
+  await page.locator('#rt-menu [data-rt-setting="theme"]').selectOption('linen');
   await page.locator('#rt-menu summary').click();
   const themedSearch = await page.locator('#queue-search').evaluate(element => ({
     background: getComputedStyle(element).backgroundColor,
