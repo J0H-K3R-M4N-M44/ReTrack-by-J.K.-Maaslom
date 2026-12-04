@@ -80,7 +80,7 @@ require __DIR__ . '/../workspace/navigation.php';
     <section class="dashboard-card next-action">
         <h2>Final bill and customer pickup</h2>
         <p>Review billing, an agreed whole-ticket cancellation, or customer handover.</p>
-        <a class="secondary-btn" href="cash.php?ticket_id=<?= (int) $device['ticket_id'] ?>">Open billing and handover</a>
+        <a class="secondary-btn" href="cash.php?ticket_id=<?= (int) $device['ticket_id'] ?>" data-rt-full-page>Open billing and handover</a>
     </section>
     <?php endif; ?>
     <?php
