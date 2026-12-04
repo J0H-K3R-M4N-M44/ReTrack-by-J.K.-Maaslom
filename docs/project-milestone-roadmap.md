@@ -109,7 +109,7 @@
 
 ## Separate scope gate — optional enhancements
 **Issue:** [#75](../issues/75)  
-Do not implement warranty, purchasing, asset maintenance, customer feedback, extra exports or other optional features until each is mapped to an approved EDP requirement. This is an assessment gate, not a feature-delivery milestone.
+See [EDP scope reconciliation](edp-scope-reconciliation.md) for the candidate-by-candidate disposition. This is an assessment gate, not a feature-delivery milestone. Do not implement excluded proposals without a new, traceable EDP requirement.
 
 ## Execution order
 
