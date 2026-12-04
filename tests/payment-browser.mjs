@@ -445,6 +445,30 @@ try {
   assert.equal(authorizedDownload.status(),200);
   assert.match(authorizedDownload.headers()['content-disposition']||'',/attachment;/);
   assert.equal(authorizedDownload.headers()['cache-control']?.includes('no-store'),true);
+
+  // An unrelated third branch must not reach either side's private records.
+  const authorizedIntake = await manager.context().request.get(
+    base + '/admin/intake_evidence.php?ticket=' + fixture.ticket + '&kind=signed_form');
+  assert.equal(authorizedIntake.status(),200,'Assigned source manager must read issued intake evidence.');
+  const unrelatedManager = await login('unrelated_manager',1440);
+  const unrelatedIntake = await unrelatedManager.context().request.get(
+    base + '/admin/intake_evidence.php?ticket=' + fixture.ticket + '&kind=signed_form');
+  assert.equal(unrelatedIntake.status(),404,'Unrelated branch must not read private intake evidence.');
+  const unrelatedStock = await unrelatedManager.context().request.get(base+'/admin/'+lossEvidenceUrl);
+  assert.equal(unrelatedStock.status(),404,'Unrelated branch must not read private transfer evidence.');
+  for (const route of [
+    '/admin/reports.php?branch=' + fixture.branch,
+    '/admin/inventory.php?branch=' + fixture.branch,
+    '/admin/stocktaking.php?branch=' + fixture.branch,
+    '/admin/acquisition_costs.php?branch=' + fixture.branch,
+    '/admin/parts_transfers.php?branch=' + fixture.branch,
+  ]) {
+    const response = await unrelatedManager.context().request.get(base + route);
+    assert.equal(response.status(),403,
+      'Unrelated branch must not directly open another branch operational endpoint: ' + route);
+  }
+  await unrelatedManager.context().close();
+
   const reviewer = await login('loss_reviewer',1440);
   const reviewerDownload = await reviewer.context().request.get(base+'/admin/'+lossEvidenceUrl);
   assert.equal(reviewerDownload.status(),200,'Origin reviewer cannot inspect destination evidence.');
