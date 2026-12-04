@@ -20,14 +20,6 @@ if (!$user || !deliveryCanManage($user)) {
     exit();
 }
 
-// One shared limiter caps total persistent tile-cache growth across all staff/IPs.
-if (!reserveLoginAttempt('tile-cache-global', $_SERVER['REMOTE_ADDR'] ?? 'unknown')) {
-    http_response_code(429);
-    header('Retry-After: 900');
-    echo json_encode(['ok' => false, 'error' => 'Tile caching is temporarily rate limited']);
-    exit();
-}
-
 $payload = json_decode((string) file_get_contents('php://input'), true);
 if (!is_array($payload)) {
     $payload = $_POST;
@@ -36,6 +28,14 @@ if (!is_array($payload)) {
 if (!csrfIsValid((string) ($payload['csrf_token'] ?? ''))) {
     http_response_code(403);
     echo json_encode(['ok' => false, 'error' => 'A valid session token is required']);
+    exit();
+}
+
+// One shared limiter caps total persistent tile-cache growth across all staff/IPs.
+if (!reserveLoginAttempt('tile-cache-global', $_SERVER['REMOTE_ADDR'] ?? 'unknown')) {
+    http_response_code(429);
+    header('Retry-After: 900');
+    echo json_encode(['ok' => false, 'error' => 'Tile caching is temporarily rate limited']);
     exit();
 }
 
