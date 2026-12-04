@@ -22,16 +22,17 @@ async function press(page, name) {
   await page.getByRole('button', { name, exact: true }).click();
 }
 async function captureReview(page, fileName) {
-  const dialogue = page.locator('dl.staff-review');
-  const reviewCount = await dialogue.count();
+  const confirm = page.locator('form button[name="intent"][value="save"]');
+  const reviewCount = await confirm.count();
   if (reviewCount !== 1) {
     await page.screenshot({ path: shot('debug-' + fileName), fullPage: true });
   }
   assert.equal(reviewCount, 1,
     'Expected one active review dialogue: ' + fileName + ' — ' +
     (await page.locator('body').innerText()).slice(-1800));
-  assert.equal(await dialogue.locator('form button[name="intent"][value="save"]').count(), 1,
-    'Review dialogue must expose exactly one final confirmation action: ' + fileName);
+  const dialogue = confirm.locator('xpath=ancestor::section[contains(@class,"dashboard-card")][1]');
+  assert.equal(await dialogue.count(), 1,
+    'Review confirmation must be inside exactly one review card: ' + fileName);
   await dialogue.scrollIntoViewIfNeeded();
   await dialogue.screenshot({ path: shot(fileName) });
 }
