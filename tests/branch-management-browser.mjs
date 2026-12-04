@@ -88,17 +88,7 @@ try {
     'The new branch must have one identifiable map marker');
   // Click the visible marker surface; Leaflet handles the bubbled click on its icon.
   const markerSurface = createdBranchPin.locator('.rt-map-pin');
-  const markerBox = await markerSurface.boundingBox();
-  console.log('New branch marker box:', markerBox,
-    'marker text:', await markerSurface.innerText(),
-    'map dimensions:', await sharedMap.evaluate(element => ({
-      width: element.clientWidth, height: element.clientHeight,
-      overflow: getComputedStyle(element).overflow,
-    })));
   await markerSurface.click({ force: true });
-  console.log('Leaflet popup after marker click:',
-    await page.locator('#branch-shared-map .leaflet-popup').count(),
-    await page.locator('#branch-shared-map .leaflet-popup-content').allInnerTexts());
   await page.locator('#branch-shared-map .leaflet-popup-content').getByText(name).waitFor();
   assert((await page.locator('#branch-shared-map .leaflet-popup-content').textContent()).includes(name),
     'Map marker popup should show the newly created branch name');
