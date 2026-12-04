@@ -13,6 +13,7 @@ if (PHP_SAPI !== 'cli') {
 
 require_once __DIR__ . '/../app/db.php';
 require_once __DIR__ . '/../app/payments/repository.php';
+require_once __DIR__ . '/../app/intake/evidence.php';
 
 $pdo = getPDO();
 if (!str_starts_with((string) $pdo->query('SELECT DATABASE()')->fetchColumn(), 'repairtrack_test_')) {
@@ -505,6 +506,34 @@ if ($browserFixture) {
     stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
         [$receivingManagerId,$transferBranch]);
     $emails['receiving_manager'] = $receivingManagerEmail;
+
+    // Third branch actor is intentionally unrelated to both ends of the transfer.
+    $unrelatedBranch = insertFixture($pdo,
+        'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
+        [$run.'-UNRELATED','Unrelated security-test branch']);
+    $unrelatedManagerEmail = "$run-unrelated-manager@example.test";
+    $unrelatedManagerId = insertFixture($pdo,
+        "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'MANAGER')",
+        ['Unrelated Branch Manager',$unrelatedManagerEmail,$hash]);
+    stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
+        [$unrelatedManagerId,$unrelatedBranch]);
+    $emails['unrelated_manager'] = $unrelatedManagerEmail;
+
+    // Supply genuine private intake evidence so HTTP tests can distinguish an
+    // authorized 200 from the uniform 404 returned to an unrelated branch.
+    $intakeEvidenceName = bin2hex(random_bytes(24)).'.png';
+    $intakeEvidenceBytes = base64_decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5FoAAAAASUVORK5CYII=',
+        true
+    );
+    if ($intakeEvidenceBytes === false ||
+        file_put_contents(intakeEvidencePath($intakeEvidenceName), $intakeEvidenceBytes) === false) {
+        throw new RuntimeException('Could not prepare private intake evidence fixture.');
+    }
+    @chmod(intakeEvidencePath($intakeEvidenceName), 0600);
+    $pdo->prepare('UPDATE repair_tickets SET terms_signature_path=? WHERE ticket_id=?')
+        ->execute([$intakeEvidenceName,$ticket]);
+
     $lossReviewerEmail = "$run-independent-origin@example.test";
     $lossReviewerId = insertFixture($pdo,
         "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'MANAGER')",
