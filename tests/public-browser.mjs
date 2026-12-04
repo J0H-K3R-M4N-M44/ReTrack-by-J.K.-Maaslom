@@ -178,10 +178,10 @@ try {
   console.log('Manager workspace role:', await page.locator('.rt-side-user small').innerText());
   const primaryNavigation = page.locator('.rt-side nav').first();
   console.log('Manager primary navigation:', await primaryNavigation.innerText());
-  // The rail may display icons only at this viewport, but its links remain
-  // real navigation targets. Exercise the destination directly instead of
-  // asserting that the sidebar must expand first.
-  const repairQueueLink = primaryNavigation.locator('a').filter({ hasText: 'Repair queue' });
+  // Use the accessible workspace menu as the deterministic navigation path;
+  // the fixed sidebar may be visually hidden at the runner's effective width.
+  await page.locator('#rt-menu summary').click();
+  const repairQueueLink = page.locator('#rt-menu nav a[href$="view=queue"]');
   await repairQueueLink.waitFor({ state: 'visible' });
   await repairQueueLink.click();
   await page.locator('#queue-status').selectOption('DIAGNOSING');
