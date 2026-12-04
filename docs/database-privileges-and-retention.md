@@ -125,7 +125,7 @@ Actual grants, backup retention, trigger definers and restore capability cannot 
 
 The current candidate is `integrity-review-2026-12-04`. Its automated disposable recovery test restores the SQL database and the separate private intake/inventory evidence directories into a new schema and new paths, then compares table inventories, row counts, the completed repair/custody/payment fixture and SHA-256 file manifests.
 
-The latest completed full recovery checkpoint is `dc3bfd65b1b2f400aff94043fee11013b16c586c`; its restore job verified 56 base tables and matching private evidence hashes. The full workflow results are recorded in [mvp-recovery-rehearsal.md](mvp-recovery-rehearsal.md).
+The latest completed full recovery checkpoint is `22dea07e8ae3512766b27f400cf623a8381d798d`; its restore job verified 56 base tables and matching private evidence hashes. The full workflow results are recorded in [mvp-recovery-rehearsal.md](mvp-recovery-rehearsal.md).
 
 ### Project scope clarification
 
