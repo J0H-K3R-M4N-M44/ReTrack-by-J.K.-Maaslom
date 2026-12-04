@@ -193,7 +193,7 @@ This is **schema and policy preparation only**, not activation of the approved r
 
 ## Latest integration recheck — 4 December 2026
 
-**Integration branch code checkpoint:** `742fa2bc9b421cbd05081531490f4fd336c14219` (latest source/test checkpoint at this addendum)  
+**Integration branch code checkpoint:** `dab7cd48b630edcb380fd8d8db1dd9f4f9ac698e` (latest source/test checkpoint at this addendum)  
 **Main remains unchanged:** `685c55885f9271cf5f19312f5b43561405b953dc`  
 **CI:** exact-head PHP shop, staff activity, and MVP dashboard runs are queued/in progress for the current checkpoint. Earlier intermediate runs exposed and helped correct defects; no all-green claim is made here.
 
@@ -211,6 +211,7 @@ This addendum supersedes earlier statements in this document that the integratio
 8. **Customer delivery / internal device-transfer coupling:** customer COD delivery had reused the internal device-transfer authorization helper. Separating the helpers restores the assigned Courier's customer-delivery execution while keeping branch-to-branch dispatch and whole-ticket responsibility with Branch Managers.
 9. **Courier transfer scope:** the approved device-handover workflow includes physical receipt at an explicitly assigned destination branch. A narrow `inventory.transfer.receive` capability now permits Courier receipt only; dispatch and repair-responsibility acceptance remain Branch Manager-only. The workspace hides dispatch and acceptance controls from Couriers, and stock-parts transfers remain unavailable to Couriers.
 10. **Cash workspace role boundary:** canonical Branch Managers can now open final-bill issuance; counter payment and pickup controls are limited to Front Desk capabilities. Direct void/correction/refund mutation remains a separate unresolved financial maker-checker blocker.
+11. **Private inventory evidence denial:** upload, list and download authorization failures now return a generic unavailable response, avoiding disclosure of private investigation existence to unauthorized roles or branches. The underlying branch and capability checks remain enforced.
 
 ### Remaining critical integration blocker
 
