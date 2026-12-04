@@ -48,3 +48,32 @@ These are report-scope gaps, not proof of incorrect source ledgers. Any new metr
 - Keep the intake-to-return label and add repair-start duration only when its lifecycle semantics are approved and testable from recorded events.
 
 No production changes, deployment, merge, or manual UAT was performed.
+
+## Phase 3 report UI, role and accessibility verification — 4 December 2026
+
+### Clarified financial label
+
+The Front Desk KPI label is now **Gross counter receipts** rather than the ambiguous “Cash collected”. Its hint states that it counts recorded counter-cash payments on PHP bills, excludes refunds from the historical receipt total, and is not a signed drawer close. The underlying calculation is unchanged.
+
+### Browser acceptance now enforced for the complete report matrix
+
+The existing comprehensive `tests/reports-browser.mjs` suite was previously present but was not invoked by the demand-report workflow. It is now wired into `.github/workflows/demand-analytics-browser.yml` alongside the demand-category browser checks. The workflow creates only a disposable MySQL schema and synthetic users/transactions.
+
+The expanded report browser suite verifies:
+
+- Guest redirection; administrator/manager and technician/front-desk report navigation; Viewer, Courier and Intake Agent denial; no-branch state.
+- Branch and period filters, all-assigned-branch behavior, invalid/inactive/unassigned branch denial, and preservation of filters through pagination.
+- Report totals, current status/workload summaries, daily figures, empty states, 7/30/90-day selection, chart buckets and no-JavaScript pagination.
+- Touch interaction with chart details, keyboard operation of chart details, visible keyboard focus, main landmark, single primary heading, labelled period filter, named daily-table region, table caption and scoped column headers.
+- Responsive overflow at 1280, 1024, 768, 430, 390, 360 and 320 CSS pixels; mobile Front Desk and technician views; browser runtime errors.
+- The Front Desk financial label must say “Gross counter receipts” and must not imply “Cash collected” or a signed cash-up.
+
+This is automated browser evidence, not a human screen-reader or contrast audit. It does not establish WCAG conformance. The CSS defines a visible focus outline, and the browser suite exercises keyboard focus; manual assistive-technology review remains unverified and is not represented as passed.
+
+### Inventory report boundary
+
+No consolidated inventory movement report or complete on-hand asset valuation has been added. Current tests reconcile operational inventory source records and specific movement workflows, but the UI does not expose an opening-balance + movement = closing-balance report per branch/SKU. No approved EDP criterion currently authorizes adding that reporting feature. Record this as a known scope gap, not as completed reporting, and do not substitute an estimated value for unknown acquisition cost.
+
+### Phase 3 disposition
+
+Report calculation, access scope, navigation, filter/pagination behavior, empty states, responsive layout and report-page keyboard/semantic checks now have automated acceptance coverage in the branch CI workflow. Remaining limitations are the absent consolidated inventory report, no complete asset valuation, no net counter-cash report, no repair-start-to-completion metric, and no manual screen-reader/contrast assessment. Do not close #73 until the latest browser workflow passes and the broader operational-screen accessibility/responsive evidence is reconciled with the approved EDP requirements.
