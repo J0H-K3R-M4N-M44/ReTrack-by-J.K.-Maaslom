@@ -298,6 +298,20 @@ try {
     // Reconcile platform dashboard KPIs and paged lists independently to source rows.
     $dashboardUserId = (int) $staff['manager']['user_id'];
     $dashboard = loadDashboardData($pdo, [], $dashboardUserId);
+    $overviewOnly = loadDashboardData($pdo, [], $dashboardUserId, 'overview');
+    checkReport(isset($overviewOnly['pages']['queue']) &&
+        !isset($overviewOnly['pages']['customers']) && !isset($overviewOnly['pages']['drafts']) &&
+        $overviewOnly['status_counts'] !== [],
+        'Overview loads its queue and status data without querying customer or draft lists.');
+    $workbenchOnly = loadDashboardData($pdo, [], $dashboardUserId, 'workbench');
+    checkReport(isset($workbenchOnly['pages']['queue']) && isset($workbenchOnly['pages']['drafts']) &&
+        !isset($workbenchOnly['pages']['customers']) && $workbenchOnly['status_counts'] === [],
+        'Workbench loads queue and drafts without overview metrics or customer roster data.');
+    $customersOnly = loadDashboardData($pdo, [], $dashboardUserId, 'customers');
+    checkReport(isset($customersOnly['pages']['customers']) &&
+        !isset($customersOnly['pages']['queue']) && !isset($customersOnly['pages']['drafts']) &&
+        $customersOnly['status_counts'] === [],
+        'Customer tab loads only the customer roster dataset.');
     $expectedActive = $pdo->prepare("SELECT COUNT(*) FROM ticket_devices d
         JOIN repair_tickets t ON t.ticket_id=d.ticket_id
         WHERE t.record_stage='ISSUED' AND d.repair_status NOT IN ('DRAFT','COMPLETED','CANCELLED')
