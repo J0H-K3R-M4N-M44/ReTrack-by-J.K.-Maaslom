@@ -3,6 +3,7 @@ declare(strict_types=1);
 if (PHP_SAPI !== 'cli') exit(1);
 require_once __DIR__ . '/../app/db.php';
 require_once __DIR__ . '/../app/console/transfers.php';
+require_once __DIR__ . '/../app/console/repository.php';
 require_once __DIR__ . '/../app/public/tracking.php';
 require_once __DIR__ . '/../tools/simulation_data.php';
 $pdo=getPDO();
