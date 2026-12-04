@@ -48,6 +48,36 @@ jobs:
           php tests/auth-role-compatibility.php
           php tests/role-migration-contract.php
 
+  fresh-schema-regression:
+    name: Fresh schema, constraints, rollback and audit triggers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      MYSQL_PWD: root
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the complete schema into a new disposable database
+        run: |
+          set -euo pipefail
+          sudo systemctl start mysql
+          sed 's/^CREATE DATABASE IF NOT EXISTS repairtrack$/CREATE DATABASE IF NOT EXISTS repairtrack_test_ci_fresh/;s/^USE repairtrack;$/USE repairtrack_test_ci_fresh;/' database/schema.sql |
+            mysql -h 127.0.0.1 -u root
+          cat > config/config.php <<'PHP'
+          <?php
+          return [
+              'host' => '127.0.0.1',
+              'database' => 'repairtrack_test_ci_fresh',
+              'username' => 'root',
+              'password' => getenv('MYSQL_PWD'),
+              'migration_username' => 'root',
+              'migration_password' => getenv('MYSQL_PWD'),
+          ];
+          PHP
+      - name: Verify fresh install constraints, rollback and audit immutability
+        run: |
+          set -euo pipefail
+          php tests/database-integrity.php
+
   security-regression:
     name: Disposable authentication, session and throttle security tests
     runs-on: ubuntu-24.04
