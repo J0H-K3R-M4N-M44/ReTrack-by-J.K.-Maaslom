@@ -199,6 +199,20 @@ if (in_array('--financial-exceptions', $argv, true)) {
         'Approved exception must void the bill.',
     );
 
+    // Reissue the same still-open ticket after its prior bill was voided. This
+    // protects the full replacement path, not merely the void state transition.
+    $replacementTicket = cashPageTicket($pdo, $manager, $exceptionTicket);
+    $replacementVersion = cashTicketVersion($replacementTicket);
+    $replacementBill = cashIssueFinalBill(
+        $pdo, $manager['user_id'], $exceptionTicket, $replacementVersion,
+    );
+    expectResult($replacementBill !== $voidBill,
+        'A replacement bill must receive a new bill ID after an approved void.');
+    expectResult(cashBillDetails($pdo, $first, $voidBill)['bill_status'] === 'VOIDED',
+        'Issuing a replacement must not reactivate or overwrite the original voided bill.');
+    expectResult(cashBillDetails($pdo, $first, $replacementBill)['bill_status'] === 'ISSUED',
+        'Replacement bill must be issued as a separate bill record.');
+
     $primaryVersion = cashTicketVersion(cashPageTicket($pdo, $manager, $ticket));
     $primaryBill = cashIssueFinalBill($pdo, $manager['user_id'], $ticket, $primaryVersion);
     $primaryRecord = cashBillDetails($pdo, $first, $primaryBill);
