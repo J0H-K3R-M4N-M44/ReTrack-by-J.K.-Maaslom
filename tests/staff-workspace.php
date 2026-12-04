@@ -28,6 +28,15 @@ function workspaceDenied(callable $action): void
     }
     throw new RuntimeException('Expected rejection.');
 }
+$_SESSION['account_role'] = 'SUPER_ADMIN';
+workspaceCheck(accountHome() === 'dashboard.php', 'Canonical Super Admin must return to the platform dashboard.');
+$_SESSION['account_role'] = 'ADMIN';
+workspaceCheck(accountHome() === 'dashboard.php', 'Legacy Admin must retain the platform dashboard destination.');
+$_SESSION['account_role'] = 'BRANCH_MANAGER';
+workspaceCheck(accountHome() === 'staff_home.php', 'Branch Manager must return to the staff workspace.');
+$_SESSION['account_role'] = 'MANAGER';
+workspaceCheck(accountHome() === 'staff_home.php', 'Legacy Manager must return to the staff workspace.');
+unset($_SESSION['account_role']);
 $f = json_decode(
     file_get_contents(__DIR__ . '/console-fixture.json'),
     true,
