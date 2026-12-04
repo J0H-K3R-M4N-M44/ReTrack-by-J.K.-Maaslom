@@ -20,7 +20,7 @@ function staffReportDefinition(string $role): array
             'title' => 'Cash desk report',
             'scope' => 'Counter collections in pesos and device returns across your selected branches.',
             'metrics' => [
-                'cash_cents' => ['Cash collected', 'Gross counter payments on peso bills.'],
+                'cash_cents' => ['Gross counter receipts', 'Recorded counter-cash payments on peso bills; excludes refunds and is not a drawer close.'],
                 'payments' => ['Payments recorded', 'Each partial payment counts once.'],
                 'returned' => ['Devices returned', 'Recorded handovers to customers.'],
             ],
