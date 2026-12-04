@@ -188,9 +188,18 @@ try {
   await billingManager.screenshot({ path: correctionScreens + '/original-voided-bill-history-1440.png', fullPage: true });
   await billingManager.getByRole('link', { name: 'Prepare replacement bill' }).click();
   await billingManager.getByRole('heading', { name: 'Issue final bill' }).waitFor();
+  console.log('Replacement preparation route:', billingManager.url(),
+    'fixture ticket:', fixture.void_ticket, 'original bill:', fixture.void_bill);
   await billingManager.locator('[name=confirm]').check();
   await press(billingManager, 'Review bill issuance');
   await billingManager.screenshot({ path: correctionScreens + '/replacement-bill-review-1440.png', fullPage: true });
+  billingManager.on('response', (response) => {
+    if (response.request().method() === 'POST' && response.url().includes('/admin/cash.php')) {
+      console.log('Cash issue POST response:', response.status(),
+        'Location:', response.headers()['location'] || '(none)',
+        'Post intent:', response.request().postData()?.match(/intent=([^&]+)/)?.[1] || '(unknown)');
+    }
+  });
   await press(billingManager, 'Issue final bill');
   await billingManager.waitForURL('**/admin/cash.php?bill_id=*');
   const replacementUrl = billingManager.url();
