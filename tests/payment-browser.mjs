@@ -192,22 +192,22 @@ try {
 
   // A second manager is assigned only to the receiving branch. Direct reads must not
   // reveal source-branch tickets, evidence, reports, or operational records.
-  let receivingManager = await login('receiving_manager', 1440);
+  let crossBranchManager = await login('receiving_manager', 1440);
   const foreignTicket = fixture.ticket_id;
   const foreignDevice = fixture.device;
-  const foreignIntakeEvidence = await receivingManager.request.get(
+  const foreignIntakeEvidence = await crossBranchManager.request.get(
     base + '/admin/intake_evidence.php?ticket=' + foreignTicket + '&kind=photo');
   assert.equal(foreignIntakeEvidence.status(), 404,
     'A manager from another branch must not retrieve private intake evidence.');
-  const foreignTicketPage = await receivingManager.request.get(
+  const foreignTicketPage = await crossBranchManager.request.get(
     base + '/admin/ticket.php?id=' + foreignTicket);
   assert.equal(foreignTicketPage.status(), 404,
     'A manager from another branch must not open the ticket receipt or tracking controls.');
-  const foreignDevicePage = await receivingManager.request.get(
+  const foreignDevicePage = await crossBranchManager.request.get(
     base + '/admin/device.php?id=' + foreignDevice);
   assert.equal(foreignDevicePage.status(), 404,
     'A manager from another branch must not open operational device records.');
-  assert.equal((await receivingManager.request.get(
+  assert.equal((await crossBranchManager.request.get(
     base + '/admin/reports.php?branch=' + fixture.branch)).status(), 403,
     'A manager from another branch must not select a foreign branch report.');
   for (const route of [
@@ -216,13 +216,13 @@ try {
     '/admin/acquisition_costs.php?branch=' + fixture.branch,
     '/admin/parts_transfers.php?branch=' + fixture.branch,
   ]) {
-    const response = await receivingManager.request.get(base + route);
+    const response = await crossBranchManager.request.get(base + route);
     assert.equal(response.status(), 200,
       'Branch-scoped operational workspace should safely fall back to the manager assigned branch: ' + route);
     assert((await response.text()).includes('Browser receiving branch'),
       'A foreign branch query must not change the selected operational branch: ' + route);
   }
-  await receivingManager.context().close();
+  await crossBranchManager.context().close();
 
   // Dedicated Admin browser journey: void an unpaid bill, retain its history, then issue a replacement.
   const correctionScreens = process.env.RUNNER_TEMP + '/payment-correction-screens';
