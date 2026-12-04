@@ -23,9 +23,9 @@ The full synthetic single-ticket journey, SQL/private-evidence restore and exact
 
 `dc3bfd65b1b2f400aff94043fee11013b16c586c`
 
-- [MVP dashboard usability regression — 47306426539](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47306426539)
-- [Staff activity isolation — 47306426815](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47306426815)
-- [PHP shop workflow checks — 47306426364](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47306426364)
+- [MVP dashboard usability regression — 47320186680](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47320186680)
+- [Staff activity isolation — 47320178521](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47320178521)
+- [PHP shop workflow checks — 47320186582](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47320186582)
 
 The restore job compared **56 base tables**, matching names and row counts, the closed ticket, returned custody, the PHP 3,025 payment ledger, database-linked intake evidence and exact private-file SHA-256 hashes.
 
