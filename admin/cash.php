@@ -150,7 +150,7 @@ try {
             header('Location: cash.php?bill_id=' . (int) $existingBillId, true, 303);
             exit();
         }
-        if (in_array($user['role'], ['ADMIN', 'MANAGER'], true)) {
+        if (rtRoleHasCapability((string) $user['role'], 'billing.issue')) {
             $pageAction = requestText($_GET, 'cash_action') === 'cancel' ? 'cancel' : 'issue';
             $formKey = cashStartForm($pageAction, $ticketId, cashTicketVersion($ticket));
             $formState = $_SESSION['cash_forms'][$formKey];
