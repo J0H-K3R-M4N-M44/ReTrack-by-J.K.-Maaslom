@@ -735,7 +735,10 @@ try {
     fullPage: false,
   });
   await press(manager, 'Issue final bill');
-  await manager.getByRole('heading', { name: 'Record counter cash' }).waitFor();
+  await manager.getByRole('heading', { name: 'Counter action restricted' }).waitFor();
+  assert((await manager.locator('.dashboard-card').filter({hasText:'Counter action restricted'}).innerText())
+    .includes('Only Front Desk staff can record counter payments'),
+    'Branch Manager must not collect counter cash or complete customer pickup.');
 
   const cashier = await login('cashier', 360);
   const exceptionForbidden = await cashier.goto(base + '/admin/cash-exceptions.php');
