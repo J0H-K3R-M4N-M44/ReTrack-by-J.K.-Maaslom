@@ -171,11 +171,19 @@ function stockEvidenceSaveStaged(PDO $pdo, int $actor, string $type, int $caseId
         if ($status!=='PENDING') {
             throw new DomainException('Attach evidence before the investigation is independently decided.');
         }
-        stockEvidenceAuthorize($pdo,$actor,$case);
-        $assigned=stockRun($pdo,'SELECT branch_id FROM user_branch_assignments
-            WHERE user_id=? AND branch_id IN (?,?) LIMIT 1',
-            [$actor,(int)$case['from_branch_id'],(int)$case['to_branch_id']])->fetchColumn();
-        stockAuthorizeManager($pdo,$actor,(int)$assigned);
+        try {
+            stockEvidenceAuthorize($pdo,$actor,$case);
+            $assigned=stockRun($pdo,'SELECT branch_id FROM user_branch_assignments
+                WHERE user_id=? AND branch_id IN (?,?) LIMIT 1',
+                [$actor,(int)$case['from_branch_id'],(int)$case['to_branch_id']])->fetchColumn();
+            if (!$assigned) {
+                throw new DomainException('Evidence unavailable.');
+            }
+            stockAuthorizeManager($pdo,$actor,(int)$assigned);
+        } catch (DomainException) {
+            // Do not disclose whether a private investigation exists to an unauthorized role or branch.
+            throw new DomainException('Evidence unavailable.');
+        }
         $column=$type==='LOSS'?'loss_case_id':'recovery_id';
         $count=(int)stockRun($pdo,"SELECT COUNT(*) FROM stock_transfer_evidence
             WHERE $column=?",[$caseId])->fetchColumn();
