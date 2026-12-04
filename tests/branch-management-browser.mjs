@@ -86,8 +86,8 @@ try {
     .filter({ has: page.locator('.rt-map-pin').filter({ hasText: code.slice(0, 2) }) });
   assert.equal(await createdBranchPin.count(), 1,
     'The new branch must have one identifiable map marker');
-  // Click the Leaflet marker's interactive wrapper, not its decorative inner span.
-  await createdBranchPin.click({ force: true });
+  // Click the visible marker surface; Leaflet handles the bubbled click on its icon.
+  await createdBranchPin.locator('.rt-map-pin').click({ force: true });
   await page.locator('#branch-shared-map .leaflet-popup-content').getByText(name).waitFor();
   assert((await page.locator('#branch-shared-map .leaflet-popup-content').textContent()).includes(name),
     'Map marker popup should show the newly created branch name');
