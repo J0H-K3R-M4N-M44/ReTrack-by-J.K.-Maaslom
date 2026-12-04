@@ -50,12 +50,13 @@ Executed on an isolated PHP 8.3.6 / MariaDB 10.11.14 runtime with a disposable d
 - Injected device-write failure rolls back the customer and ticket transaction.
 - Unicode password limits, password reset and token reuse rejection.
 - Account attempt limit and administrator creation CLI.
+- Public password-reset throttling by client IP and normalized email; the sixth same-address request is rejected with HTTP 429 and a 15-minute Retry-After.
 - Real browser login without an artificial delay; tab links and reload state; pagination.
 - Enter navigation, server review, tampered review rejection, duplicate submission rejection, editing and mobile width.
 - POST logout, CSRF failures, idle-session expiry, JavaScript-disabled login/intake/navigation.
 - Injected dashboard query failure, missing recovery configuration, recovery email captured by a local sink, and reset through the browser.
 
-Mail tests use a local sink and never contact an external provider. MySQL 8 and the user's Windows/XAMPP installation have not been exercised in this environment.
+Mail tests use a local sink and never contact an external provider. The admin recovery browser suite is integrated into `.github/workflows/staff-activity.yml` under `admin-auth-recovery`; it uses a disposable database and a local sendmail capture script. CI verifies the code on its Linux PHP/MariaDB runner. MySQL 8 is not separately certified by this milestone. A Windows/XAMPP-specific rehearsal is not a project requirement.
 
 ### Repeating tests
 
@@ -63,7 +64,7 @@ Use a disposable copy of the site and a fresh database named `repairtrack_test_a
 
 Run `php tests/admin-intake.php` once against the fresh fixture. It deliberately inserts and edits records. Run `node tests/login-regression.cjs` from the site root for the small JavaScript regression check.
 
-For `tests/admin-browser.mjs`, install `playwright-core`, provide `CHROME_PATH`, and serve the disposable PHP copy locally. Set `REPAIRTRACK_TEST_URL`, `REPAIRTRACK_TEST_SITE`, `REPAIRTRACK_SESSION_DIR` and `REPAIRTRACK_MAIL_LOG`. Configure PHP `session.save_path` to that disposable session directory and `sendmail_path` to a local mail-capture script. Create `cli-admin@example.test` with `php tools/create_admin.php` before the browser suite. Use the fixture password `DemoRepair2026!`. The browser suite temporarily modifies the disposable configuration and dashboard query file to test failures, restores those files in `finally` blocks, ages its test session, and writes a mobile screenshot. Recreate the disposable database before a full rerun.
+For a manual repeat of `tests/admin-browser.mjs`, install `playwright-core`, provide `CHROME_PATH`, and serve the disposable PHP copy locally. Set `REPAIRTRACK_TEST_URL`, `REPAIRTRACK_TEST_SITE`, `REPAIRTRACK_SESSION_DIR` and `REPAIRTRACK_MAIL_LOG`. Configure PHP `session.save_path` to that disposable session directory and `sendmail_path` to a local mail-capture script. Create `cli-admin@example.test` with `php tools/create_admin.php` before the browser suite. Use the fixture password `DemoRepair2026!`. The browser suite temporarily modifies the disposable configuration and dashboard query file to test failures, restores those files in `finally` blocks, ages its test session, and writes a mobile screenshot. Recreate the disposable database before a full rerun.
 
 ## Remaining work
 
