@@ -44,7 +44,7 @@ No separate CSV/PDF report-export endpoint was identified in the reviewed PHP ro
 - `tests/cod-delivery.php`: courier assigned-run, location and remittance boundaries.
 - `tests/mvp-single-ticket-journey.php`: synthetic service journey through intake, customer portal, technician, quote, QA, bill, partial/full payment and pickup.
 
-The direct browser suite now creates an authenticated Branch Manager on a third, unrelated branch and directly requests private intake evidence, private transfer evidence, branch reports, inventory, stocktaking, acquisition costs and parts transfers. It asserts the assigned source manager can read real intake evidence, while the unrelated actor receives the uniform 404 for private evidence and 403 for operational pages. Existing service-level cross-branch tests remain complementary. These new HTTP assertions are pending the current exact-head CI run.
+The direct browser suite now creates an authenticated Branch Manager on a third, unrelated branch and directly requests private intake evidence, private transfer evidence, branch reports, inventory, stocktaking, acquisition costs and parts transfers. It asserts the assigned source manager can read real intake evidence, while the unrelated actor receives the uniform 404 for private evidence and 403 when selecting a foreign report branch. Operational workspace pages fail closed by falling back to the actor's own assigned branch; the browser test asserts the returned page identifies only that assigned branch. Existing service-level cross-branch tests remain complementary. These new HTTP assertions are pending the current exact-head CI run.
 
 ## Session and request invariants
 
