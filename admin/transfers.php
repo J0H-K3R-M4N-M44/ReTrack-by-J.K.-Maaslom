@@ -7,9 +7,8 @@ require_once __DIR__ . '/../app/authorization/policy.php';
 startAppSession();
 $user = requireAccount();
 $role = (string) $user['role'];
-if (!rtRoleHasCapability($role, 'inventory.transfer.manage') &&
-    !rtRoleHasCapability($role, 'delivery.run.execute')) {
-    unavailablePage('Your role cannot manage or execute device transfers.', 403);
+if (!rtRoleHasCapability($role, 'inventory.transfer.manage')) {
+    unavailablePage('Only an assigned Branch Manager can manage branch-to-branch device transfers.', 403);
 }
 header('Cache-Control: no-store, private');
 $id = (int)$user['user_id'];
