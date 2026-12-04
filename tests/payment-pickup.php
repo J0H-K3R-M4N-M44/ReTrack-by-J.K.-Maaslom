@@ -711,9 +711,11 @@ $secondView = cashBillDetails($pdo,$second,$bill);
 $firstPaymentKey = bin2hex(random_bytes(32));
 cashRecordPayment($pdo,$first['user_id'],$bill,$firstView['version'],'40.00',$firstPaymentKey);
 // Replay the exact submission with the stale form version and identical idempotency key.
+// The service must return success without creating a second receipt or audit event.
+cashRecordPayment($pdo,$first['user_id'],$bill,$firstView['version'],'40.00',$firstPaymentKey);
 expectRefusal(
-    fn() => cashRecordPayment($pdo,$first['user_id'],$bill,$firstView['version'],'40.00',$firstPaymentKey),
-    'bill changed',
+    fn() => cashRecordPayment($pdo,$first['user_id'],$bill,$firstView['version'],'41.00',$firstPaymentKey),
+    'already used for different payment data',
 );
 $replayedPaymentQuery = $pdo->prepare('SELECT COUNT(*) FROM repair_bill_payments WHERE request_key=?');
 $replayedPaymentQuery->execute([$firstPaymentKey]);
