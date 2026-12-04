@@ -238,8 +238,12 @@ function stockEvidenceUpload(PDO $pdo, int $actor, string $type, int $caseId, ar
 
 function stockEvidenceList(PDO $pdo, int $actor, string $type, int $caseId): array
 {
-    $case=stockEvidenceCase($pdo,$type,$caseId);
-    stockEvidenceAuthorize($pdo,$actor,$case);
+    try {
+        $case=stockEvidenceCase($pdo,$type,$caseId);
+        stockEvidenceAuthorize($pdo,$actor,$case);
+    } catch (DomainException) {
+        throw new DomainException('This evidence file is unavailable.');
+    }
     $column=$type==='LOSS'?'loss_case_id':'recovery_id';
     return stockRun($pdo,"SELECT evidence_id,original_filename,mime_type,file_bytes,uploaded_at
         FROM stock_transfer_evidence WHERE $column=?
@@ -254,7 +258,11 @@ function stockEvidenceRead(PDO $pdo, int $actor, int $id): array
     if (!$record) throw new DomainException('This evidence file is unavailable.');
     $type=$record['loss_case_id']===null?'RECOVERY':'LOSS';
     $caseId=(int)($record['loss_case_id'] ?? $record['recovery_id']);
-    stockEvidenceAuthorize($pdo,$actor,stockEvidenceCase($pdo,$type,$caseId));
+    try {
+        stockEvidenceAuthorize($pdo,$actor,stockEvidenceCase($pdo,$type,$caseId));
+    } catch (DomainException) {
+        throw new DomainException('This evidence file is unavailable.');
+    }
     $path=stockEvidencePath((string)$record['stored_name']);
     if (is_link($path) || !is_file($path) || !is_readable($path)) {
         throw new DomainException('This evidence file is unavailable.');
