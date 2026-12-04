@@ -260,6 +260,7 @@ try {
     },
   });
   assert.equal(sixthWrite.status(), 429, 'Sixth customer write for one tracking token must be throttled');
+  assert.equal(sixthWrite.headers()['retry-after'], '900');
   assert((await sixthWrite.text()).includes('Too many messages or service requests'));
 
   assert.deepEqual(browserErrors, []);
