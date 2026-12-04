@@ -47,6 +47,7 @@ if (migrationHasColumn($pdo, 'customer_interaction_threads', 'request_category')
     $pdo->exec('ALTER TABLE customer_interaction_threads DROP COLUMN request_category');
 }
 $pdo->exec('DROP TABLE IF EXISTS password_reset_tokens');
+$pdo->exec('DROP TABLE IF EXISTS repair_bill_exception_requests');
 $pdo->exec('DROP TABLE IF EXISTS repair_bill_payments');
 $pdo->exec('ALTER TABLE branches DROP COLUMN latitude, DROP COLUMN longitude');
 $pdo->exec(
@@ -94,6 +95,7 @@ migrationAssert(
 migrationAssert(migrationHasColumn($pdo, 'customer_interaction_threads', 'request_category'),
     'Customer request category column missing after upgrade');
 migrationAssert(migrationHasTable($pdo, 'repair_qa_reviews'), 'Independent QA review table missing');
+migrationAssert(migrationHasTable($pdo, 'repair_bill_exception_requests'), 'Financial exception request table missing after upgrade');
 migrationAssert(migrationHasTable($pdo, 'delivery_runs'), 'COD delivery runs missing');
 migrationAssert(migrationHasTable($pdo, 'delivery_run_items'), 'COD delivery items missing');
 migrationAssert(migrationHasTable($pdo, 'delivery_attempts'), 'COD delivery attempts missing');
