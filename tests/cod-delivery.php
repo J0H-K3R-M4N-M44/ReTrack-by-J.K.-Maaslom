@@ -220,6 +220,21 @@ codAssert($publicProgress['status'] === 'COMPLETED' &&
     'Customer tracking did not show the completed COD delivery.');
 codAssert($payment['payment_method'] === 'CASH_ON_DELIVERY' && $payment['amount'] === '125.00' &&
     (int) $payment['delivery_attempt_id'] > 0, 'COD payment was not uniquely linked to its successful attempt.');
+$codLedger = $pdo->query('SELECT a.cash_received, r.expected_amount, p.amount,
+        p.payment_method, p.delivery_attempt_id
+    FROM delivery_cash_remittances r
+    JOIN delivery_attempts a ON a.delivery_run_id=r.delivery_run_id AND a.outcome=\'DELIVERED\'
+    JOIN repair_bill_payments p ON p.delivery_attempt_id=a.delivery_attempt_id
+    WHERE r.delivery_run_id=' . (int) $run)->fetch();
+codAssert($codLedger && $codLedger['cash_received'] === '125.00' &&
+    $codLedger['amount'] === '125.00' && $codLedger['expected_amount'] === '125.00' &&
+    $codLedger['payment_method'] === 'CASH_ON_DELIVERY' &&
+    (int) $codLedger['delivery_attempt_id'] === (int) $payment['delivery_attempt_id'],
+    'COD attempt, bill payment and courier remittance must reconcile to one exact collection.');
+$counterRows = (int) $pdo->query('SELECT COUNT(*) FROM repair_bill_payments
+    WHERE bill_id=' . (int) $bill . ' AND payment_method=\'COUNTER_CASH\'')->fetchColumn();
+codAssert($counterRows === 0, 'COD must not be double-counted as a counter payment.');
+
 $closed = $pdo->query('SELECT case_state,closure_outcome FROM repair_tickets WHERE ticket_id=' . $ticket)->fetch();
 $handedOver = $pdo->query('SELECT repair_status,custody_state,physical_location_id FROM ticket_devices WHERE ticket_device_id=' . $device)->fetch();
 codAssert($closed['case_state'] === 'CLOSED' && $closed['closure_outcome'] === 'ALL_COMPLETED',
@@ -288,6 +303,8 @@ codAssert($codBillRefunded['refund_due_cents'] === 0 &&
 $remittanceAfterRefund = $pdo->query('SELECT remittance_status,expected_amount,counted_amount
     FROM delivery_cash_remittances WHERE delivery_run_id=' . $run)->fetch();
 codAssert($remittanceAfterRefund['remittance_status'] === 'REVIEWED' &&
+    $remittanceAfterRefund['expected_amount'] === '125.00' &&
+    $remittanceAfterRefund['counted_amount'] === '124.00' &&
     $remittanceAfterRefund['expected_amount'] === '125.00' &&
     $remittanceAfterRefund['counted_amount'] === '124.00',
     'Customer refund changed the separately reviewed courier remittance.');
