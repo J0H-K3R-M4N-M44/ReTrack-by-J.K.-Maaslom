@@ -26,6 +26,33 @@ async function login(page, email, password) {
   await page.getByRole('button', { name: 'Login', exact: true }).click();
 }
 try {
+  // Exercise direct unauthenticated access rather than relying on hidden navigation.
+  const anonymous = await pageFor();
+  const protectedAdminRoutes = [
+    'acquisition_costs.php','activity.php','audit-history.php','branches.php',
+    'cash-exceptions.php','cash.php','customer-interactions.php','dashboard.php',
+    'deliveries.php','device.php','intake_create.php','intake_evidence.php?ticket=1&kind=photo',
+    'intake_issue.php','inventory.php','learning.php','locations.php','mail_outbox.php',
+    'part_requests.php','parts_transfers.php','quote.php','reports.php','staff.php',
+    'staff_home.php','stock_evidence.php?id=1','stocktaking.php','ticket.php?id=1','transfers.php',
+  ];
+  for (const route of protectedAdminRoutes) {
+    const response = await anonymous.request.get(url + '/admin/' + route, { maxRedirects: 0 });
+    assert.equal(response.status(), 302,
+      'Unauthenticated direct GET must redirect to sign-in: ' + route + ' (got ' + response.status() + ')');
+  }
+  assert.equal((await anonymous.request.get(url + '/admin/logout.php', { maxRedirects: 0 })).status(), 405,
+    'Logout must reject GET.');
+  assert.equal((await anonymous.request.get(url + '/api/all_courier_locations.php')).status(), 403,
+    'Unauthenticated API reads must be denied.');
+  assert.equal((await anonymous.request.get(url + '/api/get_location.php?ticket_id=1')).status(), 403,
+    'Unauthenticated delivery location reads must be denied.');
+  assert.equal((await anonymous.request.post(url + '/api/courier_location.php', { data: {} })).status(), 403,
+    'Unauthenticated courier location writes must be denied.');
+  assert.equal((await anonymous.request.post(url + '/api/cache_viewport_tiles.php', { data: {} })).status(), 403,
+    'Unauthenticated tile-cache writes must be denied.');
+  await anonymous.close();
+
   const page = await pageFor({ javaScriptEnabled: false });
   await login(page, 'admin@example.test', 'DemoRepair2026!');
   await page.waitForURL('**/dashboard.php');
@@ -104,7 +131,7 @@ try {
   const superAdminRecord = await manager.request.get(url + '/admin/staff.php?id=1');
   assert.equal(superAdminRecord.status(), 409,
     'Branch Manager must not load or edit the Super Admin account.');
-  console.log('PASS: staff lifecycle, branch-scoped governance, role restrictions, CSRF, replay and mobile layout.');
+  console.log('PASS: unauthenticated direct route/API access, staff lifecycle, branch-scoped governance, role restrictions, CSRF, replay and mobile layout.');
 } finally {
   await browser.close();
 }
