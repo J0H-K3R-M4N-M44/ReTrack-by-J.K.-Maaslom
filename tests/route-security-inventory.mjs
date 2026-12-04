@@ -24,6 +24,12 @@ const publicAdminRoutes = new Set([
   'activate.php','forgot_password.php','login.php','reset_password.php',
 ]);
 const sessionBoundAdminRoutes = new Set(['logout.php']);
+const declaredMutations = new Set([
+  ...mutationRoutes.map((file) => 'admin/' + file),
+  'api/cache_viewport_tiles.php',
+  'api/courier_location.php',
+  'track.php',
+]);
 const root = process.cwd();
 
 function phpFiles(directory) {
@@ -68,6 +74,20 @@ for (const file of ['all_courier_locations.php','get_location.php']) {
   const code = source('api/' + file);
   assert(code.includes('currentAccount()'), 'Staff API path must reload active account state: ' + file);
 }
+
+// Discover POST/upload handlers from the actual entry-point sources and require
+// every one to be represented in the explicit mutation inventory.
+const allEntryPoints = [
+  ...adminRoutes.map((file) => 'admin/' + file),
+  ...apiRoutes.map((file) => 'api/' + file),
+  ...rootRoutes,
+];
+const detectedMutations = allEntryPoints.filter((file) =>
+  /\$_POST\b|\$_FILES\b|move_uploaded_file\s*\(|REQUEST_METHOD[\s\S]{0,80}POST/.test(source(file))
+);
+assert.deepEqual([...detectedMutations].sort(), [...declaredMutations].sort(),
+  'State-changing PHP entry points changed. Review the mutation inventory and direct-request tests.');
+
 assert(source('api/tiles.php').includes("$_SERVER['REQUEST_METHOD']") &&
   source('api/tiles.php').includes("'GET'"),
   'Public map tile endpoint must remain read-only.');
