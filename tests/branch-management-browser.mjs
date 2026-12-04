@@ -1,4 +1,4 @@
-// Branch map assertion follows the actual rendered Leaflet marker DOM.
+// Branch map regression counts the actual custom RepairTrack Leaflet pin elements.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { chromium } from 'playwright-core';
