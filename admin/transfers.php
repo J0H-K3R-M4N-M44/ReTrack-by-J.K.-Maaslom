@@ -68,7 +68,7 @@ $currentSection = 'handovers';
 <main id="rt-main" class="staff-page workspace rt-content" tabindex="-1">
 <header class="staff-heading rt-page-head">
 <div><p class="eyebrow">RepairTrack · Branch operations</p><h1>Device handovers</h1>
-<p>Dispatch devices between branches and record receipt or discrepancies.</p></div>
+<p>Branch Managers dispatch devices; assigned Couriers confirm receipt or report discrepancies.</p></div>
 </header>
 <?php if ($notice): ?><p role="status"><?= h($notice) ?></p><?php endif; ?>
 <?php if ($error): ?><p role="alert"><?= h($error) ?></p><?php endif; ?>
