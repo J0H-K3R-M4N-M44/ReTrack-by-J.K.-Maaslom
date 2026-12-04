@@ -27,3 +27,15 @@ Do **not** deploy or merge a release candidate if an authorized audit identifies
 5. Close each register row only after remediation, repeatable verification and owner sign-off. Revalidate on the **deployed commit** rather than inferring safety from a development branch.
 
 **Current boundary:** this register authorizes documentation and safe local testing only. It does not authorize changes to production files, customer data, migrations, account permissions or live traffic.
+
+
+## Source-branch follow-up — 4 December 2026
+
+The following observations apply only to `integrity-review-2026-12-04`; they do not establish the state of the older hosted pilot:
+
+- **SEC-02:** A root `.htaccess` deny-list is now tracked. It blocks direct HTTP access to application/configuration/database/support folders, dotfiles (except ACME challenges), and common source/backup/operational extensions. The synthetic Apache 2.4 regression passed on this branch. This is Apache-specific: Nginx or other hosting must receive equivalent server-level rules, and the actual document root, `AllowOverride`, and host routing remain unverified.
+- **SEC-04:** The source now requires inventory evidence storage outside both the project and document root; it validates actual file content and size, stores a SHA-256 digest, rechecks integrity on download, enforces branch-scoped access, and audits downloads. Automated evidence/migration checks passed on the application-code checkpoint; actual host paths, filesystem permissions, backup and restore remain unverified.
+- **Role and custody regression:** The canonical policy now separates Courier device-custody receipt from parts-inventory receipt. Couriers may confirm assigned device handovers but cannot post destination stock. Automated tests cover complete-manifest receipt, repair-responsibility acceptance, technician reassignment clearing, and audit records. The latest rerun is still pending at the time of this note.
+- **SEC-09:** Manual UAT remains intentionally deferred due to the project's manpower constraint. Automated browser and service regressions are being used as the available verification path, but they do not prove host security or replace owner approval where real deployment is considered.
+
+**No deployment, merge, production configuration inspection, or production-data operation was performed.** The deployed revision and host security posture remain unverified; do not treat this source-branch work as release clearance.
