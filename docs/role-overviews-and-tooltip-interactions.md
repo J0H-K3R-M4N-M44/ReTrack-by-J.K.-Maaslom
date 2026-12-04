@@ -16,14 +16,14 @@
 
 | Role | Overview focus | Useful destinations |
 | --- | --- | --- |
-| Manager | Open repairs, customer decisions, parts waits and ready-for-pickup devices | Intake, repair queue, saved drafts and cash desk |
-| Intake Agent | Saved drafts, open issued repairs and received devices | New intake, saved drafts and repair queue |
-| Technician | Assigned workload, remaining capacity and assigned work waiting for parts or customer decisions | My repair queue, status board and repair history |
-| Courier | Open handovers and transfer history | Transfer manifest, device handovers and transfer history |
-| Cashier | Count of non-draft bill records on issued repairs, with an immediate bill lookup | Cash desk and ticket/bill search |
-| Viewer | Read-only branch repair totals and current stages | Repair queue, status board and history |
+| Super Admin | Platform configuration, cross-branch oversight, staff governance and consolidated audit/report access | Branch configuration, staff oversight, platform audit and consolidated reports |
+| Branch Manager | Assigned-branch repairs, technician oversight, independent QA, estimates, billing issuance, stock control and branch transfers | Intake, repair queue, QA review, billing issuance, reports, inventory and branch transfers |
+| Front Desk | Customer intake, customer communication, counter payments, pickup and branch cash reporting | New intake, customer requests, cash desk, ticket/bill lookup and pickup |
+| Technician | Assigned workload, repair diagnosis/progress, parts requests and assigned-work reporting | My repair queue, status board, repair history and parts requests |
+| Courier | Assigned customer delivery runs, delivery attempts/COD and incoming branch-device receipt only | Assigned deliveries, delivery attempts, remittance and incoming device handovers |
+| Viewer | Read-only assigned-branch repair totals and current stages | Repair queue, status board and history |
 
-Manager, intake, technician and viewer repair summaries use the existing branch-scoped `consoleDevices()` query. Technician results remain restricted to devices assigned to that technician. Draft counts use `consoleDrafts()` and are personal to the signed-in user; cashier counts and lookup use `consoleCashDesk()`, which counts non-draft bills attached to issued tickets; courier summaries use the existing branch-assigned `consoleTransfers()` query. No customer contact details or private repair notes are added to the Viewer overview.
+Branch Manager and Viewer repair summaries use branch-scoped `consoleDevices()` queries; Technician results remain restricted to devices assigned to that technician. Front Desk cash counts and lookup use `consoleCashDesk()`, which counts non-draft bills attached to issued tickets. Courier summaries use the assigned-run and branch-scoped `consoleTransfers()` queries; Couriers may confirm incoming branch-device receipt but cannot dispatch devices or accept repair responsibility. Super Admin reporting is platform-scoped and does not grant branch repair operations. All summaries remain informational; controllers and service-layer capability checks are authoritative. No customer contact details or private repair notes are added to Viewer overviews.
 
 ## Icon and help behavior
 
