@@ -109,15 +109,33 @@ The two mutating API routes are `api/cache_viewport_tiles.php` and `api/courier_
 5. Private intake and stock evidence are delivered by dedicated handlers, not public upload URLs. Intake evidence checks active branch assignment; stock evidence uses its scoped read service and attachment-only disposition.
 6. Courier location writes validate the current account, capabilities, CSRF and assigned active delivery run.
 
+### Automated coverage added at this checkpoint
+
+1. `tests/staff-browser.mjs` exercises unauthenticated direct GET requests against all 27 protected admin routes, unauthenticated POST requests against 19 protected mutation routes, logout method/CSRF behavior, and unauthenticated access to the two private courier-location APIs plus both mutating APIs.
+2. The same browser regression tests a Technician's direct GET access against 19 restricted admin routes; denial is asserted even when navigation links are not used.
+3. Existing automated fixtures cover cross-branch resource denial in repair, inventory, evidence and delivery services; staff deactivation and reassignment invalidate existing sessions.
+4. `accountScopeFingerprint()` now includes the live active status of each assigned branch. The staff-management regression simulates deactivation while a session exists and verifies that the session is invalidated; a fresh login after reactivation succeeds.
+5. `tests/route-security-inventory.mjs` enforces the 32/5/3 entry-point inventory and selected account/CSRF guardrails.
+
+### Contextual output-sink review
+
+The current source review covered all 32 admin entry points and 20 included PHP templates in `views/`, in addition to the existing first-party JavaScript and inline-script scanner.
+
+- HTML text and attribute output from database/user-controlled values is escaped with `h()` in the reviewed templates. Raw output expressions were checked for constrained numeric values, fixed enumerations, boolean attributes or static lookup values.
+- Dynamic redirect targets are internal route names with numeric identifiers or allowlisted query construction. No user-controlled external redirect was identified in the reviewed entry points.
+- External map-direction URLs use URL-encoded coordinates and `noopener noreferrer`.
+- Private inventory evidence filenames are reduced to a basename, length/control-character checked, extension-checked against detected MIME, stored under a random opaque name, and HTML-escaped when displayed. Intake evidence uses generated opaque names.
+- Private evidence download responses use generated filenames and restrictive headers. PDF evidence is attachment-only; the application does not expose a PDF inline preview or a server-side PDF rendering pipeline in the reviewed PHP entry points.
+- Context-specific regression assertions were added for map URLs, tracking URLs, email outbox text, uploaded original filenames, evidence disposition and selected dynamic HTML output.
+
 ### Not yet proven complete
 
-1. Every individual mutation action and every role/resource combination has not yet been exercised through direct HTTP requests. Static presence of a guard is not proof of correct enforcement.
-2. Domain services still must recheck active branch/resource scope for every read and mutation. Session invalidation is an additional control, not a substitute for those checks.
-3. Inactive-account invalidation is implemented in `currentAccount()`, but direct request tests must cover every protected route and both page and API paths.
-4. `admin/mail_outbox.php`, audit history, staff management and other sensitive read-only endpoints need explicit role/resource matrix confirmation, not just `requireAccount()`.
-5. Redirect destinations, all dynamic HTML attributes/text, generated document output and upload metadata have not yet received a complete contextual review.
-6. PDF malware scanning is implemented at the upload boundary, but actual scanner installation/current signatures and PDF content disarm/reconstruction are not source-verifiable here. PDF sanitization/CDR remains absent.
-7. The static test is a guardrail for inventory drift and common missing checks. It is not a substitute for runtime direct-request regression tests.
+1. The direct-request browser matrix is broad but does not yet exercise every mutation action against every role, branch and resource combination. A route-level denial is not proof that all actions within that route are protected.
+2. Domain services must continue to recheck active branch/resource scope for every read and mutation. Session invalidation is an additional control, not a substitute.
+3. The role matrix for every sensitive read and write still needs route/action-specific reconciliation, including all Branch Manager, Front Desk, Technician, Courier, Viewer and Super Admin combinations.
+4. Upload metadata and HTML output were source-reviewed, but there is no general-purpose PHP taint-analysis engine. Keep the targeted regression assertions and review new sinks whenever templates or output paths change.
+5. PDF malware scanning is implemented at the upload boundary, but actual scanner installation/current signatures are not source-verifiable here. PDF sanitization/CDR remains absent.
+6. Live proxy, HTTPS, filesystem ACL, mail delivery and production database grants remain outside repository-only verification.
 
 ## Required automated regression matrix
 
