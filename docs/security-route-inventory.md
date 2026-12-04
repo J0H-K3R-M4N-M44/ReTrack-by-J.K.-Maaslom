@@ -112,7 +112,7 @@ The two mutating API routes are `api/cache_viewport_tiles.php` and `api/courier_
 ### Not yet proven complete
 
 1. Every individual mutation action and every role/resource combination has not yet been exercised through direct HTTP requests. Static presence of a guard is not proof of correct enforcement.
-2. Branch deactivation is not part of the session scope fingerprint. This is acceptable only if every branch-scoped read and mutation rechecks current branch activity at the service/query boundary. That must be tested route-by-route, including existing sessions.
+2. Domain services still must recheck active branch/resource scope for every read and mutation. Session invalidation is an additional control, not a substitute for those checks.
 3. Inactive-account invalidation is implemented in `currentAccount()`, but direct request tests must cover every protected route and both page and API paths.
 4. `admin/mail_outbox.php`, audit history, staff management and other sensitive read-only endpoints need explicit role/resource matrix confirmation, not just `requireAccount()`.
 5. Redirect destinations, all dynamic HTML attributes/text, generated document output and upload metadata have not yet received a complete contextual review.
