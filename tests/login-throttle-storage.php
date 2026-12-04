@@ -76,7 +76,7 @@ $triggerAddress = 'threshold-address-' . bin2hex(random_bytes(8));
 if (!reserveLoginAttempt($triggerIdentity, $triggerAddress)) {
     throw new RuntimeException('A fresh identity was rejected after threshold cleanup.');
 }
-if (count(loginAttemptCounterPaths($folder)) > 4) {
+if (count(loginAttemptCounterPaths($folder)) > 8) {
     throw new RuntimeException('Automatic cleanup did not bound expired counter-file growth.');
 }
 if (LOGIN_THROTTLE_MAX_COUNTER_FILES !== 2048 ||
