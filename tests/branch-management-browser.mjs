@@ -44,7 +44,7 @@ try {
     return expected === 0 || rendered === expected;
   });
   const suffix = Date.now().toString(36).toUpperCase();
-  const code = 'QA-' + suffix.slice(-8);
+  const code = 'QZ-' + suffix.slice(-8);
   const name = 'Browser Branch ' + suffix;
   await page.locator('[name=branch_code]').fill(code);
   await page.locator('[name=branch_name]').fill(name);
