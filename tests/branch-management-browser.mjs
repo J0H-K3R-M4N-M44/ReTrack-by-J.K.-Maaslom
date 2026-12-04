@@ -1,3 +1,4 @@
+// Branch map assertion follows the actual rendered Leaflet marker DOM.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { chromium } from 'playwright-core';
