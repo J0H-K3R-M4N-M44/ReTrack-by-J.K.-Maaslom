@@ -56,9 +56,9 @@ try {
   assert(!(await page.locator('.analytics-grid').isVisible()), 'Overview hidden on workbench');
   await page.reload();
   assert(!(await page.locator('.analytics-grid').isVisible()));
-  await page.getByRole('link', { name: 'Customer roster' }).click();
+  await page.getByRole('link', { name: 'Customers' }).click();
   await page.getByRole('link', { name: 'Next', exact: true }).click();
-  assert((await page.locator('.list-pager').last().textContent()).includes('13–24'));
+  assert((await page.locator('.list-pager').last().textContent()).includes('11–20'));
   await page.locator('[name=q]').fill('%notfound_');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   assert((await page.locator('.list-pager').last().textContent()).includes('0–0'));
@@ -114,7 +114,7 @@ try {
 
   const noJS = await setup({ javaScriptEnabled: false });
   await login(noJS);
-  await noJS.getByRole('link', { name: 'Repair workbench' }).click();
+  await noJS.getByRole('link', { name: 'Workbench' }).click();
   assert(!(await noJS.locator('.analytics-grid').isVisible()));
   await noJS.goto(url + '/admin/intake_create.php');
   await fillCustomer(noJS, 'No JavaScript Customer');
