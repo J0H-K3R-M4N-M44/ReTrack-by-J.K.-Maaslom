@@ -1,3 +1,4 @@
+// CI trigger: exercise history preview to full-page navigation.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { chromium } from 'playwright-core';

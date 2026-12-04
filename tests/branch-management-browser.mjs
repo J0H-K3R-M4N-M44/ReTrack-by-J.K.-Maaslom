@@ -1,3 +1,4 @@
+// CI trigger: exercise custom Leaflet pin DOM assertions.
 // Branch map regression validates the custom RepairTrack Leaflet pin DOM, not debug globals.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

@@ -1,4 +1,5 @@
 <?php
+// CI trigger: exercise latest stocktake privacy and maker-checker concurrency regression.
 // Maker-checker regression mode covers concurrent requests, approvals, stale state, rollback, supplier-review separation and private stocktake denial.
 // Unauthorized inventory history and count workspaces must fail without branch-detail disclosure.
 declare(strict_types=1);
