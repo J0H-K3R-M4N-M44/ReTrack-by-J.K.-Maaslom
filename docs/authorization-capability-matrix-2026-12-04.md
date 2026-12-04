@@ -12,7 +12,7 @@
 4. Legacy role aliases are normalized for compatibility; stored rows are not silently rewritten by the policy helper.
 5. UI navigation and hidden buttons are usability only. Direct GET and POST handlers must enforce the same server-side authorization.
 6. Private evidence responses use no-store headers and conceal missing/unauthorized resource records where appropriate.
-7. Issue #65 remains the decision authority for the proposed Front Desk consolidation and Admin staff visibility. This matrix records current runtime behavior and does not settle that pending policy.
+7. Issue #65 decision comment 7406997122 records A2 Front Desk consolidation and the split between platform-wide Super Admin governance and assigned-branch Branch Manager operations. This matrix records the implementation contract and does not certify production deployment.
 
 ## Canonical role / capability matrix
 
@@ -95,7 +95,7 @@ The latest extension adds a receiving-branch-only Branch Manager and checks that
 - [ ] Complete a full PHP route inventory including nested API/service routes and legacy aliases, then compare each route to its service-level authorization.
 - [ ] Verify inactive-account and branch-deactivation behavior on each sensitive direct endpoint, beyond session invalidation coverage.
 - [ ] Verify all direct reports and exports; no dedicated CSV/PDF export route was found in the reviewed route inventory.
-- [ ] Resolve issue #65 before changing Front Desk or Admin visibility policy.
+- [ ] Issue #65 is closed as a policy decision; preserve its A2 / split-governance constraints in implementation and migration.
 - [ ] Re-run all three CI workflow groups on the final exact branch head.
 
 ## Related issue
