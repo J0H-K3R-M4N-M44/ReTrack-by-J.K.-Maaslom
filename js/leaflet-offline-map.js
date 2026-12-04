@@ -93,6 +93,9 @@
 
   function createMap(container, options = {}) {
     if (!window.L || !container) return null;
+    // A page may mount the same workspace map more than once during navigation.
+    // Leaflet rejects a second L.map() call on the same DOM element.
+    if (container._leaflet_id) return null;
     const center = options.center || [10.3869, 124.983];
     const zoom = options.zoom || 14;
     const tilesEndpoint = options.tilesEndpoint || 'api/tiles.php';
