@@ -175,10 +175,10 @@ try {
             } elseif ($requested === 'refund' && $canRefund) {
                 $pageAction = 'refund';
                 $formValues['amount'] = cashAmountText($bill['refund_due_cents']);
-            } elseif ($bill['balance_cents'] > 0 && ($bill['case_state'] === 'OPEN' || $bill['latest_change_id'])) {
+            } elseif (cashCanCollect($user) && $bill['balance_cents'] > 0 && ($bill['case_state'] === 'OPEN' || $bill['latest_change_id'])) {
                 $pageAction = 'payment';
                 $formValues['amount'] = cashAmountText($bill['balance_cents']);
-            } elseif ($bill['case_state'] === 'OPEN') {
+            } elseif (cashCanCollect($user) && $bill['case_state'] === 'OPEN') {
                 $pageAction = 'handover';
             }
             if ($pageAction !== '') {
