@@ -16,6 +16,7 @@ require_once __DIR__ . '/../app/payments/repository.php';
 require_once __DIR__ . '/../app/customer/interactions.php';
 require_once __DIR__ . '/../app/parts/requests.php';
 require_once __DIR__ . '/../app/inventory/reservations.php';
+require_once __DIR__ . '/../app/staff/branches.php';
 
 function journeyCheck(bool $ok, string $message): void
 {
@@ -76,9 +77,13 @@ try {
     };
     $manager = $createActor('MANAGER');
     $technician = $createActor('TECHNICIAN');
+    $backupTechnician = $createActor('TECHNICIAN');
     $cashier = $createActor('CASHIER');
     $checker = $createActor('BRANCH_MANAGER');
     $viewer = $createActor('VIEWER');
+    $platformAdminId = journeyInsert($pdo,
+        "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'SUPER_ADMIN')",
+        ['Journey Platform Admin', strtolower($run) . '-platform@example.test', 'non-login-test-password']);
 
     $customer = journeyInsert($pdo,
         'INSERT INTO customers (full_name,normalized_name) VALUES (?,?)',
@@ -115,6 +120,20 @@ try {
     $stmt->execute([$ticketId]);
     $deviceId = (int) $stmt->fetchColumn();
     journeyCheck($deviceId > 0, 'Issued ticket has no device.');
+
+    // An open repair prevents branch deactivation. The failed closure attempt
+    // must not move the device or silently change its accountable branch.
+    $branchSnapshot = branchLoad($pdo, $branch, $platformAdminId);
+    journeyDeny(fn() => branchSetActive($pdo, $platformAdminId, $branch,
+        branchVersion($branchSnapshot), false), 'Branch with an open ticket was deactivated.');
+    $custodyQuery = $pdo->prepare('SELECT d.custody_state,t.accountable_branch_id
+        FROM ticket_devices d JOIN repair_tickets t ON t.ticket_id=d.ticket_id
+        WHERE d.ticket_device_id=?');
+    $custodyQuery->execute([$deviceId]);
+    $custodySnapshot = $custodyQuery->fetch();
+    journeyCheck($custodySnapshot['custody_state'] === 'AT_LOCATION' &&
+        (int) $custodySnapshot['accountable_branch_id'] === $branch,
+        'Refused branch closure changed device custody or repair accountability.');
 
     // 2. Customer portal must require a private code plus PIN; receipt is not a secret.
     $stmt = $pdo->prepare('SELECT tracking_token_hash FROM repair_tickets WHERE ticket_id=?');
@@ -263,10 +282,24 @@ try {
     journeyCheck($rework['repair_status'] === 'IN_PROGRESS',
         'Failed QA did not return the device to active repair.');
 
-    // The failed QA path returns the first installed SSD, then re-reserves and
-    // reinstalls it before repeat testing. Each movement must link to this device.
+    // The failed QA path returns the first installed SSD and records the original
+    // technician's unavailability by reassigning this open repair to a backup tech.
     stockChange($pdo, $manager['user_id'], $deviceId, $stockItemId, $firstUseId,
         'return', 'Removed during QA rework; physically reusable SSD.', true);
+    $current = consoleDevice($pdo, $manager, $deviceId);
+    consoleSave($pdo, $manager['user_id'], $deviceId, consoleVersion($current), [
+        'action' => 'assign', 'technician' => (string) $backupTechnician['user_id'],
+    ]);
+    journeyDeny(fn() => consoleDevice($pdo, $technician, $deviceId),
+        'Former technician retained access after reassignment.');
+    $reassignedDevice = consoleDevice($pdo, $backupTechnician, $deviceId);
+    journeyCheck($reassignedDevice['repair_status'] === 'IN_PROGRESS',
+        'Backup technician could not continue the open repair.');
+    $oldWork = $pdo->prepare("SELECT COUNT(*) FROM audit_events
+        WHERE entity_type='ticket_device' AND entity_id=? AND action='TECHNICIAN_PROGRESS' AND actor_user_id=?");
+    $oldWork->execute([$deviceId, $technician['user_id']]);
+    journeyCheck((int) $oldWork->fetchColumn() > 0,
+        'Original technician work attribution disappeared after reassignment.');
     $returnCount = (int) $pdo->query("SELECT COUNT(*) FROM inventory_transactions
         WHERE ticket_device_id=" . (int) $deviceId . " AND transaction_type='RETURN'
         AND reference_code=" . $pdo->quote('RETURN-USE-' . $firstUseId))->fetchColumn();
@@ -275,7 +308,7 @@ try {
     $holdQuery->execute([$stockItemId]);
     $secondHoldId = (int) $holdQuery->fetchColumn();
     journeyCheck($secondHoldId > 0, 'Rework could not reserve the returned part.');
-    stockChange($pdo, $technician['user_id'], $deviceId, $stockItemId, $secondHoldId, 'install');
+    stockChange($pdo, $backupTechnician['user_id'], $deviceId, $stockItemId, $secondHoldId, 'install');
     $secondUseId = stockActiveInstallation($pdo, $deviceId, $stockItemId);
     journeyCheck($secondUseId > 0 && $secondUseId !== $firstUseId,
         'Rework installation did not create a distinct stock movement.');
@@ -296,11 +329,16 @@ try {
     $reworkUpdate = publicRepair($pdo, $portalCode, '4567');
     journeyCheck($reworkUpdate['devices'][0]['repair_status'] === 'IN_PROGRESS',
         'Customer portal did not reflect QA rejection and rework.');
-    $current = consoleDevice($pdo, $technician, $deviceId);
-    consoleSave($pdo, $technician['user_id'], $deviceId, consoleVersion($current), [
+    $current = consoleDevice($pdo, $backupTechnician, $deviceId);
+    consoleSave($pdo, $backupTechnician['user_id'], $deviceId, consoleVersion($current), [
         'action' => 'progress', 'status' => 'TESTING',
         'public_message' => 'Rework completed; the device is undergoing a second quality check.',
     ]);
+    $newWork = $pdo->prepare("SELECT COUNT(*) FROM audit_events
+        WHERE entity_type='ticket_device' AND entity_id=? AND action='TECHNICIAN_PROGRESS' AND actor_user_id=?");
+    $newWork->execute([$deviceId, $backupTechnician['user_id']]);
+    journeyCheck((int) $newWork->fetchColumn() > 0,
+        'Reassigned technician work was not separately attributed.');
     $current = consoleDevice($pdo, $manager, $deviceId);
     consoleSave($pdo, $manager['user_id'], $deviceId, consoleVersion($current), [
         'action' => 'qa_review',
