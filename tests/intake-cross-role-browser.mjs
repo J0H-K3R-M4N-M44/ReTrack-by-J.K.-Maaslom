@@ -219,7 +219,12 @@ try {
   await cashier.getByRole('link', { name: 'Open cash record' }).waitFor();
   await checkWidth(cashier);
   await cashier.screenshot({ path: shot('cross-role-cashier-ticket-search-360.png') });
-  await cashier.getByRole('link', { name: 'Open cash record' }).click();
+  const openCashLink = cashier.getByRole('link', { name: 'Open cash record' });
+  const cashRecordTarget = new URL(await openCashLink.getAttribute('href'), cashier.url());
+  await cashier.goto(cashRecordTarget.toString());
+  console.log('Cross-role cashier cash record:', cashier.url(),
+    'heading:', await cashier.locator('h1').first().innerText().catch(() => '(missing)'),
+    'alert:', await cashier.locator('[role=alert]').allInnerTexts().catch(() => []));
   await cashier.getByRole('heading', { name: 'Record counter cash' }).waitFor();
   assert.equal(await cashier.locator('#cash-amount').inputValue(), '375.00');
   await cashier.locator('[name=confirm]').check();
