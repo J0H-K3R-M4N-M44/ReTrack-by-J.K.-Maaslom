@@ -312,7 +312,11 @@ function stocktakeCancel(PDO $pdo,int $actor,int $id,string $reason,bool $confir
 /** Read-only records; 10 rows/page and last five cycles. Never expose other branches. */
 function stocktakeDesk(PDO $pdo,int $actor,int $branch,int $page=1,int $requestedId=0): array
 {
-    stocktakeAccess($pdo,$actor,$branch);
+    try {
+        stocktakeAccess($pdo,$actor,$branch);
+    } catch (DomainException $error) {
+        throw new DomainException('Stocktaking workspace is unavailable.');
+    }
     $recent=stockRun($pdo,'SELECT stocktake_id,period_ym,status,opened_at,submitted_at,
         signed_at,opened_by_user_id,signed_by_user_id,decision_note
         FROM inventory_stocktakes WHERE branch_id=?
