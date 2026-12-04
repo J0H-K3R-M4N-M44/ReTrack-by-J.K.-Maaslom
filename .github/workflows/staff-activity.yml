@@ -17,6 +17,7 @@ on:
       - 'tests/cod-delivery-browser.mjs'
       - 'tools/*.php'
       - 'admin/*.php'
+      - 'track.php'
       - 'database/*.sql'
       - 'track.php'
       - 'tests/activity-browser.mjs'
