@@ -328,7 +328,7 @@ try {
   await checkRoleOverview(
     'INTAKE_AGENT',
     'intake_agent.console@example.test',
-    'Intake overview',
+    'Front desk overview',
     'Saved intake drafts'
   );
   await checkRoleOverview(
