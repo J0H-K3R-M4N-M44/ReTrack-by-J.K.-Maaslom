@@ -29,6 +29,8 @@ on:
       - 'css/**'
       - 'js/**'
       - 'app/**'
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
