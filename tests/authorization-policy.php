@@ -51,7 +51,8 @@ policyAssert(rtRoleHasCapability('TECHNICIAN', 'repair.own_reports.view'), 'Tech
 policyAssert(!rtRoleHasCapability('TECHNICIAN', 'billing.payment.record'), 'Technician cannot cashier');
 policyAssert(rtRoleHasCapability('COURIER', 'delivery.run.execute'), 'Courier delivery execution');
 policyAssert(!rtRoleHasCapability('COURIER', 'delivery.manage'), 'Courier cannot manage runs');
-policyAssert(!rtRoleHasCapability('COURIER', 'inventory.transfer.manage'), 'Courier cannot initiate or receive branch-to-branch repair transfers');
+policyAssert(!rtRoleHasCapability('COURIER', 'inventory.transfer.manage'), 'Courier cannot initiate branch-to-branch repair transfers');
+policyAssert(rtRoleHasCapability('COURIER', 'inventory.transfer.receive'), 'Courier may confirm physical receipt at an assigned destination branch');
 policyAssert(rtRoleHasCapability('VIEWER', 'branch.readonly.view'), 'Viewer read-only');
 policyAssert(!rtRoleHasCapability('VIEWER', 'branch.staff.manage'), 'Viewer cannot manage staff');
 
