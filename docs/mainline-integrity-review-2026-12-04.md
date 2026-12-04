@@ -187,3 +187,41 @@ This is **schema and policy preparation only**, not activation of the approved r
 - Do not delete legacy roles, branches, users, data or historical actor records as part of the compatibility phase.
 - Do not grant Super Admin operational privileges to make legacy workflows pass.
 - Keep this branch as a review artifact until the integration work is tested and separately reviewed.
+
+
+---
+
+## Latest integration recheck — 4 December 2026
+
+**Integration branch checkpoint:** `25fca90ff0f10f998b91cd39fe27daeaff175320`  
+**Main remains unchanged:** `685c55885f9271cf5f19312f5b43561405b953dc`  
+**CI:** exact-head PHP shop, staff activity, and MVP dashboard runs were queued/in progress at the time of this addendum. No all-green claim is made here.
+
+This addendum supersedes earlier statements in this document that the integration branch had only a non-enforcing policy foundation. The branch now has several additional controller/service capability integrations, but authorization is still incomplete.
+
+### Defects found and corrected during the recheck
+
+1. **Inventory include-order fatal:** `app/inventory/reservations.php` loaded the authorization policy before `declare(strict_types=1)`. This caused PHP fatal errors across dashboard, branch, customer and payment workflows. The declaration now precedes the include.
+2. **Transfer role mismatch:** `app/console/transfers.php` and `admin/transfers.php` used legacy `ADMIN`/`MANAGER` gates, blocking canonical Branch Managers and conflicting with the single-branch receiving-manager model. Transfer service authorization now requires explicit active branch assignment plus `inventory.transfer.manage` for Branch Managers or `delivery.run.execute` for Couriers. Whole-ticket repair-responsibility acceptance is restricted to an assigned Branch Manager. The browser/service test fixture now uses a separate receiving Branch Manager rather than assigning one manager to two branches.
+3. **Staff-governance fixture ordering:** `tests/staff-management.php` validated a variable before creating its values. The fixture now initializes the values first; the isolated governance regression passed on a subsequent CI run.
+4. **Platform report draft leakage:** the Super Admin operations report scope did not require `record_stage = 'ISSUED'`, so a draft intake fixture could inflate repair-start totals. The platform scope now includes only issued tickets.
+5. **Report service authorization:** `loadStaffReport()` did not enforce the same report capability check as the controller. Direct service calls now fail closed. Narrow `cash.report.view` and `repair.own_reports.view` capabilities preserve the existing branch-scoped Front Desk cash report and assigned-technician report without granting either role Branch Manager or platform reporting. The exact role contract and report regressions are included in the active CI batch.
+6. **Navigation landmark mismatch:** the shared workspace navigation was labelled “Workspace pages” while the browser/accessibility contract expected “Primary navigation”. The landmark label now matches the primary navigation role.
+7. **Inventory regression fixture wording:** stock denial assertions were case-sensitive and did not match the existing service messages. The messages and assertions have been normalized without weakening authorization.
+
+### Remaining critical integration blocker
+
+**Financial exception controls are still not integrated on this branch.** Current `admin/cash.php` continues to admit legacy role names only. The current payment repository still has direct `cashVoidUnpaidBill()` and `cashRecordBillChange()` mutation paths, and the integration branch does not yet contain the persisted `repair_bill_exception_requests` migration, exception request/review controller, or independent same-branch Branch Manager approval path.
+
+The separate `role-model-approved-2026-12-03` branch contains a tested financial maker-checker implementation, including fail-closed direct mutators, request/decision services, a dedicated review page and additive migration. It is a strong porting source, but its files must be reconciled with the current branch's newer billing/COD code and tests rather than copied wholesale. **Do not merge or release this integration branch while direct financial mutation remains active.**
+
+### Other remaining authorization and acceptance gates
+
+- Audit every controller and direct service entry point for canonical role capability plus fresh active-account and resource-branch checks; do not infer completion from navigation visibility.
+- Reconcile the single-branch Branch Manager implementation with the separate role-matrix document, which describes explicitly assigned multi-branch managers. Keep the stricter current behavior until the approved rule is reconciled.
+- Complete financial exception maker-checker integration and its concurrency, stale-version, self-approval, branch-revocation and rollback tests.
+- Reconcile and verify inventory acquisition-cost, stocktake, loss/recovery, valuation, evidence-download and transfer review paths against the approved distinct-actor rules.
+- Confirm the latest exact-head CI is all green. Earlier failures on intermediate commits are diagnostic history, not current pass evidence.
+- Production host configuration, Windows/XAMPP restore, external mail delivery and human accessibility/UAT remain unverified and are not being performed in this milestone.
+
+No merge, deployment, production migration, or live customer-data operation has been performed.
