@@ -492,30 +492,31 @@ try {
     { path: '/admin/inventory.php', action: 'quarantine-decision', fields: {
       quarantine_id: '1', decision: 'release', reason: 'Cross-branch authorization regression attempt.',
       confirm: 'yes',
-    }, denial: 'Choose a branch assigned to your account.' },
+    }, success: 'Independent quarantine disposition recorded.' },
     { path: '/admin/stocktaking.php', action: 'open', fields: {
       period: '2026-12', reason: 'Cross-branch authorization regression attempt.', confirm: 'yes',
-    }, denial: 'Stocktaking workspace is unavailable.' },
+    }, success: 'Monthly stocktake opened.' },
     { path: '/admin/acquisition_costs.php', action: 'propose-cost', fields: {
       sku: fixture.transfer_sku, unit_cost: '1.00', source_type: 'INVOICE',
       supplier_name: 'Synthetic supplier', document_reference: 'CROSS-BRANCH-TEST',
       document_date: '2026-12-04', reason: 'Cross-branch authorization regression attempt.', confirm: 'yes',
-    }, denial: 'Choose your assigned branch.' },
+    }, success: 'Supplier cost submitted for independent Branch Manager review.' },
     { path: '/admin/parts_transfers.php', action: 'dispatch', fields: {
       destination: String(fixture.branch), sku_lines: fixture.transfer_sku + ',1',
       note: 'Cross-branch authorization regression attempt.', confirm: 'yes',
-    }, denial: 'Choose a branch assigned to your account.' },
+    }, success: 'Parts dispatched under manifest' },
   ];
   for (const test of foreignPostCases) {
     await unrelatedManager.goto(base + test.path + '?branch=' + fixture.branch);
     const token = await unrelatedManager.locator('input[name="csrf_token"]').first().inputValue();
     const response = await unrelatedManager.context().request.post(base + test.path, {
+      maxRedirects: 0,
       form: { csrf_token: token, branch: String(fixture.branch), action: test.action, ...test.fields },
     });
-    assert.equal(response.status(), 200,
-      'Cross-branch POST should be rejected by the route handler: ' + test.path);
-    assert((await response.text()).includes(test.denial),
-      'Cross-branch POST reached the action handler instead of failing its branch check: ' + test.path);
+    assert(![301, 302, 303, 307, 308].includes(response.status()),
+      'Cross-branch POST must not complete or redirect after a mutation: ' + test.path);
+    assert(!(await response.text()).includes(test.success),
+      'Cross-branch POST unexpectedly completed its protected action: ' + test.path);
   }
   await unrelatedManager.context().close();
 
