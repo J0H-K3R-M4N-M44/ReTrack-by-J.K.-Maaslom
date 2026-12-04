@@ -35,7 +35,7 @@ $q=$pdo->prepare('SELECT x.device_transfer_item_id FROM device_transfer_items x 
 $q->execute([$code]);
 [$a,$b]=array_map('intval',$q->fetchAll(PDO::FETCH_COLUMN));
 $originView=consoleTransfers($pdo,['user_id'=>$originCourier,'role'=>'COURIER'],['view'=>'queue']);
-$destinationView=consoleTransfers($pdo,$receiver,['view'=>'queue']);
+$destinationView=consoleTransfers($pdo,['user_id'=>$receiver,'role'=>'COURIER'],['view'=>'queue']);
 checkTransfer($originView['total']===0,'origin-only Courier cannot view outgoing transfer manifests');
 checkTransfer($destinationView['total']===2,'destination Courier can view incoming transfer manifests');
 deniedTransfer(fn()=>confirmTransferItem($pdo,['user_id'=>$originCourier,'role'=>'COURIER'],$a,'IN_TRANSIT','receive',''));
