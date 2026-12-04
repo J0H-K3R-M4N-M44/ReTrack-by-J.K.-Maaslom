@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../app/auth.php';
 require_once __DIR__ . '/../app/public/tracking.php';
+require_once __DIR__ . '/../app/delivery/repository.php';
 startAppSession();
 header('Content-Type: application/json; charset=UTF-8');
 header('Cache-Control: no-store, private');
@@ -24,14 +25,20 @@ try {
     $pdo = getPDO();
     $authorized = false;
     $staff = currentAccount();
+    $locationScope = null;
     if ($staff) {
-        $branchCheck = $pdo->prepare(
-            "SELECT 1 FROM repair_tickets t
-            JOIN user_branch_assignments a ON a.branch_id = t.accountable_branch_id AND a.user_id = ?
-            WHERE t.ticket_id = ? AND t.record_stage = 'ISSUED' LIMIT 1",
-        );
-        $branchCheck->execute([(int) $staff['user_id'], $ticketId]);
-        $authorized = (bool) $branchCheck->fetchColumn();
+        if (!deliveryCanManage($staff) &&
+            !rtRoleHasCapability((string) $staff['role'], 'delivery.assigned.view')) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Delivery location access is restricted']);
+            exit();
+        }
+        try {
+            $locationScope = deliveryLocationAccess($pdo, $staff, $ticketId);
+            $authorized = true;
+        } catch (DomainException) {
+            $authorized = false;
+        }
     } elseif (!empty($_SESSION['public_tracking']) && is_array($_SESSION['public_tracking'])) {
         $access = $_SESSION['public_tracking'];
         if ((int) ($access['expires'] ?? 0) > time()) {
@@ -46,22 +53,31 @@ try {
         exit();
     }
 
+    $runFilter = $staff && !deliveryCanManage($staff) && !empty($locationScope['delivery_run_id'])
+        ? ' AND latest.delivery_run_id = ?'
+        : '';
+    $queryParams = [];
+    if ($runFilter !== '') {
+        $queryParams[] = (int) $locationScope['delivery_run_id'];
+    }
+    $queryParams[] = $ticketId;
     $stmt = $pdo->prepare(
         "SELECT cl.latitude, cl.longitude, cl.accuracy_meters, cl.recorded_at,
                 r.delivery_run_id, r.run_status, b.branch_name,
                 b.latitude AS branch_latitude, b.longitude AS branch_longitude
          FROM repair_tickets t
-         JOIN branches b ON b.branch_id = t.accountable_branch_id
+         JOIN branches b ON b.branch_id = t.accountable_branch_id AND b.is_active = 1
          LEFT JOIN delivery_runs r ON r.delivery_run_id = (
              SELECT latest.delivery_run_id FROM delivery_runs latest
-             WHERE latest.ticket_id = t.ticket_id
+             WHERE latest.ticket_id = t.ticket_id{$runFilter}
              ORDER BY latest.delivery_run_id DESC LIMIT 1
          )
-         LEFT JOIN courier_locations cl ON cl.ticket_id = t.ticket_id
-         WHERE t.ticket_id = ?
+         LEFT JOIN courier_locations cl
+           ON cl.ticket_id = t.ticket_id AND cl.delivery_run_id = r.delivery_run_id
+         WHERE t.ticket_id = ? AND t.record_stage = 'ISSUED'
          LIMIT 1",
     );
-    $stmt->execute([$ticketId]);
+    $stmt->execute($queryParams);
     $row = $stmt->fetch();
     if (!$row) {
         http_response_code(404);

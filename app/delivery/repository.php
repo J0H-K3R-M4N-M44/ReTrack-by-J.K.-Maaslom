@@ -23,6 +23,92 @@ function deliveryRequireAssignedBranch(PDO $pdo, int $actorId, int $branchId): v
     }
 }
 
+/**
+ * Resolve staff access to a delivery location without allowing branch membership
+ * to substitute for courier ownership.
+ *
+ * Branch Managers may view runs for their assigned branches. Couriers may view
+ * only their own assigned run, and only an assigned Courier may post a live pin.
+ */
+function deliveryLocationAccess(
+    PDO $pdo,
+    array $user,
+    int $ticketId,
+    ?int $runId = null,
+    bool $forWrite = false,
+): array {
+    $actorId = (int) ($user['user_id'] ?? 0);
+    $role = (string) ($user['role'] ?? '');
+    if ($actorId < 1 || $ticketId < 1) {
+        throw new DomainException('A signed-in staff account and valid ticket are required.');
+    }
+
+    if ($forWrite) {
+        if (!rtRoleHasCapability($role, 'delivery.assigned.view')) {
+            throw new DomainException('Only the assigned Courier may submit delivery location.');
+        }
+        if ($runId === null || $runId < 1) {
+            throw new DomainException('An assigned delivery run ID is required.');
+        }
+        $query = $pdo->prepare(
+            "SELECT r.delivery_run_id, r.run_status
+             FROM delivery_runs r
+             JOIN repair_tickets t ON t.ticket_id = r.ticket_id
+             JOIN user_branch_assignments a
+               ON a.user_id = ? AND a.branch_id = t.accountable_branch_id
+             JOIN branches b ON b.branch_id = a.branch_id AND b.is_active = 1
+             WHERE r.delivery_run_id = ? AND r.ticket_id = ? AND r.courier_user_id = ?
+               AND r.run_status IN ('ASSIGNED','DISPATCHED','IN_PROGRESS')
+               AND t.record_stage = 'ISSUED'
+             LIMIT 1",
+        );
+        $query->execute([$actorId, $runId, $ticketId, $actorId]);
+        $run = $query->fetch();
+        if (!$run) {
+            throw new DomainException('This delivery run is not assigned to your active Courier account.');
+        }
+        return $run;
+    }
+
+    if (deliveryCanManage($user)) {
+        $query = $pdo->prepare(
+            "SELECT t.ticket_id
+             FROM repair_tickets t
+             JOIN user_branch_assignments a
+               ON a.branch_id = t.accountable_branch_id AND a.user_id = ?
+             JOIN branches b ON b.branch_id = a.branch_id AND b.is_active = 1
+             WHERE t.ticket_id = ? AND t.record_stage = 'ISSUED'
+             LIMIT 1",
+        );
+        $query->execute([$actorId, $ticketId]);
+        if (!$query->fetchColumn()) {
+            throw new DomainException('Ticket is unavailable or outside your assigned branches.');
+        }
+        return ['delivery_run_id' => null];
+    }
+
+    if (rtRoleHasCapability($role, 'delivery.assigned.view')) {
+        $query = $pdo->prepare(
+            "SELECT r.delivery_run_id
+             FROM delivery_runs r
+             JOIN repair_tickets t ON t.ticket_id = r.ticket_id
+             JOIN user_branch_assignments a
+               ON a.user_id = ? AND a.branch_id = t.accountable_branch_id
+             JOIN branches b ON b.branch_id = a.branch_id AND b.is_active = 1
+             WHERE r.ticket_id = ? AND r.courier_user_id = ? AND t.record_stage = 'ISSUED'
+             ORDER BY r.delivery_run_id DESC LIMIT 1",
+        );
+        $query->execute([$actorId, $ticketId, $actorId]);
+        $run = $query->fetch();
+        if (!$run) {
+            throw new DomainException('No delivery run for this ticket is assigned to your Courier account.');
+        }
+        return $run;
+    }
+
+    throw new DomainException('Your role cannot view courier location.');
+}
+
 function deliveryMoneyCents(string $value): int
 {
     return cashAmountCents($value);

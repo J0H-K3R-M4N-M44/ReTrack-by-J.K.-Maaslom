@@ -143,6 +143,19 @@ codRefuse(fn() => deliveryReassignRun($pdo, $courier['user_id'], $run, $courier[
     'only a branch manager');
 deliveryReassignRun($pdo, $manager['user_id'], $run, $courier['user_id']);
 $runDetails = deliveryRunDetails($pdo, $courier, $run);
+codAssert(deliveryLocationAccess($pdo, $manager, $ticket)['delivery_run_id'] === null,
+    'Branch Manager must view locations only within the assigned branch.');
+codRefuse(fn() => deliveryLocationAccess($pdo, $manager, $ticket, $run, true),
+    'Only the assigned Courier');
+$ownLocation = deliveryLocationAccess($pdo, $courier, $ticket, $run, true);
+codAssert((int) $ownLocation['delivery_run_id'] === $run,
+    'Assigned Courier must be able to submit a pin for the active assigned run.');
+codRefuse(fn() => deliveryLocationAccess($pdo, $otherCourier, $ticket, $run, true),
+    'not assigned to your active Courier account');
+codRefuse(fn() => deliveryLocationAccess($pdo, $courier, $ticket, null, true),
+    'run ID is required');
+codRefuse(fn() => deliveryLocationAccess($pdo, $cashier, $ticket),
+    'cannot view courier location');
 codAssert($runDetails['destination_address'] === 'Private delivery address',
     'Assigned courier cannot see private destination.');
 codRefuse(fn() => deliveryRunDetails($pdo, $otherCourier, $run), 'unavailable');

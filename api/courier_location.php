@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../app/auth.php';
+require_once __DIR__ . '/../app/delivery/repository.php';
 startAppSession();
 header('Content-Type: application/json; charset=UTF-8');
 header('Cache-Control: no-store, private');
@@ -13,7 +14,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
 }
 
 $user = currentAccount();
-if (!$user || !in_array($user['role'], ['ADMIN', 'MANAGER', 'COURIER'], true)) {
+if (!$user || !rtRoleHasCapability((string) $user['role'], 'delivery.assigned.view')) {
     http_response_code(403);
     echo json_encode(['ok' => false, 'error' => 'Staff courier or manager access required']);
     exit();
@@ -34,6 +35,8 @@ $accuracy = isset($payload['accuracy']) && is_numeric($payload['accuracy'])
 
 if (
     $ticketId <= 0 ||
+    $runId === null ||
+    $runId <= 0 ||
     $lat === null ||
     $lng === null ||
     !is_finite($lat) ||
@@ -51,44 +54,12 @@ if (
 
 try {
     $pdo = getPDO();
-    $ticketQuery = $pdo->prepare(
-        "SELECT t.ticket_id, t.accountable_branch_id
-        FROM repair_tickets t
-        JOIN user_branch_assignments a ON a.branch_id = t.accountable_branch_id AND a.user_id = ?
-        JOIN branches b ON b.branch_id = a.branch_id AND b.is_active = 1
-        WHERE t.ticket_id = ? AND t.record_stage = 'ISSUED'
-        LIMIT 1",
-    );
-    $ticketQuery->execute([(int) $user['user_id'], $ticketId]);
-    $ticket = $ticketQuery->fetch();
-    if (!$ticket) {
+    try {
+        deliveryLocationAccess($pdo, $user, $ticketId, $runId, true);
+    } catch (DomainException) {
         http_response_code(404);
-        echo json_encode(['ok' => false, 'error' => 'Ticket not found in your branch scope']);
+        echo json_encode(['ok' => false, 'error' => 'Assigned active delivery run not found']);
         exit();
-    }
-
-    if ($runId !== null && $runId > 0) {
-        $runQuery = $pdo->prepare(
-            "SELECT delivery_run_id FROM delivery_runs
-            WHERE delivery_run_id = ? AND ticket_id = ?
-              AND (? <> 'COURIER' OR courier_user_id = ?)
-            LIMIT 1",
-        );
-        $runQuery->execute([$runId, $ticketId, $user['role'], (int) $user['user_id']]);
-        if (!$runQuery->fetchColumn()) {
-            http_response_code(403);
-            echo json_encode(['ok' => false, 'error' => 'Delivery run not assigned to this account']);
-            exit();
-        }
-    } else {
-        $runQuery = $pdo->prepare(
-            "SELECT delivery_run_id FROM delivery_runs
-            WHERE ticket_id = ? AND run_status IN ('ASSIGNED', 'DISPATCHED', 'IN_PROGRESS')
-            ORDER BY delivery_run_id DESC LIMIT 1",
-        );
-        $runQuery->execute([$ticketId]);
-        $foundRun = $runQuery->fetchColumn();
-        $runId = $foundRun ? (int) $foundRun : null;
     }
 
     $upsert = $pdo->prepare(
