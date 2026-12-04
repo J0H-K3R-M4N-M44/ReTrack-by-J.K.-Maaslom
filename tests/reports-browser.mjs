@@ -213,7 +213,13 @@ try {
   assert.equal(await detached.locator('.report-kpis').count(), 0);
   await detached.context().close();
 
-  for (const key of ['viewer', 'courier', 'intake']) {
+  const legacyIntake = await login('intake');
+  await openReports(legacyIntake, 'intake');
+  assert.deepEqual(await totals(legacyIntake), ['₱1,060.20', '4', '2'],
+    'Legacy Intake Agent alias retains Front Desk report access.');
+  await legacyIntake.context().close();
+
+  for (const key of ['viewer', 'courier']) {
     const page = await login(key);
     assert.equal(await page.locator('.rt-side a[href="reports.php"]').count(), 0);
     const denied = await page.goto(base + '/admin/reports.php');
