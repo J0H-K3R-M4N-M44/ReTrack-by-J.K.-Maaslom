@@ -168,7 +168,7 @@ try {
     'Void review did not retain the entered reason.');
   await billingManager.screenshot({ path: correctionScreens + '/bill-void-confirmation-1440.png', fullPage: true });
   await press(billingManager, 'Submit void request');
-  await billingManager.getByText(/Financial exception request #[0-9]+ submitted/).waitFor();
+  await billingManager.locator('.staff-notice').filter({ hasText: /Financial exception request #[0-9]+ submitted/ }).waitFor();
   const exceptionHistory = billingManager.locator('.dashboard-card').filter({ hasText: 'Financial exception request history' });
   await exceptionHistory.getByText('PENDING', { exact: false }).waitFor();
   await billingManager.screenshot({ path: correctionScreens + '/void-request-pending-1440.png', fullPage: true });
