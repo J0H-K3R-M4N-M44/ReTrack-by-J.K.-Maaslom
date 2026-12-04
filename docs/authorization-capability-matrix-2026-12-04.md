@@ -65,6 +65,21 @@ The following inventory covers the current top-level PHP routes found under `adm
 | `api/get_location.php` | Location lookup | Must disclose only the location data required by the authorized workflow. |
 | `api/cache_viewport_tiles.php`, `api/tiles.php` | Map tile/cache support | No ticket/customer/staff secrets; constrain upstream and cache behavior. |
 
+## Public entry points and supporting API routes
+
+| Endpoint | Classification | Authorization boundary |
+|---|---|---|
+| `index.php` | Public landing page | Static content only. |
+| `learn.php` | Public customer guide | Public learning content only; no operational records. |
+| `track.php` | Public customer portal | Token/PIN session, expiry, ticket/device binding, CSRF on state-changing requests. |
+| `api/get_location.php` | Protected read | Assigned delivery scope or active public tracking session bound to the ticket. |
+| `api/courier_location.php` | Protected write | Courier/manager capability, assigned delivery-run/ticket, POST and CSRF. |
+| `api/all_courier_locations.php` | Protected read | Delivery manager and explicit active branch assignments. |
+| `api/cache_viewport_tiles.php` | Authenticated cache write | Active staff account, POST, CSRF, bounded coordinates/zoom and fixed OSM upstream. |
+| `api/tiles.php` | Public map asset | Validated tile coordinates; no RepairTrack customer, staff or repair data. |
+
+The root `.htaccess` denies direct HTTP access to application internals and operational folders (`app/`, `config/`, `database/`, `docs/`, `tests/`, `tools/`, `views/`, `storage/`, and repository metadata). CLI maintenance scripts under `tools/` are not application endpoints and must remain blocked from HTTP access.
+
 ## Direct-access regression coverage
 
 The current payment browser suite checks direct URLs for seven seeded roles (Super Admin, Branch Manager, Intake Agent, Technician, Courier, Cashier, Viewer) across inventory, stocktaking, acquisition costs, parts transfers, private stock evidence, audit history, mail outbox, intake evidence and cash exceptions. It separately verifies anonymous direct access redirects to login.
