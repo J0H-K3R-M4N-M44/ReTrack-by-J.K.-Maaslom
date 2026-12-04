@@ -193,9 +193,9 @@ This is **schema and policy preparation only**, not activation of the approved r
 
 ## Latest integration recheck — 4 December 2026
 
-**Integration branch code checkpoint:** `a1856e74c6c14f6aa3285e6b6a5e0d3736b2f92f` (this addendum is documentation-only)  
+**Integration branch code checkpoint:** `742fa2bc9b421cbd05081531490f4fd336c14219` (latest source/test checkpoint at this addendum)  
 **Main remains unchanged:** `685c55885f9271cf5f19312f5b43561405b953dc`  
-**CI:** exact-head PHP shop, staff activity, and MVP dashboard runs were queued/in progress at the time of this addendum. No all-green claim is made here.
+**CI:** exact-head PHP shop, staff activity, and MVP dashboard runs are queued/in progress for the current checkpoint. Earlier intermediate runs exposed and helped correct defects; no all-green claim is made here.
 
 This addendum supersedes earlier statements in this document that the integration branch had only a non-enforcing policy foundation. The branch now has several additional controller/service capability integrations, but authorization is still incomplete.
 
