@@ -194,6 +194,7 @@ try {
   await press(billingManager, 'Issue final bill');
   await billingManager.waitForURL('**/admin/cash.php?bill_id=*');
   const replacementUrl = billingManager.url();
+  console.log('Replacement bill redirect:', replacementUrl, 'original voided bill:', fixture.void_bill);
   assert.notEqual(new URL(replacementUrl).searchParams.get('bill_id'), String(fixture.void_bill),
     'Replacement action returned to the original voided bill.');
   await billingManager.getByText('Replacement browser test repair', { exact: true }).waitFor();
