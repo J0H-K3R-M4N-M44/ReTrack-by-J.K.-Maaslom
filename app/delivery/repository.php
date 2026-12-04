@@ -44,7 +44,8 @@ function deliveryLocationAccess(
     }
 
     if ($forWrite) {
-        if (!rtRoleHasCapability($role, 'delivery.assigned.view')) {
+        if (!rtRoleHasCapability($role, 'delivery.assigned.view') ||
+            !rtRoleHasCapability($role, 'delivery.run.execute')) {
             throw new DomainException('Only the assigned Courier may submit delivery location.');
         }
         if ($runId === null || $runId < 1) {
@@ -58,7 +59,7 @@ function deliveryLocationAccess(
                ON a.user_id = ? AND a.branch_id = t.accountable_branch_id
              JOIN branches b ON b.branch_id = a.branch_id AND b.is_active = 1
              WHERE r.delivery_run_id = ? AND r.ticket_id = ? AND r.courier_user_id = ?
-               AND r.run_status IN ('ASSIGNED','DISPATCHED','IN_PROGRESS')
+               AND r.run_status IN ('DISPATCHED','IN_PROGRESS')
                AND t.record_stage = 'ISSUED'
              LIMIT 1",
         );

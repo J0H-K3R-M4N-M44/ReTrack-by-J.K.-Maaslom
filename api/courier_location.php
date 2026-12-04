@@ -14,7 +14,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
 }
 
 $user = currentAccount();
-if (!$user || !rtRoleHasCapability((string) $user['role'], 'delivery.assigned.view')) {
+if (!$user || !rtRoleHasCapability((string) $user['role'], 'delivery.assigned.view') ||
+    !rtRoleHasCapability((string) $user['role'], 'delivery.run.execute')) {
     http_response_code(403);
     echo json_encode(['ok' => false, 'error' => 'Staff courier or manager access required']);
     exit();

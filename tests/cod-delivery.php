@@ -147,9 +147,8 @@ codAssert(deliveryLocationAccess($pdo, $manager, $ticket)['delivery_run_id'] ===
     'Branch Manager must view locations only within the assigned branch.');
 codRefuse(fn() => deliveryLocationAccess($pdo, $manager, $ticket, $run, true),
     'Only the assigned Courier');
-$ownLocation = deliveryLocationAccess($pdo, $courier, $ticket, $run, true);
-codAssert((int) $ownLocation['delivery_run_id'] === $run,
-    'Assigned Courier must be able to submit a pin for the active assigned run.');
+codRefuse(fn() => deliveryLocationAccess($pdo, $courier, $ticket, $run, true),
+    'not assigned to your active Courier account');
 codRefuse(fn() => deliveryLocationAccess($pdo, $otherCourier, $ticket, $run, true),
     'not assigned to your active Courier account');
 codRefuse(fn() => deliveryLocationAccess($pdo, $courier, $ticket, null, true),
@@ -176,6 +175,9 @@ codRefuse(fn() => cashRequestBillException($pdo, $cashier['user_id'], $bill,
     'Attempted refund while courier still has custody.',
     bin2hex(random_bytes(32)), true), 'customer delivery is active');
 deliveryDispatchRun($pdo, $courier['user_id'], $run);
+$ownLocation = deliveryLocationAccess($pdo, $courier, $ticket, $run, true);
+codAssert((int) $ownLocation['delivery_run_id'] === $run,
+    'Dispatched Courier must be able to submit a pin for the active assigned run.');
 codRefuse(fn() => deliveryCancelAssignedRun($pdo, $manager['user_id'], $run,
     'Cancel after dispatch is not allowed.', true), 'not been dispatched');
 codRefuse(fn() => deliveryReassignRun($pdo, $manager['user_id'], $run, $otherCourier['user_id']),
