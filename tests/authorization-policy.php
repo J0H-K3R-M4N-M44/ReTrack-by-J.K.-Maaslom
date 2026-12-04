@@ -42,10 +42,12 @@ policyAssert(!rtRoleHasCapability('BRANCH_MANAGER', 'platform.branches.manage'),
 policyAssert(!rtRoleHasCapability('BRANCH_MANAGER', 'billing.payment.record'), 'Branch Manager is not default cashier');
 policyAssert(rtRoleHasCapability('FRONT_DESK', 'intake.issue'), 'Front Desk intake');
 policyAssert(rtRoleHasCapability('FRONT_DESK', 'billing.payment.record'), 'Front Desk payment');
+policyAssert(rtRoleHasCapability('FRONT_DESK', 'cash.report.view'), 'Front Desk scoped cash report');
 policyAssert(!rtRoleHasCapability('FRONT_DESK', 'repair.progress.update'), 'Front Desk cannot repair');
 policyAssert(!rtRoleHasCapability('FRONT_DESK', 'inventory.manage'), 'Front Desk cannot manage inventory');
 policyAssert(!rtRoleHasCapability('FRONT_DESK', 'finance.exception.approve'), 'Front Desk cannot approve own exception');
 policyAssert(rtRoleHasCapability('TECHNICIAN', 'repair.progress.update'), 'Technician repair progress');
+policyAssert(rtRoleHasCapability('TECHNICIAN', 'repair.own_reports.view'), 'Technician assigned-work report');
 policyAssert(!rtRoleHasCapability('TECHNICIAN', 'billing.payment.record'), 'Technician cannot cashier');
 policyAssert(rtRoleHasCapability('COURIER', 'delivery.run.execute'), 'Courier delivery execution');
 policyAssert(!rtRoleHasCapability('COURIER', 'delivery.manage'), 'Courier cannot manage runs');
@@ -91,8 +93,8 @@ policyAssert(!rtCanAccessBranchCapability('FRONT_DESK', 'finance.exception.appro
  $expectedCapabilities = [
      'SUPER_ADMIN' => ['platform.settings.manage','platform.branches.manage','platform.branch_managers.manage','platform.audit.view','platform.reports.view','platform.staff.oversee'],
      'BRANCH_MANAGER' => ['branch.staff.manage','branch.operations.view','branch.reports.view','branch.audit.view','intake.register','intake.issue','quote.customer_communicate','quote.review','repair.queue.manage','repair.assign','repair.qa.review','billing.issue','finance.exception.request','finance.exception.approve','inventory.view','inventory.manage','inventory.exception.approve','inventory.transfer.manage','delivery.manage','delivery.remittance.review','locations.manage'],
-     'FRONT_DESK' => ['branch.operations.view','intake.register','intake.issue','quote.customer_communicate','billing.payment.record','billing.pickup.complete','finance.exception.request','delivery.remittance.receive'],
-     'TECHNICIAN' => ['branch.operations.view','repair.assigned.view','repair.diagnose','repair.progress.update','repair.parts.request','repair.parts.install','repair.test','quote.technical.prepare'],
+     'FRONT_DESK' => ['branch.operations.view','intake.register','intake.issue','quote.customer_communicate','billing.payment.record','billing.pickup.complete','finance.exception.request','delivery.remittance.receive','cash.report.view'],
+     'TECHNICIAN' => ['branch.operations.view','repair.assigned.view','repair.diagnose','repair.progress.update','repair.parts.request','repair.parts.install','repair.test','quote.technical.prepare','repair.own_reports.view'],
      'COURIER' => ['delivery.assigned.view','delivery.run.execute','delivery.cod.collect'],
      'VIEWER' => ['branch.readonly.view'],
  ];
