@@ -832,7 +832,7 @@ try {
     boxSizing: getComputedStyle(element).boxSizing,
     transform: getComputedStyle(element).transform,
     formClass: element.closest('form')?.className || '(no form)',
-    ancestorClasses: [...function* (node) { while (node && node !== document.body) { yield node.className || node.tagName; node = node.parentElement; } }(element)].slice(0, 5),
+    ancestorClasses: (() => { const values = []; let node = element; while (node && node !== document.body && values.length < 5) { values.push(node.className || node.tagName); node = node.parentElement; } return values; })(),
     stylesheets: [...document.styleSheets].map(sheet => sheet.href).filter(Boolean),
   }));
   console.log('Cash amount control metrics:', cashAmountMetrics);
