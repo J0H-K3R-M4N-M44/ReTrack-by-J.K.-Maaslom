@@ -241,6 +241,24 @@ verify(
     intakeChoiceState('Old custom note', intakeProblemChoices())['details'] === 'Old custom note',
     'Legacy notes preserved',
 );
+
+// Deactivating a branch must block existing branch-scoped reads and new intake,
+// even when the staff account itself remains active.
+$pdo->prepare('UPDATE branches SET is_active=0 WHERE branch_id=?')->execute([$branch]);
+denied(
+    fn() => consoleDevice($pdo, $accounts['MANAGER'], $deviceId),
+    'Deactivated branch must block repair detail access',
+);
+verify(
+    intakeBranches($pdo, $accounts['INTAKE_AGENT']['user_id']) === [],
+    'Deactivated branch must disappear from the active intake branch list',
+);
+denied(
+    fn() => intakeSaveDraft($pdo, $quick, $accounts['INTAKE_AGENT']['user_id']),
+    'Deactivated branch must block new intake drafts',
+);
+$pdo->prepare('UPDATE branches SET is_active=1 WHERE branch_id=?')->execute([$branch]);
+
 file_put_contents(
     __DIR__ . '/console-fixture.json',
     json_encode(['device' => $deviceId, 'outside' => $outside, 'accounts' => $accounts]),
