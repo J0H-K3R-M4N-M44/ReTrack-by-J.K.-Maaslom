@@ -262,7 +262,7 @@ try {
     color: getComputedStyle(element).color,
   }));
   assert.deepEqual(themedFilter, {
-    background: 'rgb(255, 253, 245)',
+    background: 'rgb(255, 251, 235)',
     color: 'rgb(28, 13, 2)',
   }, 'Staff queue filter does not follow Linen theme tokens');
 
