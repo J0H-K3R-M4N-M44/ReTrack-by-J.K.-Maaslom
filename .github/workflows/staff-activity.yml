@@ -11,6 +11,7 @@ on:
       - 'tests/admin-audit-history-browser.mjs'
       - 'tests/public-browser.mjs'
       - 'tests/public-location-map-xss.mjs'
+      - 'tests/security-output-sinks.mjs'
       - 'tests/workspace-browser.mjs'
       - 'tests/branch-management-browser.mjs'
       - 'tests/payment-browser.mjs'
@@ -420,6 +421,8 @@ jobs:
               'mail_from' => 'repairtrack@example.test',
           ];
           PHP
+          node --check tests/security-output-sinks.mjs
+          node tests/security-output-sinks.mjs
           php -l admin/forgot_password.php
           php -l app/password_reset.php
           php -l tests/admin-intake.php
