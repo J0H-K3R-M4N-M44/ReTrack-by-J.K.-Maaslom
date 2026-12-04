@@ -46,6 +46,8 @@ assert.deepEqual(phpFiles('admin'), [...adminRoutes].sort(),
   'Admin route inventory changed. Review and explicitly update docs/security-route-inventory.md and this test.');
 assert.deepEqual(phpFiles('api'), [...apiRoutes].sort(),
   'API route inventory changed. Review and explicitly update docs/security-route-inventory.md and this test.');
+assert.deepEqual(phpFiles('.'), [...rootRoutes].sort(),
+  'Root PHP route inventory changed. Review and explicitly update docs/security-route-inventory.md and this test.');
 for (const file of rootRoutes) assert(fs.existsSync(path.join(root, file)), 'Missing public entry point: ' + file);
 
 for (const file of adminRoutes) {
