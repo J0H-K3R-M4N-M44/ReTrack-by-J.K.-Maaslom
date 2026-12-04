@@ -1,5 +1,6 @@
 <?php
 // Maker-checker regression mode covers concurrent requests, approvals, stale state, rollback, supplier-review separation and private stocktake denial.
+// Unauthorized inventory history and count workspaces must fail without branch-detail disclosure.
 declare(strict_types=1);
 
 // Run after loading the RepairTrack schema into a disposable repairtrack_test_* database.
