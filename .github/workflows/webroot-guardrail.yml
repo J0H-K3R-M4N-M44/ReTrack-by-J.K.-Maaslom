@@ -2,7 +2,7 @@ name: Release webroot guardrail (synthetic Apache)
 
 on:
   push:
-    branches: [Release-Webroot-Guardrails]
+    branches: [Release-Webroot-Guardrails, integrity-review-2026-12-04]
     paths:
       - '.htaccess'
       - 'tests/webroot-guardrail.sh'
