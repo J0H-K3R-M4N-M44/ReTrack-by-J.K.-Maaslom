@@ -50,7 +50,7 @@ expectResult(stocktakeDesk($pdo,$manager['user_id'],$branch)['total']===3,
     'Opening cycle does not include all branch shelves (including inactive SKU).');
 expectRefusal(fn()=>stocktakeOpen($pdo,$manager['user_id'],$branch,$period,
     $opening,true),'unfinished');
-expectRefusal(fn()=>stocktakeDesk($pdo,$outsider,$branch),'outside');
+expectRefusal(fn()=>stocktakeDesk($pdo,$outsider,$branch),'unavailable');
 expectRefusal(fn()=>stocktakeCount($pdo,$outsider,$first,$a,'5.000','0.000',0,
     '5.000',$note,true),'not assigned');
 expectRefusal(fn()=>stocktakeCount($pdo,$cashier['user_id'],$first,$a,'5.000','0.000',0,
