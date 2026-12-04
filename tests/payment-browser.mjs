@@ -475,6 +475,9 @@ try {
     'Independently confirmed supplier acquisition cost, invoice ID, currency and outstanding physical quantity.');
   await financeForm.locator('[name=confirm]').check();
   await financeForm.locator('button[value=decide-valuation]').click();
+  console.log('Independent valuation decision result:', financeAdmin.url(),
+    'status:', await financeAdmin.getByRole('status').allInnerTexts().catch(() => []),
+    'alert:', await financeAdmin.getByRole('alert').allInnerTexts().catch(() => []));
   await financeAdmin.getByRole('status').getByText('Independent PHP valuation decision recorded',{exact:false}).waitFor();
   await financeAdmin.getByText('Current approved exposure',{exact:false}).first().waitFor();
   // Recover the previously approved lost battery. It stays out of usable
