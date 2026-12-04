@@ -7,6 +7,7 @@ if (PHP_SAPI !== 'cli') {
 }
 require_once __DIR__ . '/../app/db.php';
 require_once __DIR__ . '/../app/console/reports.php';
+require_once __DIR__ . '/../app/dashboard_data.php';
 
 function checkReport(bool $ok, string $message): void
 {
@@ -293,6 +294,72 @@ try {
     checkReport(array_column(consoleStartTrend($pdo, $staff['tech']), 'total') ===
         array_column(loadStaffReport($pdo, $staff['tech'], $period, null)['daily'], 'started'),
         'Queue and report agree on repair starts');
+
+    // Reconcile platform dashboard KPIs and paged lists independently to source rows.
+    $dashboardUserId = (int) $staff['manager']['user_id'];
+    $dashboard = loadDashboardData($pdo, [], $dashboardUserId);
+    $expectedActive = $pdo->prepare("SELECT COUNT(*) FROM ticket_devices d
+        JOIN repair_tickets t ON t.ticket_id=d.ticket_id
+        WHERE t.record_stage='ISSUED' AND d.repair_status NOT IN ('DRAFT','COMPLETED','CANCELLED')
+          AND EXISTS (SELECT 1 FROM user_branch_assignments a JOIN branches b ON b.branch_id=a.branch_id
+            WHERE a.user_id=? AND b.is_active=1
+              AND a.branch_id=COALESCE(t.accountable_branch_id,t.intake_branch_id))");
+    $expectedActive->execute([$dashboardUserId]);
+    checkReport($dashboard['metrics']['activeRepairs'] === (int) $expectedActive->fetchColumn(),
+        'Dashboard active-repair KPI independently reconciles to active issued device rows.');
+    $expectedTechs = $pdo->prepare("SELECT COUNT(DISTINCT u.user_id) FROM users u
+        WHERE u.role='TECHNICIAN' AND u.is_active=1 AND EXISTS (
+          SELECT 1 FROM user_branch_assignments ta
+          JOIN user_branch_assignments ma ON ma.branch_id=ta.branch_id AND ma.user_id=?
+          JOIN branches b ON b.branch_id=ta.branch_id AND b.is_active=1
+          WHERE ta.user_id=u.user_id)");
+    $expectedTechs->execute([$dashboardUserId]);
+    checkReport($dashboard['metrics']['technicians'] === (int) $expectedTechs->fetchColumn(),
+        'Dashboard technician KPI counts only active technicians sharing an active assigned branch.');
+    $expectedDrafts = $pdo->prepare("SELECT COUNT(*) FROM repair_tickets t
+        WHERE t.record_stage='DRAFT' AND EXISTS (
+          SELECT 1 FROM user_branch_assignments a JOIN branches b ON b.branch_id=a.branch_id
+          WHERE a.user_id=? AND b.is_active=1
+            AND a.branch_id=COALESCE(t.accountable_branch_id,t.intake_branch_id))");
+    $expectedDrafts->execute([$dashboardUserId]);
+    $draftCount = (int) $expectedDrafts->fetchColumn();
+    checkReport($dashboard['metrics']['pendingIntake'] === $draftCount
+        && $dashboard['pages']['drafts']['total'] === $draftCount,
+        'Dashboard pending-intake KPI and draft list reconcile to the same branch-scoped draft records.');
+    $manilaToday = (new DateTimeImmutable('now', new DateTimeZone('Asia/Manila')))->setTime(0, 0);
+    $todayStart = $manilaToday->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+    $todayEnd = $manilaToday->modify('+1 day')->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+    $expectedIssuedToday = $pdo->prepare("SELECT COUNT(*) FROM repair_tickets t
+        WHERE t.record_stage='ISSUED' AND t.issued_at>=? AND t.issued_at<?
+          AND EXISTS (SELECT 1 FROM user_branch_assignments a JOIN branches b ON b.branch_id=a.branch_id
+            WHERE a.user_id=? AND b.is_active=1
+              AND a.branch_id=COALESCE(t.accountable_branch_id,t.intake_branch_id))");
+    $expectedIssuedToday->execute([$todayStart, $todayEnd, $dashboardUserId]);
+    checkReport($dashboard['metrics']['ticketsIssuedToday'] === (int) $expectedIssuedToday->fetchColumn(),
+        'Dashboard issued-today KPI uses Philippine calendar-day boundaries and assigned active branches.');
+    $expectedQueue = $pdo->prepare("SELECT COUNT(*) FROM ticket_devices d
+        JOIN repair_tickets t ON t.ticket_id=d.ticket_id
+        WHERE t.record_stage='ISSUED' AND EXISTS (
+          SELECT 1 FROM user_branch_assignments a JOIN branches b ON b.branch_id=a.branch_id
+          WHERE a.user_id=? AND b.is_active=1
+            AND a.branch_id=COALESCE(t.accountable_branch_id,t.intake_branch_id))");
+    $expectedQueue->execute([$dashboardUserId]);
+    checkReport($dashboard['pages']['queue']['total'] === (int) $expectedQueue->fetchColumn(),
+        'Dashboard workbench queue count reconciles to branch-scoped issued-device rows.');
+    $expectedCustomers = $pdo->prepare("SELECT COUNT(DISTINCT c.customer_id) FROM customers c
+        JOIN repair_tickets t ON t.customer_id=c.customer_id
+        WHERE EXISTS (SELECT 1 FROM user_branch_assignments a JOIN branches b ON b.branch_id=a.branch_id
+          WHERE a.user_id=? AND b.is_active=1
+            AND a.branch_id=COALESCE(t.accountable_branch_id,t.intake_branch_id))");
+    $expectedCustomers->execute([$dashboardUserId]);
+    checkReport($dashboard['pages']['customers']['total'] === (int) $expectedCustomers->fetchColumn(),
+        'Dashboard customer roster count reconciles to customers with branch-scoped ticket records.');
+    $searchedDashboard = loadDashboardData($pdo, ['q' => 'Report', 'queue_page' => '999',
+        'customers_page' => '999', 'drafts_page' => '999'], $dashboardUserId);
+    checkReport($searchedDashboard['pages']['queue']['page'] === $searchedDashboard['pages']['queue']['pages']
+        && $searchedDashboard['pages']['customers']['page'] === $searchedDashboard['pages']['customers']['pages']
+        && $searchedDashboard['pages']['drafts']['page'] === $searchedDashboard['pages']['drafts']['pages'],
+        'Dashboard search pagination clamps requested pages to the final result page.');
 
     if ($forBrowser) {
         $pdo->commit();
