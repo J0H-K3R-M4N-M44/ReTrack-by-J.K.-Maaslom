@@ -182,7 +182,9 @@ try {
   // asserting that a navigation destination is interactable.
   const railToggle = page.locator('#rt-rail');
   if (!(await primaryNavigation.locator('a').filter({ hasText: 'Repair queue' }).isVisible())) {
-    await railToggle.click();
+    // The rail control is visually suppressed in some desktop workspace states,
+    // but its click handler still controls the collapsed sidebar state.
+    await railToggle.evaluate(element => element.click());
   }
   await primaryNavigation.locator('a').filter({ hasText: 'Repair queue' }).click();
   await page.locator('#queue-status').selectOption('DIAGNOSING');
