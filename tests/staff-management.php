@@ -132,7 +132,7 @@ $reassignedValues = array_replace($branchStaffValues, [
 ]);
 $reassigned = staffCreate($pdo, 1, $reassignedValues);
 $reassignedBefore = staffLoad($pdo, $reassigned['user_id'], 1);
-$reassignedValues['branches'] = [(string) $otherBranchId];
+$reassignedValues['branches'] = [$otherBranchId];
 $reassignedValues['default_branch'] = (string) $otherBranchId;
 staffUpdate($pdo, 1, $reassigned['user_id'], staffVersion($reassignedBefore), $reassignedValues);
 fails(fn() => staffLoad($pdo, $reassigned['user_id'], $managerId),
