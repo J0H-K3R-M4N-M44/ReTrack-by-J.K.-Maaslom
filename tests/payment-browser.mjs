@@ -825,24 +825,11 @@ try {
   await cashier.waitForLoadState('load');
   await checkWidth(cashier);
   assert.equal(await cashier.locator('#cash-amount').inputValue(), '2750.00');
-  const cashAmountMetrics = await cashier.locator('#cash-amount').evaluate(element => ({
-    height: element.getBoundingClientRect().height,
-    minHeight: getComputedStyle(element).minHeight,
-    lineHeight: getComputedStyle(element).lineHeight,
-    padding: getComputedStyle(element).padding,
-    boxSizing: getComputedStyle(element).boxSizing,
-    transform: getComputedStyle(element).transform,
-    formClass: element.closest('form')?.className || '(no form)',
-    matchesPaymentsRule: element.matches('.payments-action input:not([type="checkbox"])'),
-    ancestorClasses: (() => { const values = []; let node = element; while (node && node !== document.body && values.length < 5) { values.push(node.className || node.tagName); node = node.parentElement; } return values; })(),
-    stylesheets: [...document.styleSheets].map(sheet => sheet.href).filter(Boolean),
-    paymentsRules: [...document.styleSheets].filter(sheet => sheet.href?.endsWith('/css/payments.css'))
-      .flatMap(sheet => { try { return [...sheet.cssRules].filter(rule => rule.selectorText?.includes('.payments-action')).map(rule => rule.cssText); } catch { return ['(stylesheet rules inaccessible)']; } }),
-  }));
-  console.log('Cash amount control metrics:', cashAmountMetrics);
-  assert(cashAmountMetrics.height >= 44,
-    'Cash amount field is below the 44px staff form baseline. Metrics: ' +
-    JSON.stringify(cashAmountMetrics));
+  assert(
+    (await cashier.locator('#cash-amount').evaluate(element =>
+      element.getBoundingClientRect().height)) >= 44,
+    'Cash amount field is below the 44px staff form baseline.'
+  );
   await cashier.locator('[name=confirm]').check();
   await press(cashier, 'Review payment');
   await cashier.screenshot({
