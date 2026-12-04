@@ -21,7 +21,9 @@ function runCheckoutWorker(): void
     // The parent releases both connections only after each is ready.
     echo "ready\n";
     fflush(STDOUT);
-    [$action, $actor, $id, $version] = json_decode((string) fgets(STDIN), true, flags: JSON_THROW_ON_ERROR);
+    [$action, $actor, $id, $version, $payload] = array_pad(
+        json_decode((string) fgets(STDIN), true, flags: JSON_THROW_ON_ERROR), 5, null,
+    );
     try {
         switch ($action) {
             case 'reserve':
@@ -41,6 +43,23 @@ function runCheckoutWorker(): void
             case 'handover':
                 cashCompleteHandover($pdo, $actor, $id, $version, 'Test recipient', 'CUSTOMER', 'yes');
                 break;
+            case 'exception-request':
+                $request = json_decode((string) $payload, true, flags: JSON_THROW_ON_ERROR);
+                if (!is_array($request)) {
+                    throw new RuntimeException('Exception request worker needs a JSON payload.');
+                }
+                $requestId = cashRequestBillException(
+                    $pdo, $actor, $id, (string) $version, (string) $request['action'],
+                    $request['amount'] ?? null, (string) $request['reason'],
+                    (string) $request['nonce'], true,
+                );
+                echo 'ok:' . $requestId;
+                return;
+            case 'exception-approve':
+                echo cashDecideBillException(
+                    $pdo, $actor, $id, (string) $version === 'approve', (string) $payload,
+                );
+                return;
             default:
                 throw new RuntimeException('Unexpected worker action.');
         }
@@ -68,7 +87,8 @@ function raceCheckout(string $action, array $staff, int $id, string $version): a
             }
         }
         foreach ($workers as [, $pipes, $actor]) {
-            $args = [$action, $actor['user_id'], $actor['target_id'] ?? $id, $actor['item_id'] ?? $version];
+            $args = [$action, $actor['user_id'], $actor['target_id'] ?? $id,
+                $actor['item_id'] ?? $version, $actor['technician_id'] ?? null];
             fwrite($pipes[0], json_encode($args, JSON_THROW_ON_ERROR) . "\n");
             fclose($pipes[0]);
         }
