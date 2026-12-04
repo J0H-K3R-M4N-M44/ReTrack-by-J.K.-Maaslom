@@ -36,6 +36,7 @@ return [
     // Private stock investigation attachments (JPEG, PNG, PDF) - outside project/web root.
     // Example on Windows: C:/repairtrack-private/inventory-evidence
     'inventory_evidence_path' => '',
+    'clamav_binary' => 'clamscan', // Required for PDF evidence uploads; install ClamAV on the host.
     // Generate once: php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
     // Keep the generated key unchanged and private; it protects duplicate fingerprints.
     'intake_hmac_key' => '',
