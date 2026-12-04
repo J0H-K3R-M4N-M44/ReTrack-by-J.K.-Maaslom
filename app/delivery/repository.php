@@ -10,6 +10,19 @@ function deliveryCanManage(array $user): bool
     return rtRoleHasCapability((string) ($user['role'] ?? ''), 'delivery.manage');
 }
 
+/** Delivery actions use the Courier's assigned run plus an active branch assignment. */
+function deliveryRequireAssignedBranch(PDO $pdo, int $actorId, int $branchId): void
+{
+    $query = $pdo->prepare("SELECT a.user_id FROM user_branch_assignments a
+        JOIN users u ON u.user_id=a.user_id
+        JOIN branches b ON b.branch_id=a.branch_id
+        WHERE a.user_id=? AND a.branch_id=? AND u.is_active=1 AND b.is_active=1 FOR UPDATE");
+    $query->execute([$actorId, $branchId]);
+    if (!$query->fetchColumn()) {
+        throw new DomainException('Your account is not assigned to this active delivery branch.');
+    }
+}
+
 function deliveryMoneyCents(string $value): int
 {
     return cashAmountCents($value);
@@ -329,7 +342,7 @@ function deliveryDispatchRun(PDO $pdo, int $actorId, int $runId): void
             (int) $run['courier_user_id'] !== $actorId || $run['run_status'] !== 'ASSIGNED') {
             throw new DomainException('Only the currently assigned courier can dispatch this run.');
         }
-        transferAuthorize($pdo, $actorId, (int) $run['branch_id']);
+        deliveryRequireAssignedBranch($pdo, $actorId, (int) $run['branch_id']);
         $transitQuery = $pdo->prepare(
             "SELECT location_id FROM storage_locations WHERE location_type = 'TRANSIT'
             AND is_active = 1 AND (branch_id = ? OR branch_id IS NULL)
@@ -468,7 +481,7 @@ function deliveryRecordAttempt(
             !in_array($run['run_status'], ['DISPATCHED', 'IN_PROGRESS'], true)) {
             throw new DomainException('This run is not currently assigned to your active delivery queue.');
         }
-        transferAuthorize($pdo, $actorId, (int) $run['branch_id']);
+        deliveryRequireAssignedBranch($pdo, $actorId, (int) $run['branch_id']);
 
         $attemptCount = $pdo->prepare(
             'SELECT attempt_no FROM delivery_attempts WHERE delivery_run_id = ? ORDER BY attempt_no DESC LIMIT 1 FOR UPDATE'
