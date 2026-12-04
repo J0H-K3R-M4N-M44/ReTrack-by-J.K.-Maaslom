@@ -248,3 +248,13 @@
   .branch-shared-map { min-height: 300px; }
   .branch-map-list li { align-items: flex-start; }
 }
+
+
+/* Keep the branch directory's card/table content inside the phone viewport. */
+@media (max-width: 600px) {
+  .staff-directory .staff-table-wrap {
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    max-width: 100%;
+  }
+}
