@@ -73,8 +73,13 @@ function loginAdmin(string $email, string $password): bool
 /** Stable fingerprint of the account's live branch scope, including default-branch changes. */
 function accountScopeFingerprint(PDO $pdo, int $userId): string
 {
+    // Include live branch status so deactivation invalidates existing staff sessions,
+    // not merely branch reassignment. Services still enforce branch scope independently.
     $query = $pdo->prepare(
-        'SELECT branch_id, is_default FROM user_branch_assignments WHERE user_id = ? ORDER BY branch_id',
+        'SELECT a.branch_id, a.is_default, b.is_active AS branch_active
+         FROM user_branch_assignments a
+         JOIN branches b ON b.branch_id = a.branch_id
+         WHERE a.user_id = ? ORDER BY a.branch_id',
     );
     $query->execute([$userId]);
     return hash('sha256', json_encode($query->fetchAll(PDO::FETCH_ASSOC), JSON_THROW_ON_ERROR));
