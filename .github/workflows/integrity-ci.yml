@@ -28,7 +28,7 @@ jobs:
           set -euo pipefail
           find app admin api views tools tests -type f -name '*.php' -print0 |
             xargs -0 -r -n1 php -l
-          find js tests -type f \\( -name '*.js' -o -name '*.mjs' \\) -print0 |
+          find js tests -type f \( -name '*.js' -o -name '*.mjs' \) -print0 |
             xargs -0 -r -n1 node --check
           find tests tools -type f -name '*.sh' -print0 |
             xargs -0 -r -n1 bash -n
@@ -47,6 +47,46 @@ jobs:
           php tests/authorization-policy.php
           php tests/auth-role-compatibility.php
           php tests/role-migration-contract.php
+
+  security-regression:
+    name: Disposable authentication, session and throttle security tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      MYSQL_PWD: root
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare isolated synthetic security fixture
+        run: |
+          set -euo pipefail
+          sudo systemctl start mysql
+          sed 's/^CREATE DATABASE IF NOT EXISTS repairtrack$/CREATE DATABASE IF NOT EXISTS repairtrack_test_ci_security/;s/^USE repairtrack;$/USE repairtrack_test_ci_security;/' database/schema.sql |
+            mysql -h 127.0.0.1 -u root
+          sed 's/repairtrack_demo/repairtrack_test_ci_security/g' tests/fixtures/demo/seed_demo.sql |
+            mysql -h 127.0.0.1 -u root
+          cat > config/config.php <<'PHP'
+          <?php
+          return [
+              'host' => '127.0.0.1',
+              'database' => 'repairtrack_test_ci_security',
+              'username' => 'root',
+              'password' => getenv('MYSQL_PWD'),
+              'migration_username' => 'root',
+              'migration_password' => getenv('MYSQL_PWD'),
+              'mail_from' => 'repairtrack@example.test',
+              'intake_storage_path' => getenv('RUNNER_TEMP') . '/security-intake',
+              'inventory_evidence_path' => getenv('RUNNER_TEMP') . '/security-stock',
+              'intake_hmac_key' => str_repeat('ab', 32),
+          ];
+          PHP
+          mkdir -p "$RUNNER_TEMP/security-intake" "$RUNNER_TEMP/security-stock"
+          chmod 700 "$RUNNER_TEMP/security-intake" "$RUNNER_TEMP/security-stock"
+      - name: Run authentication, session and limiter security regressions
+        run: |
+          set -euo pipefail
+          php tests/admin-intake.php
+          php tests/login-throttle-storage.php
+          php tests/session-cookie-security.php
 
   migration-regression:
     name: Disposable migration, idempotency and recovery regression
