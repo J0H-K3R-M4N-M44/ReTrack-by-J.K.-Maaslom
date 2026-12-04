@@ -66,7 +66,7 @@ try {
   const initialMappedCount = Number(await page.locator('#branch-shared-map').getAttribute('data-branch-count') || 0);
   await page.waitForFunction(() => {
     const expected = Number(document.querySelector('#branch-shared-map')?.dataset.branchCount || 0);
-    const rendered = document.querySelectorAll('#branch-shared-map .leaflet-marker-icon').length;
+    const rendered = document.querySelectorAll('#branch-shared-map .rt-map-pin-wrap').length;
     return expected === 0 || rendered === expected;
   });
   const suffix = Date.now().toString(36).toUpperCase();
