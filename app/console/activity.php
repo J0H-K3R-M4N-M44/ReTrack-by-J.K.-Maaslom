@@ -35,9 +35,9 @@ function activitySource(array $user, string $group): array
             d.item_code AS reference, e.to_status AS detail $devices
             JOIN ticket_status_events e ON e.ticket_device_id = d.ticket_device_id
             WHERE $scope AND (e.from_status IS NULL OR e.from_status <> e.to_status)";
-        if ($user['role'] !== 'ADMIN') {
-            $sql .= " AND e.actor_type <> 'CUSTOMER'";
-        }
+        // Customer-originated events belong to the customer conversation view,
+        // not the staff operational activity feed. No role gets an implicit bypass.
+        $sql .= " AND e.actor_type <> 'CUSTOMER'";
     } elseif ($group === 'pickups') {
         $sql = "SELECT d.ticket_device_id AS event_id, d.return_handover_at AS event_at,
             t.ticket_code, d.item_code AS reference, 'Handed over' AS detail $devices
