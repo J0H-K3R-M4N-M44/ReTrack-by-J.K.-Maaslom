@@ -482,11 +482,11 @@ try {
 
   // An unrelated third branch must not reach either side's private records.
   const authorizedIntake = await manager.context().request.get(
-    base + '/admin/intake_evidence.php?ticket=' + fixture.ticket + '&kind=signed_form');
+    base + '/admin/intake_evidence.php?ticket=' + fixture.ticket_id + '&kind=signed_form');
   assert.equal(authorizedIntake.status(),200,'Assigned source manager must read issued intake evidence.');
   const unrelatedManager = await login('unrelated_manager',1440);
   const unrelatedIntake = await unrelatedManager.context().request.get(
-    base + '/admin/intake_evidence.php?ticket=' + fixture.ticket + '&kind=signed_form');
+    base + '/admin/intake_evidence.php?ticket=' + fixture.ticket_id + '&kind=signed_form');
   assert.equal(unrelatedIntake.status(),404,'Unrelated branch must not read private intake evidence.');
   const unrelatedStock = await unrelatedManager.context().request.get(base+'/admin/'+lossEvidenceUrl);
   assert.equal(unrelatedStock.status(),404,'Unrelated branch must not read private transfer evidence.');
