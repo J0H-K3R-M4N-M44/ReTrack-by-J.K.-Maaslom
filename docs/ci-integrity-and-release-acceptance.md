@@ -4,7 +4,7 @@
 
 The `.github/workflows/integrity-ci.yml` workflow is the always-on gate. It runs on every branch push, every pull request, and manual dispatch; it deliberately has no path filter so a security or migration check cannot be skipped by changing a file outside a watched list.
 
-The gate contains three blocking jobs:
+The gate contains four blocking jobs:
 
 1. **Static, security and workflow contracts**
    - PHP syntax checks for application, route, view, tool and test PHP files.
@@ -13,11 +13,11 @@ The gate contains three blocking jobs:
    - Public/staff route inventory contract.
    - CI failure-propagation and synthetic-fixture guard checks.
    - Canonical authorization and role compatibility contracts.
-2. **Disposable migration regression**
+2. **Disposable authentication, session and throttle security regressions**\n   - Seeds a runner-local synthetic demo fixture in a dedicated disposable database.\n   - Runs password-reset/admin-intake, limiter-storage and session-cookie security tests on every push and pull request.\n3. **Disposable migration regression**
    - Creates a fresh `repairtrack_test_ci_migrations` schema from `database/schema.sql`.
    - Runs migration status, cancellation, lock contention, additive upgrade, idempotency, interrupted-index recovery, audit append-only trigger checks, and preservation assertions in `tests/migrations.php`.
    - No production database or credentials are used.
-3. **Synthetic backup/restore regression**
+4. **Synthetic backup/restore regression**
    - Runs the full single-ticket lifecycle with generated fixture data and runner-local private evidence.
    - Restores the SQL dump and evidence into a separate disposable schema/directory.
    - Compares table inventories, row counts, key financial/custody facts and private evidence hashes.
@@ -47,7 +47,7 @@ For a release rollback, the accepted recovery path is restoration of a verified 
 
 A candidate release is acceptable for technical handover only when all of the following are true:
 
-- The always-on integrity gate is green for the exact candidate commit.
+- The always-on integrity gate is green for the exact candidate commit, including static/security contracts, authentication/session/throttle regressions, disposable migration checks and backup/restore rehearsal.
 - Every applicable focused workflow is green; no required job is skipped, cancelled, or marked non-blocking.
 - PHP, JavaScript and shell syntax checks pass.
 - Security output-sink and endpoint inventory checks pass.
