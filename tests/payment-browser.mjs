@@ -490,8 +490,10 @@ try {
   assert.equal(unrelatedIntake.status(),404,'Unrelated branch must not read private intake evidence.');
   const unrelatedStock = await unrelatedManager.context().request.get(base+'/admin/'+lossEvidenceUrl);
   assert.equal(unrelatedStock.status(),404,'Unrelated branch must not read private transfer evidence.');
+  assert.equal((await unrelatedManager.context().request.get(
+    base + '/admin/reports.php?branch=' + fixture.branch)).status(),403,
+    'Unrelated branch must not select another branch report.');
   for (const route of [
-    '/admin/reports.php?branch=' + fixture.branch,
     '/admin/inventory.php?branch=' + fixture.branch,
     '/admin/stocktaking.php?branch=' + fixture.branch,
     '/admin/acquisition_costs.php?branch=' + fixture.branch,
