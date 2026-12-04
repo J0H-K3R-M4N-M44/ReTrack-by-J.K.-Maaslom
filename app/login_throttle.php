@@ -63,7 +63,11 @@ function reserveLoginAttempt(string $email, string $address): bool
                 throw new RuntimeException('Login attempt counter must not be a symbolic link.');
             }
             $stat = fstat($file);
-            if (!$stat || ($stat['mode'] & 0170000) !== 0100000) {
+            if (
+                !$stat ||
+                !is_file($path) ||
+                (DIRECTORY_SEPARATOR !== '\\' && ($stat['mode'] & 0170000) !== 0100000)
+            ) {
                 throw new RuntimeException('Login attempt counter is not a regular file.');
             }
             if (DIRECTORY_SEPARATOR !== '\\') {
