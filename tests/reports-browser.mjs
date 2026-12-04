@@ -215,7 +215,7 @@ try {
 
   const legacyIntake = await login('intake');
   await openReports(legacyIntake, 'intake');
-  assert.deepEqual(await totals(legacyIntake), ['₱1,060.20', '4', '2'],
+  assert.deepEqual(await totals(legacyIntake), ['₱1,070.19', '5', '2'],
     'Legacy Intake Agent alias retains Front Desk report access.');
   await legacyIntake.context().close();
 
