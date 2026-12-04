@@ -94,7 +94,8 @@ function walkTemplates(directory) {
   return found;
 }
 
-const templateFiles = templateRoots.flatMap((root) => walkTemplates(path.resolve(root)));
+const publicRootTemplates = ['index.php', 'learn.php', 'track.php'].map((file) => path.resolve(file));
+const templateFiles = [...templateRoots.flatMap((root) => walkTemplates(path.resolve(root))), ...publicRootTemplates];
 let inlineScriptCount = 0;
 const inlineScriptFindings = [];
 for (const file of templateFiles) {
@@ -124,4 +125,4 @@ assert.deepEqual(
 );
 
 console.log('PASS: scanned ' + productionFiles.length + ' production JavaScript files and ' + templateFiles.length +
-  ' PHP templates (' + inlineScriptCount + ' inline script blocks); no HTML parsing or dynamic-code sinks found.');
+  ' PHP templates/public entry points (' + inlineScriptCount + ' inline script blocks); no HTML parsing or dynamic-code sinks found.');
