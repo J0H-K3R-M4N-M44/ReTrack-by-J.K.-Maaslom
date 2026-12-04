@@ -22,7 +22,7 @@ $bin=seedRow($pdo,'storage_locations',['branch_id'=>$dest,'location_code'=>'BIN'
 seedRow($pdo,'storage_locations',['branch_id'=>$origin,'location_code'=>'VAN','location_name'=>'Transit','location_type'=>'TRANSIT']);
 $receiver=seedRow($pdo,'users',['full_name'=>'Receiving courier','role'=>'COURIER','email'=>'receiver@example.test','password_hash'=>password_hash(bin2hex(random_bytes(12)),PASSWORD_DEFAULT)]);
 seedRow($pdo,'user_branch_assignments',['branch_id'=>$dest,'user_id'=>$receiver]);
-$receivingManager=seedRow($pdo,'users',['full_name'=>'Receiving branch manager','role'=>'BRANCH_MANAGER','email'=>'receiving-manager@example.test','password_hash'=>password_hash(bin2hex(random_bytes(12)),PASSWORD_DEFAULT)]);
+$receivingManager=seedRow($pdo,'users',['full_name'=>'Receiving branch manager','role'=>'MANAGER','email'=>'receiving-manager@example.test','password_hash'=>password_hash(bin2hex(random_bytes(12)),PASSWORD_DEFAULT)]);
 seedRow($pdo,'user_branch_assignments',['branch_id'=>$dest,'user_id'=>$receivingManager]);
 $codes='SIM-RT-001-01 SIM-RT-002-01';
 deniedTransfer(fn()=>dispatchDevices($pdo,$receiver,$dest,$bin,$codes));
