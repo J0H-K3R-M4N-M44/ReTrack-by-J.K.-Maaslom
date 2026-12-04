@@ -423,6 +423,10 @@ jobs:
           PHP
           node --check tests/security-output-sinks.mjs
           node tests/security-output-sinks.mjs
+          node --check js/qr-scanner.js
+          node --check js/tracking-qr.js
+          node --check js/leaflet-offline-map.js
+          node --check js/workspace-drawer.js
           php -l admin/forgot_password.php
           php -l app/password_reset.php
           php -l tests/admin-intake.php
