@@ -8,6 +8,10 @@ $rtNavigation = [];
 if ($rtWorkspaceRole !== 'ADMIN') {
     $rtNavigation['overview'] = ['Overview', 'staff_home.php?view=overview', 'overview'];
 }
+if (rtRoleHasCapability($rtWorkspaceRole, 'platform.audit.view') ||
+    rtRoleHasCapability($rtWorkspaceRole, 'branch.audit.view')) {
+    $rtNavigation['audit-history'] = ['Audit history', 'audit-history.php', 'history'];
+}
 if ($rtWorkspaceRole === 'ADMIN') {
     $rtNavigation = [
         'overview' => ['Overview', 'dashboard.php?tab=overview', 'overview'],
