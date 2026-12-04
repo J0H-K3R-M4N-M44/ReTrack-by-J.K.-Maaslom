@@ -219,9 +219,13 @@ try {
     $evidenceId = (int) $pdo->lastInsertId();
     $insert->execute([$adminId, 'stock_transfer_evidence', $evidenceId, 'STOCK_EVIDENCE_DOWNLOADED']);
 
-    $admin = ['role' => 'SUPER_ADMIN', 'user_id' => $platformId];
+    $admin = ['role' => 'MANAGER', 'user_id' => $managerId];
     $all = auditHistoryPage($pdo, $admin, []);
-    auditExpect(23, $all['total'], 'platform Super Admin sees supported events across active branches without operational assignments');
+    auditExpect(22, $all['total'], 'Branch Manager sees only supported events in assigned branches');
+    $platform = ['role' => 'SUPER_ADMIN', 'user_id' => $platformId];
+    $global = auditHistoryPage($pdo, $platform, []);
+    auditExpect(true, $global['total'] > $all['total'],
+        'platform Super Admin sees additional supported events across active branches without operational assignments');
     auditExpect(2, auditHistoryPage($pdo, $admin, ['category' => 'repairs'])['total'],
         'repair and device event category');
     auditExpect(1, auditHistoryPage($pdo, $admin, ['category' => 'estimates'])['total'],
@@ -262,7 +266,9 @@ try {
         'search matches ticket, device, customer request and technician part-request references');
     auditExpect(0, auditHistoryPage($pdo, $admin, ['q' => 'PRIVATE_AUDIT_CUSTOMER_MESSAGE_DO_NOT_DISPLAY'])['total'],
         'private customer message body is not searchable in audit history');
-    auditExpect(1, auditHistoryPage($pdo, $admin, ['q' => 'UNASSIGNED_BRANCH_CHANGE'])['total'],
+    auditExpect(0, auditHistoryPage($pdo, $admin, ['q' => 'UNASSIGNED_BRANCH_CHANGE'])['total'],
+        'Branch Manager cannot search events from an unassigned branch');
+    auditExpect(1, auditHistoryPage($pdo, $platform, ['q' => 'UNASSIGNED_BRANCH_CHANGE'])['total'],
         'platform Super Admin can review events for branches without operational assignment');
 
     $destinationManagerId = seedRow($pdo, 'users', [
