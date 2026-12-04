@@ -82,6 +82,16 @@ try {
   assert.equal(await manager.locator('#daily tbody tr').count(), 7);
   assert.equal(await manager.locator('select[name="branch"] option').count(), 4);
   assert.equal(await manager.locator('.rt-side [aria-current="page"]').innerText(), 'Reports');
+  assert.equal(await manager.getByRole('main').count(), 1, 'Report exposes one main landmark');
+  assert.equal(await manager.getByRole('heading', { level: 1 }).count(), 1, 'Report has one primary heading');
+  assert(await manager.getByLabel('Reporting period').isVisible(), 'Reporting period has a programmatic label');
+  assert(await manager.getByRole('region', { name: 'Daily figures' }).isVisible(),
+    'Scrollable daily table has a named region');
+  assert(await manager.locator('#daily table caption').count() === 1, 'Daily table has a caption');
+  assert.equal(await manager.locator('#daily thead th[scope="col"]').count(), 4,
+    'Daily table column headers declare scope');
+  assert(await manager.locator('.report-point summary[aria-label]').count() > 0,
+    'Chart controls expose descriptive accessible names');
 
   await apply(manager, 30, market);
   assert.equal(await manager.locator('#daily tbody tr').count(), 10);
@@ -166,7 +176,13 @@ try {
   await mobile.getByRole('navigation', { name: 'Mobile shortcuts' }).getByRole('link', { name: 'Reports' }).tap();
   await apply(mobile, 7, market);
   assert.deepEqual(await totals(mobile), ['₱1,000.20', '3', '2']);
+  assert(await mobile.getByText('Gross counter receipts', { exact: true }).isVisible());
+  assert.equal(await mobile.getByText('Cash collected', { exact: true }).count(), 0,
+    'Financial KPI must not imply a signed cash drawer close or net cash figure');
   assert.equal(await mobile.locator('.report-balance').innerText(), '₱90.00');
+  await mobile.getByLabel('Reporting period').focus();
+  assert.notEqual(await mobile.getByLabel('Reporting period').evaluate(el => getComputedStyle(el).outlineStyle), 'none',
+    'Keyboard focus indicator is visible on report filters');
   const point = mobile.locator('.report-point').first();
   await point.locator('summary').tap();
   assert(await point.evaluate((el) => el.open));
