@@ -23,6 +23,7 @@ seedRow($pdo,'storage_locations',['branch_id'=>$origin,'location_code'=>'VAN','l
 $receiver=seedRow($pdo,'users',['full_name'=>'Receiving courier','role'=>'COURIER','email'=>'receiver@example.test','password_hash'=>password_hash(bin2hex(random_bytes(12)),PASSWORD_DEFAULT)]);
 seedRow($pdo,'user_branch_assignments',['branch_id'=>$dest,'user_id'=>$receiver]);
 $codes='SIM-RT-001-01 SIM-RT-002-01';
+deniedTransfer(fn()=>dispatchDevices($pdo,$receiver,$dest,$bin,$codes));
 deniedTransfer(fn()=>dispatchDevices($pdo,$sender,$origin,$bin,'SIM-RT-001-01 Z-MISSING'));
 $code=dispatchDevices($pdo,$sender,$origin,$bin,$codes);
 $q=$pdo->prepare('SELECT x.device_transfer_item_id FROM device_transfer_items x JOIN device_transfers t USING(device_transfer_id) WHERE t.transfer_code=? ORDER BY x.device_transfer_item_id');
