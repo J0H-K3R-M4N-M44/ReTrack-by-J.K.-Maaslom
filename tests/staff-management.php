@@ -146,6 +146,18 @@ fails(fn() => staffLoad($pdo, $reassigned['user_id'], $managerId),
 $reassignedBranches = intakeBranches($pdo, $reassigned['user_id']);
 ensure(count($reassignedBranches) === 1 && (int) $reassignedBranches[0]['branch_id'] === $otherBranchId,
     'Reassigned staff session must resolve only the new active branch on subsequent requests.');
+$roleChangeValues = array_replace($branchStaffValues, [
+    'email' => 'role.changed.' . bin2hex(random_bytes(3)) . '@example.test',
+]);
+$roleChanged = staffCreate($pdo, 1, $roleChangeValues);
+ensure(staffActivate($pdo, $roleChanged['token'], 'RoleChangeStaff2026!'),
+    'Role-change staff account activation failed.');
+ensure(loginAccount($roleChangeValues['email'], 'RoleChangeStaff2026!'),
+    'Role-change staff account login failed.');
+$roleChangeBefore = staffLoad($pdo, $roleChanged['user_id'], 1);
+$roleChangeValues['role'] = 'TECHNICIAN';
+staffUpdate($pdo, 1, $roleChanged['user_id'], staffVersion($roleChangeBefore), $roleChangeValues);
+ensure(currentAccount() === null, 'Role change must invalidate the existing staff session.');
 $branchStaffBefore = staffLoad($pdo, $branchStaff['user_id'], $managerId);
 staffChangeAccess(
     $pdo,
