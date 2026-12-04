@@ -229,6 +229,54 @@ $invalidReturns = (int) stockRun($pdo, "SELECT COUNT(*) FROM inventory_transacti
         OR r.part_id<>m.part_id OR r.quantity_delta<>-m.quantity_delta)", [$id])->fetchColumn();
 expectResult($invalidReturns === 0, 'Every return must reverse the exact original device, branch, part and quantity.');
 
+// Audit attribution must accompany the physical movements, not merely the ticket state.
+$installAuditCount = (int) stockRun($pdo, "SELECT COUNT(*) FROM audit_events
+    WHERE entity_type='quote_item' AND entity_id=? AND action='STOCK_INSTALL'
+      AND actor_user_id=?", [(int)$waiting['item_id'], (int)$technician['user_id']])->fetchColumn();
+$returnAuditCount = (int) stockRun($pdo, "SELECT COUNT(*) FROM audit_events
+    WHERE entity_type='quote_item' AND entity_id=? AND action='STOCK_RETURN'
+      AND actor_user_id=?", [(int)$waiting['item_id'], (int)$manager['user_id']])->fetchColumn();
+expectResult($installAuditCount === 2 && $returnAuditCount === 1,
+    'Each installation and return must have one correctly attributed audit event.');
+
+// Deliberately introduce a usage-to-movement quantity mismatch. The reconciliation
+// query must detect it, then the fixture restores the row before continuing.
+$useRow = stockRun($pdo, 'SELECT ticket_part_use_id,quantity_used FROM ticket_parts_used
+    WHERE inventory_transaction_id=?', [$replacementMovement])->fetch();
+expectResult((bool)$useRow, 'Replacement movement is missing its usage record.');
+stockRun($pdo, 'UPDATE ticket_parts_used SET quantity_used=? WHERE ticket_part_use_id=?',
+    ['0.500', (int)$useRow['ticket_part_use_id']]);
+$detectedUseMismatch = (int) stockRun($pdo, "SELECT COUNT(*) FROM inventory_transactions m
+    LEFT JOIN ticket_parts_used u ON u.inventory_transaction_id=m.inventory_transaction_id
+    WHERE m.ticket_device_id=? AND m.transaction_type='TICKET_USE'
+      AND (u.ticket_part_use_id IS NULL OR u.ticket_device_id<>m.ticket_device_id
+        OR u.part_id<>m.part_id OR u.quantity_used<>-m.quantity_delta)", [$id])->fetchColumn();
+expectResult($detectedUseMismatch === 1,
+    'Reconciliation failed to detect an intentionally inconsistent repair-part usage quantity.');
+stockRun($pdo, 'UPDATE ticket_parts_used SET quantity_used=? WHERE ticket_part_use_id=?',
+    [$useRow['quantity_used'], (int)$useRow['ticket_part_use_id']]);
+
+// A partial return is not currently a supported business operation: returns are
+// all-or-nothing against the exact installed quantity. Prove that a partial ledger
+// reversal is detected as inconsistent rather than silently accepted as a full return.
+$returnRow = stockRun($pdo, "SELECT inventory_transaction_id,quantity_delta FROM inventory_transactions
+    WHERE ticket_device_id=? AND transaction_type='RETURN' AND reference_code=?",
+    [$id, 'RETURN-USE-' . $originalMovement])->fetch();
+expectResult((bool)$returnRow, 'Original return movement is missing.');
+stockRun($pdo, 'UPDATE inventory_transactions SET quantity_delta=? WHERE inventory_transaction_id=?',
+    ['0.500', (int)$returnRow['inventory_transaction_id']]);
+$detectedPartialReturn = (int) stockRun($pdo, "SELECT COUNT(*) FROM inventory_transactions r
+    JOIN inventory_transactions m
+      ON r.reference_code=CONCAT('RETURN-USE-',m.inventory_transaction_id)
+    WHERE m.ticket_device_id=? AND m.transaction_type='TICKET_USE'
+      AND r.transaction_type='RETURN'
+      AND (r.ticket_device_id<>m.ticket_device_id OR r.branch_id<>m.branch_id
+        OR r.part_id<>m.part_id OR r.quantity_delta<>-m.quantity_delta)", [$id])->fetchColumn();
+expectResult($detectedPartialReturn === 1,
+    'Reconciliation failed to detect a partial/under-quantity return against a full installation.');
+stockRun($pdo, 'UPDATE inventory_transactions SET quantity_delta=? WHERE inventory_transaction_id=?',
+    [$returnRow['quantity_delta'], (int)$returnRow['inventory_transaction_id']]);
+
 pilotProgress($pdo,$technician,$id,'TESTING');
 $current = consoleDevice($pdo, $manager, $id);
 consoleSave($pdo, $manager['user_id'], $id, consoleVersion($current), [
