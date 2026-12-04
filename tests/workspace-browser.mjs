@@ -367,7 +367,7 @@ try {
     await cash.locator('[data-role-overview]').getAttribute('data-role-overview'),
     'CASHIER'
   );
-  assert(await cash.getByRole('heading', { name: 'Cash desk overview', exact: true }).isVisible());
+  assert(await cash.getByRole('heading', { name: 'Front desk overview', exact: true }).isVisible());
   assert(await cash.locator('.rt-overview').getByText('Non-draft bill records').isVisible());
   await cash.screenshot({ path: site + '/workspace-overview-cashier.png', fullPage: true });
 
