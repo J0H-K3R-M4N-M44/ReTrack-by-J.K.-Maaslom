@@ -125,7 +125,8 @@ jobs:
           return [
               'host' => '127.0.0.1',
               'database' => 'repairtrack_test_pickup',
-              'username' => 'root',
+              'username' => 'root', 'migration_username' => 'root',
+            'migration_password' => getenv('MYSQL_PWD'),
               'password' => getenv('MYSQL_PWD'),
               'intake_storage_path' => getenv('RUNNER_TEMP') . '/repairtrack-evidence',
               'inventory_evidence_path' => getenv('RUNNER_TEMP') . '/repairtrack-inventory-evidence',
@@ -174,7 +175,8 @@ jobs:
           return [
               'host' => '127.0.0.1',
               'database' => 'repairtrack_test_journey',
-              'username' => 'root',
+              'username' => 'root', 'migration_username' => 'root',
+            'migration_password' => getenv('MYSQL_PWD'),
               'password' => getenv('MYSQL_PWD'),
               'intake_storage_path' => getenv('RUNNER_TEMP') . '/journey-evidence',
               'inventory_evidence_path' => getenv('RUNNER_TEMP') . '/journey-stock',
@@ -216,7 +218,8 @@ jobs:
           return [
               'host' => '127.0.0.1',
               'database' => 'repairtrack_test_branches',
-              'username' => 'root',
+              'username' => 'root', 'migration_username' => 'root',
+            'migration_password' => getenv('MYSQL_PWD'),
               'password' => getenv('MYSQL_PWD'),
               'intake_storage_path' => getenv('RUNNER_TEMP') . '/branch-evidence',
               'inventory_evidence_path' => getenv('RUNNER_TEMP') . '/branch-stock',
@@ -300,7 +303,8 @@ jobs:
           return [
               'host' => '127.0.0.1',
               'database' => 'repairtrack_test_portal',
-              'username' => 'root',
+              'username' => 'root', 'migration_username' => 'root',
+            'migration_password' => getenv('MYSQL_PWD'),
               'password' => getenv('MYSQL_PWD'),
               'intake_storage_path' => getenv('RUNNER_TEMP') . '/portal-evidence',
               'inventory_evidence_path' => getenv('RUNNER_TEMP') . '/portal-stock',
