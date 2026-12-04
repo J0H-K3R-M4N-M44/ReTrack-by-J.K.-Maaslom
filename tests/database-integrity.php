@@ -66,7 +66,7 @@ $fkRejected = false;
 try {
     $pdo->prepare(
         'INSERT INTO user_branch_assignments (user_id, branch_id) VALUES (?, ?)',
-    )->execute([18446744073709550000, $branchId]);
+    )->execute(['18446744073709550000', $branchId]);
 } catch (PDOException $error) {
     $fkRejected = (string) ($error->errorInfo[0] ?? $error->getCode()) === '23000';
 }
@@ -91,7 +91,7 @@ try {
     // Force a real FK failure after both parent rows have been inserted.
     $pdo->prepare(
         'INSERT INTO user_branch_assignments (user_id, branch_id) VALUES (?, ?)',
-    )->execute([$userId, 18446744073709550001]);
+    )->execute([$userId, '18446744073709550001']);
     $pdo->commit();
     throw new RuntimeException('Injected FK failure unexpectedly committed.');
 } catch (PDOException $error) {
