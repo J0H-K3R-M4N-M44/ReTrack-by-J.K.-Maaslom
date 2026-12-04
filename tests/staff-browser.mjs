@@ -94,8 +94,18 @@ try {
   assert((await staff.locator('[role=status]').textContent()).includes('account is active'));
   await login(staff, 'browser.staff@example.test', 'BrowserStaff2026!');
   await staff.waitForURL('**/staff_home.php');
-  for (const path of ['staff.php', 'dashboard.php', 'intake_create.php'])
-    assert.equal((await staff.request.get(url + '/admin/' + path)).status(), 403);
+  const technicianDeniedRoutes = [
+    'acquisition_costs.php','audit-history.php','branches.php','cash-exceptions.php','cash.php',
+    'customer-interactions.php','dashboard.php','deliveries.php','intake_create.php',
+    'intake_evidence.php?ticket=1&kind=photo','intake_issue.php','inventory.php','locations.php',
+    'mail_outbox.php','parts_transfers.php','stock_evidence.php?id=1','stocktaking.php',
+    'staff.php','ticket.php?id=1','transfers.php',
+  ];
+  for (const route of technicianDeniedRoutes) {
+    const response = await staff.request.get(url + '/admin/' + route);
+    assert([403, 404].includes(response.status()),
+      'Technician direct access must be denied server-side: ' + route + ' (got ' + response.status() + ')');
+  }
   await page.locator('#staff-search').fill('browser.staff@example.test');
   await page.getByRole('button', { name: 'Filter staff' }).click();
   await page.getByRole('link', { name: 'Manage Browser Staff' }).click();
