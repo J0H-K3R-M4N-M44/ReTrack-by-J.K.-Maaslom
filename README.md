@@ -27,7 +27,7 @@ For an existing database, run `php tools/migrate.php` to see pending upgrades, t
 
 ## Local setup
 
-1. Start MySQL. Copy `config/config.example.php` to `config/config.php` if you have no local config. Set the database to **repairtrack** and enter your local MySQL connection details.
+1. Start MySQL. Have a DBA provision the separate runtime, migration and one-time setup accounts using [the database privilege and retention baseline](docs/database-privileges-and-retention.md). Copy `config/config.example.php` to `config/config.php` and enter each credential; do not use the web runtime account for schema setup or migrations.
 2. From Git Bash inside the repository, run `bash tools/setup-db.sh --seed` for the schema and a fictional shop with 24 repair cases. Use `bash tools/setup-db.sh` for schema only.
 3. Save the generated staff password printed after commit. Sign in as `technician@sim.example.test`, `cashier@sim.example.test`, `manager@sim.example.test` or `intake_agent@sim.example.test`. The simulation occupies the reserved branch code SIM-SOGOD. A repeat seed stops before adding more records.
 4. To create your own administrator after seeding, run `/c/xampp/php/php.exe tools/create_admin.php`. Start Apache or your usual PHP server and open `admin/login.php`.
@@ -44,7 +44,7 @@ If you use XAMPP locally, PHP mail delivery is not enabled automatically. Config
 
 ## Database connection
 
-`app/db.php` creates a PDO connection using a MySQL DSN and prepared statements. Keep your real `config/config.php` out of Git; only the example template is committed.
+`app/db.php` creates a PDO connection using a MySQL DSN and prepared statements. Web requests use the runtime account; CLI schema upgrades and one-time setup use separate credentials. Keep your real `config/config.php` out of Git; only the example template is committed. See [database privileges, backups and retention](docs/database-privileges-and-retention.md).
 
 ## Billing, cash collection and delivery on this development branch
 
