@@ -190,7 +190,14 @@ try {
 
   // Manager issues the final bill only after the same device passes QA.
   await manager.goto(deviceUrl);
-  await manager.getByRole('link', { name: 'Open billing and handover' }).click();
+  const billingLink = manager.getByRole('link', { name: 'Open billing and handover' });
+  const billingTarget = new URL(await billingLink.getAttribute('href'), manager.url());
+  console.log('Cross-role billing route:', billingTarget.pathname + billingTarget.search);
+  await manager.goto(billingTarget.toString());
+  console.log('Cross-role billing page:', manager.url(),
+    'heading:', await manager.locator('h1').first().innerText().catch(() => '(missing)'),
+    'alert:', await manager.locator('[role=alert]').allInnerTexts().catch(() => []));
+  await manager.getByRole('heading', { name: 'Issue final bill' }).waitFor();
   await manager.locator('[name=confirm]').check();
   await press(manager, 'Review bill issuance');
   await captureReview(manager, 'cross-role-manager-final-bill-review.png');
