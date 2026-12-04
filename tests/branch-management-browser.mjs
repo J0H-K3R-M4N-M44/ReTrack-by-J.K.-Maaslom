@@ -1,4 +1,4 @@
-// Branch map regression counts the actual custom RepairTrack Leaflet pin elements.
+// Branch map regression validates the custom RepairTrack Leaflet pin DOM, not debug globals.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { chromium } from 'playwright-core';
