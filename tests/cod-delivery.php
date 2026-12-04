@@ -240,6 +240,33 @@ $counterRows = (int) $pdo->query('SELECT COUNT(*) FROM repair_bill_payments
     WHERE bill_id=' . (int) $bill . ' AND payment_method=\'COUNTER_CASH\'')->fetchColumn();
 codAssert($counterRows === 0, 'COD must not be double-counted as a counter payment.');
 
+// Reconciliation fixtures must detect an inconsistent COD source row, not merely
+// assert that the happy-path records happen to agree.
+$remittanceId = (int)$pdo->query('SELECT remittance_id FROM delivery_cash_remittances WHERE delivery_run_id=' . (int)$run)->fetchColumn();
+$pdo->prepare('UPDATE delivery_cash_remittances SET expected_amount=? WHERE remittance_id=?')
+    ->execute(['124.00',$remittanceId]);
+$detectedCodMismatch = (int)$pdo->query("SELECT COUNT(*) FROM delivery_cash_remittances r
+    JOIN delivery_attempts a ON a.delivery_run_id=r.delivery_run_id AND a.outcome='DELIVERED'
+    JOIN repair_bill_payments p ON p.delivery_attempt_id=a.delivery_attempt_id
+    WHERE r.remittance_id=" . $remittanceId . "
+      AND (r.expected_amount<>a.cash_received OR r.expected_amount<>p.amount
+        OR a.cash_received<>p.amount)")->fetchColumn();
+codAssert($detectedCodMismatch === 1,
+    'COD reconciliation failed to detect an intentionally inconsistent remittance amount.');
+$pdo->prepare('UPDATE delivery_cash_remittances SET expected_amount=? WHERE remittance_id=?')
+    ->execute(['125.00',$remittanceId]);
+
+$auditChecks = [
+    ['delivery_run','COD_DELIVERED',$run,$courier['user_id']],
+];
+foreach ($auditChecks as [$entityType,$action,$entityId,$actorId]) {
+    $audit = $pdo->prepare('SELECT COUNT(*) FROM audit_events
+        WHERE entity_type=? AND action=? AND entity_id=? AND actor_user_id=?');
+    $audit->execute([$entityType,$action,$entityId,$actorId]);
+    codAssert((int)$audit->fetchColumn() === 1,
+        'Missing or incorrectly attributed COD audit event: ' . $action);
+}
+
 $closed = $pdo->query('SELECT case_state,closure_outcome FROM repair_tickets WHERE ticket_id=' . $ticket)->fetch();
 $handedOver = $pdo->query('SELECT repair_status,custody_state,physical_location_id FROM ticket_devices WHERE ticket_device_id=' . $device)->fetch();
 codAssert($closed['case_state'] === 'CLOSED' && $closed['closure_outcome'] === 'ALL_COMPLETED',
@@ -261,6 +288,16 @@ codAssert($remittance['remittance_status'] === 'REVIEWED' &&
     (int) $remittance['received_by_user_id'] === $cashier['user_id'] &&
     (int) $remittance['reviewed_by_user_id'] === $manager['user_id'],
     'Independent cash receipt and review were not preserved.');
+foreach ([
+    ['COURIER_CASH_RECEIVED',$cashier['user_id']],
+    ['COURIER_CASH_REVIEWED',$manager['user_id']],
+] as [$action,$actorId]) {
+    $audit = $pdo->prepare("SELECT COUNT(*) FROM audit_events
+        WHERE entity_type='delivery_remittance' AND entity_id=? AND action=? AND actor_user_id=?");
+    $audit->execute([(int)$remittance['remittance_id'],$action,$actorId]);
+    codAssert((int)$audit->fetchColumn() === 1,
+        'Missing or incorrectly attributed courier remittance audit event: ' . $action);
+}
 codRefuse(fn() => deliveryResolveRemittance($pdo, $cashier['user_id'], $run,
     'REPAYMENT_CONFIRMED', 'Cashier cannot decide a discrepancy.'), 'only a branch manager');
 codRefuse(fn() => deliveryResolveRemittance($pdo, $manager['user_id'], $run,
@@ -274,6 +311,12 @@ $resolution = $pdo->query('SELECT decision, decision_note FROM delivery_remittan
 codAssert($resolution['decision'] === 'REPAYMENT_CONFIRMED' &&
     $resolution['decision_note'] === 'Courier returned the missing PHP 1.00; receipt verified.',
     'Manager discrepancy decision was not retained.');
+$audit = $pdo->prepare("SELECT COUNT(*) FROM audit_events
+    WHERE entity_type='delivery_remittance' AND entity_id=?
+      AND action='COURIER_CASH_DISCREPANCY_DECIDED' AND actor_user_id=?");
+$audit->execute([(int)$remittance['remittance_id'],$manager['user_id']]);
+codAssert((int)$audit->fetchColumn() === 1,
+    'Courier cash discrepancy resolution must have one manager-attributed audit event.');
 codRefuse(fn() => deliveryResolveRemittance($pdo, $manager['user_id'], $run,
     'REPAYMENT_CONFIRMED', 'Duplicate decision.'), 'already been recorded');
 
