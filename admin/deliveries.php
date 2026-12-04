@@ -4,7 +4,7 @@ require_once __DIR__ . '/../app/auth.php';
 require_once __DIR__ . '/../app/delivery/repository.php';
 require_once __DIR__ . '/../app/intake/repository.php';
 startAppSession();
-$user = requireRoles(['ADMIN', 'MANAGER', 'COURIER', 'CASHIER', 'INTAKE_AGENT']);
+$user = requireRoles(['SUPER_ADMIN', 'BRANCH_MANAGER', 'FRONT_DESK', 'ADMIN', 'MANAGER', 'COURIER', 'CASHIER', 'INTAKE_AGENT']);
 header('Cache-Control: no-store, private');
 
 $pdo = getPDO();
