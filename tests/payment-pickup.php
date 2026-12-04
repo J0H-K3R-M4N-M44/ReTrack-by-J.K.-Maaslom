@@ -708,7 +708,23 @@ $pickup = static function (string $version) use ($pdo,$bill,$second): void {
 // Both cashiers open the bill before either records money.
 $firstView = cashBillDetails($pdo,$first,$bill);
 $secondView = cashBillDetails($pdo,$second,$bill);
-$pay($first,$firstView['version'],'40.00');
+$firstPaymentKey = bin2hex(random_bytes(32));
+cashRecordPayment($pdo,$first['user_id'],$bill,$firstView['version'],'40.00',$firstPaymentKey);
+// Replay the exact submission with the stale form version and identical idempotency key.
+expectRefusal(
+    fn() => cashRecordPayment($pdo,$first['user_id'],$bill,$firstView['version'],'40.00',$firstPaymentKey),
+    'bill changed',
+);
+$replayedPaymentQuery = $pdo->prepare('SELECT COUNT(*) FROM repair_bill_payments WHERE request_key=?');
+$replayedPaymentQuery->execute([$firstPaymentKey]);
+expectResult((int)$replayedPaymentQuery->fetchColumn() === 1,
+    'A duplicate payment submission created more than one receipt.');
+$firstPaymentAudit = $pdo->prepare("SELECT COUNT(*) FROM audit_events
+    WHERE entity_type='repair_bill' AND entity_id=? AND action='COUNTER_CASH_RECEIVED'
+      AND actor_user_id=?");
+$firstPaymentAudit->execute([$bill,$first['user_id']]);
+expectResult((int)$firstPaymentAudit->fetchColumn() === 1,
+    'The accepted counter payment must have exactly one correctly attributed audit event.');
 expectRefusal(fn() => $pay($second,$secondView['version'],'100.00'), 'bill changed');
 $partPaid = cashBillDetails($pdo, $manager, $bill);
 expectRefusal(fn() => cashVoidUnpaidBill($pdo, $manager['user_id'], $bill,
@@ -781,4 +797,20 @@ $increased = cashBillDetails($pdo, $second, $bill);
 expectResult($increased['balance_cents'] === 1000, 'Expected PHP 10 due after the second correction.');
 $pay($second, $increased['version'], '10.00');
 expectResult(cashBillDetails($pdo, $second, $bill)['balance_cents'] === 0, 'Corrected bill was not settled.');
-echo "PASS: paid bill correction, refund, stale duplicate refund refusal and extra payment.\n";
+$financialAuditActions = $pdo->prepare("SELECT action,COUNT(*) AS total FROM audit_events
+    WHERE (entity_type='repair_bill' AND entity_id=?)
+       OR (entity_type='repair_bill_exception' AND entity_id IN (
+            SELECT request_id FROM repair_bill_exception_requests WHERE bill_id=?
+       ))
+    GROUP BY action");
+$financialAuditActions->execute([$bill,$bill]);
+$auditedActions = [];
+foreach ($financialAuditActions->fetchAll() as $auditRow) {
+    $auditedActions[$auditRow['action']] = (int)$auditRow['total'];
+}
+foreach (['COUNTER_CASH_RECEIVED','BILL_EXCEPTION_REQUESTED','BILL_EXCEPTION_APPROVED',
+    'CORRECTION_RECORDED','REFUND_RECORDED'] as $requiredAuditAction) {
+    expectResult(($auditedActions[$requiredAuditAction] ?? 0) > 0,
+        'Missing financial audit event: ' . $requiredAuditAction);
+}
+echo "PASS: paid bill correction, refund, stale duplicate refund refusal, payment replay and financial audit coverage.\n";
