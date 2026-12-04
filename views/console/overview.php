@@ -395,7 +395,7 @@ $rtSymbols = [
             if (!branchMarkers.has(key)) {
               const m = L.marker(pos, { icon: window.RepairTrackMap.createPin('branch', 'B') })
                 .addTo(inst.map)
-                .bindPopup(`<strong>${b.branch_name}</strong><br>${b.branch_code}`);
+                .bindPopup(window.RepairTrackMap.createPopup(b.branch_name, [b.branch_code]));
               branchMarkers.set(key, m);
             }
           });
@@ -409,13 +409,16 @@ $rtSymbols = [
             activeKeys.add(key);
             const pos = [Number(d.latitude), Number(d.longitude)];
             bounds.extend(pos);
-            const html = `<strong>${d.ticket_code}</strong> (${d.run_code})<br>Courier: ${d.courier_name}<br>Updated: ${d.recorded_at_ph || d.recorded_at}`;
+            const popupContent = window.RepairTrackMap.createPopup(`${d.ticket_code} (${d.run_code})`, [
+              `Courier: ${d.courier_name}`,
+              `Updated: ${d.recorded_at_ph || d.recorded_at}`,
+            ]);
             if (markers.has(key)) {
-              markers.get(key).setLatLng(pos).setPopupContent(html);
+              markers.get(key).setLatLng(pos).setPopupContent(popupContent);
             } else {
               const m = L.marker(pos, { icon: window.RepairTrackMap.createPin('courier', 'C') })
                 .addTo(inst.map)
-                .bindPopup(html);
+                .bindPopup(popupContent);
               markers.set(key, m);
             }
           });
