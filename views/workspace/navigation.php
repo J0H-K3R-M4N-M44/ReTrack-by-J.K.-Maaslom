@@ -62,7 +62,8 @@ if (rtRoleHasCapability($rtWorkspaceRole, 'delivery.manage') ||
     rtRoleHasCapability($rtWorkspaceRole, 'delivery.remittance.review')) {
     $rtNavigation['deliveries'] = ['Customer deliveries', 'deliveries.php', 'deliveries'];
 }
-if (rtRoleHasCapability($rtWorkspaceRole, 'inventory.transfer.manage')) {
+if (rtRoleHasCapability($rtWorkspaceRole, 'inventory.transfer.manage') ||
+    rtRoleHasCapability($rtWorkspaceRole, 'inventory.transfer.receive')) {
     $rtNavigation['handovers'] = ['Branch transfers', 'transfers.php', 'handovers'];
 }
 if (rtRoleHasCapability($rtWorkspaceRole, 'locations.manage') ||
