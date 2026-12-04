@@ -71,7 +71,9 @@ try {
         } else {
             throw new DomainException('Choose a valid delivery action.');
         }
-        header('Location: deliveries.php', true, 303);
+        $redirectRunId = (int) requestText($_POST, 'run_id');
+        $redirectUrl = 'deliveries.php' . ($redirectRunId > 0 ? '?run_id=' . $redirectRunId : '');
+        header('Location: ' . $redirectUrl, true, 303);
         exit();
     }
     $runs = $user['role'] === 'CASHIER' ? [] : deliveryRunList($pdo, $user);
