@@ -55,7 +55,9 @@ A candidate release is acceptable for technical handover only when all of the fo
 - PHP, JavaScript and shell syntax checks pass.
 - Security output-sink and endpoint inventory checks pass.
 - Authorization/role regression tests pass.
-- Fresh schema installation passes with InnoDB, foreign-key and unique-key checks; injected FK failure leaves no partial parent rows.\n- Migration status is clean after upgrade from each representative legacy profile; reruns are idempotent and preserve existing identities, branch grants, tickets and audit history.\n- Audit UPDATE and DELETE attempts are rejected by database triggers, and the original event remains unchanged.
+- Fresh schema installation passes with InnoDB, foreign-key and unique-key checks; injected FK failure leaves no partial parent rows.
+- Migration status is clean after upgrade from each representative legacy profile; reruns are idempotent and preserve existing identities, branch grants, tickets and audit history.
+- Audit UPDATE and DELETE attempts are rejected by database triggers, and the original event remains unchanged.
 - Synthetic backup/restore succeeds, including exact private-evidence hashes.
 - Payment, inventory, repair lifecycle, customer tracking, staff and reporting regressions relevant to the changed code pass.
 - No test uses production/customer data or production credentials.
