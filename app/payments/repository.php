@@ -850,10 +850,9 @@ function cashRequestBillException(
         $pdo->beginTransaction();
         try {
         $actor = cashLockActor($pdo, $actorId);
-        $allowed = $action === 'CORRECTION'
-            ? ['BRANCH_MANAGER', 'MANAGER']
-            : ['FRONT_DESK', 'INTAKE_AGENT', 'CASHIER', 'BRANCH_MANAGER', 'MANAGER'];
-        if (!in_array($actor['role'], $allowed, true)) {
+        $canRequestException = rtRoleHasCapability($actor['role'], 'finance.exception.request');
+        $canCorrectException = rtRoleHasCapability($actor['role'], 'billing.issue');
+        if (!$canRequestException || ($action === 'CORRECTION' && !$canCorrectException)) {
             throw new DomainException('Your role cannot request this bill exception.');
         }
         // Resolve an identical nonce retry before checking mutable bill state: an
@@ -965,7 +964,7 @@ function cashDecideBillException(
         $pdo->beginTransaction();
         try {
         $approver = cashLockActor($pdo, $approverId);
-        if (!in_array($approver['role'], ['BRANCH_MANAGER', 'MANAGER'], true)) {
+        if (!rtRoleHasCapability($approver['role'], 'finance.exception.approve')) {
             throw new DomainException('Only an assigned Branch Manager can decide a bill exception.');
         }
         $lookup = $pdo->prepare(
@@ -1140,7 +1139,7 @@ function cashLoadBillExceptionHistory(PDO $pdo, array &$bill): void
 
 function cashPendingBillExceptions(PDO $pdo, array $user): array
 {
-    if (!in_array($user['role'] ?? '', ['BRANCH_MANAGER', 'MANAGER'], true)) {
+    if (!rtRoleHasCapability((string) ($user['role'] ?? ''), 'finance.exception.approve')) {
         throw new DomainException('Only a Branch Manager can review financial exceptions.');
     }
     $query = $pdo->prepare(
@@ -1167,7 +1166,7 @@ function cashPendingBillExceptions(PDO $pdo, array $user): array
 
 function cashBillExceptionForReview(PDO $pdo, array $user, int $requestId): array
 {
-    if (!in_array($user['role'] ?? '', ['BRANCH_MANAGER', 'MANAGER'], true)) {
+    if (!rtRoleHasCapability((string) ($user['role'] ?? ''), 'finance.exception.approve')) {
         throw new DomainException('Only a Branch Manager can review financial exceptions.');
     }
     $query = $pdo->prepare(
