@@ -140,6 +140,10 @@ try {
   // Collapsed icon navigation shows a compact label without replacing its accessible name.
   const rail = page.locator('#rt-rail');
   await rail.click();
+  if (await page.evaluate(() => document.documentElement.dataset.rail) !== 'narrow') {
+    await rail.click();
+  }
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.rail), 'narrow');
   const navLink = page.locator('.rt-side a[data-tooltip]').first(),
     navTooltip = page.locator('.rt-floating-tooltip');
   await navLink.hover();
