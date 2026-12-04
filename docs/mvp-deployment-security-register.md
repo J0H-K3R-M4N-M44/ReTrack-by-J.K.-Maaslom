@@ -133,14 +133,14 @@ The separate Windows/XAMPP rehearsal remains removed as a project requirement. R
 
 **Code scope:** existing `integrity-review-2026-12-04` branch. No live host, production account, customer data, external mail provider or production database was accessed.
 
-### SEC-05 — limiter retention hardening (source change; CI pending)
+### SEC-05 — limiter retention hardening (source change; verified)
 
 - Added a directory-wide cleanup lock so normal limiter writes and expired-file cleanup serialize on a single host.
 - The limiter counts only files matching its 64-hex `.json` counter naming convention. Once the counter count plus new identities exceeds 512, it scans and deletes only expired JSON counters with a valid numeric `until` timestamp.
 - Cleanup rejects symlinked paths and ignores unrelated names, malformed JSON, fresh counters and non-regular files. The cleanup lock itself must be a regular file.
 - The counter directory has a hard 2,048-file limit. If cleanup cannot make enough room for new identities, the limiter fails closed instead of growing storage without bound.
 - Added regressions for expired/fresh/malformed/unrelated/symlinked files and automatic threshold cleanup. This is opportunistic cleanup on subsequent requests, not a background scheduler. The limiter remains single-host; multi-node deployments still require a shared atomic limiter.
-- Verification is pending in the latest Staff activity workflow. Do not mark SEC-05 closed until the cleanup regression passes.
+- The focused cleanup/storage regression passed in [Staff activity isolation run 47331354463](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47331354463).
 
 ### Endpoint and direct-POST audit
 
@@ -156,11 +156,11 @@ The separate Windows/XAMPP rehearsal remains removed as a project requirement. R
 - Added a static CI scan over first-party `js/` and `assets/js/` source files (excluding vendored/minified libraries) for `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval`, and `new Function`.
 - The prototype-only wireframe remains in `docs/wireframes/`, outside production. PHP templates, inline scripts, URLs and document output still require a complete sink-by-sink review; no exhaustive clean claim is made.
 
-### PDF evidence — malware scan integration (source change; CI pending)
+### PDF evidence — malware scan integration (source change; wrapper verified)
 
 - Uploaded PDF evidence now requires a successful ClamAV `clamscan` result before persistence. The binary is configured through `REPAIRTRACK_CLAMSCAN_BINARY` or `clamav_binary` in the ignored runtime config; `config/config.example.php` documents the default `clamscan` command.
 - The scanner is invoked with an argument array rather than a shell command. Missing scanner/process support, infected files and scanner errors fail closed; temporary staged files are removed when the upload is rejected.
-- Added regression coverage for a clean scanner result, an infected result and an unavailable scanner. The CI regression uses isolated fake scanner executables to test command handling; it does **not** prove ClamAV is installed or signatures are current on any host.
+- Added regression coverage for a clean scanner result, an infected result and an unavailable scanner. The regression passed in [PHP shop workflow run 47331354290](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47331354290). It uses `/bin/true` and `/bin/false` as controlled scanner stubs to test command handling; it does **not** prove ClamAV is installed or signatures are current on any host.
 - **PDF sanitization/content disarm is still not implemented.** Malware scanning is detection, not sanitization. Until a supported CDR/sanitization tool is selected and verified, treat PDFs as untrusted attachments; do not inline-render them. The existing download response forces attachment disposition and restrictive headers.
 
 ### Operational verification — unchanged / environment owner required
