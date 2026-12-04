@@ -12,7 +12,7 @@
 | SEC-06 | P1 | Session cookie Secure depends on PHP HTTPS signal; reverse-proxy TLS termination is not inferred from arbitrary forwarded headers | Incorrect proxy configuration could cause a cookie without Secure | Configure the trusted proxy/web server so PHP receives the correct HTTPS state; enforce HTTPS and security headers at the edge | Source condition known; host config unverified |
 | SEC-07 | P1 | Password recovery relies on PHP `mail()` and configured `app_url`; provider delivery is external | Delivery can fail or send wrong-site links | Keep generic responses, hashed single-use 30-minute tokens and CSRF; configure HTTPS `app_url` and verify mail transport only if a provider is later connected | Source flow covered by local mail-sink tests; provider delivery unverified |
 | SEC-08 | P2 | Runtime portability depends on host PHP extensions, MySQL/MariaDB compatibility and private-directory ACLs | Platform configuration can prevent uploads or expose private files if ACLs are wrong | Keep PHP filesystem paths platform-neutral; configure NTFS ACLs on Windows or restrictive ownership/modes on Linux; CI recovery verifies application SQL/evidence logic | Code-level guidance documented; host ACLs are operator configuration, not an EDP gate |
-| SEC-09 | P1 | Manual cross-role, accessibility and customer privacy UAT incomplete | Automated tests cannot establish practical usability or host operational safety | Execute UAT-01 to UAT-20 and sign-off real observations; prioritize CSRF, direct-link denials and money/stock concurrency | Not executed |
+| SEC-09 | P2 | Human cross-role/accessibility UAT has not been performed | Automated tests do not establish practical usability or host operational safety; this is not a source-level vulnerability | Continue automated authorization, CSRF, direct-link denial and money/stock concurrency regressions. Human UAT is deferred by the project's manpower constraint and is not a gate for this source-level integrity review | Deferred; not a source-level finding or project gate |
 
 ## Hard stop conditions
 
@@ -79,3 +79,32 @@ Reviewed current source on `integrity-review-2026-12-04` across authentication/s
 The former Windows/XAMPP rehearsal gate has been removed. The runtime uses generic PHP filesystem APIs and PDO MySQL; Windows private storage must be protected by NTFS ACLs. The Linux Bash recovery script is CI test tooling and is not claimed to be a Windows-native backup utility. See [cross-platform setup notes](mvp-windows-acceptance-handoff.md) and [recovery evidence](mvp-recovery-rehearsal.md).
 
 No production credentials, live customer data, production host settings or external mail accounts were accessed or changed. No merge or deployment is authorized by this register.
+
+
+## Application-wide security audit — second pass
+
+**Scope:** source review of the current `integrity-review-2026-12-04` branch only. This is not a production-host inspection or penetration test.
+
+### Additional controls verified
+
+- **Shared response headers:** `startAppSession()` now applies `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `Referrer-Policy: strict-origin-when-cross-origin` to session-backed routes. Password recovery and customer tracking explicitly tighten the referrer policy to `no-referrer`. The password-reset browser regression now asserts these headers; the workflow is queued for this code checkpoint.
+- **Intake upload:** `admin/intake_issue.php` requires the intake capability, session-bound form state, CSRF and a current draft version. `intakeStoreUpload()` requires `is_uploaded_file()`, checks actual image bytes/MIME, a 5 MB per-file limit and image dimensions/pixel count, then uses a random 192-bit filename in private storage.
+- **Inventory evidence upload:** `admin/parts_transfers.php` requires CSRF and delegates to the evidence service. The service verifies actual MIME/content, limits each file to 5 MB, validates image dimensions or the PDF signature, stores random names outside public folders, records SHA-256 and caps a case at six files.
+- **Evidence downloads:** intake evidence requires the intake capability and an active assigned-branch relationship (or the session-owned issuance review); stored filenames are format-checked, symlinks are rejected, and image bytes are re-inspected. Inventory evidence rechecks branch authorization on every download, verifies the stored size/MIME/SHA-256, records a download audit event and forces attachment disposition. Both routes use no-store, MIME-sniffing protection and a restrictive sandbox CSP; stock downloads additionally deny framing.
+- **CSRF and public actions:** reviewed login, password-reset, activation, logout, customer tracking, customer quote decisions, customer interaction create/reply/withdraw, intake, inventory, parts transfer, cash, delivery, staff, branch, location, device, quote and transfer write handlers validate the session CSRF token before processing POST actions. Logout is POST-only.
+- **Output and redirects:** the shared `h()` helper uses UTF-8 `htmlspecialchars` with quote escaping and substitution. Reviewed ticket and inventory views encode customer/staff-supplied values at HTML output. Reviewed redirects target fixed local routes; query parameters are built from explicit allowlists or validated numeric identifiers. This is a sampled review, not proof that every repository output sink has been exhausted.
+- **Password recovery:** reset tokens remain 256-bit random, SHA-256 hashed, single-use and 30-minute expiry; issuance is throttled before account lookup and serialized per active user row to prevent concurrent link invalidation.
+
+### Remaining source-level or deployment-dependent risks
+
+- **SEC-05 — limiter retention:** the file-backed limiter resets expired counters on reuse but does not garbage-collect one-off identity files. It is single-host only. A bounded cleanup/retention strategy remains a source-level follow-up before sustained public multi-user use; do not describe this limitation as fixed.
+- **SEC-06 — TLS/session cookie:** the Secure cookie bit follows PHP's HTTPS signal. Configure the trusted web server/reverse proxy so PHP receives correct HTTPS state. Do not trust arbitrary client-supplied forwarded headers. No live proxy was inspected.
+- **SEC-02/03/04 — host boundary:** the Apache deny rules, actual document root, config/secret history, private storage paths and filesystem ACLs are not verified on the deployed host. Non-Apache hosts need equivalent deny rules. NTFS ACLs or restrictive Linux ownership/modes remain operator configuration.
+- **PDF handling:** PDF inventory evidence is MIME/signature checked and served as an attachment, but there is no malware scanning, content disarm/reconstruction or PDF sanitization.
+- **Mail delivery:** password recovery still relies on PHP `mail()`; CI mail-sink tests verify local link construction only, not provider delivery, retries or SPF/DKIM/DMARC.
+- **Operations:** no production monitoring/alerting setup or complete GitHub security-alert inventory has been verified.
+- **Coverage boundary:** no claim is made that every PHP endpoint and every HTML/JavaScript/URL/document output sink has been exhaustively audited. Continue endpoint inventory and targeted negative tests before closing issue #72.
+
+### Project scope boundary
+
+The separate Windows/XAMPP rehearsal remains removed as a project requirement. Runtime portability is assessed from PHP filesystem APIs and PDO/MySQL source; Windows private storage must use NTFS ACLs. The Linux Bash recovery harness is CI-only. Human UAT is deferred under the manpower constraint and is not a gate for this source-level audit. No merge, deployment, production host change or production-data operation is authorized.
