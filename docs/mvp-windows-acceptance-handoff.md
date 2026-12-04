@@ -7,7 +7,7 @@
 
 The current integrity candidate is maintained on `integrity-review-2026-12-04`. Use the current branch head when reviewing source; do not check out the historical November branch or SHA referenced by older versions of this document.
 
-The latest completed full recovery checkpoint is `dc3bfd65b1b2f400aff94043fee11013b16c586c`, with a 56-table SQL/private-evidence restore and matching evidence hashes in disposable Linux CI. See [automated recovery evidence](mvp-recovery-rehearsal.md).
+The latest completed full recovery checkpoint is `22dea07e8ae3512766b27f400cf623a8381d798d`, with a 56-table SQL/private-evidence restore and matching evidence hashes in disposable Linux CI. See [automated recovery evidence](mvp-recovery-rehearsal.md).
 
 ## Runtime portability
 
