@@ -314,7 +314,7 @@ try {
 
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.getByRole('link', { name: 'Open device', exact: true }).click();
-  // History preview navigation must follow the explicit full-page link before returning to the console.
+  // History preview navigation is exercised through its explicit full-page action and return link.
   await page.getByRole('link', { name: 'Open full page', exact: true }).click();
   await page.getByRole('link', { name: 'Back to console' }).click();
   assert.equal(new URL(page.url()).searchParams.get('view'), 'history');
