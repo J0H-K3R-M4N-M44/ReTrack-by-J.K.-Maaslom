@@ -130,7 +130,8 @@ async function checkRole(role, destination) {
       await page.locator('#rt-more').click();
       nav = page.locator('#rt-menu nav');
     } else {
-      nav = page.locator('.rt-side');
+      await page.locator('#rt-menu summary').click();
+      nav = page.locator('#rt-menu nav');
     }
     const cashLink = page.locator('#rt-menu nav a[href$="view=cash"]');
     assert.equal(await cashLink.count(), ['manager', 'cashier', 'intake_agent'].includes(role) ? 1 : 0);
