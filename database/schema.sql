@@ -740,6 +740,17 @@ CREATE TABLE IF NOT EXISTS audit_events (
   KEY idx_audit_actor (actor_user_id, created_at),
   CONSTRAINT fk_audit_user FOREIGN KEY (actor_user_id) REFERENCES users(user_id)
 ) ENGINE=InnoDB;
+
+-- Audit history is append-only for ordinary application database credentials.
+DROP TRIGGER IF EXISTS trg_audit_events_no_update;
+DROP TRIGGER IF EXISTS trg_audit_events_no_delete;
+CREATE TRIGGER trg_audit_events_no_update
+BEFORE UPDATE ON audit_events FOR EACH ROW
+SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'audit_events are append-only';
+CREATE TRIGGER trg_audit_events_no_delete
+BEFORE DELETE ON audit_events FOR EACH ROW
+SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'audit_events are append-only';
+
 CREATE TABLE IF NOT EXISTS staff_activity_reads (
   user_id BIGINT UNSIGNED NOT NULL,
   event_group ENUM('repairs','payments','pickups') NOT NULL,
