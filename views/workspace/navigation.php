@@ -12,7 +12,7 @@ if (rtRoleHasCapability($rtWorkspaceRole, 'platform.audit.view') ||
     rtRoleHasCapability($rtWorkspaceRole, 'branch.audit.view')) {
     $rtNavigation['audit-history'] = ['Audit history', 'audit-history.php', 'history'];
 }
-if ($rtWorkspaceRole === 'ADMIN') {
+if (rtRoleHasCapability($rtWorkspaceRole, 'platform.staff.oversee')) {
     $rtNavigation = [
         'overview' => ['Overview', 'dashboard.php?tab=overview', 'overview'],
         'workbench' => ['Workbench', 'dashboard.php?tab=workbench', 'bench'],
