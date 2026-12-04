@@ -88,6 +88,8 @@ const detectedMutations = allEntryPoints.filter((file) =>
 assert.deepEqual([...detectedMutations].sort(), [...declaredMutations].sort(),
   'State-changing PHP entry points changed. Review the mutation inventory and direct-request tests.');
 
+assert(source('track.php').includes('csrfIsValid'),
+  'Public tracking POST actions must validate CSRF.');
 assert(source('api/tiles.php').includes("$_SERVER['REQUEST_METHOD']") &&
   source('api/tiles.php').includes("'GET'"),
   'Public map tile endpoint must remain read-only.');
