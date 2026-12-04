@@ -30,6 +30,8 @@ function rejectInteraction(callable $action, string $message): void
 $staff = json_decode(file_get_contents(__DIR__ . '/console-fixture.json'), true, 512, JSON_THROW_ON_ERROR);
 $portal = json_decode(file_get_contents(__DIR__ . '/public-fixture.json'), true, 512, JSON_THROW_ON_ERROR);
 $manager = $staff['accounts']['MANAGER'];
+$pdo->prepare("UPDATE users SET role='BRANCH_MANAGER' WHERE user_id=?")->execute([$manager['user_id']]);
+$manager['role'] = 'BRANCH_MANAGER';
 $tech = $staff['accounts']['TECHNICIAN'];
 $deviceId = (int) $staff['device'];
 $code = (string) $portal['code'];
@@ -288,4 +290,5 @@ $createdAudit = $pdo->prepare(
 );
 $createdAudit->execute([$first, $upgrade, $customization, $cancellation, $secondCancellation]);
 checkInteraction((int) $createdAudit->fetchColumn() === 5, 'Request creation was not audited.');
-echo "PASS: customer conversation, upgrade/customization/cancellation requests, duplicate prevention, customer replies/withdrawal, staff review, role/device scope and audit records.\n";
+$pdo->prepare("UPDATE users SET role='MANAGER' WHERE user_id=?")->execute([$manager['user_id']]);
+echo "PASS: customer conversation, canonical Branch Manager decisions, technician replies, upgrade/customization/cancellation requests, duplicate prevention, customer replies/withdrawal, role/device scope and audit records.\n";
