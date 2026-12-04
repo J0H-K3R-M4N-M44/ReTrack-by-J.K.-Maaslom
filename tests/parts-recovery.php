@@ -100,7 +100,7 @@ $finalRecovery=partsRecoveryReport($pdo,$receiverId,$lossId,'2.000',
     '1.000','RECOVER-FINAL-'.$run.'-SEAL',
     'Last missing SSD found intact after inventory sweep, physically held pending review.',true);
 expectRefusal(fn()=>partsRecoveryDecide($pdo,$receiverId,$finalRecovery,
-    'approve',$review,true),'different manager');
+    'approve',$review,true),'not assigned');
 partsRecoveryDecide($pdo,$reviewerId,$finalRecovery,'approve',$review,true);
 expectResult(stockShelfState($pdo,$destination,$partId)['on_hand']==='3.000',
     'Full recovery did not reconcile the receiving branch shelf.');
