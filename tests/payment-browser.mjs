@@ -42,6 +42,36 @@ async function checkWidth(page) {
 
 async function checkRole(role, destination) {
   const page = await login(role, 1440);
+
+  // Direct URL authorization must match the role matrix; hiding navigation is not security.
+  const branchInventoryRoutes = [
+    '/admin/inventory.php?branch=' + fixture.branch,
+    '/admin/stocktaking.php?branch=' + fixture.branch,
+    '/admin/acquisition_costs.php?branch=' + fixture.branch,
+    '/admin/parts_transfers.php?branch=' + fixture.branch,
+    '/admin/stock_evidence.php?id=1',
+  ];
+  if (role !== 'manager') {
+    for (const route of branchInventoryRoutes) {
+      const response = await page.request.get(base + route);
+      assert.equal(response.status(), 403,
+        role + ' must not directly access Branch Manager inventory endpoint ' + route);
+    }
+  }
+
+  if (role !== 'manager' && role !== 'admin') {
+    assert.equal((await page.request.get(base + '/admin/audit-history.php')).status(), 403,
+      role + ' must not directly access branch/platform audit history.');
+  }
+  if (role !== 'admin') {
+    assert.equal((await page.request.get(base + '/admin/mail_outbox.php')).status(), 403,
+      role + ' must not directly access the platform email outbox.');
+  }
+
+  const canIssueIntake = ['manager', 'cashier', 'intake_agent'].includes(role);
+  const intakeEvidenceStatus = await page.request.get(base + '/admin/intake_evidence.php?kind=invalid');
+  assert.equal(intakeEvidenceStatus.status(), canIssueIntake ? 404 : 403,
+    role + ' intake evidence direct-access capability boundary is incorrect.');
   if (role === 'admin') {
     // Super Admin is platform governance, not a branch repair/cash operator.
     const menu = page.locator('.rt-side nav');
