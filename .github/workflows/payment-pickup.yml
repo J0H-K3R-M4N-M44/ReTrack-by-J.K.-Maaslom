@@ -77,7 +77,8 @@ jobs:
           return [
               'host' => '127.0.0.1',
               'database' => 'repairtrack_test_pickup',
-              'username' => 'root',
+              'username' => 'root', 'migration_username' => 'root',
+            'migration_password' => getenv('MYSQL_PWD'),
               'password' => 'root',
               'intake_storage_path' => '$RUNNER_TEMP/repairtrack-evidence',
               'inventory_evidence_path' => '$RUNNER_TEMP/repairtrack-inventory-evidence',
