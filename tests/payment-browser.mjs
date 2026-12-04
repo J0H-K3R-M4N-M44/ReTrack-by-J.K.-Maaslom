@@ -200,8 +200,12 @@ try {
         'URL:', response.url());
     }
   });
-  await replacementBillLink.click();
-  await billingManager.waitForURL('**/admin/cash.php?ticket_id=*');
+  await Promise.all([
+    billingManager.waitForURL(url =>
+      url.pathname.endsWith('/admin/cash.php') &&
+      url.searchParams.get('ticket_id') === String(fixture.void_ticket)),
+    replacementBillLink.click(),
+  ]);
   await billingManager.getByRole('heading', { name: 'Issue final bill' }).waitFor();
   console.log('Replacement preparation route:', billingManager.url(),
     'fixture ticket:', fixture.void_ticket, 'original bill:', fixture.void_bill);
