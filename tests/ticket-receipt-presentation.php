@@ -41,4 +41,4 @@ foreach ($required as $contract) {
     }
 }
 
-echo "PASS ticket receipt: readable repair statuses and distinct missing/unavailable evidence states.\\n";
+echo "PASS ticket receipt: readable repair statuses and distinct missing/unavailable evidence states.\n";
