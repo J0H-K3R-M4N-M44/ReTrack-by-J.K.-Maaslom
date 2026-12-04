@@ -35,7 +35,7 @@ try {
     if (!extension_loaded('pdo_mysql')) {
         throw new RuntimeException('Enable pdo_mysql in the PHP used by this terminal.');
     }
-    $pdo = getPDO();
+    $pdo = getMigrationPDO();
     $database = (string) $pdo->query('SELECT DATABASE()')->fetchColumn();
     migrationPreflight($pdo);
     echo "Database: $database\nServer: " . $pdo->query('SELECT VERSION()')->fetchColumn() . "\n\n";
