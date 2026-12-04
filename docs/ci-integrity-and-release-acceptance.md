@@ -68,3 +68,23 @@ A green CI run is not proof of production HTTPS/proxy configuration, host ACLs, 
 ## Repository administration still required
 
 The current working branch has branch protection disabled and no required status checks configured. Repository settings must be configured manually to require the **RepairTrack required CI integrity gate** status checks before any future protected-branch merge. The GitHub connection available to this workflow can inspect branch protection but cannot enable it. Until that administrative setting is applied, the workflow runs automatically but GitHub does not enforce it as a merge blocker.
+
+## Candidate checkpoint and remaining repository controls
+
+Checkpoint reviewed on 2026-12-05 (Philippine time):
+
+- Candidate branch: `integrity-review-2026-12-04`
+- Candidate commit: `6fe2ffc00e9e9a0852c9dff0ae0677833dad4fa1`
+- The always-on integrity gate passed all five jobs in [run 47366923067](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47366923067).
+- The report-browser workflow on the same SHA failed in [run 47366923023](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47366923023): the browser assertion expected PHP 90.00 while the rendered report showed PHP 120.00. The demand-report desktop/mobile checks preceding it passed. This is an unresolved report-test discrepancy; it must be reconciled against the fixture and source ledger before the candidate can be described as having all focused checks green. It is not evidence by itself that the report calculation is wrong.
+- These two runs are the runs currently verified for this exact candidate SHA. Do not infer that every focused workflow has passed on this SHA from earlier commits.
+
+Repository controls not yet established:
+
+- **Branch protection / required checks:** not enabled or enforced. The workflow runs, but a merge is not technically blocked by a failing check. Configure repository rules manually before any future merge.
+- **Commit signing:** no verified signed-commit policy or enforcement is established. Do not claim commits are signed or signature-verified.
+- **Action pinning:** workflow references currently use major-version action tags such as `actions/checkout@v4`, `actions/setup-node@v4` and `actions/upload-artifact@v4`, not immutable full commit SHAs. This is a supply-chain hardening item; upgrading or pinning must be reviewed against upstream action releases.
+- **Historical branch review:** only the approved working branch was confirmed present in the branch search during this checkpoint. That does not establish that historical branches were reviewed for useful unmerged work or safely retired.
+- **Dependency reproducibility:** the browser workflow installs `playwright-core@1.56.1` explicitly, while the workflow runtime is Node 22. A repository-wide lockfile/dependency inventory and complete supported-runtime policy have not yet been verified.
+
+Phase 4 remains open until the exact candidate's applicable focused workflows are green, the report-browser discrepancy is resolved, and the administrative branch/signing controls and remaining repository reviews are either established or explicitly accepted as outstanding for this student-project handover. No merge or deployment is authorized by this checkpoint.
