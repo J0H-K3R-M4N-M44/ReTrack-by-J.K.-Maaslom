@@ -210,7 +210,9 @@ function loadStaffReport(PDO $pdo, array $user, array $period, ?int $branchId): 
     $definition = staffReportDefinition($role);
     if ($canonicalRole === RT_ROLE_SUPER_ADMIN) {
         // Platform reports are aggregate/read-only; they do not grant repair-record access.
-        $scope = 't.accountable_branch_id IN (SELECT branch_id FROM branches WHERE is_active = 1)';
+        $scope = "t.record_stage = 'ISSUED' AND t.accountable_branch_id IN (
+            SELECT branch_id FROM branches WHERE is_active = 1
+        )";
         $parameters = [];
     } else {
         [$scope, $parameters] = consoleScope($user);
