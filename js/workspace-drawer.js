@@ -120,7 +120,9 @@
           if (method === 'POST') {
             const notice = bodyEl.querySelector('.staff-notice, [role="status"]');
             if (notice && notice.textContent.trim()) {
-              showToast(notice.textContent.trim());
+              const message = notice.textContent.trim();
+              notice.remove();
+              showToast(message);
               refreshBackgroundList();
             }
           }
