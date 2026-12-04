@@ -179,7 +179,7 @@ $originalMovement = stockActiveInstallation($pdo, $id, (int) $waiting['item_id']
 expectResult($originalMovement > 0, 'The first installation was not recorded as active.');
 expectRefusal(fn() => stockChange($pdo, $technician['user_id'], $id,
     (int) $waiting['item_id'], $originalMovement, 'return',
-    'Inspected, clean, and reusable at the sending branch.', true), 'branch manager');
+    'Inspected, clean, and reusable at the sending branch.', true), 'Branch Manager');
 expectRefusal(fn() => stockChange($pdo, $manager['user_id'], $id,
     (int) $waiting['item_id'], $originalMovement, 'return',
     'Too short', true), 'reason of 10');
