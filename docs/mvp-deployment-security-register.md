@@ -99,7 +99,7 @@ No production credentials, live customer data, production host settings or exter
 ### Remaining source-level or deployment-dependent risks
 
 - **SEC-05 — limiter retention:** the file-backed limiter resets expired counters on reuse but does not garbage-collect one-off identity files. It is single-host only. A bounded cleanup/retention strategy remains a source-level follow-up before sustained public multi-user use; do not describe this limitation as fixed.
-- **SEC-06 — TLS/session cookie:** the Secure cookie bit follows PHP's HTTPS signal. Configure the trusted web server/reverse proxy so PHP receives correct HTTPS state. Do not trust arbitrary client-supplied forwarded headers. No live proxy was inspected.
+- **SEC-06 — TLS/session cookie:** the Secure cookie bit follows PHP's HTTPS signal or the explicit `REPAIRTRACK_FORCE_SECURE_COOKIES=1` environment override for a trusted TLS-terminating proxy. The application does not trust arbitrary client-supplied forwarded headers. The override has a CLI regression asserting Secure, HttpOnly and SameSite=Lax; the current CI run is pending. No live proxy was inspected.
 - **SEC-02/03/04 — host boundary:** the Apache deny rules, actual document root, config/secret history, private storage paths and filesystem ACLs are not verified on the deployed host. Non-Apache hosts need equivalent deny rules. NTFS ACLs or restrictive Linux ownership/modes remain operator configuration.
 - **PDF handling:** PDF inventory evidence is MIME/signature checked and served as an attachment, but there is no malware scanning, content disarm/reconstruction or PDF sanitization.
 - **Mail delivery:** password recovery still relies on PHP `mail()`; CI mail-sink tests verify local link construction only, not provider delivery, retries or SPF/DKIM/DMARC.
@@ -118,3 +118,12 @@ The separate Windows/XAMPP rehearsal remains removed as a project requirement. R
 - **Limiter storage path hardening:** the shared limiter now resolves its directory under the canonical system temp root, rejects directory/counter symlinks, requires a real private directory, applies Unix 0700 directory and 0600 counter permissions where supported, and rejects non-regular counter files. Windows ACLs remain the operator's responsibility. A focused storage-permissions regression was added.
 - Both changes are included in [Staff activity isolation run 47326386360](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47326386360), which is queued. Do not mark these controls verified until that run passes.
 - **Still unresolved:** expired one-off limiter files are not automatically garbage-collected and the limiter is not distributed across multiple app nodes. The storage-path hardening does not solve retention growth.
+
+
+### Trusted proxy and public-write controls — verification pending
+
+- `REPAIRTRACK_FORCE_SECURE_COOKIES=1` now provides an explicit operator-controlled way to set the Secure session-cookie flag when TLS terminates before PHP. It is intentionally not inferred from `X-Forwarded-Proto` or other client-supplied headers.
+- Customer tracking writes are limited to five state-changing messages/requests per tracking token and twenty per source IP in a 15-minute window. The route returns HTTP 429 with `Retry-After: 900`; session and CSRF validation occur before the limiter.
+- The limiter storage now rejects symlinked directories/counters and non-regular files, enforces a private directory and private counter modes on Unix, and retains Windows NTFS ACL responsibility with the host operator.
+- Browser/CLI regressions for customer write throttling, limiter storage permissions, and the trusted TLS cookie override are in [Staff activity isolation run 47326925062](https://github.com/J0H-K3R-M4N-Maaslom/actions/runs/47326925062), currently queued.
+- Expired one-off limiter files still have no automatic garbage collection; this remains an open source-level retention issue.
