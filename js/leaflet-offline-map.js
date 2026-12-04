@@ -119,7 +119,7 @@
     const zoom = options.zoom || 14;
     const tilesEndpoint = options.tilesEndpoint || 'api/tiles.php';
 
-    container.innerHTML = '';
+    container.replaceChildren();
     const map = L.map(container, {
       center,
       zoom,
