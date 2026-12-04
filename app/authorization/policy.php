@@ -93,6 +93,7 @@ function rtRoleCapabilities(): array
         RT_ROLE_COURIER => [
             'delivery.assigned.view',
             'delivery.run.execute',
+            'inventory.transfer.receive',
             'delivery.cod.collect',
         ],
         RT_ROLE_VIEWER => [
