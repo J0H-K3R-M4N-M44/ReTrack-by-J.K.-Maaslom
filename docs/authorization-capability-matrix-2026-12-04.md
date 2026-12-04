@@ -71,11 +71,11 @@ The current payment browser suite checks direct URLs for seven seeded roles (Sup
 
 The latest extension adds a receiving-branch-only Branch Manager and checks that a foreign source-branch ticket, device record, intake evidence, and report are denied. Inventory, stocktaking, acquisition-cost and parts-transfer pages must remain pinned to the receiving manager's assigned branch when a foreign branch ID is supplied.
 
-**Known test boundary:** the browser fixture does not yet provision a real private stock-evidence row/file in the receiving-vs-source branch scenario. The existing role matrix exercises the stock-evidence endpoint's role gate; exact cross-branch stock-evidence resource denial still needs a fixture-backed negative test. Do not mark that item complete until it is added.
+**Cross-branch evidence coverage:** the browser fixture creates real private loss evidence, confirms source/destination-side access, and verifies an unrelated third-branch manager receives 404 for both private intake and stock evidence. The Super Admin platform account is separately denied branch-private stock evidence.
 
 ## Remaining #68 work
 
-- [ ] Add fixture-backed cross-branch private stock-evidence download denial.
+- [ ] Add direct POST denial tests for unauthorized mutation actions (not just GET/page access).
 - [ ] Expand direct POST denial tests for unauthorized mutation actions (not just GET/page access).
 - [ ] Complete a full PHP route inventory including nested API/service routes and legacy aliases, then compare each route to its service-level authorization.
 - [ ] Verify inactive-account and branch-deactivation behavior on each sensitive direct endpoint, beyond session invalidation coverage.
