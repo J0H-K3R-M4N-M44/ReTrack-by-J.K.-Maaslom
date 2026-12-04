@@ -104,6 +104,11 @@ function loginAccount(string $email, string $password, bool $adminOnly = false):
         'UPDATE users SET last_login_at = UTC_TIMESTAMP() WHERE user_id = ?',
     );
     $update->execute([$user['user_id']]);
+    // CLI/service callers may authenticate after currentAccount() invalidated a
+    // prior session; ensure a fresh active session before rotating its ID.
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        startAppSession();
+    }
     session_regenerate_id(true);
     // Clear old role, review and invitation state when the account changes.
     $_SESSION = [
