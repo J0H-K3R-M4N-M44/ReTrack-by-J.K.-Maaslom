@@ -92,6 +92,7 @@ try {
   await screenshot(courier, '03-courier-manifest-360.png');
   await courier.getByRole('button', { name: 'Dispatch run' }).click();
   await courier.getByRole('status').getByText('Delivery run dispatched', { exact: false }).waitFor();
+  await courier.locator('#rt-drawer-close').click();
   await courier.locator('#rt-main').getByRole('link', { name: 'Open manifest' }).click();
   const attempt = courier.locator('form').filter({ has: courier.locator('input[name=action][value=attempt]') });
   await attempt.locator('[name=outcome]').selectOption('DELIVERED');
