@@ -486,6 +486,24 @@ function cashRecordPayment(
             throw new DomainException('Your role cannot record cash payments.');
         }
         $bill = cashBillForUpdate($pdo, $actor, $billId);
+        // Resolve an exact retry before checking the mutable bill version or delivery
+        // state. A committed payment must remain safely replayable if the response was
+        // lost after commit; reuse of the key for different data is always rejected.
+        $existingPaymentQuery = $pdo->prepare(
+            'SELECT bill_id,amount,received_by_user_id FROM repair_bill_payments
+             WHERE request_key=? FOR UPDATE',
+        );
+        $existingPaymentQuery->execute([$requestKey]);
+        $existingPayment = $existingPaymentQuery->fetch();
+        if ($existingPayment) {
+            if ((int)$existingPayment['bill_id'] !== $billId ||
+                cashAmountCents((string)$existingPayment['amount']) !== $amountCents ||
+                (int)$existingPayment['received_by_user_id'] !== $actorId) {
+                throw new DomainException('This payment request key was already used for different payment data.');
+            }
+            $pdo->commit();
+            return;
+        }
         if (cashActiveDeliveryExists($pdo, (int) $bill['ticket_id'])) {
             throw new DomainException('A customer delivery is active. Return the run before recording counter cash.');
         }
