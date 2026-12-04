@@ -67,11 +67,13 @@ jobs:
         env:
           MYSQL_PWD: root
         run: |
+          set -euo pipefail
           sudo systemctl start mysql
           sed -e 's/^CREATE DATABASE IF NOT EXISTS repairtrack$/CREATE DATABASE IF NOT EXISTS repairtrack_test_pickup/' \
               -e 's/^USE repairtrack;$/USE repairtrack_test_pickup;/' database/schema.sql | mysql -h 127.0.0.1 -u root
       - name: Run PHP payment and pickup check
         run: |
+          set -euo pipefail
           php -r 'foreach (["pdo_mysql","mbstring","fileinfo"] as $extension) { if (!extension_loaded($extension)) { exit(1); } }'
           mkdir -p "$RUNNER_TEMP/repairtrack-evidence" "$RUNNER_TEMP/repairtrack-inventory-evidence"
           cat > config/config.php <<PHP
@@ -99,7 +101,6 @@ jobs:
           php -l admin/cash.php
           php -l admin/cash-exceptions.php
           php -l tests/payment-pickup.php
-          php -l tests/cod-delivery.php
           php -l tests/financial-exception-migration-contract.php
           php -l tests/checkout-concurrency.php
           php -l tests/migrations.php
@@ -185,6 +186,7 @@ jobs:
           test "$STOCKTAKES_BEFORE" = "$STOCKTAKES_AFTER"
       - name: Walk through billing and pickup in Chrome
         run: |
+          set -euo pipefail
           npm install --no-save --package-lock=false playwright-core@1.56.1
           export PICKUP_FIXTURE="$RUNNER_TEMP/pickup.json"
           php tests/payment-pickup.php --browser-fixture > "$PICKUP_FIXTURE"
