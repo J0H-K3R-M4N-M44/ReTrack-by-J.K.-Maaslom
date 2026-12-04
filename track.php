@@ -75,6 +75,7 @@ try {
                     'tracking:' . ($_SERVER['REMOTE_ADDR'] ?? 'unknown'),
                 )) {
                     http_response_code(429);
+                    header('Retry-After: 900');
                     $error = 'Too many messages or service requests. Please try again in 15 minutes.';
                     $repair = publicRepair(
                         getPDO(),
