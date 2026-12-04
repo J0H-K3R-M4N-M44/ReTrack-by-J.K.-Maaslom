@@ -28,6 +28,8 @@ try {
   assert.match(manifest,/^TR-[A-F0-9]{12}$/);
   assert.equal(await sender.getByRole('button',{name:'Confirm device received'}).count(),0);
   const receiver = await login('receiver@example.test',360);
+  assert.equal(await receiver.getByText('Dispatch devices',{exact:true}).count(),0);
+  assert.equal(await receiver.getByRole('button',{name:'Confirm dispatch'}).count(),0);
   await receiver.locator('[name=q]').fill(manifest);
   await receiver.getByRole('button',{name:'Apply filters'}).click();
   const card = n => receiver.locator('section').filter({has:receiver.getByRole('heading',{name:'SIM-RT-00'+n+'-01'})});
