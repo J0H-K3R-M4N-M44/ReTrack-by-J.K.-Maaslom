@@ -591,6 +591,7 @@ if ($browserFixture) {
     echo json_encode($emails + [
         'password' => $password,
         'ticket' => $run,
+        'ticket_id' => $ticket,
         'device' => $device,
         'void_bill' => $voidBill,
         'void_ticket' => $voidTicket,
