@@ -1,5 +1,5 @@
 <?php
-// Maker-checker regression mode covers concurrent requests, approvals, stale state, rollback and supplier-review separation.
+// Maker-checker regression mode covers concurrent requests, approvals, stale state, rollback, supplier-review separation and private stocktake denial.
 declare(strict_types=1);
 
 // Run after loading the RepairTrack schema into a disposable repairtrack_test_* database.
