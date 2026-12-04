@@ -69,7 +69,7 @@ try {
     $createActor = static function (string $role) use ($pdo, $branch, $run): array {
         $id = journeyInsert($pdo,
             'INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,?)',
-            ['Journey ' . $role, strtolower($run) . '-' . strtolower($role) . '@example.test',
+            ['Journey ' . $role, strtolower($run) . '-' . strtolower($role) . '-' . bin2hex(random_bytes(3)) . '@example.test',
                 'non-login-test-password', $role]);
         $pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id,is_default) VALUES (?,?,1)')
             ->execute([$id, $branch]);
