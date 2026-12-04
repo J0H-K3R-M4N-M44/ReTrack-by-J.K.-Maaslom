@@ -41,16 +41,8 @@ try {
         recorded_at_ph: timeText,
       }),
     });
-    window.RepairTrackMap = {
-      createMap: () => ({
-        map: { fitBounds() {}, removeLayer() {} },
-        getMode: () => 'offline',
-        setMode() {},
-      }),
-      createPin: () => ({}),
-      haversineKm: () => 1,
-    };
     window.L = {
+      divIcon: (options) => options,
       marker: () => ({
         addTo() { return this; },
         bindPopup(content) {
@@ -70,6 +62,18 @@ try {
     };
   }, timePayload);
 
+  await page.addScriptTag({ path: site + '/js/leaflet-offline-map.js' });
+  await page.evaluate(({ locationText, branchText, courierTime }) => {
+    window.RepairTrackMap.createMap = () => ({
+      map: { fitBounds() {}, removeLayer() {} },
+      getMode: () => 'offline',
+      setMode() {},
+    });
+    window.RepairTrackMap.haversineKm = () => 1;
+    window.__sharedPopup = window.RepairTrackMap.createPopup(locationText, [branchText, courierTime]);
+    window.__sharedPin = window.RepairTrackMap.createPin('branch', locationText);
+  }, { locationText: locationPayload, branchText: branchPayload, courierTime: timePayload });
+
   await page.addScriptTag({ path: site + '/js/public-location-map.js' });
   await page.waitForFunction(() => window.__popups.length === 3);
   await page.waitForTimeout(100);
@@ -80,6 +84,16 @@ try {
       text: popup.textContent,
       unsafeElements: popup.querySelectorAll('img, svg, script, iframe').length,
     })),
+    sharedPopup: {
+      isDomNode: window.__sharedPopup instanceof Node,
+      text: window.__sharedPopup.textContent,
+      unsafeElements: window.__sharedPopup.querySelectorAll('img, svg, script, iframe').length,
+    },
+    sharedPin: {
+      isDomNode: window.__sharedPin.html instanceof Node,
+      text: window.__sharedPin.html.textContent,
+      unsafeElements: window.__sharedPin.html.querySelectorAll('img, svg, script, iframe').length,
+    },
     executed: window.__xss,
   }));
 
@@ -91,7 +105,13 @@ try {
   assert.equal(result.popups[2].text, 'CourierUpdated: ' + timePayload);
   assert(result.popups.every((popup) => popup.unsafeElements === 0),
     'Untrusted popup text must not create executable or embedded elements');
-  assert.equal(result.executed, 0, 'Popup data executed an HTML event handler');
+  assert.equal(result.sharedPopup.isDomNode, true, 'Shared map popup helper must return a DOM node');
+  assert.equal(result.sharedPopup.text, locationPayload + branchPayload + timePayload);
+  assert.equal(result.sharedPopup.unsafeElements, 0);
+  assert.equal(result.sharedPin.isDomNode, true, 'Map pin labels must be DOM text, not HTML');
+  assert.equal(result.sharedPin.text, locationPayload.slice(0, 2).toUpperCase());
+  assert.equal(result.sharedPin.unsafeElements, 0);
+  assert.equal(result.executed, 0, 'Popup or pin data executed an HTML event handler');
 
   console.log('PASS: customer map popups render hostile branch and courier text without HTML interpretation.');
 } finally {
