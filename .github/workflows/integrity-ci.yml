@@ -47,6 +47,7 @@ jobs:
           php tests/authorization-policy.php
           php tests/auth-role-compatibility.php
           php tests/role-migration-contract.php
+          php tests/ticket-receipt-presentation.php
 
   fresh-schema-regression:
     name: Fresh schema, constraints, rollback and audit triggers
