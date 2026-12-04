@@ -11,6 +11,13 @@ function cashCanOpen(array $user): bool
         rtRoleHasCapability($role, 'billing.pickup.complete');
 }
 
+function cashCanCollect(array $user): bool
+{
+    $role = (string) ($user['role'] ?? '');
+    return rtRoleHasCapability($role, 'billing.payment.record') ||
+        rtRoleHasCapability($role, 'billing.pickup.complete');
+}
+
 function cashAmountCents(string $value): int
 {
     if (!preg_match('/^([0-9]{1,10})(?:\.([0-9]{1,2}))?$/D', trim($value), $parts)) {
