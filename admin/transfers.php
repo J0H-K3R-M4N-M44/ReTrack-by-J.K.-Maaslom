@@ -7,8 +7,10 @@ require_once __DIR__ . '/../app/authorization/policy.php';
 startAppSession();
 $user = requireAccount();
 $role = (string) $user['role'];
-if (!rtRoleHasCapability($role, 'inventory.transfer.manage')) {
-    unavailablePage('Only an assigned Branch Manager can manage branch-to-branch device transfers.', 403);
+$canManageTransfers = rtRoleHasCapability($role, 'inventory.transfer.manage');
+$canReceiveTransfers = $canManageTransfers || rtRoleHasCapability($role, 'inventory.transfer.receive');
+if (!$canReceiveTransfers) {
+    unavailablePage('Your role cannot access branch-to-branch device transfers.', 403);
 }
 header('Cache-Control: no-store, private');
 $id = (int)$user['user_id'];
@@ -70,12 +72,12 @@ $currentSection = 'handovers';
 </header>
 <?php if ($notice): ?><p role="status"><?= h($notice) ?></p><?php endif; ?>
 <?php if ($error): ?><p role="alert"><?= h($error) ?></p><?php endif; ?>
-<details class="dashboard-card" <?= requestText($_POST,'action')==='dispatch'?'open':'' ?>><summary>Dispatch devices</summary>
+<?php if ($canManageTransfers): ?><details class="dashboard-card" <?= requestText($_POST,'action')==='dispatch'?'open':'' ?>><summary>Dispatch devices</summary>
 <form method="post"><input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
 <label>Sending branch<select required name="origin"><?php foreach ($branches as $b): ?><option value="<?= (int)$b['branch_id'] ?>" <?= requestText($_POST,'origin')===(string)$b['branch_id']?'selected':'' ?>><?= h($b['branch_name']) ?></option><?php endforeach; ?></select></label>
 <label>Receiving location<select required name="destination"><option value="">Choose location</option><?php foreach ($locations as $l): ?><option value="<?= (int)$l['location_id'] ?>" <?= requestText($_POST,'destination')===(string)$l['location_id']?'selected':'' ?>><?= h($l['branch_name'].' · '.$l['location_name']) ?></option><?php endforeach; ?></select></label>
 <label>Device item codes, one per line<textarea required name="codes" rows="4"><?= h(requestText($_POST,'codes')) ?></textarea></label>
-<button name="action" value="dispatch">Confirm dispatch</button></form></details>
+<button name="action" value="dispatch">Confirm dispatch</button></form></details><?php endif; ?>
 <form method="get"><label>Transfer code<input name="q" value="<?= h($search) ?>"></label>
 <label>View<select name="view"><option value="queue">Awaiting receipt</option><option value="history" <?= $history?'selected':'' ?>>History</option></select></label><button>Apply filters</button></form>
 <?php foreach ($page['rows'] as $r): ?><section class="dashboard-card"><h2><?= h($r['item_code']) ?></h2>
@@ -83,7 +85,7 @@ $currentSection = 'handovers';
 <p><?= h(str_replace('_',' ', $r['item_status'])) ?></p>
 <?php if ($r['receipt_condition_note']): ?><p><?= h($r['receipt_condition_note']) ?></p><?php endif; ?>
 <?php if ($history && $r['item_status']==='RECEIVED' &&
-    in_array($user['role'], ['ADMIN','MANAGER'], true) &&
+    $canManageTransfers &&
     in_array((int)$r['to_branch_id'], $allowed, true) &&
     (int)$r['accountable_branch_id']===(int)$r['from_branch_id']): ?>
 <details class="dashboard-card">
