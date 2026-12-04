@@ -426,6 +426,8 @@ jobs:
           php tests/admin-intake.php
           php -l tests/login-throttle-storage.php
           php tests/login-throttle-storage.php
+          php -l tests/session-cookie-security.php
+          php tests/session-cookie-security.php
           node --check tests/password-reset-throttle-browser.mjs
       - name: Verify password-reset throttling in isolated browser
         run: |
