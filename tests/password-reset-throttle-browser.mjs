@@ -20,6 +20,7 @@ try {
   assert.equal(headers['x-content-type-options'], 'nosniff', 'Session-backed routes disable MIME sniffing');
   assert.equal(headers['x-frame-options'], 'DENY', 'Session-backed routes cannot be framed');
   assert.equal(headers['referrer-policy'], 'no-referrer', 'Password recovery suppresses referrer data');
+  assert.match(headers['cache-control'] || '', /no-store/, 'Session-backed pages must not be cached');
   const csrf = await page.locator('[name=csrf_token]').inputValue();
   const email = 'reset-throttle-' + Date.now() + '@example.test';
 
