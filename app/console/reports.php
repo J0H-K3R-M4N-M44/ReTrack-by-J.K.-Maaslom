@@ -117,9 +117,20 @@ function staffReportOpenBalances(PDO $pdo, string $scope, array $parameters): ar
     $query = $pdo->prepare(
         "SELECT COUNT(*) AS bills, COALESCE(SUM(balance_cents), 0) AS cents
          FROM (
-             SELECT CAST(100 * (rb.total_amount - COALESCE((
-                 SELECT SUM(p.amount) FROM repair_bill_payments p WHERE p.bill_id = rb.bill_id
-             ), 0)) AS SIGNED) AS balance_cents
+             SELECT CAST(100 * (
+                 COALESCE((
+                     SELECT c.amount FROM repair_bill_changes c
+                     WHERE c.bill_id = rb.bill_id AND c.change_type = 'CORRECTION'
+                     ORDER BY c.bill_change_id DESC LIMIT 1
+                 ), rb.total_amount)
+                 - COALESCE((
+                     SELECT SUM(p.amount) FROM repair_bill_payments p WHERE p.bill_id = rb.bill_id
+                 ), 0)
+                 + COALESCE((
+                     SELECT SUM(c.amount) FROM repair_bill_changes c
+                     WHERE c.bill_id = rb.bill_id AND c.change_type = 'REFUND'
+                 ), 0)
+             ) AS SIGNED) AS balance_cents
              FROM repair_bills rb JOIN repair_tickets t ON t.ticket_id = rb.ticket_id
              WHERE $scope AND t.case_state = 'OPEN' AND rb.bill_status = 'ISSUED' AND rb.currency = 'PHP'
          ) balances WHERE balance_cents > 0",
