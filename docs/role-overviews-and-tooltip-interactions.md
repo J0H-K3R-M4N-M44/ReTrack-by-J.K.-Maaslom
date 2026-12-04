@@ -17,7 +17,7 @@
 | Role | Overview focus | Useful destinations |
 | --- | --- | --- |
 | Super Admin | Platform configuration, cross-branch oversight, staff governance and consolidated audit/report access | Branch configuration, staff oversight, platform audit and consolidated reports |
-| Branch Manager | Assigned-branch repairs, technician oversight, independent QA, estimates, billing issuance, stock control and branch transfers | Intake, repair queue, QA review, billing issuance, reports, inventory and branch transfers |
+| Branch Manager | Assigned-branch repairs, technician oversight, independent QA, estimates, billing issuance, stock control, branch transfers and independent financial exception approval | Intake, repair queue, QA review, billing issuance, reports, inventory, branch transfers and same-branch maker/checker approvals |
 | Front Desk | Customer intake, customer communication, counter payments, pickup and branch cash reporting | New intake, customer requests, cash desk, ticket/bill lookup and pickup |
 | Technician | Assigned workload, repair diagnosis/progress, parts requests and assigned-work reporting | My repair queue, status board, repair history and parts requests |
 | Courier | Assigned customer delivery runs, delivery attempts/COD and incoming branch-device receipt only | Assigned deliveries, delivery attempts, remittance and incoming device handovers |
