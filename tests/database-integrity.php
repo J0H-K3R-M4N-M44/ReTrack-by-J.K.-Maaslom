@@ -62,6 +62,33 @@ databaseIntegrityAssert(
     'Duplicate branch attempt changed the branch row count.',
 );
 
+$email = 'unique-' . strtolower(bin2hex(random_bytes(6))) . '@example.test';
+$userInsert = $pdo->prepare(
+    'INSERT INTO users (full_name, email, password_hash, role) VALUES (?, ?, ?, ?)',
+);
+$userInsert->execute([
+    'Synthetic uniqueness user',
+    $email,
+    password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT),
+    'FRONT_DESK',
+]);
+$emailDuplicateRejected = false;
+try {
+    $userInsert->execute([
+        'Duplicate synthetic user',
+        $email,
+        password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT),
+        'FRONT_DESK',
+    ]);
+} catch (PDOException $error) {
+    $emailDuplicateRejected = (string) ($error->errorInfo[0] ?? $error->getCode()) === '23000';
+}
+databaseIntegrityAssert($emailDuplicateRejected, 'Duplicate account email was not rejected by the unique constraint.');
+databaseIntegrityAssert(
+    (int) $pdo->query('SELECT COUNT(*) FROM users WHERE email = ' . $pdo->quote($email))->fetchColumn() === 1,
+    'Duplicate email attempt changed the account row count.',
+);
+
 $fkRejected = false;
 try {
     $pdo->prepare(
