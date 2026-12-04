@@ -75,10 +75,10 @@ The payment browser regression now also reuses the unrelated manager's valid aut
 The authorization and endpoint regression changes were exercised on the current branch lineage:
 
 - Commit `37d97482e1c8d2daa2d781006d8228ef8cbffbe4`: all three workflow groups passed, including the new cross-branch POST and missing-CSRF API negative tests.
-- Commit `04104085caee61c39c8a6bce1066511a54d7cb42`: MVP dashboard regression and staff-activity isolation passed. The PHP shop workflow's PHP checks and payment browser suite (including the new authorization tests) passed, but its later COD-delivery browser step reported a separate mobile horizontal-overflow assertion in the remittance table on `admin/deliveries.php?run_id=5`. A rerun of that workflow is in progress.
-- Current branch commit `d94e88307ab32e4dc74aef925284b9fbdc4594c6`: MVP dashboard and staff-activity isolation passed, including the new assertion that customer-originated status events are excluded from the staff activity feed.
+- Commit `04104085caee61c39c8a6bce1066511a54d7cb42`: MVP dashboard and staff-activity isolation passed. The PHP shop workflow's PHP checks and payment browser suite (including the new authorization tests) passed. Its first COD-delivery browser attempt reported a mobile horizontal-overflow assertion in the remittance table on `admin/deliveries.php?run_id=5`; rerun attempt 2 passed all jobs without a source change. Treat the first failure as an unreproduced/flaky layout assertion to monitor, not as a confirmed authorization defect.
+- Current source commit `04104085caee61c39c8a6bce1066511a54d7cb42` plus test commit `d94e88307ab32e4dc74aef925284b9fbdc4594c6`: MVP dashboard and staff-activity isolation passed, including the new assertion that customer-originated status events are excluded from the staff activity feed.
 
-The remaining PHP workflow failure is not an authorization-test failure; it is a separate responsive-layout regression in the COD delivery browser test. Do not describe the entire PHP shop workflow as green until its rerun is complete. Automated regression evidence is not production-host certification.
+All three workflow groups have successful runs on the authorization source changes; the PHP shop workflow passed on rerun attempt 2. Automated regression evidence is not production-host certification.
 
 ## Completion gates
 
