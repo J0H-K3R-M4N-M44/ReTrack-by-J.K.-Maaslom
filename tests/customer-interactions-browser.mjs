@@ -121,11 +121,13 @@ try {
 
   // Branch manager replies through the role-scoped staff workspace.
   await staffPage.goto(base + '/admin/device.php?id=' + fixture.device_id);
-  await staffPage.getByRole('link', { name: 'Open customer interactions' }).click();
-  await staffPage.waitForURL(url =>
-    url.pathname.endsWith('/admin/customer-interactions.php') &&
-    url.searchParams.get('id') === String(fixture.device_id)
-  );
+  await Promise.all([
+    staffPage.waitForURL(url =>
+      url.pathname.endsWith('/admin/customer-interactions.php') &&
+      url.searchParams.get('id') === String(fixture.device_id)
+    ),
+    staffPage.getByRole('link', { name: 'Open customer interactions' }).click(),
+  ]);
   await staffPage.getByRole('heading', { name: 'Customer conversations and requests' }).waitFor();
   const staffCancellation = staffPage.locator('.customer-thread-card').filter({
     hasText: 'Please explain the cancellation process'
@@ -142,8 +144,10 @@ try {
     path: site + '/customer-interaction-staff-review.png',
     fullPage: false
   });
-  await staffCancellation.getByRole('button', { name: 'Send reply and save status' }).click();
-  await staffPage.waitForURL(/saved=1/);
+  await Promise.all([
+    staffPage.waitForURL(/saved=1/),
+    staffCancellation.getByRole('button', { name: 'Send reply and save status' }).click(),
+  ]);
   const savedCancellation = staffPage.locator('.customer-thread-card').filter({
     hasText: 'Please explain the cancellation process'
   });
@@ -162,7 +166,13 @@ try {
   technicianPage.on('pageerror', error => browserErrors.push(error.message));
   await login(technicianPage, 'technician');
   await technicianPage.goto(base + '/admin/device.php?id=' + fixture.device_id);
-  await technicianPage.getByRole('link', { name: 'Open customer interactions' }).click();
+  await Promise.all([
+    technicianPage.waitForURL(url =>
+      url.pathname.endsWith('/admin/customer-interactions.php') &&
+      url.searchParams.get('id') === String(fixture.device_id)
+    ),
+    technicianPage.getByRole('link', { name: 'Open customer interactions' }).click(),
+  ]);
   await technicianPage.getByRole('heading', { name: 'Customer conversations and requests' }).waitFor();
   const technicianConversation = technicianPage.locator('.customer-thread-card').filter({
     hasText: customerMessage
@@ -172,8 +182,10 @@ try {
     'I have checked the device and will update you after the diagnostic test.'
   );
   await technicianConversation.locator('select[name=status]').selectOption('OPEN');
-  await technicianConversation.getByRole('button', { name: 'Send reply and save status' }).click();
-  await technicianPage.waitForURL(/saved=1/);
+  await Promise.all([
+    technicianPage.waitForURL(/saved=1/),
+    technicianConversation.getByRole('button', { name: 'Send reply and save status' }).click(),
+  ]);
   const technicianReplyInStaffView = technicianConversation.getByText(
     'I have checked the device and will update you after the diagnostic test.',
     { exact: true }
