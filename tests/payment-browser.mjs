@@ -172,6 +172,24 @@ async function checkRole(role, destination) {
 }
 
 try {
+  // No authenticated session may reach sensitive pages, even when the URL is entered directly.
+  const anonymousContext = await browser.newContext();
+  const anonymousPage = await anonymousContext.newPage();
+  for (const route of [
+    '/admin/inventory.php?branch=' + fixture.branch,
+    '/admin/stock_evidence.php?id=1',
+    '/admin/intake_evidence.php?kind=photo',
+    '/admin/cash.php',
+    '/admin/audit-history.php',
+    '/admin/mail_outbox.php',
+    '/admin/staff.php',
+  ]) {
+    await anonymousPage.goto(base + route);
+    assert.equal(new URL(anonymousPage.url()).pathname, '/admin/login.php',
+      'Unauthenticated direct request must return to login: ' + route);
+  }
+  await anonymousContext.close();
+
   // Dedicated Admin browser journey: void an unpaid bill, retain its history, then issue a replacement.
   const correctionScreens = process.env.RUNNER_TEMP + '/payment-correction-screens';
   mkdirSync(correctionScreens, { recursive: true });
