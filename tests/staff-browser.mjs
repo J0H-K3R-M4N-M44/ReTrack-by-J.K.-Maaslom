@@ -43,6 +43,20 @@ try {
   }
   assert.equal((await anonymous.request.get(url + '/admin/logout.php', { maxRedirects: 0 })).status(), 405,
     'Logout must reject GET.');
+  const protectedMutationRoutes = [
+    'acquisition_costs.php','activity.php','branches.php','cash-exceptions.php','cash.php',
+    'customer-interactions.php','deliveries.php','device.php','intake_create.php','intake_issue.php',
+    'inventory.php','locations.php','part_requests.php','parts_transfers.php','quote.php',
+    'staff.php','stocktaking.php','ticket.php','transfers.php',
+  ];
+  for (const route of protectedMutationRoutes) {
+    const response = await anonymous.request.post(url + '/admin/' + route, { form: {} });
+    assert.equal(response.status(), 302,
+      'Unauthenticated direct POST must redirect to sign-in before processing: ' + route +
+      ' (got ' + response.status() + ')');
+  }
+  assert.equal((await anonymous.request.post(url + '/admin/logout.php', { form: {} })).status(), 403,
+    'Logout POST must require a valid session CSRF token.');
   assert.equal((await anonymous.request.get(url + '/api/all_courier_locations.php')).status(), 403,
     'Unauthenticated API reads must be denied.');
   assert.equal((await anonymous.request.get(url + '/api/get_location.php?ticket_id=1')).status(), 403,
