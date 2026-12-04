@@ -402,10 +402,8 @@ jobs:
           sudo systemctl start mysql
           sed 's/^CREATE DATABASE IF NOT EXISTS repairtrack$/CREATE DATABASE IF NOT EXISTS repairtrack_test_admin/;s/^USE repairtrack;$/USE repairtrack_test_admin;/' database/schema.sql | mysql -h 127.0.0.1 -u root
           sed 's/repairtrack_demo/repairtrack_test_admin/g' tests/fixtures/demo/seed_demo.sql | mysql -h 127.0.0.1 -u root
-          mysql -h 127.0.0.1 -u root -e "
-            CREATE USER 'repairtrack_admin_test'@'127.0.0.1' IDENTIFIED BY '';
-            GRANT ALL PRIVILEGES ON repairtrack_test_admin.* TO 'repairtrack_admin_test'@'127.0.0.1';
-          "
+          # Disposable CI only: permit the test fixture to create its injected rollback trigger.
+          mysql -h 127.0.0.1 -u root -e "SET GLOBAL log_bin_trust_function_creators = 1;"
           mkdir -p "$RUNNER_TEMP/admin-intake" "$RUNNER_TEMP/admin-inventory" "$RUNNER_TEMP/admin-sessions"
           chmod 700 "$RUNNER_TEMP/admin-intake" "$RUNNER_TEMP/admin-inventory" "$RUNNER_TEMP/admin-sessions"
           cat > config/config.php <<'PHP'
@@ -413,10 +411,10 @@ jobs:
           return [
               'host' => '127.0.0.1',
               'database' => 'repairtrack_test_admin',
-              'username' => 'repairtrack_admin_test',
-              'password'=>'',
-              'migration_username' => 'repairtrack_admin_test',
-              'migration_password' => '',
+              'username' => 'root',
+              'password' => 'root',
+              'migration_username' => 'root',
+              'migration_password' => 'root',
               'intake_storage_path' => getenv('RUNNER_TEMP') . '/admin-intake',
               'inventory_evidence_path' => getenv('RUNNER_TEMP') . '/admin-inventory',
               'intake_hmac_key' => str_repeat('ab', 32),
