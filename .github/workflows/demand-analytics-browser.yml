@@ -40,7 +40,7 @@ jobs:
           <?php
           return ['host' => '127.0.0.1', 'database' => 'repairtrack_test_demand',
               'username' => 'root', 'migration_username' => 'root',
-            'migration_password' => getenv('MYSQL_PWD'), 'password' => getenv('MYSQL_PWD')];
+            'migration_password' => 'root', 'password' => getenv('MYSQL_PWD')];
           PHP
       - name: Seed fixtures and run isolated browser checks
         env:
