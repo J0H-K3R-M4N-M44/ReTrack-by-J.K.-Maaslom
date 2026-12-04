@@ -176,8 +176,9 @@ try {
   await page.getByRole('button', { name: 'Login', exact: true }).click();
   await page.waitForURL('**/staff_home.php');
   console.log('Manager workspace role:', await page.locator('.rt-side-user small').innerText());
-  console.log('Manager primary navigation:', await page.getByRole('navigation', { name: 'Primary navigation' }).innerText());
-  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Repair queue', exact: true }).click();
+  const primaryNavigation = page.locator('.rt-side nav').first();
+  console.log('Manager primary navigation:', await primaryNavigation.innerText());
+  await primaryNavigation.locator('a').filter({ hasText: 'Repair queue' }).click();
   await page.locator('#queue-status').selectOption('DIAGNOSING');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   assert.equal(new URL(page.url()).searchParams.get('status'), 'DIAGNOSING');
