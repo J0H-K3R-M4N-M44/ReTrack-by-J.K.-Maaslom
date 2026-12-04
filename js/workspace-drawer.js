@@ -10,7 +10,7 @@
   ];
 
   function shouldOpenInDrawer(anchor) {
-    if (!anchor || anchor.id === 'rt-drawer-full' || anchor.target === '_blank' || anchor.hasAttribute('download')) return false;
+    if (!anchor || anchor.id === 'rt-drawer-full' || anchor.hasAttribute('data-rt-full-page') || anchor.target === '_blank' || anchor.hasAttribute('download')) return false;
     if (anchor.closest('#rt-drawer-body') || anchor.closest('.rt-side') || anchor.closest('.rt-dock')) {
       return false;
     }
