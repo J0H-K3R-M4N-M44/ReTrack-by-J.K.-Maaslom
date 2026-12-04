@@ -139,7 +139,8 @@ try {
   }
   const admin = await login('admin');
   await openReports(admin, 'admin');
-  assert.deepEqual(await totals(admin), ['4', '4', '2']);
+  assert.deepEqual(await totals(admin), ['5', '5', '3'],
+    'Super Admin aggregates every active branch, including the active unassigned fixture branch.');
   const alias = base + '/admin/dashboard.php?tab=reports&days=90&branch=' + market + '&page=9';
   await admin.goto(alias);
   assert(new URL(admin.url()).pathname.endsWith('/reports.php'));
