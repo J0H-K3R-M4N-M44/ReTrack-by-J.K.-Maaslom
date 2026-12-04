@@ -8,9 +8,9 @@
     '/admin/part_requests.php',
   ];
 
-  function resolveDrawerUrl(rawUrl) {
+  function resolveDrawerUrl(rawUrl, baseUrl = window.location.href) {
     try {
-      const url = new URL(rawUrl, window.location.href);
+      const url = new URL(rawUrl, baseUrl);
       if (url.origin !== window.location.origin) return null;
       const path = url.pathname.toLowerCase();
       return DRAWER_ROUTE_SUFFIXES.some((suffix) => path.endsWith(suffix)) ? url : null;
@@ -192,7 +192,7 @@
       if (!form) return;
       event.preventDefault();
       const action = form.getAttribute('action') || fullLink.getAttribute('href') || window.location.href;
-      const actionUrl = resolveDrawerUrl(action);
+      const actionUrl = resolveDrawerUrl(action, fullLink.href);
       if (!actionUrl) {
         showToast('This form cannot be submitted from the workspace panel.');
         return;
