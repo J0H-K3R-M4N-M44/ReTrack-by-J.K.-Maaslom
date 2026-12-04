@@ -140,7 +140,7 @@ try {
       'dashboard.php', 'branches.php', 'mail_outbox.php', 'cash-exceptions.php',
       'cash.php', 'inventory.php', 'stocktaking.php', 'parts_transfers.php',
       'acquisition_costs.php', 'staff.php', 'quote.php', 'intake_create.php',
-      'device.php', 'ticket.php?id=1', 'reports.php',
+      'device.php?id=1', 'ticket.php?id=1', 'reports.php',
     ],
   };
   for (const [email, routes] of Object.entries(roleDeniedRoutes)) {
