@@ -824,11 +824,18 @@ try {
   await cashier.waitForLoadState('load');
   await checkWidth(cashier);
   assert.equal(await cashier.locator('#cash-amount').inputValue(), '2750.00');
-  assert(
-    (await cashier.locator('#cash-amount').evaluate(element =>
-      element.getBoundingClientRect().height)) >= 44,
-    'Cash amount field is below the 44px staff form baseline.'
-  );
+  const cashAmountMetrics = await cashier.locator('#cash-amount').evaluate(element => ({
+    height: element.getBoundingClientRect().height,
+    minHeight: getComputedStyle(element).minHeight,
+    lineHeight: getComputedStyle(element).lineHeight,
+    padding: getComputedStyle(element).padding,
+    boxSizing: getComputedStyle(element).boxSizing,
+    transform: getComputedStyle(element).transform,
+  }));
+  console.log('Cash amount control metrics:', cashAmountMetrics);
+  assert(cashAmountMetrics.height >= 44,
+    'Cash amount field is below the 44px staff form baseline. Metrics: ' +
+    JSON.stringify(cashAmountMetrics));
   await cashier.locator('[name=confirm]').check();
   await press(cashier, 'Review payment');
   await cashier.screenshot({
