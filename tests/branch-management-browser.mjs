@@ -83,7 +83,7 @@ try {
     items.findIndex((item) => item.innerText.includes(target)), name);
   assert(branchIndex >= 0, 'New branch is missing from the mapped-branch list');
   await page.locator('#branch-shared-map .rt-map-pin-wrap')
-    .filter({ hasText: code }).click({ force: true });
+    .filter({ hasText: code.slice(0, 2) }).click({ force: true });
   await page.locator('#branch-shared-map .leaflet-popup-content').getByText(name).waitFor();
   assert((await page.locator('#branch-shared-map .leaflet-popup-content').textContent()).includes(name),
     'Map marker popup should show the newly created branch name');
