@@ -66,6 +66,7 @@ Reviewed current source on `integrity-review-2026-12-04` across authentication/s
 ### Remaining source/security findings
 
 - The file-backed attempt limiter is single-host. It is acceptable only under that documented topology; multiple web nodes require a shared atomic limiter. Windows directory mode bits are not equivalent to NTFS ACLs.
+- Attempt-counter files are reset on reuse but are not automatically garbage-collected. A distributed source of unique identities could grow the temporary directory over time; add a bounded maintenance cleanup/retention routine before any public multi-user deployment.
 - The Secure session-cookie flag depends on PHP's `$_SERVER['HTTPS']`. A reverse proxy must correctly communicate trusted HTTPS state to PHP; the application must not blindly trust arbitrary client-supplied forwarded headers.
 - The example `app_url` is HTTP localhost for development. A future HTTPS deployment must set the real HTTPS origin and enforce HTTPS/HSTS at the web server or trusted proxy. No universal global CSP was established by this source review.
 - Stock PDFs are signature/MIME checked and downloaded, but no malware scanner, content disarm/reconstruction or PDF sanitization is implemented.
