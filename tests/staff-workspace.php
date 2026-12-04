@@ -32,6 +32,9 @@ $_SESSION['account_role'] = 'SUPER_ADMIN';
 workspaceCheck(accountHome() === 'dashboard.php', 'Canonical Super Admin must return to the platform dashboard.');
 $_SESSION['account_role'] = 'ADMIN';
 workspaceCheck(accountHome() === 'dashboard.php', 'Legacy Admin must retain the platform dashboard destination.');
+workspaceCheck(consoleCanViewReports(['user_id' => 1, 'role' => 'ADMIN']) ===
+    consoleCanViewReports(['user_id' => 1, 'role' => 'SUPER_ADMIN']),
+    'Legacy Admin and canonical Super Admin must expose identical report navigation capability.');
 $_SESSION['account_role'] = 'BRANCH_MANAGER';
 workspaceCheck(accountHome() === 'staff_home.php', 'Branch Manager must return to the staff workspace.');
 $_SESSION['account_role'] = 'MANAGER';
