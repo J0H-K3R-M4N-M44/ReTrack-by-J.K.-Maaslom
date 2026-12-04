@@ -131,10 +131,16 @@ $reassignedValues = array_replace($branchStaffValues, [
     'email' => 'reassigned.staff.' . bin2hex(random_bytes(3)) . '@example.test',
 ]);
 $reassigned = staffCreate($pdo, 1, $reassignedValues);
+ensure(staffActivate($pdo, $reassigned['token'], 'ReassignedStaff2026!'),
+    'Reassigned staff account activation failed.');
+ensure(loginAccount($reassignedValues['email'], 'ReassignedStaff2026!'),
+    'Reassigned staff account login failed.');
+ensure(currentAccount() !== null, 'Newly activated staff session should be valid before reassignment.');
 $reassignedBefore = staffLoad($pdo, $reassigned['user_id'], 1);
 $reassignedValues['branches'] = [$otherBranchId];
 $reassignedValues['default_branch'] = (string) $otherBranchId;
 staffUpdate($pdo, 1, $reassigned['user_id'], staffVersion($reassignedBefore), $reassignedValues);
+ensure(currentAccount() === null, 'Branch reassignment must invalidate the existing staff session.');
 fails(fn() => staffLoad($pdo, $reassigned['user_id'], $managerId),
     'Former Branch Manager must immediately lose access after staff is reassigned.');
 $reassignedBranches = intakeBranches($pdo, $reassigned['user_id']);
