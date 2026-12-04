@@ -94,6 +94,7 @@ function rtRoleCapabilities(): array
             'delivery.assigned.view',
             'delivery.run.execute',
             'delivery.cod.collect',
+            'device.transfer.receive',
         ],
         RT_ROLE_VIEWER => [
             'branch.readonly.view',
