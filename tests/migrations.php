@@ -163,6 +163,43 @@ migrationAssert(
     $pdo->query('SELECT COUNT(*) FROM repair_tickets')->fetchColumn() === $tickets,
     'Tickets changed',
 );
+// Representative legacy profile B: a partially rolled-out release missing
+// independent QA and maker/checker schema additions. This is a second upgrade
+// path, not merely a rerun of the fully upgraded schema.
+$pdo->prepare("INSERT INTO audit_events
+    (actor_type, actor_user_id, entity_type, entity_id, action, created_at)
+    VALUES ('SYSTEM', NULL, 'migration_test', 2, 'LEGACY_PROFILE_B_SENTINEL', UTC_TIMESTAMP())")->execute();
+$legacyAuditCount = (int) $pdo->query('SELECT COUNT(*) FROM audit_events')->fetchColumn();
+$pdo->exec('DROP TABLE repair_qa_reviews');
+$pdo->exec('DROP TABLE repair_bill_exception_requests');
+$pdo->exec('DROP TRIGGER trg_audit_events_no_update');
+$pdo->exec('DROP TRIGGER trg_audit_events_no_delete');
+$profileBPending = migrationPending($pdo);
+migrationAssert(
+    in_array('repair_qa.sql', $profileBPending, true) &&
+    in_array('financial_exception_approvals.sql', $profileBPending, true) &&
+    in_array('audit_events_append_only.sql', $profileBPending, true),
+    'Second legacy profile was not detected completely',
+);
+[$code, $output] = runMigrationTest(['--apply', '--yes']);
+migrationAssert(
+    $code === 0 && migrationPending($pdo) === [],
+    'Second legacy profile upgrade failed: ' . $output,
+);
+migrationAssert(
+    (int) $pdo->query('SELECT COUNT(*) FROM audit_events')->fetchColumn() === $legacyAuditCount,
+    'Second legacy profile upgrade changed historical audit row count',
+);
+$legacySentinel = $pdo->query("SELECT COUNT(*) FROM audit_events WHERE action='LEGACY_PROFILE_B_SENTINEL'")->fetchColumn();
+migrationAssert((int) $legacySentinel === 1, 'Second legacy profile lost its historical audit sentinel');
+$profileBTriggers = $pdo->query("SELECT COUNT(*) FROM information_schema.TRIGGERS
+    WHERE TRIGGER_SCHEMA = DATABASE()
+      AND TRIGGER_NAME IN ('trg_audit_events_no_update','trg_audit_events_no_delete')")->fetchColumn();
+migrationAssert((int) $profileBTriggers === 2, 'Second legacy profile did not restore both audit triggers');
+[$code, $output] = runMigrationTest(['--apply', '--yes']);
+migrationAssert($code === 0 && str_contains($output, 'No changes needed'),
+    'Second legacy profile rerun is not idempotent');
+
 [$code] = runMigrationTest(['--apply', '--status']);
 migrationAssert($code === 1, 'Conflicting CLI flags accepted');
 echo "PASS: migration status, cancellation, lock, upgrade, rerun, partial-index recovery and account/ticket preservation.\n";
