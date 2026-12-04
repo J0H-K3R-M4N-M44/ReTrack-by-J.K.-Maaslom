@@ -79,8 +79,10 @@ try {
     initialMappedCount + 1);
   assert.equal(await page.locator('#branch-shared-map .rt-map-pin-wrap').count(),
     initialMappedCount + 1, 'Interactive map should render every verified branch marker');
-  const newBranchPin = page.locator('#branch-shared-map .rt-map-pin-wrap').filter({ hasText: code }).first();
-  await newBranchPin.click();
+  const branchIndex = await page.locator('.branch-map-list li').evaluateAll((items, target) =>
+    items.findIndex((item) => item.innerText.includes(target)), name);
+  assert(branchIndex >= 0, 'New branch is missing from the mapped-branch list');
+  await page.locator('#branch-shared-map .rt-map-pin-wrap').nth(branchIndex).click();
   await page.locator('#branch-shared-map .leaflet-popup-content').getByText(name).waitFor();
   assert((await page.locator('#branch-shared-map .leaflet-popup-content').textContent()).includes(name),
     'Map marker popup should show the newly created branch name');
