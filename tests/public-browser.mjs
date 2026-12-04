@@ -253,9 +253,9 @@ try {
     border: getComputedStyle(element).borderTopColor,
   }));
   assert.deepEqual(themedSearch, {
-    background: 'rgb(255, 253, 245)',
+    background: 'rgb(255, 251, 235)',
     color: 'rgb(28, 13, 2)',
-    border: 'rgb(120, 53, 15)',
+    border: 'rgb(183, 121, 31)',
   }, 'Staff queue search field does not follow the shared warm design tokens');
   const themedFilter = await page.locator('#queue-status').evaluate(element => ({
     background: getComputedStyle(element).backgroundColor,
