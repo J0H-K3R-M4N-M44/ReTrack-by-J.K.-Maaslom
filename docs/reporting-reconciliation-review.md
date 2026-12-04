@@ -1,0 +1,50 @@
+# Reporting reconciliation review
+
+Date: 4 December 2026  
+Branch: `integrity-review-2026-12-04`  
+Scope: automated report/source reconciliation only. No Windows, XAMPP, manual UAT, production access, or human sign-off dependency.
+
+## Verified report behavior
+
+### Staff operations and finance
+
+- Staff reports use a single repeatable-read database snapshot for branch grants and report rows.
+- Report periods are calendar days in `Asia/Manila`; SQL bounds are converted to UTC and use an inclusive start / exclusive next-midnight end.
+- Branch filters are checked against active branch assignments; invalid, inactive, or unassigned selections fail closed rather than widening to all branches.
+- Device operations counts are based on issued tickets and accountable branch. Multi-device tickets count devices, not parent tickets.
+- Technician milestone counts use status transition events, excluding same-stage notes; current assigned workload is separate from historical milestone totals.
+- Front-desk collections are explicitly **gross counter receipts**. They count payment rows once, in PHP, without joining device rows and multiplying multi-device bills.
+- Current outstanding balances use the latest bill correction, subtract all receipts, and add recorded refunds. They are a current balance snapshot, not period revenue.
+- The turnaround figure is explicitly labelled **average intake to return**. It uses issued-ticket time to customer handover time per device, includes intake before the selected report window, and excludes invalid negative timestamp pairs. It is not a repair-start-to-completion duration.
+
+### Existing automated fixtures
+
+`tests/staff-reports.php` covers multi-device bills, multiple partial payments, approved corrections and refunds, voided and draft bills, non-PHP bills, multiple branches, inactive/unassigned branches, technician reassignment, repeated testing, invalid date pairs, Philippine midnight/year boundaries, charts and pagination.
+
+`tests/stock-valuation.php` covers evidence-backed PHP acquisition-cost valuations for approved transfer losses, quantity recovery revisions, independent approvals, immutable history, rounding, and zero inventory/payment side effects.
+
+`tests/stocktaking.php`, `tests/stock-pilot.php`, and `tests/parts-transfer.php` cover physical stock counts, stock movement and reservation constraints, repair-part use/return, transfer receipts, and loss/recovery integrity. These are operational ledger tests, not a consolidated inventory movement report.
+
+## Added regression
+
+The staff-report fixture now independently sums the underlying branch-scoped PHP counter-payment rows and compares both amount and payment count with the report. It also independently recomputes a corrected bill's outstanding balance from its latest correction, original payment rows, and refund rows, and compares it with the report balance.
+
+The fixture expects the corrected bill (PHP 80.00 latest corrected total, PHP 60.00 received, PHP 10.00 refunded) to have PHP 30.00 outstanding. The aggregate market-branch outstanding balance remains PHP 120.00. Gross counter receipts remain gross receipts; corrections and refunds do not masquerade as new counter payments.
+
+## Confirmed reporting limitations (not silently filled with estimates)
+
+1. **No consolidated inventory movement report.** The inventory desk shows current shelf state and latest movement ID; transaction history is maintained in the ledger and tested, but is not presented as a filterable movement report.
+2. **No complete on-hand inventory asset valuation.** The parts catalog does not guarantee verified acquisition cost for every SKU. The existing valuation register is deliberately limited to approved transfer-loss exposure supported by supplier evidence. Quote selling price is not a purchase-cost substitute.
+3. **No net counter-cash report.** Front-desk report labels collections as gross counter receipts and separately shows current outstanding balances. Refund rows do not identify a payment method that would safely support subtracting all refunds from counter cash. Do not call gross receipts net cash.
+4. **No repair-start-to-completion duration metric.** The displayed elapsed-time metric is intake-to-handover, not active repair time. A future repair-duration metric needs explicit handling of pauses, customer approval waits, parts waits, reassignment, reopened work, and multiple repair sessions.
+
+These are report-scope gaps, not proof of incorrect source ledgers. Any new metrics should be added only with a defined business meaning and a source-of-truth reconciliation fixture.
+
+## Automated acceptance remaining
+
+- Keep the staff-report reconciliation regression in CI and confirm the run passes on this commit.
+- Add an explicit inventory movement report only if the project scope requires staff-facing movement history; derive it directly from `inventory_transactions`, retain branch isolation, and reconcile opening + movements = closing quantity per SKU.
+- Add a complete on-hand valuation only after every included SKU has a current verified acquisition-cost basis and an explicit valuation method. Show unknown-cost quantity separately; never substitute quote prices.
+- Keep the intake-to-return label and add repair-start duration only when its lifecycle semantics are approved and testable from recorded events.
+
+No production changes, deployment, merge, or manual UAT was performed.
