@@ -133,40 +133,26 @@ $pdf=evidenceFixturePath('pdf',"%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\
 $pdfDetails=stockEvidenceInspect($pdf);
 expectResult($pdfDetails['mime']==='application/pdf','Valid PDF evidence type was not recognized.');
 
-$scannerDirectory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'repairtrack scanner ' . bin2hex(random_bytes(8));
-if (!mkdir($scannerDirectory, 0700)) {
-    throw new RuntimeException('Could not create isolated scanner regression directory.');
-}
-$cleanScanner = $scannerDirectory . DIRECTORY_SEPARATOR . 'clean scanner.sh';
-$infectedScanner = $scannerDirectory . DIRECTORY_SEPARATOR . 'infected scanner.sh';
-file_put_contents($cleanScanner, "#!/bin/sh\\nexit 0\\n");
-file_put_contents($infectedScanner, "#!/bin/sh\\nexit 1\\n");
-chmod($cleanScanner, 0700);
-chmod($infectedScanner, 0700);
+$cleanScanner = '/bin/true';
+$infectedScanner = '/bin/false';
+stockEvidenceScanPdf($pdf, $cleanScanner);
+$infectedRejected = false;
 try {
-    stockEvidenceScanPdf($pdf, $cleanScanner);
-    $infectedRejected = false;
-    try {
-        stockEvidenceScanPdf($pdf, $infectedScanner);
-    } catch (DomainException $error) {
-        $infectedRejected = str_contains($error->getMessage(), 'malware scanning');
-    }
-    expectResult($infectedRejected, 'An infected PDF scanner result was not rejected.');
-
-    $missingRejected = false;
-    try {
-        stockEvidenceScanPdf($pdf, $scannerDirectory . DIRECTORY_SEPARATOR . 'missing-scanner');
-    } catch (DomainException $error) {
-        $missingRejected = str_contains($error->getMessage(), 'malware scanning');
-    } catch (RuntimeException) {
-        $missingRejected = true;
-    }
-    expectResult($missingRejected, 'A missing PDF scanner did not fail closed.');
-} finally {
-    @unlink($cleanScanner);
-    @unlink($infectedScanner);
-    @rmdir($scannerDirectory);
+    stockEvidenceScanPdf($pdf, $infectedScanner);
+} catch (DomainException $error) {
+    $infectedRejected = str_contains($error->getMessage(), 'malware scanning');
 }
+expectResult($infectedRejected, 'An infected PDF scanner result was not rejected.');
+
+$missingRejected = false;
+try {
+    stockEvidenceScanPdf($pdf, '/repairtrack-test-missing-clamscan-binary');
+} catch (DomainException $error) {
+    $missingRejected = str_contains($error->getMessage(), 'malware scanning');
+} catch (RuntimeException) {
+    $missingRejected = true;
+}
+expectResult($missingRejected, 'A missing PDF scanner did not fail closed.');
 $pdfId=stockEvidenceSaveStaged($pdo,$receiverId,'RECOVERY',$recovery,
     $pdf,'signed-recovery-form.pdf',$pdfDetails);
 expectResult(stockEvidenceRead($pdo,$approver,$pdfId)['mime']==='application/pdf',
