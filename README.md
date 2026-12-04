@@ -16,6 +16,7 @@ RepairTrack is a PHP/MySQL student EDP project for managing computer repairs acr
 - [CI integrity and release acceptance](docs/ci-integrity-and-release-acceptance.md) — workflow gate and release criteria.
 - [Database privileges, backups and retention](docs/database-privileges-and-retention.md) — least-privilege account baseline and unapproved retention proposal.
 - [Project milestone roadmap](docs/project-milestone-roadmap.md) — outstanding work and sequencing.
+- [EDP scope reconciliation](docs/edp-scope-reconciliation.md) — disposition of optional feature proposals; no feature expansion without an approved requirement.
 
 ## Requirements
 
