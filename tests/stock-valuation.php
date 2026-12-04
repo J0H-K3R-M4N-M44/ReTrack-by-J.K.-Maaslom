@@ -104,8 +104,10 @@ expectRefusal(fn()=>partsValuationPropose($pdo,$receiverId,$lossId,'2.000',
     '1250.25',$source,$costRef,$reason,true),'existing financial valuation');
 expectRefusal(fn()=>partsValuationDecide($pdo,$cashier['user_id'],$first,
     'approve',$financeReason,true),'branch manager');
+// The receiving manager is assigned only to the destination branch; source-branch
+// authorization denies this decision before the distinct-actor rule is evaluated.
 expectRefusal(fn()=>partsValuationDecide($pdo,$receiverId,$first,
-    'approve',$financeReason,true),'different independent Branch Manager');
+    'approve',$financeReason,true),'not assigned to this active branch');
 expectRefusal(fn()=>partsValuationDecide($pdo,$operationalReviewer,$first,
     'approve',$financeReason,true),'different independent Branch Manager');
 expectRefusal(fn()=>partsValuationDecide($pdo,$unrelated,$first,
