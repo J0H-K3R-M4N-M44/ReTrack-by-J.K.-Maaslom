@@ -189,6 +189,10 @@ jobs:
           trap 'kill $!; rm -f "$PICKUP_FIXTURE" "$COD_FIXTURE"' EXIT
           curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null http://127.0.0.1:8742/admin/login.php
           node tests/payment-browser.mjs
+          # The preceding browser suite intentionally signs in as many fictional roles.
+          # Reset only its disposable runner-local IP throttle bucket before the separate COD suite.
+          LOGIN_THROTTLE_DIR="$(php -r 'echo sys_get_temp_dir() . "/repairtrack-login-" . hash("sha256", realpath("app"));')"
+          rm -rf -- "$LOGIN_THROTTLE_DIR"
           export COD_FIXTURE="$RUNNER_TEMP/cod-delivery.json"
           php tests/cod-delivery.php --browser-fixture > "$COD_FIXTURE"
           node tests/cod-delivery-browser.mjs
