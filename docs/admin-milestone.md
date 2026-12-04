@@ -50,13 +50,14 @@ Executed on an isolated PHP 8.3.6 / MariaDB 10.11.14 runtime with a disposable d
 - Injected device-write failure rolls back the customer and ticket transaction.
 - Unicode password limits, password reset and token reuse rejection.
 - Account attempt limit and administrator creation CLI.
-- Public password-reset throttling by client IP and normalized email; the sixth same-address request is rejected with HTTP 429 and a 15-minute Retry-After.
+- Public password-reset throttling by client IP and normalized email; the sixth same-address request and twenty-first same-IP request are rejected with HTTP 429 and a 15-minute Retry-After.
+- Concurrent reset issuance is serialized on the staff user row so simultaneous requests cannot invalidate the link just sent by another request.
 - Real browser login without an artificial delay; tab links and reload state; pagination.
 - Enter navigation, server review, tampered review rejection, duplicate submission rejection, editing and mobile width.
 - POST logout, CSRF failures, idle-session expiry, JavaScript-disabled login/intake/navigation.
 - Injected dashboard query failure, missing recovery configuration, recovery email captured by a local sink, and reset through the browser.
 
-Mail tests use a local sink and never contact an external provider. The admin recovery browser suite is integrated into `.github/workflows/staff-activity.yml` under `admin-auth-recovery`; it uses a disposable database and a local sendmail capture script. CI verifies the code on its Linux PHP/MariaDB runner. MySQL 8 is not separately certified by this milestone. A Windows/XAMPP-specific rehearsal is not a project requirement.
+Mail tests use a local sink and never contact an external provider. A focused password-reset throttle browser regression is integrated into `.github/workflows/staff-activity.yml` under `admin-password-reset-throttle`; it verifies the per-address and per-IP 429 limits against a disposable database. The broader `tests/admin-browser.mjs` remains a manual repeat procedure and is not claimed as part of that CI job. CI verifies the code on its Linux PHP/MariaDB runner. MySQL 8 is not separately certified by this milestone. A Windows/XAMPP-specific rehearsal is not a project requirement.
 
 ### Repeating tests
 
