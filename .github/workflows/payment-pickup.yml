@@ -94,6 +94,8 @@ jobs:
           php -l tests/payment-pickup.php
           php -l tests/cod-delivery.php
           php -l tests/financial-exception-migration-contract.php
+          php -l tests/checkout-concurrency.php
+          php -l tests/migrations.php
           php -l admin/deliveries.php
           php -l tests/cod-delivery.php
           php -l app/inventory/stocktaking.php
