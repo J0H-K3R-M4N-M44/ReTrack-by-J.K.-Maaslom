@@ -295,3 +295,30 @@ The existing route/service now use the canonical capabilities. The service reloa
 The dedicated PHP regression passed in staff workflow run [47251346462](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47251346462): it verified global Super Admin visibility, Branch Manager branch isolation, denial of unassigned-branch searches, unauthorized-role denial, and continued exclusion of private customer message bodies from searchable audit content. The workflow now runs this PHP regression directly and schedules the audit-history browser regression before unrelated browser suites so a separate failure cannot skip it.
 
 **Verification status remains incomplete.** The broader exact-head CI still reports browser failures outside this audit-history PHP regression, including the cross-role device-review browser check, public staff-navigation check, collapsed-navigation tooltip check, and the bill void/replacement browser journey. The latter currently redirects to the same bill ID after the replacement flow; its cause has not yet been established, so it must not be dismissed as a test-only issue. Keep PR #66 in draft. No merge, production migration, or deployment is authorized.
+
+
+## Follow-up verification — replacement billing, drawer boundaries and role journeys
+
+This section supersedes the earlier statement above that replacement billing still appeared to return the original bill ID.
+
+### Verified browser findings
+
+- **Replacement billing:** the browser journey voided bill `16` and issued replacement bill `17`. The issuance POST returned HTTP 303 and redirected to `cash.php?bill_id=17`. The earlier same-ID symptom was caused by the test resolving a relative link against the origin root rather than the current `/admin/` route; it was not a confirmed service defect.
+- **Independent financial review:** the supplier-cost approver is now separate from the financial-loss valuation approver. The existing service correctly rejected the same actor attempting both reviews; the disposable browser fixture now supplies a fourth, distinct Branch Manager for the second approval.
+- **Cashier touch target:** the 25px amount input was a real drawer defect. The preview drawer fetched cash-page markup but did not load `payments.css`. Cash transaction routes now bypass the preview drawer and load as full pages. The browser then measured the amount field at 45px with the 44px minimum-height rule active.
+- **Role boundary:** the Branch Manager can issue a final bill but is denied counter-cash collection and customer pickup completion; Front Desk performs those actions.
+- **Branch map:** the Leaflet popup test now uses a unique synthetic branch coordinate. The previous test coordinates overlapped an existing marker, so the popup belonged to the other branch.
+- **Drawer notices:** a drawer POST previously left the inline success notice in place while also showing the same message as a toast. The drawer now removes the inline notice after transferring its text to the accessible live toast.
+
+### Regression evidence
+
+On code checkpoint `b4cc6f09c86c2bf46e3cb3f20f72b06f168c559d`:
+- MVP dashboard usability regression: passed (run `47258044134`), including branch map, public quote/tracking, role policy and single-ticket journey.
+- Staff activity isolation: passed (run `47258037727`), including staff governance, unread counts, intake/ticket issuance and repair/QA browser coverage. The audit-history browser evidence was also uploaded in this job.
+- Payment workflow: PHP checks passed and the browser journey passed replacement issuance, independent valuation, cashier payment/pickup, and desktop/mobile role navigation. It then exposed the duplicate drawer success notice in the COD delivery browser step (run `47258037816`).
+
+The duplicate-notice correction is now committed on the same existing branch at `cd28f268647df37ec4da0fb3fbb4447a7bfba904`. Its CI run is queued/in progress; therefore **the full payment workflow is not yet green on the latest head**.
+
+### Current boundary
+
+PR #66 remains draft. No merge, deployment, production migration, or live customer-data operation has occurred. Do not mark the system fully verified until the latest-head payment/COD run and all other required checks complete successfully. Human UAT, production-host configuration, external mail delivery and Windows/XAMPP restore remain unverified.
