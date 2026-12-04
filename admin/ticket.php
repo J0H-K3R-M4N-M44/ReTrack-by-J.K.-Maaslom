@@ -4,7 +4,10 @@ require_once __DIR__ . '/../app/auth.php';
 require_once __DIR__ . '/../app/public/tracking.php';
 require_once __DIR__ . '/../app/intake/evidence.php';
 startAppSession();
-$admin = requireRoles(['ADMIN', 'MANAGER', 'INTAKE_AGENT', 'CASHIER']);
+$admin = requireAccount();
+if (!rtRoleHasCapability((string) $admin['role'], 'customer.tracking.manage')) {
+    unavailablePage('Your role cannot manage customer tracking access.', 403);
+}
 header('Cache-Control: no-store, private');
 header('Referrer-Policy: no-referrer');
 $trackingCode = '';

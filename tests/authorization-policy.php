@@ -41,6 +41,9 @@ policyAssert(rtRoleHasCapability('BRANCH_MANAGER', 'branch.staff.manage'), 'Bran
 policyAssert(!rtRoleHasCapability('BRANCH_MANAGER', 'platform.branches.manage'), 'Branch Manager cannot manage global branches');
 policyAssert(!rtRoleHasCapability('BRANCH_MANAGER', 'billing.payment.record'), 'Branch Manager is not default cashier');
 policyAssert(rtRoleHasCapability('FRONT_DESK', 'intake.issue'), 'Front Desk intake');
+policyAssert(rtRoleHasCapability('FRONT_DESK', 'customer.tracking.manage'), 'Front Desk tracking access');
+policyAssert(rtRoleHasCapability('BRANCH_MANAGER', 'customer.tracking.manage'), 'Branch Manager tracking access');
+policyAssert(!rtRoleHasCapability('SUPER_ADMIN', 'customer.tracking.manage'), 'Super Admin has no operational tracking access');
 policyAssert(rtRoleHasCapability('FRONT_DESK', 'billing.payment.record'), 'Front Desk payment');
 policyAssert(rtRoleHasCapability('FRONT_DESK', 'cash.report.view'), 'Front Desk scoped cash report');
 policyAssert(!rtRoleHasCapability('FRONT_DESK', 'repair.progress.update'), 'Front Desk cannot repair');
@@ -95,8 +98,8 @@ policyAssert(!rtCanAccessBranchCapability('FRONT_DESK', 'finance.exception.appro
  // have adopted these capabilities.
  $expectedCapabilities = [
      'SUPER_ADMIN' => ['platform.settings.manage','platform.branches.manage','platform.branch_managers.manage','platform.audit.view','platform.reports.view','platform.staff.oversee'],
-     'BRANCH_MANAGER' => ['branch.staff.manage','branch.operations.view','branch.reports.view','branch.audit.view','intake.register','intake.issue','quote.customer_communicate','quote.review','repair.queue.manage','repair.assign','repair.qa.review','billing.issue','finance.exception.request','finance.exception.approve','inventory.view','inventory.manage','inventory.exception.approve','inventory.transfer.manage','delivery.manage','delivery.remittance.review','locations.manage'],
-     'FRONT_DESK' => ['branch.operations.view','intake.register','intake.issue','quote.customer_communicate','billing.payment.record','billing.pickup.complete','finance.exception.request','delivery.remittance.receive','cash.report.view'],
+     'BRANCH_MANAGER' => ['branch.staff.manage','branch.operations.view','branch.reports.view','branch.audit.view','intake.register','intake.issue','customer.tracking.manage','quote.customer_communicate','quote.review','repair.queue.manage','repair.assign','repair.qa.review','billing.issue','finance.exception.request','finance.exception.approve','inventory.view','inventory.manage','inventory.exception.approve','inventory.transfer.manage','delivery.manage','delivery.remittance.review','locations.manage'],
+     'FRONT_DESK' => ['branch.operations.view','intake.register','intake.issue','customer.tracking.manage','quote.customer_communicate','billing.payment.record','billing.pickup.complete','finance.exception.request','delivery.remittance.receive','cash.report.view'],
      'TECHNICIAN' => ['branch.operations.view','repair.assigned.view','repair.diagnose','repair.progress.update','repair.parts.request','repair.parts.install','repair.test','quote.technical.prepare','repair.own_reports.view'],
      'COURIER' => ['delivery.assigned.view','delivery.run.execute','delivery.cod.collect','device.transfer.receive'],
      'VIEWER' => ['branch.readonly.view'],

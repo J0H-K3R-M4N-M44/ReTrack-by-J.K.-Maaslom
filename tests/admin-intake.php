@@ -59,7 +59,13 @@ check(
     loadDashboardData($pdo, ['q' => '%'])['pages']['customers']['total'] === 0,
     'Literal wildcard search',
 );
-$branches = intakeBranches($pdo, 1);
+$intakeBranchId = (int) $pdo->query('SELECT MIN(branch_id) FROM branches WHERE is_active = 1')->fetchColumn();
+$pdo->prepare("INSERT INTO users (full_name,email,password_hash,role) VALUES ('Canonical Intake Staff',?,?, 'FRONT_DESK')")
+    ->execute(['canonical.intake@example.test', password_hash('CanonicalIntake2026!', PASSWORD_DEFAULT)]);
+$intakeUserId = (int) $pdo->lastInsertId();
+$pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id,is_default) VALUES (?,?,1)')
+    ->execute([$intakeUserId, $intakeBranchId]);
+$branches = intakeBranches($pdo, $intakeUserId);
 $values = array_replace(intakeDefaults($branches), [
     'customer_name' => 'Regression %_ Customer',
     'contact_value' => '0917-123-4567',
@@ -83,7 +89,7 @@ $pdo->exec(
     "CREATE TRIGGER test_reject_device BEFORE INSERT ON ticket_devices FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Injected failure'",
 );
 try {
-    rejected(fn() => intakeSaveDraft($pdo, $values, 1), 'Injected failure must reject save');
+    rejected(fn() => intakeSaveDraft($pdo, $values, $intakeUserId), 'Injected failure must reject save');
 } finally {
     $pdo->exec('DROP TRIGGER test_reject_device');
 }
@@ -91,25 +97,25 @@ check(
     (int) $pdo->query('SELECT COUNT(*) FROM customers')->fetchColumn() === $count,
     'Customer insert rolled back',
 );
-$id = intakeSaveDraft($pdo, $values, 1);
+$id = intakeSaveDraft($pdo, $values, $intakeUserId);
 check(count(intakeSearchCustomers($pdo, 'Regression %_')) === 1, 'Literal customer lookup');
 check(count(intakeSearchCustomers($pdo, '0917-123')) > 0, 'Formatted phone lookup');
 check(intakeValidate($pdo, $values, $branches) !== [], 'Duplicate customer flagged');
-$before = intakeLoadDraft($pdo, $id, 1);
+$before = intakeLoadDraft($pdo, $id, $intakeUserId);
 $version = intakeDraftVersion($before);
 $values['customer_id'] = (string) $before['customer_id'];
 $values['condition_notes'] = 'Scratch on lid';
-intakeUpdateDraft($pdo, $id, 1, $version, $values);
+intakeUpdateDraft($pdo, $id, $intakeUserId, $version, $values);
 check(
-    intakeLoadDraft($pdo, $id, 1)['condition_notes'] === 'Scratch on lid',
+    intakeLoadDraft($pdo, $id, $intakeUserId)['condition_notes'] === 'Scratch on lid',
     'Draft edit persisted',
 );
 check(
     (int) $pdo->query('SELECT COUNT(*) FROM customers')->fetchColumn() === $count + 1,
     'Existing customer reused',
 );
-rejected(fn() => intakeUpdateDraft($pdo, $id, 1, $version, $values), 'Stale edit must fail');
-rejected(fn() => intakeLoadDraft($pdo, 2, 1), 'Issued ticket must not be editable');
+rejected(fn() => intakeUpdateDraft($pdo, $id, $intakeUserId, $version, $values), 'Stale edit must fail');
+rejected(fn() => intakeLoadDraft($pdo, 2, $intakeUserId), 'Issued ticket must not be editable');
 rejected(fn() => intakeLoadDraft($pdo, $id, 9999), 'Unassigned user must not edit');
 check(!passwordIsAcceptable(str_repeat('é', 6)), 'Twelve bytes is not twelve characters');
 check(passwordIsAcceptable(str_repeat('é', 12)), 'Twelve Unicode characters accepted');

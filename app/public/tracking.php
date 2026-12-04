@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../db.php';
 require_once __DIR__ . '/../web.php';
 require_once __DIR__ . '/../dashboard_data.php';
+require_once __DIR__ . '/../authorization/policy.php';
 
 // Receipt numbers identify a repair; only a private random code grants access.
 function publicRepair(PDO $pdo, string $token, string $pin = '', string $historyPage = '1'): ?array
@@ -464,7 +465,7 @@ function replaceTrackingCode(
         if (
             !$user ||
             !$user['is_active'] ||
-            !in_array($user['role'], ['ADMIN', 'MANAGER', 'INTAKE_AGENT', 'CASHIER'], true)
+            !rtRoleHasCapability((string) $user['role'], 'customer.tracking.manage')
         ) {
             throw new DomainException('Your account cannot share this repair.');
         }

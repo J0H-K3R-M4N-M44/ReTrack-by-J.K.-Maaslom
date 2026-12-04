@@ -5,6 +5,7 @@ require_once __DIR__ . '/rules.php';
 require_once __DIR__ . '/repository.php';
 require_once __DIR__ . '/drafts.php';
 require_once __DIR__ . '/evidence.php';
+require_once __DIR__ . '/../authorization/policy.php';
 
 function intakeIssueDraft(PDO $pdo, int $ticketId, int $userId, bool $lock = false): array
 {
@@ -171,11 +172,12 @@ function intakeIssueTicket(
     $pdo->beginTransaction();
     try {
         $account = $pdo->prepare(
-            "SELECT user_id FROM users WHERE user_id = ? AND role IN ('ADMIN', 'MANAGER', 'INTAKE_AGENT', 'CASHIER') AND is_active = 1 FOR UPDATE",
+            'SELECT role FROM users WHERE user_id = ? AND is_active = 1 FOR UPDATE',
         );
         $account->execute([$userId]);
-        if (!$account->fetchColumn()) {
-            throw new DomainException('An active intake staff member must issue the ticket.');
+        $role = $account->fetchColumn();
+        if (!$role || !rtRoleHasCapability((string) $role, 'intake.issue')) {
+            throw new DomainException('An active, authorized intake staff member must issue the ticket.');
         }
         $draft = intakeIssueDraft($pdo, $ticketId, $userId, true);
         if (!hash_equals($version, intakeDraftVersion($draft))) {
