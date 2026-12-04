@@ -188,7 +188,7 @@ try {
   await billingManager.screenshot({ path: correctionScreens + '/original-voided-bill-history-1440.png', fullPage: true });
   const replacementBillLink = billingManager.getByRole('link', { name: 'Prepare replacement bill' });
   const replacementHref = await replacementBillLink.getAttribute('href');
-  const replacementTarget = new URL(replacementHref, base);
+  const replacementTarget = new URL(replacementHref, billingManager.url());
   console.log('Replacement link target:', replacementTarget.pathname + replacementTarget.search,
     'expected ticket:', fixture.void_ticket);
   assert.equal(replacementTarget.searchParams.get('ticket_id'), String(fixture.void_ticket),
