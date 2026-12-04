@@ -146,22 +146,22 @@ require __DIR__ . '/../workspace/navigation.php';
             <div class="staff-actions">
                 <?php if ($bill['bill_status'] === 'ISSUED' && cashAmountCents((string) $bill['amount_paid']) > 0 &&
                     in_array($user['role'], ['BRANCH_MANAGER', 'MANAGER'], true)): ?>
-                    <a class="secondary-btn" href="cash.php?bill_id=<?= (int) $bill['bill_id'] ?>&amp;cash_action=correction">Correct paid bill</a>
+                    <a class="secondary-btn" data-rt-full-page href="cash.php?bill_id=<?= (int) $bill['bill_id'] ?>&amp;cash_action=correction">Correct paid bill</a>
                 <?php endif; ?>
                 <?php if ($bill['bill_status'] === 'ISSUED' && $bill['refund_due_cents'] > 0 &&
                     in_array($user['role'], ['BRANCH_MANAGER', 'MANAGER', 'FRONT_DESK', 'INTAKE_AGENT', 'CASHIER'], true)): ?>
-                    <a class="secondary-btn" href="cash.php?bill_id=<?= (int) $bill['bill_id'] ?>&amp;cash_action=refund">Record cash refund</a>
+                    <a class="secondary-btn" data-rt-full-page href="cash.php?bill_id=<?= (int) $bill['bill_id'] ?>&amp;cash_action=refund">Record cash refund</a>
                 <?php endif; ?>
                 <?php if ($bill['bill_status'] === 'ISSUED' && $bill['case_state'] === 'OPEN' &&
                     cashAmountCents((string) $bill['amount_paid']) === 0 && !$bill['changes'] &&
                     in_array($user['role'], ['BRANCH_MANAGER', 'MANAGER', 'FRONT_DESK', 'INTAKE_AGENT', 'CASHIER'], true) &&
                     !cashActiveDeliveryExists($pdo, (int) $bill['ticket_id'])): ?>
-                    <a class="secondary-btn" href="cash.php?bill_id=<?= (int) $bill['bill_id'] ?>&amp;cash_action=void">Void unpaid bill</a>
+                    <a class="secondary-btn" data-rt-full-page href="cash.php?bill_id=<?= (int) $bill['bill_id'] ?>&amp;cash_action=void">Void unpaid bill</a>
                 <?php endif; ?>
                 <?php if ($bill['bill_status'] === 'VOIDED' && $bill['case_state'] === 'OPEN' &&
                     in_array($user['role'], ['BRANCH_MANAGER', 'MANAGER'], true)): ?>
                     <p class="payments-note">This bill was voided. Its original lines and audit history are retained.</p>
-                    <a class="secondary-btn" href="cash.php?ticket_id=<?= (int) $bill['ticket_id'] ?>">Prepare replacement bill</a>
+                    <a class="secondary-btn" data-rt-full-page href="cash.php?ticket_id=<?= (int) $bill['ticket_id'] ?>">Prepare replacement bill</a>
                 <?php endif; ?>
             </div>
         </section>
