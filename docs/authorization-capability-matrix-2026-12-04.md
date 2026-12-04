@@ -90,9 +90,10 @@ The latest extension adds a receiving-branch-only Branch Manager and checks that
 
 ## Remaining #68 work
 
-- [ ] Add direct POST denial tests for unauthorized mutation actions (not just GET/page access).
-- [ ] Expand direct POST denial tests for unauthorized mutation actions (not just GET/page access).
-- [ ] Complete a full PHP route inventory including nested API/service routes and legacy aliases, then compare each route to its service-level authorization.
+- [x] Add valid-CSRF direct POST denial regressions for inventory mutation and financial-exception approval across every unauthorized seeded role; existing cross-branch tests also POST foreign branch IDs and assert no mutation/redirect.
+- [ ] Expand valid-CSRF direct POST denial coverage to every mutation endpoint and every role/capability combination; the current negative suite is not exhaustive.
+- [x] Inventory all top-level HTTP PHP entry points on the current branch: 32 `admin/` routes, 5 `api/` routes, and the public `index.php`, `track.php`, and `learn.php` entry points. All 10 `tools/*.php` maintenance/setup scripts are CLI-guarded.
+- [ ] Complete the service-level authorization pass for every nested domain method and legacy alias; top-level route inventory does not by itself prove every internal call path.
 - [ ] Verify inactive-account and branch-deactivation behavior on each sensitive direct endpoint, beyond session invalidation coverage.
 - [ ] Verify all direct reports and exports; no dedicated CSV/PDF export route was found in the reviewed route inventory.
 - [ ] Issue #65 is closed as a policy decision; preserve its A2 / split-governance constraints in implementation and migration.
@@ -101,3 +102,32 @@ The latest extension adds a receiving-branch-only Branch Manager and checks that
 ## Related issue
 
 Track completion under [Issue #68](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/issues/68). End-to-end lifecycle work is tracked under [Issue #69](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/issues/69).
+
+
+## Source endpoint audit continuation — current branch
+
+**Reviewed route set:** 32 top-level `admin/*.php` endpoints, 5 `api/*.php` endpoints, public `index.php`, `track.php`, and `learn.php`, plus 10 `tools/*.php` CLI scripts.
+
+### Direct-route controls observed
+
+- Staff workspace routes load the shared auth/session layer and enforce either `requireAdmin()`, `requireAccount()`, or a role/capability gate before sensitive reads and writes.
+- State-changing admin POST handlers reviewed validate the session CSRF token before dispatching actions. Logout is POST-only and CSRF-protected.
+- `admin/intake_evidence.php` and `admin/stock_evidence.php` are private download routes; they re-authorize the exact ticket or transfer case and stream attachment content rather than exposing a storage URL.
+- `admin/reports.php` is GET-only and delegates report access to role-aware branch scope.
+- Four protected APIs enforce method, active account, capability/resource scope and CSRF where they mutate state: `all_courier_locations.php`, `courier_location.php`, `get_location.php`, and `cache_viewport_tiles.php`. `api/tiles.php` is intentionally public and accepts only validated numeric tile coordinates; it carries no RepairTrack operational record data.
+- The 10 PHP maintenance/setup scripts under `tools/` reject non-CLI requests. They are not application routes and must remain outside the public document root or blocked by server rules.
+- Existing payment browser tests verify role-specific direct GET denial and branch scope. The expanded regression now submits valid-CSRF direct POST attempts against inventory mutation and financial-exception approval for roles without those capabilities; cross-branch POST mutation attempts remain covered separately.
+
+### Output-sink pass
+
+- First-party production JavaScript now avoids `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval`, and `new Function`. The QR scanner builds DOM nodes, the tracking QR uses an image `src` from the QR library's data URL, the offline map clears nodes with `replaceChildren()`, and the workspace drawer constructs its shell with DOM APIs.
+- Workspace drawer navigation and form submissions are constrained to same-origin URLs whose path matches an explicit admin-route suffix allowlist.
+- A static CI regression scans first-party production JS under `js/` and `assets/js/`, excluding vendored/minified libraries. Prototype-only `docs/wireframes/wireframe.js` remains outside production.
+- PHP templates and inline scripts remain a distinct review surface. This pass found no new unescaped server-controlled HTML or JavaScript interpolation in the reviewed route/view paths, but the entire PHP/template/URL/document output surface has not yet been exhaustively proven clean.
+
+### Still open
+
+- Full valid-CSRF direct POST negative coverage for every mutation route and every role.
+- Inactive-account and branch-deactivation direct-access checks for every sensitive endpoint.
+- Exhaustive service-method authorization review and every PHP/inline-script/URL/document output sink.
+- Host-dependent access controls and production verification remain outside source-only CI.
