@@ -185,6 +185,13 @@ codRefuse(fn() => deliveryRecordAttempt($pdo, $courier['user_id'], $run, 'DELIVE
 
 deliveryRecordAttempt($pdo, $courier['user_id'], $run, 'DELIVERED',
     '', 'Your repaired device was delivered.', 'COD Recipient', 'CUSTOMER', 'yes', '125.00');
+$cashierQueue = deliveryRemittanceQueue($pdo, $cashier);
+codAssert(count($cashierQueue) === 1 &&
+    $cashierQueue[0]['remittance_status'] === 'PENDING' &&
+    (int) $cashierQueue[0]['delivery_run_id'] === $run,
+    'Front Desk must see assigned-branch pending remittances so it can physically receive courier cash.');
+codRefuse(fn() => deliveryRemittanceQueue($pdo, $courier),
+    'cannot access courier cash remittances');
 $payment = $pdo->query('SELECT payment_method,amount,delivery_attempt_id FROM repair_bill_payments WHERE bill_id=' . $bill)->fetch();
 $attempt = $pdo->query('SELECT public_summary FROM delivery_attempts WHERE delivery_run_id=' . $run .
     " AND outcome='DELIVERED'")->fetch();
