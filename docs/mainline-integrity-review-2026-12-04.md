@@ -284,3 +284,14 @@ The same earlier run passed the single-ticket journey, role-policy contract and 
 - Production host configuration, Windows/XAMPP restore, external mail delivery and human accessibility/UAT remain unverified and are outside this milestone.
 
 No merge, deployment, production migration, or live customer-data operation has been performed.
+
+
+## Follow-up security verification — canonical audit-history scope
+
+The controller audit found that the audit-history route still checked the legacy `ADMIN` role string, while the canonical policy defines separate `platform.audit.view` and `branch.audit.view` capabilities. This caused a canonical Super Admin with no operational branch assignment to be denied global audit access, and left Branch Manager audit access inconsistent with the policy.
+
+The existing route/service now use the canonical capabilities. The service reloads the actor's active account and stored role rather than trusting the caller-supplied role. Super Admin receives platform-wide audit visibility without a branch assignment; Branch Manager visibility is limited to active assigned branches (including relevant transfer-related branch scope). Unauthorized roles are denied. Navigation uses the same capability policy.
+
+The dedicated PHP regression passed in staff workflow run [47251346462](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47251346462): it verified global Super Admin visibility, Branch Manager branch isolation, denial of unassigned-branch searches, unauthorized-role denial, and continued exclusion of private customer message bodies from searchable audit content. The workflow now runs this PHP regression directly and schedules the audit-history browser regression before unrelated browser suites so a separate failure cannot skip it.
+
+**Verification status remains incomplete.** The broader exact-head CI still reports browser failures outside this audit-history PHP regression, including the cross-role device-review browser check, public staff-navigation check, collapsed-navigation tooltip check, and the bill void/replacement browser journey. The latter currently redirects to the same bill ID after the replacement flow; its cause has not yet been established, so it must not be dismissed as a test-only issue. Keep PR #66 in draft. No merge, production migration, or deployment is authorized.
