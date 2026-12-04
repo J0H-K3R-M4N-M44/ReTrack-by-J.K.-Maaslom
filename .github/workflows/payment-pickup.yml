@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/payment-pickup.yml'
       - 'tests/payment-pickup.php'
+      - 'tests/financial-exception-migration-contract.php'
+      - 'database/migrations/financial_exception_approvals.sql'
       - 'app/**'
       - 'database/schema.sql'
       - 'database/migrations/bill_corrections.sql'
@@ -132,6 +134,7 @@ jobs:
           php -l tests/role-migration-contract.php
           php tests/role-migration-contract.php
           php tests/cod-delivery.php
+          php tests/financial-exception-migration-contract.php
           php tests/payment-pickup.php
           php tests/payment-pickup.php --cancel
           php tests/payment-pickup.php --cancel-free
