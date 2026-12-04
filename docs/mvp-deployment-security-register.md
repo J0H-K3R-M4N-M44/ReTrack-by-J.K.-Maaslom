@@ -66,10 +66,10 @@ Reviewed current source on `integrity-review-2026-12-04` across authentication/s
 ### Remaining source/security findings
 
 - The file-backed attempt limiter is single-host. It is acceptable only under that documented topology; multiple web nodes require a shared atomic limiter. Windows directory mode bits are not equivalent to NTFS ACLs.
-- Attempt-counter files are reset on reuse but are not automatically garbage-collected. A distributed source of unique identities could grow the temporary directory over time; add a bounded maintenance cleanup/retention routine before any public multi-user deployment.
+- The original no-cleanup finding is being remediated by threshold-triggered, lock-protected deletion of expired counters and a hard file cap. The latest cleanup regression is pending CI; the limiter remains single-host.
 - The Secure session-cookie flag depends on PHP's `$_SERVER['HTTPS']`. A reverse proxy must correctly communicate trusted HTTPS state to PHP; the application must not blindly trust arbitrary client-supplied forwarded headers.
 - The example `app_url` is HTTP localhost for development. A future HTTPS deployment must set the real HTTPS origin and enforce HTTPS/HSTS at the web server or trusted proxy. No universal global CSP was established by this source review.
-- Stock PDFs are signature/MIME checked and downloaded, but no malware scanner, content disarm/reconstruction or PDF sanitization is implemented.
+- Stock PDFs are signature/MIME checked and downloaded as attachments. Uploaded PDFs now require a ClamAV scan before persistence; the scanner regression is pending CI. Content disarm/reconstruction and PDF sanitization remain unimplemented.
 - Recovery email depends on PHP `mail()`; a local CI mail sink verifies link construction, not delivery, SPF/DKIM/DMARC or provider retries.
 - No production monitoring/alerting configuration was found. Connected repository tools did not expose a complete Dependabot/secret-scanning/code-scanning alert inventory.
 - This is a source review plus automated regression evidence, not a penetration test. All PHP endpoints and every output sink have not been exhaustively manually audited in this pass.
@@ -98,10 +98,10 @@ No production credentials, live customer data, production host settings or exter
 
 ### Remaining source-level or deployment-dependent risks
 
-- **SEC-05 — limiter retention:** the file-backed limiter resets expired counters on reuse but does not garbage-collect one-off identity files. It is single-host only. A bounded cleanup/retention strategy remains a source-level follow-up before sustained public multi-user use; do not describe this limitation as fixed.
+- **SEC-05 — limiter retention:** threshold-triggered cleanup now deletes expired one-off counter files under a directory-wide lock and caps counter storage at 2,048 files, failing closed at capacity. The cleanup regression is pending CI. The limiter remains single-host and is not suitable for multi-node hosting.
 - **SEC-06 — TLS/session cookie:** the Secure cookie bit follows PHP's HTTPS signal or the explicit `REPAIRTRACK_FORCE_SECURE_COOKIES=1` environment override for a trusted TLS-terminating proxy. The application does not trust arbitrary client-supplied forwarded headers. The override CLI regression passed in [Staff activity isolation run 47326925062](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47326925062). No live proxy was inspected.
 - **SEC-02/03/04 — host boundary:** the Apache deny rules, actual document root, config/secret history, private storage paths and filesystem ACLs are not verified on the deployed host. Non-Apache hosts need equivalent deny rules. NTFS ACLs or restrictive Linux ownership/modes remain operator configuration.
-- **PDF handling:** PDF inventory evidence is MIME/signature checked and served as an attachment, but there is no malware scanning, content disarm/reconstruction or PDF sanitization.
+- **PDF handling:** PDF inventory evidence is MIME/signature checked and served as an attachment. Uploaded PDFs now require ClamAV scanning before persistence; CI verification is pending. Content disarm/reconstruction and PDF sanitization remain absent.
 - **Mail delivery:** password recovery still relies on PHP `mail()`; CI mail-sink tests verify local link construction only, not provider delivery, retries or SPF/DKIM/DMARC.
 - **Operations:** no production monitoring/alerting setup or complete GitHub security-alert inventory has been verified.
 - **Coverage boundary:** no claim is made that every PHP endpoint and every HTML/JavaScript/URL/document output sink has been exhaustively audited. Continue endpoint inventory and targeted negative tests before closing issue #72.
@@ -117,7 +117,7 @@ The separate Windows/XAMPP rehearsal remains removed as a project requirement. R
 - **Customer tracking write abuse (verified):** authenticated customer tracking sessions are now limited to five state-changing messages/requests per tracking token and twenty requests per source IP per 15-minute window, with HTTP 429 and `Retry-After: 900`. Session and CSRF checks remain ahead of the limiter. The customer-interaction browser regression verified five accepted writes and a sixth throttled write in [Staff activity isolation run 47326787655](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47326787655).
 - **Limiter storage path hardening (verified):** the shared limiter now resolves its directory under the canonical system temp root, rejects directory/counter symlinks, requires a real private directory, applies Unix 0700 directory and 0600 counter permissions where supported, and rejects non-regular counter files. Windows ACLs remain the operator's responsibility. The focused storage-permissions regression passed in [Staff activity isolation run 47326925062](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47326925062).
 - **Trusted TLS cookie override (verified):** the `REPAIRTRACK_FORCE_SECURE_COOKIES=1` override is covered by a CLI regression asserting Secure, HttpOnly and SameSite=Lax in [Staff activity isolation run 47326925062](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47326925062).
-- **Still unresolved:** expired one-off limiter files are not automatically garbage-collected and the limiter is not distributed across multiple app nodes. The storage-path hardening does not solve retention growth.
+- **Still unresolved at this checkpoint:** the new threshold-triggered cleanup has not yet completed its latest CI run; the limiter is not distributed across multiple app nodes.
 
 
 ### Trusted proxy and public-write controls
@@ -126,7 +126,7 @@ The separate Windows/XAMPP rehearsal remains removed as a project requirement. R
 - Customer tracking writes are limited to five state-changing messages/requests per tracking token and twenty per source IP in a 15-minute window. The route returns HTTP 429 with `Retry-After: 900`; session and CSRF validation occur before the limiter.
 - The limiter storage now rejects symlinked directories/counters and non-regular files, enforces a private directory and private counter modes on Unix, and retains Windows NTFS ACL responsibility with the host operator.
 - Customer write throttling passed in [Staff activity isolation run 47326787655](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47326787655); limiter storage permissions and the trusted TLS cookie override passed in [Staff activity isolation run 47326925062](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47326925062).
-- Expired one-off limiter files still have no automatic garbage collection; this remains an open source-level retention issue.
+- Expired one-off limiter files are now cleaned opportunistically once the threshold is crossed; cleanup and the 2,048-file fail-closed cap await the latest CI verification.
 
 
 ## Application-wide security audit — third pass
