@@ -72,6 +72,11 @@ codAssert(!rtRoleHasCapability($manager['role'], 'delivery.cod.collect'), 'Branc
 codAssert(rtRoleHasCapability($cashier['role'], 'delivery.remittance.receive'), 'Legacy Cashier must map to Front Desk remittance receiving.');
 codAssert(!rtRoleHasCapability($cashier['role'], 'delivery.remittance.review'), 'Front Desk must not independently review remittances.');
 codAssert(rtRoleHasCapability($manager['role'], 'delivery.remittance.review'), 'Branch Manager must review remittances.');
+$unassignedCourier = codInsert($pdo,
+    "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'COURIER')",
+    ['Unassigned courier', $token.'-unassigned@example.test', password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT)]);
+codRefuse(fn() => deliveryRequireAssignedBranch($pdo, $unassignedCourier, $branch),
+    'not assigned to this active delivery branch');
 
 
 $customer = codInsert($pdo, 'INSERT INTO customers (full_name,normalized_name) VALUES (?,?)',
