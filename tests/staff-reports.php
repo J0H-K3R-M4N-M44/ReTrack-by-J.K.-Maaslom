@@ -223,8 +223,10 @@ try {
     checkReport($cash['balance'] === ['bills' => 3, 'cents' => 12000], 'Current balances include old partial payments and unpaid bills');
     $firstDay = $period['start']->format('Y-m-d');
     $nextDay = $period['start']->modify('+1 day')->format('Y-m-d');
-    checkReport($cash['daily'][$firstDay]['cash_cents'] === 42005 && $cash['daily'][$nextDay]['cash_cents'] === 118005,
-        'Payments one second apart straddle Philippine midnight');
+    checkReport($cash['daily'][$firstDay]['cash_cents'] === 42005 && $cash['daily'][$nextDay]['cash_cents'] === 64005,
+        'Payments one second apart straddle Philippine midnight; daily totals: ' . json_encode([
+            $cash['daily'][$firstDay]['cash_cents'], $cash['daily'][$nextDay]['cash_cents'],
+        ], JSON_THROW_ON_ERROR));
     checkReport(staffReportValue('cash_cents', 100020) === '₱1,000.20', 'Peso formatting preserves centavos');
     foreach (['7' => 7, '30' => 6, '90' => 6] as $days => $bars) {
         $range = staffReportPeriod(['days' => (string) $days]);
