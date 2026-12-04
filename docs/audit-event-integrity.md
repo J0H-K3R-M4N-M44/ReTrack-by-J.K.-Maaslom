@@ -55,3 +55,23 @@ At verified code head `e30a04c7151fc6f695b191fa1a12cc8179b8d583`, the PHP shop w
 - Counter cash receipts and COD courier remittances are separate reconciliations. There is no signed end-of-day cash drawer close/count/sign-off workflow, and the daily operational report must not be described as one.
 - Audit rows currently have indefinite active-database retention; no approved legal retention period or automated purge is configured.
 - The ordinary application credential's actual target-environment grants, trigger DEFINER identities, backup rotation and restore permissions remain unverified by repository CI.
+
+## Sensitive-action audit coverage review — 4 December 2026
+
+The code review distinguishes event attribution from complete state-diff coverage. The audit table supports nullable `before_data`, `after_data`, and `reason`; those fields are not populated uniformly across every event type. A timestamp, actor, entity and action are present on the reviewed application audit inserts, but this alone does not mean every event carries a full before/after snapshot.
+
+| Mutation family | Observed audit payload pattern | Review result |
+| --- | --- | --- |
+| Counter payments and bill changes | Shared `cashAudit()` writes actor, entity, action and `after_data`. Payment events capture payment amount/method/request context; correction, void and refund events include the submitted reason in `after_data`. | Attributed and transactionally coupled in tested flows. A general prior-balance/before-state snapshot is not consistently recorded in the audit event; the immutable bill/payment/change ledgers remain the detailed source records. |
+| COD delivery and remittance | Uses the same financial audit helper for assignment, reassignment, attempts, collection and remittance decisions. | Actor/action/time and resulting state are recorded; not every transition has a complete prior-state snapshot. Remittance variance reason is retained in its operational record and relevant audit payload. |
+| Inventory movements and stock adjustments | Movement creation, reservation, quarantine, installation/return, transfers and evidence events commonly record resulting identifiers/quantities and a reason where the operation requires one. Some create/access events intentionally have no before-state; several event inserts use `after_data` only. | Source movement tables and existing regression suites provide the detailed quantity ledger. Audit before/after/reason completeness is not uniform and must not be represented as a complete state-diff log. |
+| Inventory approvals, loss/recovery and valuation decisions | Reviewed approval/decision paths commonly write `before_data`, `after_data`, and a reviewer reason. | Stronger state-transition evidence on these paths; still requires event-by-event assertions before claiming universal coverage. |
+| Draft intake updates | Records both the loaded prior draft and resulting draft in `before_data`/`after_data`. | Explicit state-diff pattern on this path. |
+| Branch, storage-location, staff, customer-interaction and part-request events | Several creation and action helpers write `after_data` only; some operational events rely on their dedicated history tables and do not repeat all fields in audit JSON. | Actor and action attribution exists, but reason and before-state are event-dependent. Dedicated source/history tables must be consulted for full detail. |
+
+### Remaining audit coverage work
+
+- Do not claim every sensitive audit event contains both before and after state or a non-empty reason. Creation events have no prior state; access events may legitimately have no reason; other mutations currently use after-only payloads.
+- The next code-level completion step is a machine-readable event inventory that maps each mutation action to its source transaction/history row, expected actor, entity, branch, timestamp, reason policy, and required before/after fields, followed by assertions for each high-risk event family.
+- Until that inventory and its assertions exist, the audit review is **partially verified**, not complete. Existing atomicity and attribution tests remain valid for the specific paths they exercise.
+- This review does not authorize adding sensitive free-text reasons to administrator-facing audit listings. Private reasons and notes must remain access-controlled.
