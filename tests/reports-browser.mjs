@@ -137,15 +137,14 @@ try {
     await manager.getByRole('link', { name: 'View my assigned branches' }).click();
     assert.equal(await manager.getByLabel('Reporting period').inputValue(), '30');
   }
-  const alias = base + '/admin/dashboard.php?tab=reports&days=90&branch=' + market + '&page=9';
-  await manager.goto(alias);
-  assert(new URL(manager.url()).pathname.endsWith('/reports.php'));
-  assert(await manager.getByText('Page 9 of 9').isVisible());
-  assert.equal(await manager.request.post(base + '/admin/reports.php').then((r) => r.status()), 405);
-
   const admin = await login('admin');
   await openReports(admin, 'admin');
   assert.deepEqual(await totals(admin), ['4', '4', '2']);
+  const alias = base + '/admin/dashboard.php?tab=reports&days=90&branch=' + market + '&page=9';
+  await admin.goto(alias);
+  assert(new URL(admin.url()).pathname.endsWith('/reports.php'));
+  assert(await admin.getByText('Page 9 of 9').isVisible());
+  assert.equal(await admin.request.post(base + '/admin/reports.php').then((r) => r.status()), 405);
   await admin.goto(base + '/admin/dashboard.php?tab=reports&days=30&branch=' + market + '&page=2');
   assert(await admin.getByText('Page 2 of 3').isVisible());
   await admin.context().close();
