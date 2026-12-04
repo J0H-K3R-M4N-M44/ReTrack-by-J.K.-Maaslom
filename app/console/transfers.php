@@ -14,7 +14,7 @@ function branchTransferAuthorize(PDO $pdo, int $user, int $branch, bool $receivi
     $canReceive = $receiving && $role &&
         rtRoleHasCapability((string) $role, 'inventory.transfer.receive');
     if (!$canManage && !$canReceive) {
-        throw new DomainException('This action requires an assigned Branch Manager or an assigned transfer-receiving Courier.');
+        throw new DomainException('This action requires an assignment at the handling branch and Branch Manager or transfer-receiving Courier capability.');
     }
 }
 
