@@ -462,24 +462,25 @@ try {
   await priceForm.locator('[name=confirm]').check();
   await priceForm.locator('button[value=propose-valuation]').click();
   await receivingManager.getByRole('status').getByText('PHP financial exposure submitted',{exact:false}).waitFor();
-  await financeAdmin.goto(base + '/admin/parts_transfers.php?branch=' + fixture.branch);
-  const financialItem = financeAdmin.locator('article.dashboard-card').filter({
+  const lossFinanceReviewer = await login('loss_finance_reviewer', 1440);
+  await lossFinanceReviewer.goto(base + '/admin/parts_transfers.php?branch=' + fixture.branch);
+  const financialItem = lossFinanceReviewer.locator('article.dashboard-card').filter({
     hasText:fixture.transfer_sku
   }).first();
   await financialItem.locator('summary').filter({hasText:'Independently approve PHP loss valuation'}).click();
   const financeForm = financialItem.locator('form').filter({
-    has:financeAdmin.locator('button[value=decide-valuation]')
+    has:lossFinanceReviewer.locator('button[value=decide-valuation]')
   });
   await financeForm.locator('[name=decision]').selectOption('approve');
   await financeForm.locator('[name=reason]').fill(
     'Independently confirmed supplier acquisition cost, invoice ID, currency and outstanding physical quantity.');
   await financeForm.locator('[name=confirm]').check();
   await financeForm.locator('button[value=decide-valuation]').click();
-  console.log('Independent valuation decision result:', financeAdmin.url(),
-    'status:', await financeAdmin.getByRole('status').allInnerTexts().catch(() => []),
-    'alert:', await financeAdmin.getByRole('alert').allInnerTexts().catch(() => []));
-  await financeAdmin.getByRole('status').getByText('Independent PHP valuation decision recorded',{exact:false}).waitFor();
-  await financeAdmin.getByText('Current approved exposure',{exact:false}).first().waitFor();
+  console.log('Independent valuation decision result:', lossFinanceReviewer.url(),
+    'status:', await lossFinanceReviewer.getByRole('status').allInnerTexts().catch(() => []),
+    'alert:', await lossFinanceReviewer.getByRole('alert').allInnerTexts().catch(() => []));
+  await lossFinanceReviewer.getByRole('status').getByText('Independent PHP valuation decision recorded',{exact:false}).waitFor();
+  await lossFinanceReviewer.getByText('Current approved exposure',{exact:false}).first().waitFor();
   // Recover the previously approved lost battery. It stays out of usable
   // inventory until a separate source-branch manager approves inspection.
   await receivingManager.goto(base + '/admin/parts_transfers.php?branch=' + fixture.transfer_branch);
@@ -547,22 +548,22 @@ try {
   await revisedForm.locator('[name=confirm]').check();
   await revisedForm.locator('button[value=propose-valuation]').click();
   await receivingManager.getByRole('status').getByText('PHP financial exposure submitted',{exact:false}).waitFor();
-  await financeAdmin.goto(base + '/admin/parts_transfers.php?branch=' + fixture.branch);
-  const zeroItem=financeAdmin.locator('article.dashboard-card').filter({
+  await lossFinanceReviewer.goto(base + '/admin/parts_transfers.php?branch=' + fixture.branch);
+  const zeroItem=lossFinanceReviewer.locator('article.dashboard-card').filter({
     hasText:fixture.transfer_sku
   }).first();
   await zeroItem.locator('summary').filter({hasText:'Independently approve PHP loss valuation'}).click();
   const zeroForm=zeroItem.locator('form').filter({
-    has:financeAdmin.locator('button[value=decide-valuation]')
+    has:lossFinanceReviewer.locator('button[value=decide-valuation]')
   });
   await zeroForm.locator('[name=decision]').selectOption('approve');
   await zeroForm.locator('[name=reason]').fill(
     'Confirmed the complete recovered quantity, receiving movements and original supplier cost evidence.');
   await zeroForm.locator('[name=confirm]').check();
   await zeroForm.locator('button[value=decide-valuation]').click();
-  await financeAdmin.getByRole('status').getByText('Independent PHP valuation decision recorded',{exact:false}).waitFor();
-  await financeAdmin.getByText('Latest approved exposure:',{exact:false}).first().waitFor();
-  await financeAdmin.getByText('PHP 0.00',{exact:false}).first().waitFor();
+  await lossFinanceReviewer.getByRole('status').getByText('Independent PHP valuation decision recorded',{exact:false}).waitFor();
+  await lossFinanceReviewer.getByText('Latest approved exposure:',{exact:false}).first().waitFor();
+  await lossFinanceReviewer.getByText('PHP 0.00',{exact:false}).first().waitFor();
   // Full monthly shelf stocktaking is audit-only, not a stock count adjustment.
   // A manager physically counts all source-branch SKUs and a different ADMIN
   // must sign a zero-variance reconciliation.
