@@ -1,4 +1,5 @@
 <?php
+// Maker-checker regression mode covers concurrent requests, approvals, stale state and rollback.
 declare(strict_types=1);
 
 // Run after loading the RepairTrack schema into a disposable repairtrack_test_* database.
