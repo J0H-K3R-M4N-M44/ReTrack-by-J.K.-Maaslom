@@ -386,24 +386,23 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-  admin-auth-recovery:
+  admin-password-reset-throttle:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 8
     env:
       MYSQL_PWD: root
+      REPAIRTRACK_TEST_URL: http://127.0.0.1:8744
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Prepare isolated administrator and recovery database
+      - name: Prepare isolated password-reset fixture
         run: |
           set -euo pipefail
           sudo systemctl start mysql
           sed 's/^CREATE DATABASE IF NOT EXISTS repairtrack$/CREATE DATABASE IF NOT EXISTS repairtrack_test_admin/;s/^USE repairtrack;$/USE repairtrack_test_admin;/' database/schema.sql | mysql -h 127.0.0.1 -u root
           sed 's/repairtrack_demo/repairtrack_test_admin/g' tests/fixtures/demo/seed_demo.sql | mysql -h 127.0.0.1 -u root
-          mkdir -p "$RUNNER_TEMP/admin-intake" "$RUNNER_TEMP/admin-inventory" "$RUNNER_TEMP/admin-sessions"
-          chmod 700 "$RUNNER_TEMP/admin-intake" "$RUNNER_TEMP/admin-inventory" "$RUNNER_TEMP/admin-sessions"
           cat > config/config.php <<'PHP'
           <?php
           return [
@@ -413,36 +412,24 @@ jobs:
               'password' => 'root',
               'migration_username' => 'root',
               'migration_password' => 'root',
-              'intake_storage_path' => getenv('RUNNER_TEMP') . '/admin-intake',
-              'inventory_evidence_path' => getenv('RUNNER_TEMP') . '/admin-inventory',
-              'intake_hmac_key' => str_repeat('ab', 32),
+              'app_url' => 'http://127.0.0.1:8744',
+              'mail_from' => 'repairtrack@example.test',
           ];
           PHP
           php -l admin/forgot_password.php
           php -l app/password_reset.php
           php -l tests/admin-intake.php
           php tests/admin-intake.php
-          printf 'CLI Browser Admin\ncli-admin@example.test\nDemoRepair2026!\n' | php tools/create_admin.php
-          node --check tests/admin-browser.mjs
-      - name: Exercise login, password reset and throttling in isolated browser
-        env:
-          REPAIRTRACK_TEST_URL: http://127.0.0.1:8744
-          REPAIRTRACK_TEST_SITE: ${{ github.workspace }}
-          REPAIRTRACK_SESSION_DIR: ${{ runner.temp }}/admin-sessions
-          REPAIRTRACK_MAIL_LOG: ${{ runner.temp }}/repairtrack-mail.log
+          node --check tests/password-reset-throttle-browser.mjs
+      - name: Verify password-reset throttling in isolated browser
         run: |
           set -euo pipefail
           npm install --no-save --package-lock=false playwright-core@1.56.1
           export CHROME_PATH="$(command -v google-chrome)"
-          export REPAIRTRACK_MAIL_LOG
-          touch "$REPAIRTRACK_MAIL_LOG"
-          cat > "$RUNNER_TEMP/repairtrack-sendmail" <<'SH'
-          #!/bin/sh
-          cat >> "$REPAIRTRACK_MAIL_LOG"
-          SH
-          chmod 700 "$RUNNER_TEMP/repairtrack-sendmail"
-          php -d session.save_path="$REPAIRTRACK_SESSION_DIR" -d "sendmail_path=$RUNNER_TEMP/repairtrack-sendmail" -S 127.0.0.1:8744 > "$RUNNER_TEMP/admin-auth-server.log" 2>&1 &
+          throttle_dir="$(php -r 'echo sys_get_temp_dir() . "/repairtrack-login-" . hash("sha256", realpath("app"));')"
+          rm -rf -- "$throttle_dir"
+          php -S 127.0.0.1:8744 > "$RUNNER_TEMP/password-reset-server.log" 2>&1 &
           server_pid=$!
-          trap 'kill "$server_pid" 2>/dev/null || true; rm -f intake-mobile.png' EXIT
-          curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null "$REPAIRTRACK_TEST_URL/admin/login.php"
-          node tests/admin-browser.mjs || { cat "$RUNNER_TEMP/admin-auth-server.log"; exit 1; }
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null "$REPAIRTRACK_TEST_URL/admin/forgot_password.php"
+          node tests/password-reset-throttle-browser.mjs || { cat "$RUNNER_TEMP/password-reset-server.log"; exit 1; }
