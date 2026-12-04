@@ -375,7 +375,8 @@ try {
   await cash.getByRole('button', { name: 'Find bill', exact: true }).click();
   await cash.locator('tbody tr').filter({ hasText: 'WORK-BILL' }).waitFor();
   assert.equal(new URL(cash.url()).searchParams.get('view'), 'cash');
-  assert.equal((await cash.request.get(url + '/admin/device.php?id=' + f.device)).status(), 403);
+  assert.equal((await cash.request.get(url + '/admin/device.php?id=' + f.device)).status(), 404,
+    'Out-of-scope device details must be concealed with a not-found response.');
   const cashRow = cash.locator('tbody tr').first();
   for (const width of [1440, 768, 390, 360, 320]) {
     await cash.setViewportSize({ width, height: 844 });
