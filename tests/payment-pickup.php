@@ -282,6 +282,12 @@ if (in_array('--financial-exceptions', $argv, true)) {
         cashBillDetails($pdo, $first, $primaryBill)['bill_status'] === 'ISSUED',
         'A stale request must not mutate the bill.',
     );
+    $staleAudit = $pdo->prepare("SELECT COUNT(*) FROM audit_events
+        WHERE entity_type='repair_bill_exception' AND entity_id=?
+          AND action='BILL_EXCEPTION_STALE' AND actor_user_id=?");
+    $staleAudit->execute([$frontRequest,$checkerManager]);
+    expectResult((int)$staleAudit->fetchColumn() === 1,
+        'A stale financial exception must have one checker-attributed audit event.');
 
     $afterStale = cashBillDetails($pdo, $first, $primaryBill);
     $correctionNonce = bin2hex(random_bytes(32));
@@ -822,7 +828,7 @@ foreach ($financialAuditActions->fetchAll() as $auditRow) {
     $auditedActions[$auditRow['action']] = (int)$auditRow['total'];
 }
 foreach (['BILL_ISSUED','COUNTER_CASH_RECEIVED','BILL_EXCEPTION_REQUESTED',
-    'BILL_EXCEPTION_APPROVED','BILL_EXCEPTION_STALE','CORRECTION_RECORDED',
+    'BILL_EXCEPTION_APPROVED','CORRECTION_RECORDED',
     'REFUND_RECORDED'] as $requiredAuditAction) {
     expectResult(($auditedActions[$requiredAuditAction] ?? 0) > 0,
         'Missing financial audit event: ' . $requiredAuditAction);
