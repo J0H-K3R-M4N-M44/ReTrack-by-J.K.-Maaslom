@@ -20,7 +20,6 @@ on:
       - 'admin/*.php'
       - 'track.php'
       - 'database/*.sql'
-      - 'track.php'
       - 'tests/activity-browser.mjs'
       - 'tests/mvp-staff-accessibility.mjs'
       - 'tests/intake-receipt-browser.mjs'
@@ -259,7 +258,6 @@ jobs:
           php tests/public-tracking.php
           php -l tests/customer-interactions.php
           php tests/customer-interactions.php
-          php -l tests/admin-audit-history.php
           php tests/admin-audit-history.php
       - uses: actions/setup-node@v4
         with:
