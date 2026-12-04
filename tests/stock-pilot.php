@@ -276,6 +276,19 @@ expectResult($detectedPartialReturn === 1,
     'Reconciliation failed to detect a partial/under-quantity return against a full installation.');
 stockRun($pdo, 'UPDATE inventory_transactions SET quantity_delta=? WHERE inventory_transaction_id=?',
     [$returnRow['quantity_delta'], (int)$returnRow['inventory_transaction_id']]);
+stockRun($pdo, 'UPDATE inventory_transactions SET quantity_delta=? WHERE inventory_transaction_id=?',
+    ['1.500', (int)$returnRow['inventory_transaction_id']]);
+$detectedOverReturn = (int) stockRun($pdo, "SELECT COUNT(*) FROM inventory_transactions r
+    JOIN inventory_transactions m
+      ON r.reference_code=CONCAT('RETURN-USE-',m.inventory_transaction_id)
+    WHERE m.ticket_device_id=? AND m.transaction_type='TICKET_USE'
+      AND r.transaction_type='RETURN'
+      AND (r.ticket_device_id<>m.ticket_device_id OR r.branch_id<>m.branch_id
+        OR r.part_id<>m.part_id OR r.quantity_delta<>-m.quantity_delta)", [$id])->fetchColumn();
+expectResult($detectedOverReturn === 1,
+    'Reconciliation failed to detect an over-quantity return against a full installation.');
+stockRun($pdo, 'UPDATE inventory_transactions SET quantity_delta=? WHERE inventory_transaction_id=?',
+    [$returnRow['quantity_delta'], (int)$returnRow['inventory_transaction_id']]);
 
 pilotProgress($pdo,$technician,$id,'TESTING');
 $current = consoleDevice($pdo, $manager, $id);
