@@ -6,7 +6,7 @@ on:
     paths:
       - '.github/workflows/staff-activity.yml'
       - 'tests/*.php'
-      - 'tests/admin-browser.mjs'
+      - 'tests/password-reset-throttle-browser.mjs'
       - 'tests/customer-interactions-browser.mjs'
       - 'tests/admin-audit-history-browser.mjs'
       - 'tests/public-browser.mjs'
