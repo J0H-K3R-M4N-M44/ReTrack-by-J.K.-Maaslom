@@ -15,7 +15,11 @@ try {
     route.request().url().startsWith(url) ? route.continue() : route.abort()
   );
   const page = await context.newPage();
-  await page.goto(url + '/admin/forgot_password.php');
+  const landing = await page.goto(url + '/admin/forgot_password.php');
+  const headers = landing.headers();
+  assert.equal(headers['x-content-type-options'], 'nosniff', 'Session-backed routes disable MIME sniffing');
+  assert.equal(headers['x-frame-options'], 'DENY', 'Session-backed routes cannot be framed');
+  assert.equal(headers['referrer-policy'], 'no-referrer', 'Password recovery suppresses referrer data');
   const csrf = await page.locator('[name=csrf_token]').inputValue();
   const email = 'reset-throttle-' + Date.now() + '@example.test';
 
@@ -51,7 +55,7 @@ try {
   assert.equal(twentyFirst.status(), 429, 'Twenty-first request from one IP is throttled');
   assert.equal(twentyFirst.headers()['retry-after'], '900');
   await context.close();
-  console.log('PASS: password reset generic response, per-address limit and per-IP limit.');
+  console.log('PASS: password reset headers, generic response, per-address limit and per-IP limit.');
 } finally {
   await browser.close();
 }
