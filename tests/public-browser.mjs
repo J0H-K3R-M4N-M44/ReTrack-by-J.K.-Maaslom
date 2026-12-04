@@ -185,6 +185,13 @@ try {
     // The rail control is visually suppressed in some desktop workspace states,
     // but its click handler still controls the collapsed sidebar state.
     await railToggle.evaluate(element => element.click());
+    await page.waitForFunction(() => {
+      const side = document.querySelector('.rt-side');
+      const link = [...(side?.querySelectorAll('a') || [])]
+        .find(anchor => anchor.textContent.includes('Repair queue'));
+      return Boolean(side && side.getBoundingClientRect().width >= 100 &&
+        link && getComputedStyle(link).visibility !== 'hidden' && link.getBoundingClientRect().width > 0);
+    });
   }
   await primaryNavigation.locator('a').filter({ hasText: 'Repair queue' }).click();
   await page.locator('#queue-status').selectOption('DIAGNOSING');
