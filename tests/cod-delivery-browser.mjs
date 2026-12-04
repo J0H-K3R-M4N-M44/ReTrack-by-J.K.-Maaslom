@@ -120,9 +120,26 @@ try {
   await attempt.locator('[name=relationship]').selectOption('CUSTOMER');
   await attempt.locator('[name=condition_confirmed]').check();
   await attempt.locator('[name=cash_received]').fill(fixture.amount);
+  const validAttemptPayload = await attempt.evaluate(form => Object.fromEntries(new FormData(form).entries()));
+  const mismatchResponse = await courier.context().request.post(
+    base + '/admin/deliveries.php?run_id=' + runId,
+    { form: { ...validAttemptPayload, recipient: 'Different Browser Recipient' } },
+  );
+  const mismatchBody = await mismatchResponse.text();
+  assert.equal(mismatchResponse.status(), 200, 'Recipient mismatch must be handled by the protected HTTP route.');
+  assert.match(mismatchBody, /does not match the named delivery recipient/i,
+    'HTTP delivery endpoint must reject a customer name that differs from the dispatch recipient.');
   await screenshot(courier, '04-courier-cod-confirmation-360.png');
   await attempt.getByRole('button', { name: 'Save delivery attempt' }).click();
   await courier.getByRole('status').getByText('COD collected', { exact: false }).waitFor();
+  const replayResponse = await courier.context().request.post(
+    base + '/admin/deliveries.php?run_id=' + runId,
+    { form: validAttemptPayload },
+  );
+  const replayBody = await replayResponse.text();
+  assert.equal(replayResponse.status(), 200, 'Replayed handover must be safely refused by the HTTP route.');
+  assert.match(replayBody, /not currently assigned to your active delivery queue/i,
+    'Completed delivery must reject a replayed COD handover request.');
   await screenshot(courier, '05-courier-delivered-360.png');
   await courier.context().close();
 
