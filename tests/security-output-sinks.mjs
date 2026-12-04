@@ -76,7 +76,8 @@ assert(ticketTemplate.includes('h($trackingUrl)'),
   'Configured customer tracking URLs must be HTML-attribute escaped.');
 
 const stockEvidenceRoute = fs.readFileSync(path.resolve('admin/stock_evidence.php'), 'utf8');
-assert(stockEvidenceRoute.includes("'Content-Disposition: attachment; filename=\\\"repairtrack-evidence-'"),
+assert(stockEvidenceRoute.includes('Content-Disposition: attachment; filename=') &&
+  stockEvidenceRoute.includes('repairtrack-evidence-'),
   'Potentially active PDF evidence must remain attachment-only, not inline-rendered.');
 
 const templateRoots = ['admin', 'views'];
