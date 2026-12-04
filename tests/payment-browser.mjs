@@ -51,6 +51,8 @@ async function checkRole(role, destination) {
     assert.equal(await menu.locator('a[href$="view=board"]').count(), 0);
     assert.equal(await menu.locator('a[href$="view=cash"]').count(), 0);
     await page.keyboard.press('Escape');
+    assert.equal((await page.request.get(base + '/admin/cash-exceptions.php')).status(), 403,
+      'Super Admin must not approve branch financial exceptions.');
     assert.equal((await page.request.get(base + '/admin/inventory.php?branch=' + fixture.branch)).status(), 403,
       'Super Admin must not open branch inventory operations.');
     assert.equal((await page.request.get(base + '/admin/parts_transfers.php?branch=' + fixture.branch)).status(), 403,
@@ -700,6 +702,8 @@ try {
   await manager.getByRole('heading', { name: 'Record counter cash' }).waitFor();
 
   const cashier = await login('cashier', 360);
+  const exceptionForbidden = await cashier.goto(base + '/admin/cash-exceptions.php');
+  assert.equal(exceptionForbidden?.status(), 403, 'Front Desk must not approve financial exceptions.');
   const forbidden = await cashier.goto(base + '/admin/inventory.php');
   assert.equal(forbidden.status(), 403, 'Cashier gained access to branch inventory.');
   const partsForbidden = await cashier.goto(base + '/admin/parts_transfers.php');
