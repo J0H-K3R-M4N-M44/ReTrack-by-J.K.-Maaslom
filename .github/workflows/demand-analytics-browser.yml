@@ -6,6 +6,7 @@ on:
       - '.github/workflows/demand-analytics-browser.yml'
       - 'tests/staff-reports.php'
       - 'tests/demand-report-browser.mjs'
+      - 'tests/reports-browser.mjs'
       - 'app/console/reports.php'
       - 'views/console/reports.php'
       - 'admin/reports.php'
@@ -25,7 +26,7 @@ permissions:
 jobs:
   disposable-report-browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -62,6 +63,11 @@ jobs:
           curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null "$REPAIRTRACK_TEST_URL/admin/login.php"
           node --check tests/demand-report-browser.mjs
           node tests/demand-report-browser.mjs
+          export REPAIRTRACK_REPORT_FIXTURE="$REPORT_FIXTURE"
+          export REPORT_SCREENSHOTS="$REPORT_SCREENSHOT_DIR"
+          export CHROME_PATH="$(command -v google-chrome)"
+          node --check tests/reports-browser.mjs
+          node tests/reports-browser.mjs
       - name: Upload demand report screenshots
         if: always()
         uses: actions/upload-artifact@v4
