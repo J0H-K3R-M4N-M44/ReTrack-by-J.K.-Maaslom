@@ -111,7 +111,7 @@ function stockEvidenceScanPdf(string $path, ?string $scannerBinary = null): void
 
     $pipes = [];
     $process = @proc_open(
-        [$scannerBinary, '--no-summary', '--infected', '--', $path],
+        [$scannerBinary, '--no-summary', '--infected', '--max-filesize=5M', '--max-scansize=10M', '--max-recursion=8', '--max-files=1000', '--max-scantime=15000', '--', $path],
         [
             0 => ['pipe', 'r'],
             1 => ['pipe', 'w'],
