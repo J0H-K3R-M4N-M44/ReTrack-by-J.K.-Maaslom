@@ -761,8 +761,10 @@ function deliveryReviewRemittance(
 
 function deliveryRemittanceQueue(PDO $pdo, array $user): array
 {
-    if (!rtRoleHasCapability((string) ($user['role'] ?? ''), 'delivery.remittance.review')) {
-        throw new DomainException('Your role cannot review courier cash remittances.');
+    $role = (string) ($user['role'] ?? '');
+    if (!rtRoleHasCapability($role, 'delivery.remittance.review') &&
+        !rtRoleHasCapability($role, 'delivery.remittance.receive')) {
+        throw new DomainException('Your role cannot access courier cash remittances.');
     }
     $query = $pdo->prepare(
         "SELECT r.remittance_id, r.delivery_run_id, r.expected_amount, r.counted_amount,
