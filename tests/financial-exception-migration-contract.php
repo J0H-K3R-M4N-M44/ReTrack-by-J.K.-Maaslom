@@ -31,5 +31,6 @@ exceptionContractAssert(str_contains((string)$cash,'cashRequestBillException(') 
 exceptionContractAssert(str_contains((string)$review,'cashDecideBillException(') && str_contains((string)$review,'csrfIsValid') && str_contains((string)$review,'cashBillExceptionForReview('), 'Review controller must use scoped service decisions and CSRF.');
 exceptionContractAssert(str_contains((string)$payments,"cashLoadBillExceptionHistory($pdo, $bill)"), 'Bill detail must load persisted exception history.');
 exceptionContractAssert(str_contains((string)$desk,'Financial exception request history') && str_contains((string)$reviewView,'Approve and execute') && str_contains((string)$reviewView,'Reject request'), 'Cash and reviewer screens must expose request history and decisions.');
+exceptionContractAssert(str_contains((string)$payments, "'finance.exception.request'") && str_contains((string)$payments, "'finance.exception.approve'"), 'Service authorization must use the canonical financial exception capabilities.');
 exceptionContractAssert(str_contains((string)$payments,'=== $approverId') && str_contains((string)$payments,'cashActiveDeliveryExists'), 'Approval must enforce maker/checker separation and active-delivery revalidation.');
 echo "PASS: financial exception schema, migration, service, and controller contracts.\n";
