@@ -83,7 +83,7 @@ stocktakeSubmit($pdo,$manager['user_id'],$first,$submitNote,true);
 expectRefusal(fn()=>stocktakeCount($pdo,$manager['user_id'],$first,$a,'5.000','0.000',0,
     '5.000',$note,true),'Only an open stocktake');
 expectRefusal(fn()=>stocktakeDecide($pdo,$manager['user_id'],$first,
-    'signoff',$reviewNote,true),'different Branch Manager');
+    'signoff',$reviewNote,true),'opener cannot independently sign off');
 expectRefusal(fn()=>stocktakeDecide($pdo,$admin,$first,'signoff',$reviewNote,true),
     'physically counted');
 expectRefusal(fn()=>stocktakeDecide($pdo,$outsider,$first,'signoff',$reviewNote,true),
