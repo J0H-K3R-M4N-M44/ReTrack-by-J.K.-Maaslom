@@ -35,6 +35,8 @@ expectResult(cashCanOpen(['role' => 'INTAKE_AGENT']), 'Legacy Intake Agent must 
 expectResult(cashCanOpen(['role' => 'CASHIER']), 'Legacy Cashier must map to Front Desk billing access.');
 expectResult(!cashCanOpen(['role' => 'ADMIN']), 'Super Admin must not inherit branch cash-desk access.');
 expectResult(!cashCanOpen(['role' => 'SUPER_ADMIN']), 'Canonical Super Admin must not inherit branch cash-desk access.');
+expectResult(!cashCanCollect(['role' => 'BRANCH_MANAGER']), 'Branch Manager cannot collect counter cash or complete pickup.');
+expectResult(cashCanCollect(['role' => 'FRONT_DESK']), 'Front Desk can collect counter cash and complete pickup.');
 expectResult(rtRoleHasCapability('MANAGER', 'billing.issue'), 'Legacy manager must retain final-bill issue capability.');
 expectResult(!rtRoleHasCapability('MANAGER', 'billing.payment.record'), 'Branch Manager must not record counter payments.');
 expectResult(!rtRoleHasCapability('MANAGER', 'billing.pickup.complete'), 'Branch Manager must not complete counter pickup.');
