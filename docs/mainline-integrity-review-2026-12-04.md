@@ -174,7 +174,7 @@ This is **schema and policy preparation only**, not activation of the approved r
 1. **Establish one integration base.** Keep main unchanged while selectively porting reviewed work from the role-model branch. The histories are unrelated; do not merge the entire branch.
 2. **Port additive compatibility schema and migration tests.** Preserve user IDs, credentials, active state, branch assignments, defaults and historical audit attribution. Do not rewrite user rows or merge Intake Agent/Cashier accounts in this step.
 3. **Complete authorization mapping.** Inventory every page, API, service, transaction, export, evidence download, CLI tool, seed/reset path and report. Use canonical capability checks plus fresh active-account and explicit resource-branch checks.
-4. **Finish financial exception integration.** Route all void/correction/refund actions through persisted request/approval services. Remove or fail-close direct legacy mutators. Require a different active Branch Manager assigned to the affected branch; no Super Admin fallback or self-approval.
+4. **Verify financial exception maker-checker integration.** Confirm the additive migration on existing and fresh schemas, service concurrency/rollback, stale-version handling, branch isolation, self-approval denial, COD compatibility, and browser request/review flow on one exact SHA.
 5. **Complete inventory and transfer authorization.** Separate Branch Manager stock management from Technician assigned-part actions. Validate origin and destination membership independently. Preserve distinct-actor controls for count, quarantine, stocktake, loss, recovery, acquisition cost and valuation.
 6. **Complete staff-governance verification.** The service and route now enforce platform-wide Super Admin scope and single-branch Branch Manager scope; verify the isolated PHP and browser regression on the exact PR head. Keep Front Desk as one permission role while legacy Intake Agent and Cashier accounts remain separate identities.
 7. **Run exact-SHA CI.** PHP lint, disposable MySQL migrations (fresh, existing and interrupted/re-run), service authorization tests, branch-isolation tests, financial/inventory concurrency and rollback tests, browser journeys, and web-root guardrails. Record the exact tested SHA.
@@ -213,11 +213,18 @@ This addendum supersedes earlier statements in this document that the integratio
 10. **Cash workspace role boundary:** canonical Branch Managers can now open final-bill issuance; counter payment and pickup controls are limited to Front Desk capabilities. Direct void/correction/refund mutation remains a separate unresolved financial maker-checker blocker.
 11. **Private inventory evidence denial:** upload, list and download authorization failures now return a generic unavailable response, avoiding disclosure of private investigation existence to unauthorized roles or branches. The underlying branch and capability checks remain enforced.
 
-### Remaining critical integration blocker
+### Financial exception maker-checker — ported; exact-head verification pending
 
-**Financial exception controls are still not integrated on this branch.** Current `admin/cash.php` continues to admit legacy role names only. The current payment repository still has direct `cashVoidUnpaidBill()` and `cashRecordBillChange()` mutation paths, and the integration branch does not yet contain the persisted `repair_bill_exception_requests` migration, exception request/review controller, or independent same-branch Branch Manager approval path.
+The persisted financial exception workflow has now been selectively ported from `role-model-approved-2026-12-03` and reconciled with the current integration branch's canonical cash permissions and COD paths.
 
-The separate `role-model-approved-2026-12-03` branch contains a tested financial maker-checker implementation, including fail-closed direct mutators, request/decision services, a dedicated review page and additive migration. It is a strong porting source, but its files must be reconciled with the current branch's newer billing/COD code and tests rather than copied wholesale. **Do not merge or release this integration branch while direct financial mutation remains active.**
+- Added the additive `repair_bill_exception_requests` migration and matching fresh-install schema; migration discovery and legacy-upgrade regression now include the table.
+- Added transactional request/decision services for unpaid voids, paid-bill corrections and eligible refunds. The bill version, current payment/change state, active delivery state, branch assignment and actor status are revalidated under lock.
+- Branch Manager and Front Desk request rights, plus Branch Manager approval rights, use the canonical `finance.exception.request` and `finance.exception.approve` capabilities. A correction additionally requires the Branch Manager's bill-issuance capability.
+- Approval requires a different active Branch Manager explicitly assigned to the bill's active accountable branch. Super Admin has no operational fallback. Stale requests close without financial mutation; rejection requires a reason; approval and ledger/audit writes share one transaction.
+- Added the separate Branch Manager review route, request-history display, CSRF and one-use form handling. `cash.php` now submits requests. Both legacy direct mutation functions fail closed.
+- Updated COD and payment regressions to use the exception workflow rather than calling the disabled mutators directly. Added a dedicated `--financial-exceptions` disposable-MySQL test mode for maker/checker separation, branch isolation, idempotency, stale state, correction/refund, rejection and rollback.
+
+**Verification is not complete yet.** The first exact-head CI runs exposed stale tests still calling the legacy mutators; those callers have been converted. The current exact-head PHP shop workflow is running. Do not mark this control complete until the migration upgrade, static contract, full payment/COD service tests, browser journey, concurrency and rollback checks pass on the same SHA. No live migration, merge or deployment has occurred.
 
 ### Other remaining authorization and acceptance gates
 
@@ -229,3 +236,15 @@ The separate `role-model-approved-2026-12-03` branch contains a tested financial
 - Production host configuration, Windows/XAMPP restore, external mail delivery and human accessibility/UAT remain unverified and are not being performed in this milestone.
 
 No merge, deployment, production migration, or live customer-data operation has been performed.
+
+
+## Financial exception integration checkpoint — 4 December 2026
+
+**Code checkpoint:** `f8d4e77b5076f39c599f7481fc58084e97abb08e` (maker-checker port and COD regression reconciliation; subsequent capability-gate and contract updates are being tested)  
+**Branch:** `integrity-review-2026-12-04` · **PR #66 remains draft** · **main remains unchanged**
+
+The reference implementation was not merged wholesale. Its service suffix and dedicated review UI were selectively ported; current-branch cash authorization, COD and payment code were preserved. Direct bill void/correction/refund functions now fail closed. The separate request/approval service uses the existing canonical financial exception capabilities and checks the active assigned branch independently of the UI.
+
+The payment CI failures during this port were actionable integration defects: COD tests still called the now-disabled direct mutators. Those tests were updated to submit/approve requests and explicitly verify active-delivery blocks, post-delivery corrections/refunds and stale duplicate requests. The payment workflow now runs the dedicated maker-checker service mode and a schema contract test; the existing migration regression drops and re-applies the new table against disposable legacy schema.
+
+**Not yet verified:** final exact-head PHP and browser workflow outcomes; concurrent maker/checker race coverage on this integration branch; any live database upgrade. No human UAT, deployment, merge or production migration was performed.
