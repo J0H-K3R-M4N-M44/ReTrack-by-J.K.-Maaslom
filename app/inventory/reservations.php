@@ -77,7 +77,7 @@ function stockChange(PDO $pdo, int $actorId, int $deviceId, int $itemId, int $ex
             throw new DomainException('Choose a supported stock action.');
         }
         if (!rtRoleHasCapability((string) $actor['role'], 'inventory.manage') && $action !== 'install') {
-            throw new DomainException('Ask a Branch Manager to reserve, return, quarantine, or release stock.');
+            throw new DomainException('Ask a branch manager to reserve, return, quarantine, or release stock.');
         }
         $device = consoleDevice($pdo, $actor, $deviceId, true);
         $branch = (int) $device['accountable_branch_id'];
