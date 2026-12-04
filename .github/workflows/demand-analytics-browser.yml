@@ -39,7 +39,8 @@ jobs:
           cat > config/config.php <<'PHP'
           <?php
           return ['host' => '127.0.0.1', 'database' => 'repairtrack_test_demand',
-              'username' => 'root', 'password' => getenv('MYSQL_PWD')];
+              'username' => 'root', 'migration_username' => 'root',
+            'migration_password' => getenv('MYSQL_PWD'), 'password' => getenv('MYSQL_PWD')];
           PHP
       - name: Seed fixtures and run isolated browser checks
         env:
