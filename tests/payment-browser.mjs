@@ -21,8 +21,7 @@ async function login(role, width) {
   await page.locator('#email').fill(fixture[role]);
   await page.locator('#password').fill(fixture.password);
   await press(page, 'Login');
-  await page.waitForURL(['admin','valuation_reviewer'].includes(role)
-    ? '**/dashboard.php' : '**/staff_home.php');
+  await page.waitForURL(role === 'admin' ? '**/dashboard.php' : '**/staff_home.php');
   return page;
 }
 
