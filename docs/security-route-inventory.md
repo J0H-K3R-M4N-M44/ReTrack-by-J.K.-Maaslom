@@ -112,7 +112,7 @@ The two mutating API routes are `api/cache_viewport_tiles.php` and `api/courier_
 ### Automated coverage added at this checkpoint
 
 1. `tests/staff-browser.mjs` exercises unauthenticated direct GET requests against all 27 protected admin routes, unauthenticated POST requests against 19 protected mutation routes, logout method/CSRF behavior, and unauthenticated access to the two private courier-location APIs plus both mutating APIs.
-2. The same browser regression tests a Technician's direct GET access against 19 restricted admin routes; denial is asserted even when navigation links are not used.
+2. The same browser regression tests a Technician's direct GET access against 18 restricted admin routes; denial is asserted even when navigation links are not used.
 3. Existing automated fixtures cover cross-branch resource denial in repair, inventory, evidence and delivery services; staff deactivation and reassignment invalidate existing sessions.
 4. `accountScopeFingerprint()` now includes the live active status of each assigned branch. The staff-management regression simulates deactivation while a session exists and verifies that the session is invalidated; a fresh login after reactivation succeeds.
 5. `tests/route-security-inventory.mjs` enforces the 32/5/3 entry-point inventory and selected account/CSRF guardrails.
