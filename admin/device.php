@@ -96,7 +96,7 @@ try {
     unavailablePage('The device could not be updated. No partial change was saved.');
 }
 try {
-    $technicians = in_array($user['role'], ['ADMIN', 'MANAGER'], true)
+    $technicians = consoleCanAssignTechnicians($user)
         ? consoleTechnicians($pdo, (int) $device['accountable_branch_id'])
         : [];
     $quote = quoteCanPrepare($user) || quoteCanRecord($user) ? quoteLatest($pdo, $id) : null;
@@ -109,14 +109,12 @@ try {
     $qaReviews = $qaQuery->fetchAll();
     $events = [];
     $eventPage = null;
-    if (in_array($user['role'], ['ADMIN', 'TECHNICIAN'], true)) {
+    if (rtRoleHasCapability((string) $user['role'], 'repair.own_reports.view')) {
         $historySql = "SELECT status_event_id, to_status, internal_note, public_summary, created_at
             FROM ticket_status_events WHERE ticket_device_id = ?";
         $historyParams = [$id];
-        if ($user['role'] === 'TECHNICIAN') {
-            $historySql .= ' AND actor_user_id = ?';
-            $historyParams[] = $user['user_id'];
-        }
+        $historySql .= ' AND actor_user_id = ?';
+        $historyParams[] = $user['user_id'];
         $historySql .=
             " AND (COALESCE(internal_note, '') LIKE ? ESCAPE '!' OR COALESCE(public_summary, '') LIKE ? ESCAPE '!')";
         $term = likePattern(mb_substr(requestText($_GET, 'history_q'), 0, 100));
