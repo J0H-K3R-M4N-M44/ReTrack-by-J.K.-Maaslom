@@ -725,6 +725,49 @@ $pickup = static function (string $version) use ($pdo,$bill,$second): void {
 // Both cashiers open the bill before either records money.
 $firstView = cashBillDetails($pdo,$first,$bill);
 $secondView = cashBillDetails($pdo,$second,$bill);
+
+// A receipt and its audit event are one atomic operation. If the audit sink
+// rejects the event, neither the payment row nor the bill version may change.
+$paymentFailureKey = bin2hex(random_bytes(32));
+$paymentCountBeforeFailure = (int)$pdo->query(
+    'SELECT COUNT(*) FROM repair_bill_payments WHERE bill_id=' . (int)$bill,
+)->fetchColumn();
+$paymentAuditCountBeforeFailure = (int)$pdo->query(
+    "SELECT COUNT(*) FROM audit_events WHERE entity_type='repair_bill' AND entity_id=" .
+    (int)$bill . " AND action='COUNTER_CASH_RECEIVED'",
+)->fetchColumn();
+$billUpdatedAtBeforeFailure = (string)$pdo->query(
+    'SELECT updated_at FROM repair_bills WHERE bill_id=' . (int)$bill,
+)->fetchColumn();
+$paymentAuditTrigger = 'rt_payment_audit_fail_' . substr($run, 0, 8);
+$pdo->exec("CREATE TRIGGER $paymentAuditTrigger BEFORE INSERT ON audit_events FOR EACH ROW
+    BEGIN
+        IF NEW.action = 'COUNTER_CASH_RECEIVED' THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'injected counter payment audit failure';
+        END IF;
+    END");
+try {
+    cashRecordPayment(
+        $pdo, $first['user_id'], $bill, $firstView['version'], '40.00', $paymentFailureKey,
+    );
+    throw new RuntimeException('Expected injected audit failure during counter payment.');
+} catch (PDOException $error) {
+    expectResult(str_contains($error->getMessage(), 'injected counter payment audit failure'),
+        'Unexpected counter payment rollback failure: ' . $error->getMessage());
+} finally {
+    $pdo->exec("DROP TRIGGER IF EXISTS $paymentAuditTrigger");
+}
+expectResult((int)$pdo->query(
+    'SELECT COUNT(*) FROM repair_bill_payments WHERE bill_id=' . (int)$bill,
+)->fetchColumn() === $paymentCountBeforeFailure, 'Failed payment audit must roll back the receipt row.');
+expectResult((int)$pdo->query(
+    "SELECT COUNT(*) FROM audit_events WHERE entity_type='repair_bill' AND entity_id=" .
+    (int)$bill . " AND action='COUNTER_CASH_RECEIVED'",
+)->fetchColumn() === $paymentAuditCountBeforeFailure, 'Failed payment audit must not leave a partial audit event.');
+expectResult((string)$pdo->query(
+    'SELECT updated_at FROM repair_bills WHERE bill_id=' . (int)$bill,
+)->fetchColumn() === $billUpdatedAtBeforeFailure, 'Failed payment audit must roll back the bill version timestamp.');
+
 $firstPaymentKey = bin2hex(random_bytes(32));
 cashRecordPayment($pdo,$first['user_id'],$bill,$firstView['version'],'40.00',$firstPaymentKey);
 // Replay the exact submission with the stale form version and identical idempotency key.
