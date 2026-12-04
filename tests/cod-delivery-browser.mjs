@@ -75,8 +75,7 @@ try {
   await reassign.locator('[name=courier_id]').selectOption(String(fixture.other_courier_id));
   await reassign.getByRole('button', { name: 'Reassign before dispatch' }).click();
   await manager.getByRole('status').getByText('Courier assignment updated', { exact: false }).waitFor();
-  await manager.getByRole('link', { name: 'Open manifest' }).click();
-  await manager.locator('dd').filter({ hasText: 'Other Courier' }).waitFor();
+  await manager.locator('#rt-drawer-body dd').filter({ hasText: 'Other Courier' }).waitFor();
 
   const previousCourier = await login('courier', 360);
   await previousCourier.goto(base + '/admin/deliveries.php');
