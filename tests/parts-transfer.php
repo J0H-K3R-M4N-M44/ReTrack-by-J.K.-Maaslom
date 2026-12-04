@@ -9,6 +9,9 @@ require_once __DIR__ . '/../app/inventory/transfers.php';
 [$manager,$cashier,$cashierTwo,$otherManager,$technician] = $staff;
 $superAdmin=insertFixture($pdo,"INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'ADMIN')",
     ['Platform Super Admin',$run.'-platform-admin@example.test','unused']);
+$courierId=insertFixture($pdo,"INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'COURIER')",
+    ['Assigned courier',$run.'-parts-courier@example.test','unused']);
+stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',[$courierId,$branch]);
 $receivingBranch=insertFixture($pdo,'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
     [$run.'-PART-DEST','Receiving parts branch']);
 $receiverId=insertFixture($pdo,"INSERT INTO users
@@ -39,6 +42,8 @@ $lines=$sku1.',3'."\n".$sku2.',2';
 
 expectRefusal(fn()=>partsTransferDispatch($pdo,$cashier['user_id'],$branch,$receivingBranch,
     $lines,$dispatchNote,true),'branch manager');
+expectRefusal(fn()=>partsTransferDispatch($pdo,$courierId,$branch,$receivingBranch,
+    $lines,$dispatchNote,true),'Branch Manager');
 expectRefusal(fn()=>partsTransferDispatch($pdo,$superAdmin,$branch,$receivingBranch,
     $sku1.',1','Platform admin must not operate branch inventory.',true),'branch manager');
 expectRefusal(fn()=>partsTransferQueue($pdo,$superAdmin,$branch,'',1),'branch manager');
