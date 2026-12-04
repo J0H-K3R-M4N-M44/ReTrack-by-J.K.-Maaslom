@@ -46,14 +46,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($intent === 'review') {
             $formValues = cashPostedValues($pageAction, $_POST);
             cashValidateReview($pageAction, $formValues);
-            if ($pageAction === 'payment') {
-                $currentBill = cashBillDetails($pdo, $user, $pageId);
-                if (cashAmountCents($formValues['amount']) > $currentBill['balance_cents']) {
-                    throw new DomainException('The amount cannot be greater than the current balance due.');
-                }
-                // Reuse this authorized, current bill snapshot for the review response below.
-                $bill = $currentBill;
-            }
             $_SESSION['cash_forms'][$formKey]['values'] = $formValues;
             $formState = $_SESSION['cash_forms'][$formKey];
             $review = true;
@@ -141,7 +133,7 @@ try {
         if (in_array($pageAction, ['issue', 'cancel'], true)) {
             $ticket = cashPageTicket($pdo, $user, $pageId);
         } else {
-            $bill = $bill ?? cashBillDetails($pdo, $user, $pageId);
+            $bill = cashBillDetails($pdo, $user, $pageId);
             $handover = cashHandoverPreview($pdo, $user, (int) $bill['ticket_id']);
         }
     } elseif (isset($_GET['ticket_id']) && ctype_digit(requestText($_GET, 'ticket_id'))) {
@@ -217,6 +209,14 @@ if ($formState && $pageAction !== '') {
         header('Location: cash.php?' . $parameter . '=' . $pageId, true, 303);
         exit();
     }
+}
+
+if ($pageAction === 'payment' && $review && isset($formState['values']) &&
+    cashAmountCents($formState['values']['amount']) > $bill['balance_cents']) {
+    // Validate against the same fresh snapshot used to render and version-check this review.
+    unset($_SESSION['cash_forms'][$formKey]['values'], $formState['values']);
+    $review = false;
+    $error = 'The amount cannot be greater than the current balance due.';
 }
 
 if (in_array($pageAction, ['issue', 'cancel'], true) && !$formState) {
