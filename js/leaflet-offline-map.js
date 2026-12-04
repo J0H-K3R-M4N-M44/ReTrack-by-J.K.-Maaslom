@@ -129,11 +129,14 @@
     };
   }
 
-  async function cacheArea(endpoint, lat, lng) {
+  async function cacheArea(endpoint, lat, lng, csrfToken) {
+    if (typeof csrfToken !== 'string' || csrfToken.length < 32) {
+      throw new Error('A valid session token is required to cache map tiles.');
+    }
     const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ lat, lng, min_zoom: 13, max_zoom: 15 }),
+      body: JSON.stringify({ lat, lng, min_zoom: 13, max_zoom: 15, csrf_token: csrfToken }),
     });
     return res.json();
   }
