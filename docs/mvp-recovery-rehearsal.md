@@ -1,46 +1,73 @@
-# RepairTrack MVP — backup and recovery rehearsal
+# RepairTrack — automated backup and recovery evidence
 
-**Date:** 30 November 2026. **Status:** DISPOSABLE CI REHEARSAL VERIFIED; Windows/XAMPP and production disaster-recovery readiness are NOT certified.
+**Updated:** 4 December 2026  
+**Status:** Disposable CI recovery verified. Windows/XAMPP-specific rehearsal is not a project requirement. No production disaster-recovery capability is claimed.
 
-## What was restored
+## Verified recovery implementation
 
-The job `single-ticket-journey` in `.github/workflows/mvp-stabilization.yml` creates an entire fictional repair lifecycle in `repairtrack_test_journey`. With a server-controlled test-only setting, genuine issued PNG evidence remains in the runner's temporary private directory until restore verification.
+The CI workflow creates a fictional repair lifecycle in a disposable MySQL schema, then exercises `tests/mvp-backup-restore.sh`. The script is deliberately CI-only and refuses to run unless the GitHub Actions disposable-runner guard is present.
 
-`tests/mvp-backup-restore.sh` then:
+The automated recovery check:
 
-1. Requires `GITHUB_ACTIONS=true`, the literal disposable-runner confirmation variable, an exact source database name and a **nonexistent** destination database. It refuses an existing destination, symlinks and missing private folders.
-2. Dumps the source using `mysqldump --single-transaction` with schema, table data, triggers, routines and events; copies the **separate** intake and stock evidence directories into a temporary, nonpublished backup.
-3. Creates `repairtrack_test_restore` as a **new** database, imports SQL and copies both private directories into separate restored locations.
-4. Compares the SQL base-table names and row counts (47 tables in the first passing run), the closed ticket, `WITH_CUSTOMER` custody, the two counter-cash payments totaling PHP 375, and all referenced intake signature/photo filenames.
-5. Computes and compares SHA-256 manifests of the original and restored private files. The stock directory includes a valid **unlinked fictional** image fixture; the DB association of inventory investigation evidence is tested separately by the stock evidence regression.
-6. Removes the restored disposable database, temporary backup and inventory fixture. Source data is never overwritten. **No database dump or private image is uploaded as a CI artifact.**
+1. Requires the exact disposable source schema and a destination schema that does not already exist. It refuses to overwrite a destination.
+2. Dumps schema, data, triggers, routines and events using a consistent transaction snapshot.
+3. Copies the intake and inventory evidence directories separately into a temporary private backup.
+4. Restores SQL into a newly created isolated schema and restores both evidence directories into new locations.
+5. Compares base-table names and row counts, closed-ticket state, customer custody, settled counter-payment totals and database-referenced intake evidence.
+6. Compares SHA-256 manifests for private evidence files.
+7. Removes only the disposable restore schema and temporary CI artifacts. It does not upload database dumps or private evidence as workflow artifacts.
 
-**Observed pass:** [GitHub Actions 44996590305](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/44996590305), on code checkpoint `edf7f462`: source-to-restored 47 base tables, customer custody, settled bill, DB-linked intake files and byte-identical private directories. This first run is historical. The latest branch-head verification is recorded below.
+## Latest completed source checkpoint
 
-## What this does not prove
+The full synthetic single-ticket journey, SQL/private-evidence restore and exact-head workflow group passed on:
 
-- Recovery of a real, live `repairtrack` database or Windows/XAMPP installation.
-- Consistency of a running production system while database transactions and files are changing concurrently. Live backups require a coordinated quiet period/snapshot strategy.
-- Production recovery time and recovery point objectives (RTO/RPO), backup encryption, remote/offsite delivery, retention policy, operator permissions, or database/media corruption recovery.
-- A linked inventory investigation evidence attachment in this **one-ticket** fixture; only its private directory copy/hash is checked here. The separate stock evidence suite covers linked records.
-- Password hashes or device evidence without the original server-held configuration and `intake_hmac_key`. The test config uses a fictional static key; **real secrets must not be included in repository artifacts**.
+`dc3bfd65b1b2f400aff94043fee11013b16c586c`
 
-## Operational recovery checklist (not yet executed)
+- [MVP dashboard usability regression — 47306426539](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47306426539)
+- [Staff activity isolation — 47306426815](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47306426815)
+- [PHP shop workflow checks — 47306426364](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47306426364)
 
-| Stage | Operator acceptance requirement |
-| --- | --- |
-| Preparation | Obtain authorization, identify maintenance/quiet window, verify the selected shop branch/system and exact recovery target; never test on a live original |
-| SQL backup | Capture complete MySQL schema and data with a consistent transaction snapshot, account for concurrent writes and MySQL version |
-| Private files | Back up both configured `intake_storage_path` and `inventory_evidence_path` securely; preserve filenames and access controls |
-| Configuration | Protect `config/config.php`, including original `intake_hmac_key`, separately as secret material; never commit or share it |
-| Protection | Encrypt backup at rest/in transit; verify retention, offsite copy, access logging and private backup permissions |
-| Dry-run restore | Restore SQL to a **new isolated schema** and files to **new private paths** outside `htdocs`; leave source untouched |
-| Validation | Reconcile counts, bills, custody, repair events, signatures/photos and real inventory evidence records; verify authorized views and denied access |
-| Sign-off | Record operator, timestamps, full command/log reference without passwords, restore duration, acceptable data-loss window and explicit approval |
+The restore job compared **56 base tables**, matching names and row counts, the closed ticket, returned custody, the PHP 3,025 payment ledger, database-linked intake evidence and exact private-file SHA-256 hashes.
 
-**Never** paste real credentials into CI or reuse the test script's disposable database names for a production installation. This CI script intentionally refuses to run outside its controlled environment.
+This is repeatable automated evidence for the repository's code and migration path. It is not a test of a live customer database or of backup infrastructure that is not part of this student project.
 
-Related: [Manual user acceptance](mvp-uat-checklist.md) · [End-to-end test report](mvp-test-report.md) · [MVP scope](mvp-stabilization.md).
+## Cross-platform implementation notes
 
+The application runtime uses PHP filesystem APIs (`realpath`, `is_file`, `is_readable`, `is_writable`, `move_uploaded_file`, `DIRECTORY_SEPARATOR`) and PDO MySQL rather than hard-coded Linux-only paths for private evidence. Configuration examples include Windows-style private storage paths.
 
-**Latest current-branch verification:** [GitHub Actions run 46350089072](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350089072), checkpoint `b77f0e0764f4aaabb3f4dcc148a71b55419e2010`, passed all four MVP jobs. Its `single-ticket-journey` job restored **56 tables** with matching names and row counts, a closed ticket, returned custody, a PHP 3,025 payment ledger, database-linked intake evidence and exact private-file SHA-256 hashes. This supersedes the earlier 47/48-table historical runs. It remains a disposable Linux CI rehearsal, not a Windows/XAMPP or production restore.
+Important platform semantics are documented rather than treated as a separate acceptance gate:
+
+- Windows does not enforce Unix `chmod(0600)` or `mkdir(0700)` modes in the same way. On Windows, NTFS ACLs must restrict the private evidence directories to the PHP/Apache service identity and authorized backup operators.
+- The login/tracking attempt limiter uses `sys_get_temp_dir()` and `flock()`; it is a single-host limiter. It is not a distributed limiter for multiple web nodes or shared hosting.
+- The CI restore harness is Bash/GNU-tool based and runs in Linux CI. That test harness is not the application runtime and is not represented as a native Windows backup utility.
+- MySQL/MariaDB version, PHP extensions and database privileges must match the requirements of the selected installation. The runtime requires PDO MySQL, Fileinfo for evidence MIME inspection, and the configured PHP extensions used by the application.
+- Paths must resolve outside both the application directory and the configured document root. A Windows private path such as `C:/repairtrack-private/intake` is supported by the configuration model; its actual ACL is controlled by the host operator.
+
+These are configuration and operating-system differences, not a requirement to conduct a separate XAMPP rehearsal for this EDP project.
+
+## What automated recovery does not prove
+
+- Backup encryption, offsite copies, access logging, rotation, legal retention, RPO/RTO or recovery from a damaged live host.
+- Consistency of a live database and separately changing evidence folders without a coordinated snapshot/quiet-window strategy.
+- Actual permissions on any external Windows or Linux host.
+- Availability of the original server-held configuration and `intake_hmac_key`; real secrets must never be included in CI artifacts.
+- Human usability, accessibility or manual UAT sign-off.
+
+## Safe recovery invariants
+
+For any future operator-run recovery, keep these invariants:
+
+- Never restore over the source database or source evidence directory.
+- Restore into a new isolated schema and new private directories.
+- Preserve the original HMAC key as protected secret material; do not put it in Git or issue comments.
+- Keep private evidence and backups outside the document root.
+- Reconcile table/row counts, financial totals, custody, repair history and evidence hashes before switching an installation to a restored copy.
+- Do not use the CI-only script against a real installation; it intentionally refuses to run outside the disposable GitHub Actions environment.
+
+## Scope decisions
+
+- **Windows/XAMPP rehearsal:** removed as a project requirement. Source portability and automated CI are the acceptance basis for this student project.
+- **Manual UAT:** remains deferred under the project's manpower constraint; automated tests do not claim human usability sign-off.
+- **Production deployment:** not planned or authorized by this recovery evidence. If deployment is later proposed, the owner must separately define actual host backup, permissions, retention and recovery objectives.
+
+Related: [Database privileges and retention](database-privileges-and-retention.md) · [Security register](mvp-deployment-security-register.md) · [MVP test report](mvp-test-report.md).
