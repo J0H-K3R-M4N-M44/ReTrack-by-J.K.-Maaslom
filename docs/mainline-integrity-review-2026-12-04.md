@@ -240,11 +240,11 @@ No merge, deployment, production migration, or live customer-data operation has 
 
 ## Financial exception integration checkpoint — 4 December 2026
 
-**Code checkpoint:** `f8d4e77b5076f39c599f7481fc58084e97abb08e` (maker-checker port and COD regression reconciliation; subsequent capability-gate and contract updates are being tested)  
+**Code checkpoint:** `c26fd329fbd4fee938a802158e5e7c2ad1794840` (maker-checker services, COD regression updates, browser request/review journey and private history authorization hardening)  
 **Branch:** `integrity-review-2026-12-04` · **PR #66 remains draft** · **main remains unchanged**
 
 The reference implementation was not merged wholesale. Its service suffix and dedicated review UI were selectively ported; current-branch cash authorization, COD and payment code were preserved. Direct bill void/correction/refund functions now fail closed. The separate request/approval service uses the existing canonical financial exception capabilities and checks the active assigned branch independently of the UI.
 
 The payment CI failures during this port were actionable integration defects: COD tests still called the now-disabled direct mutators. Those tests were updated to submit/approve requests and explicitly verify active-delivery blocks, post-delivery corrections/refunds and stale duplicate requests. The payment workflow now runs the dedicated maker-checker service mode and a schema contract test; the existing migration regression drops and re-applies the new table against disposable legacy schema.
 
-**Not yet verified:** final exact-head PHP and browser workflow outcomes; concurrent maker/checker race coverage on this integration branch; any live database upgrade. No human UAT, deployment, merge or production migration was performed.
+**Not yet verified:** final exact-head PHP and browser workflow outcomes after the latest authorization/privacy changes; any live database upgrade. No human UAT, deployment, merge or production migration was performed.
