@@ -43,6 +43,14 @@ $pdo->prepare(
 $managerId = (int) $pdo->lastInsertId();
 $pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id,is_default) VALUES (?,?,1)')
     ->execute([$managerId, $branchId]);
+// Branch deactivation must invalidate an already-authenticated session immediately.
+ensure(loginAccount($managerEmail, 'BranchManager2026!'), 'Branch Manager login for branch-deactivation test failed.');
+ensure(currentAccount() !== null, 'Active assigned branch should permit the initial session.');
+$pdo->prepare('UPDATE branches SET is_active=0 WHERE branch_id=?')->execute([$branchId]);
+ensure(currentAccount() === null, 'Deactivating an assigned branch must invalidate an existing staff session.');
+$pdo->prepare('UPDATE branches SET is_active=1 WHERE branch_id=?')->execute([$branchId]);
+ensure(loginAccount($managerEmail, 'BranchManager2026!'), 'Branch Manager must be able to sign in after branch reactivation.');
+ensure(currentAccount() !== null, 'Reactivated assigned branch should permit a fresh session.');
 $legacyManagerEmail = 'legacy.branch.manager.' . bin2hex(random_bytes(3)) . '@example.test';
 $pdo->prepare(
     "INSERT INTO users (full_name,email,password_hash,role) VALUES ('Legacy Branch Manager',?,?, 'MANAGER')",
