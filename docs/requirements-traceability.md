@@ -1,7 +1,7 @@
 # Requirements traceability — working audit
 
 Audit branch: `integrity-review-2026-12-04`  
-Status date: 4 December 2026 · current branch head at this audit: `63b5dbb7d9ec5468a5c0a52410ed9159ae65128e`. Required integrity CI passed on that exact SHA in [run 47354653019](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47354653019). Focused workflow evidence from earlier commits is historical and is not represented as a pass on this latest SHA.
+Status date: 4 December 2026 · application/source checkpoint reviewed: `63b5dbb7d9ec5468a5c0a52410ed9159ae65128e`. Required integrity CI passed on that exact source SHA in [run 47354653019](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47354653019). Subsequent commits in this documentation reconciliation update documentation only; they do not change application code. Focused workflow evidence from earlier commits is historical and is not represented as a pass on the reviewed source SHA.
 
 This is a source/documentation-backed working audit, not a production acceptance certificate. “Implemented” means the workflow is represented in the current branch's application and supporting tests/docs; it does not imply production readiness. Browser/DB verification is called out separately where evidence is known.
 
