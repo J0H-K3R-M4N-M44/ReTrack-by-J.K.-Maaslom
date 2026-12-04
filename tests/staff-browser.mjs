@@ -120,6 +120,42 @@ try {
     assert([403, 404].includes(response.status()),
       'Technician direct access must be denied server-side: ' + route + ' (got ' + response.status() + ')');
   }
+  // Exercise direct route authorization as each remaining operational role using
+  // the isolated synthetic demo identities, not navigation visibility.
+  const roleDeniedRoutes = {
+    'demo.user2@example.test': [
+      'dashboard.php', 'branches.php', 'mail_outbox.php',
+    ],
+    'demo.user3@example.test': [
+      'dashboard.php', 'branches.php', 'mail_outbox.php', 'cash-exceptions.php',
+      'inventory.php', 'stocktaking.php', 'parts_transfers.php',
+      'acquisition_costs.php', 'staff.php',
+    ],
+    'demo.user5@example.test': [
+      'dashboard.php', 'branches.php', 'mail_outbox.php', 'cash-exceptions.php',
+      'cash.php', 'inventory.php', 'stocktaking.php', 'parts_transfers.php',
+      'acquisition_costs.php', 'staff.php', 'quote.php', 'intake_create.php',
+    ],
+    'demo.user6@example.test': [
+      'dashboard.php', 'branches.php', 'mail_outbox.php', 'cash-exceptions.php',
+      'cash.php', 'inventory.php', 'stocktaking.php', 'parts_transfers.php',
+      'acquisition_costs.php', 'staff.php', 'quote.php', 'intake_create.php',
+      'device.php', 'ticket.php?id=1', 'reports.php',
+    ],
+  };
+  for (const [email, routes] of Object.entries(roleDeniedRoutes)) {
+    const rolePage = await pageFor();
+    await login(rolePage, email, 'DemoRepair2026!');
+    await rolePage.waitForURL('**/staff_home.php');
+    for (const route of routes) {
+      const response = await rolePage.request.get(url + '/admin/' + route);
+      assert([403, 404].includes(response.status()),
+        'Wrong-role direct GET must be denied for ' + email + ': ' + route +
+        ' (got ' + response.status() + ')');
+    }
+    await rolePage.context().close();
+  }
+
   await page.locator('#staff-search').fill('browser.staff@example.test');
   await page.getByRole('button', { name: 'Filter staff' }).click();
   await page.getByRole('link', { name: 'Manage Browser Staff' }).click();
