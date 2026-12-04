@@ -414,7 +414,7 @@ jobs:
               'host' => '127.0.0.1',
               'database' => 'repairtrack_test_admin',
               'username' => 'repairtrack_admin_test',
-              'password' => '',
+              'password'=>'',
               'migration_username' => 'repairtrack_admin_test',
               'migration_password' => '',
               'intake_storage_path' => getenv('RUNNER_TEMP') . '/admin-intake',
