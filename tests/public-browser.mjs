@@ -175,6 +175,8 @@ try {
   await page.locator('[name=password]').fill(['ConsoleDemo', '2026!'].join(''));
   await page.getByRole('button', { name: 'Login', exact: true }).click();
   await page.waitForURL('**/staff_home.php');
+  console.log('Manager workspace role:', await page.locator('.rt-side-user small').innerText());
+  console.log('Manager primary navigation:', await page.getByRole('navigation', { name: 'Primary navigation' }).innerText());
   await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Repair queue', exact: true }).click();
   await page.locator('#queue-status').selectOption('DIAGNOSING');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
