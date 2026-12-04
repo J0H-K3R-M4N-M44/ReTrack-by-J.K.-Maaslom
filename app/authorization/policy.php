@@ -77,6 +77,7 @@ function rtRoleCapabilities(): array
             'billing.pickup.complete',
             'finance.exception.request',
             'delivery.remittance.receive',
+            'cash.report.view',
         ],
         RT_ROLE_TECHNICIAN => [
             'branch.operations.view',
@@ -87,6 +88,7 @@ function rtRoleCapabilities(): array
             'repair.parts.install',
             'repair.test',
             'quote.technical.prepare',
+            'repair.own_reports.view',
         ],
         RT_ROLE_COURIER => [
             'delivery.assigned.view',
