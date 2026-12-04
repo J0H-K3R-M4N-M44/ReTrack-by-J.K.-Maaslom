@@ -129,6 +129,22 @@ try {
     $otherOpen = $ticket('market', '-17 days');
     $device($otherOpen, 1, 'peer', null, null, 'RECEIVED');
     $bill($otherOpen, '2.37');
+
+    // Open balance must use the latest approved correction and add back recorded refunds.
+    $adjustedTicket = $ticket('market', '-3 days');
+    $adjustedBill = $bill($adjustedTicket, '100.00');
+    $pay($adjustedBill, '60.00', '+1 day');
+    $pdo->prepare("INSERT INTO repair_bill_changes
+        (bill_id, change_type, amount, reason, actor_user_id, created_at)
+        VALUES (?, 'CORRECTION', '90.00', 'First approved correction.', ?, ?),
+               (?, 'CORRECTION', '80.00', 'Latest approved correction.', ?, ?),
+               (?, 'REFUND', '10.00', 'Approved partial refund.', ?, ?)")
+        ->execute([
+            $adjustedBill, $staff['manager']['user_id'], $at('+1 day'),
+            $adjustedBill, $staff['manager']['user_id'], $at('+1 day'),
+            $adjustedBill, $staff['manager']['user_id'], $at('+1 day'),
+        ]);
+
     $voided = $bill($ticket('market', '-15 days'), '2.00', 'PHP', 'VOIDED');
     $pay($voided, '0.10', '+5 days');
     $pay($voided, '1.90', '+7 days'); // Exactly midnight of the next reporting period.
@@ -203,11 +219,11 @@ try {
     checkReport(consoleCanViewReports($staff['intake']), 'Merged Intake Agent identity retains Front Desk cash reporting');
     checkReport(loadStaffReport($pdo, $staff['intake'], $period, $market)['totals'] === $cash['totals'],
         'Front Desk legacy aliases receive the same branch-scoped cash report');
-    checkReport($cash['totals'] === ['cash_cents' => 100020, 'payments' => 3, 'returned' => 2], 'Exact gross receipts without joining devices or currencies');
-    checkReport($cash['balance'] === ['bills' => 2, 'cents' => 9000], 'Current balances include old partial payments and unpaid bills');
+    checkReport($cash['totals'] === ['cash_cents' => 106020, 'payments' => 4, 'returned' => 2], 'Exact gross receipts without joining devices or currencies');
+    checkReport($cash['balance'] === ['bills' => 3, 'cents' => 12000], 'Current balances include old partial payments and unpaid bills');
     $firstDay = $period['start']->format('Y-m-d');
     $nextDay = $period['start']->modify('+1 day')->format('Y-m-d');
-    checkReport($cash['daily'][$firstDay]['cash_cents'] === 42005 && $cash['daily'][$nextDay]['cash_cents'] === 58005,
+    checkReport($cash['daily'][$firstDay]['cash_cents'] === 42005 && $cash['daily'][$nextDay]['cash_cents'] === 118005,
         'Payments one second apart straddle Philippine midnight');
     checkReport(staffReportValue('cash_cents', 100020) === '₱1,000.20', 'Peso formatting preserves centavos');
     foreach (['7' => 7, '30' => 6, '90' => 6] as $days => $bars) {
