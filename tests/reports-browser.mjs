@@ -180,8 +180,9 @@ try {
   assert.equal(await mobile.getByText('Cash collected', { exact: true }).count(), 0,
     'Financial KPI must not imply a signed cash drawer close or net cash figure');
   assert.equal(await mobile.locator('.report-balance').innerText(), '₱90.00');
-  await mobile.getByLabel('Reporting period').focus();
-  assert.notEqual(await mobile.getByLabel('Reporting period').evaluate(el => getComputedStyle(el).outlineStyle), 'none',
+  await mobile.locator('h1').focus();
+  await mobile.keyboard.press('Tab');
+  assert.notEqual(await mobile.evaluate(() => getComputedStyle(document.activeElement).outlineStyle), 'none',
     'Keyboard focus indicator is visible on report filters');
   const point = mobile.locator('.report-point').first();
   await point.locator('summary').tap();
