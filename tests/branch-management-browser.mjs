@@ -51,8 +51,8 @@ try {
   await page.locator('[name=address]').fill('Sogod, Southern Leyte');
   await page.locator('[name=phone]').fill('+63 900 000 0000');
   await page.locator('[name=email]').fill('qa.branch@example.test');
-  await page.locator('[name=latitude]').fill('10.0000000');
-  await page.locator('[name=longitude]').fill('124.0000000');
+  await page.locator('[name=latitude]').fill('10.0100000');
+  await page.locator('[name=longitude]').fill('124.0100000');
   // Bypass browser-only number constraints to exercise the server-side range validator.
   await page.locator('form.staff-form').evaluate((form) => { form.noValidate = true; });
   await page.locator('[name=latitude]').fill('91');
@@ -60,8 +60,8 @@ try {
   await page.getByRole('button', { name: 'Review branch' }).click();
   await page.getByRole('alert').getByText('Latitude must be -90 to 90 and longitude -180 to 180.').waitFor();
   await page.screenshot({ path: 'branch-invalid-coordinates-1440.png', fullPage: true });
-  await page.locator('[name=latitude]').fill('10.0000000');
-  await page.locator('[name=longitude]').fill('124.0000000');
+  await page.locator('[name=latitude]').fill('10.0100000');
+  await page.locator('[name=longitude]').fill('124.0100000');
   await page.screenshot({ path: 'branch-create-dialogue-1440.png', fullPage: true });
   await page.getByRole('button', { name: 'Review branch' }).click();
   await page.getByRole('heading', { name: 'Review branch profile' }).waitFor();
