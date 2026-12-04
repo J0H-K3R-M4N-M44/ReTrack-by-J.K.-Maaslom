@@ -178,22 +178,12 @@ try {
   console.log('Manager workspace role:', await page.locator('.rt-side-user small').innerText());
   const primaryNavigation = page.locator('.rt-side nav').first();
   console.log('Manager primary navigation:', await primaryNavigation.innerText());
-  // The desktop sidebar can start in its collapsed rail state. Expand it before
-  // asserting that a navigation destination is interactable.
-  const railToggle = page.locator('#rt-rail');
-  if (!(await primaryNavigation.locator('a').filter({ hasText: 'Repair queue' }).isVisible())) {
-    // The rail control is visually suppressed in some desktop workspace states,
-    // but its click handler still controls the collapsed sidebar state.
-    await railToggle.evaluate(element => element.click());
-    await page.waitForFunction(() => {
-      const side = document.querySelector('.rt-side');
-      const link = [...(side?.querySelectorAll('a') || [])]
-        .find(anchor => anchor.textContent.includes('Repair queue'));
-      return Boolean(side && side.getBoundingClientRect().width >= 100 &&
-        link && getComputedStyle(link).visibility !== 'hidden' && link.getBoundingClientRect().width > 0);
-    });
-  }
-  await primaryNavigation.locator('a').filter({ hasText: 'Repair queue' }).click();
+  // The rail may display icons only at this viewport, but its links remain
+  // real navigation targets. Exercise the destination directly instead of
+  // asserting that the sidebar must expand first.
+  const repairQueueLink = primaryNavigation.locator('a').filter({ hasText: 'Repair queue' });
+  await repairQueueLink.waitFor({ state: 'visible' });
+  await repairQueueLink.click();
   await page.locator('#queue-status').selectOption('DIAGNOSING');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   assert.equal(new URL(page.url()).searchParams.get('status'), 'DIAGNOSING');
