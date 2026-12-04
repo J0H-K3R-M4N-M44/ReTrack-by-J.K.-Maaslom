@@ -76,8 +76,11 @@ try {
         header('Location: ' . $redirectUrl, true, 303);
         exit();
     }
-    $runs = $user['role'] === 'CASHIER' ? [] : deliveryRunList($pdo, $user);
-    $remittances = in_array($user['role'], ['ADMIN', 'MANAGER', 'CASHIER'], true)
+    $canViewRuns = deliveryCanManage($user) || rtRoleHasCapability((string) $user['role'], 'delivery.assigned.view');
+    $canReceiveRemittance = rtRoleHasCapability((string) $user['role'], 'delivery.remittance.receive');
+    $canReviewRemittance = rtRoleHasCapability((string) $user['role'], 'delivery.remittance.review');
+    $runs = $canViewRuns ? deliveryRunList($pdo, $user) : [];
+    $remittances = ($canReceiveRemittance || $canReviewRemittance)
         ? deliveryRemittanceQueue($pdo, $user) : [];
     $couriers = [];
     if (deliveryCanManage($user)) {
@@ -97,7 +100,7 @@ try {
     $returnLocations = [];
     $alternateCouriers = [];
     $runId = (int) requestText($_GET, 'run_id');
-    if ($runId > 0 && $user['role'] !== 'CASHIER') {
+    if ($runId > 0 && $canViewRuns) {
         $selectedRun = deliveryRunDetails($pdo, $user, $runId);
         if (deliveryCanManage($user)) {
             $alternateCouriers = array_values(array_filter(
@@ -170,9 +173,9 @@ $currentSection = 'deliveries';
 </section>
 <?php endif; ?>
 
-<?php if ($user['role'] !== 'CASHIER'): ?>
+<?php if ($canViewRuns): ?>
 <section class="dashboard-card rt-card">
-<h2><?= $user['role'] === 'COURIER' ? 'My assigned delivery runs' : 'Branch delivery runs' ?></h2>
+<h2><?= rtRoleHasCapability((string) $user['role'], 'delivery.assigned.view') ? 'My assigned delivery runs' : 'Branch delivery runs' ?></h2>
 <?php if (!$runs): ?><p>No customer delivery runs are assigned yet.</p><?php else: ?>
 <div class="staff-table-wrap"><table>
 <thead><tr><th>Run</th><th>Ticket</th><th>Courier</th><th>Status</th><th>Devices</th><th>Destination</th><th>Action</th></tr></thead>
@@ -190,7 +193,7 @@ $currentSection = 'deliveries';
 </section>
 <?php endif; ?>
 
-<?php if (in_array($user['role'], ['ADMIN', 'MANAGER', 'CASHIER'], true)): ?>
+<?php if ($canReceiveRemittance || $canReviewRemittance): ?>
 <section class="dashboard-card rt-card">
 <h2>Courier cash remittances</h2>
 <?php if (!$remittances): ?><p>No courier cash remittances are waiting for review.</p><?php else: ?>
@@ -201,16 +204,16 @@ $currentSection = 'deliveries';
 <td data-label="Expected">₱<?= h($remittance['expected_amount']) ?></td>
 <td data-label="Counted"><?= $remittance['counted_amount'] === null ? '—' : '₱' . h($remittance['counted_amount']) ?></td>
 <td data-label="Status"><?= h($remittance['remittance_status']) ?></td><td data-label="Action">
-<?php if ($remittance['remittance_status'] === 'PENDING' && $user['role'] !== 'COURIER'): ?>
+<?php if ($remittance['remittance_status'] === 'PENDING' && $canReceiveRemittance): ?>
 <form method="post" class="console-form"><input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
 <input type="hidden" name="action" value="remit"><input type="hidden" name="run_id" value="<?= (int) $remittance['delivery_run_id'] ?>">
 <label>Cash counted (PHP)<input name="counted_amount" inputmode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" required></label>
 <label>Variance reason (required if different)<input name="variance_reason" maxlength="500"></label><button class="secondary-btn">Receive cash</button></form>
-<?php elseif ($remittance['remittance_status'] === 'RECEIVED' && deliveryCanManage($user)): ?>
+<?php elseif ($remittance['remittance_status'] === 'RECEIVED' && $canReviewRemittance): ?>
 <form method="post" class="console-form"><input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
 <input type="hidden" name="action" value="review-remittance"><input type="hidden" name="run_id" value="<?= (int) $remittance['delivery_run_id'] ?>">
 <label>Independent review note<input name="review_note" maxlength="500" required></label><button class="secondary-btn">Review remittance</button></form>
-<?php elseif ($remittance['remittance_status'] === 'REVIEWED' && deliveryCanManage($user) &&
+<?php elseif ($remittance['remittance_status'] === 'REVIEWED' && $canReviewRemittance &&
     $remittance['expected_amount'] !== $remittance['counted_amount'] && !$remittance['resolution_decision']): ?>
 <form method="post" class="console-form"><input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
 <input type="hidden" name="action" value="resolve-remittance"><input type="hidden" name="run_id" value="<?= (int) $remittance['delivery_run_id'] ?>">
@@ -366,7 +369,7 @@ document.addEventListener('DOMContentLoaded', () => {
     <strong>Delivery route &amp; GPS map</strong>
     <div class="rt-map-actions">
       <button type="button" class="secondary-btn" id="run-map-mode-btn">Offline mode: Off</button>
-      <?php if ($user['role'] === 'COURIER' && in_array($selectedRun['run_status'], ['DISPATCHED', 'IN_PROGRESS'], true)): ?>
+      <?php if (rtRoleHasCapability((string) $user['role'], 'delivery.run.execute') && in_array($selectedRun['run_status'], ['DISPATCHED', 'IN_PROGRESS'], true)): ?>
         <button type="button" class="primary-btn" id="courier-start-gps">Start live GPS tracking</button>
         <button type="button" class="secondary-btn" id="courier-stop-gps" hidden>Stop tracking</button>
         <button type="button" class="secondary-btn" id="courier-test-pin">Send test pin</button>
@@ -376,7 +379,7 @@ document.addEventListener('DOMContentLoaded', () => {
   <div id="run-delivery-map" class="rt-map-canvas"
        data-ticket-id="<?= (int) $selectedRun['ticket_id'] ?>"
        data-run-id="<?= (int) $selectedRun['delivery_run_id'] ?>"
-       data-can-post="<?= ($user['role'] === 'COURIER' && in_array($selectedRun['run_status'], ['DISPATCHED', 'IN_PROGRESS'], true)) ? '1' : '0' ?>"></div>
+       data-can-post="<?= (rtRoleHasCapability((string) $user['role'], 'delivery.run.execute') && in_array($selectedRun['run_status'], ['DISPATCHED', 'IN_PROGRESS'], true)) ? '1' : '0' ?>"></div>
   <p class="rt-map-status" id="run-delivery-status">Loading map...</p>
 </div>
 <script>
@@ -554,7 +557,7 @@ document.addEventListener('DOMContentLoaded', () => {
 <button class="secondary-btn">Confirm physical return</button>
 </form>
 <?php endif; ?>
-<?php if ($user['role'] === 'COURIER' && $selectedRun['run_status'] === 'ASSIGNED'): ?>
+<?php if (rtRoleHasCapability((string) $user['role'], 'delivery.run.execute') && $selectedRun['run_status'] === 'ASSIGNED'): ?>
 <form method="post"><input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
 <input type="hidden" name="action" value="dispatch"><input type="hidden" name="run_id" value="<?= (int) $selectedRun['delivery_run_id'] ?>">
 <button class="primary-btn">Dispatch run</button></form>
@@ -571,7 +574,7 @@ document.addEventListener('DOMContentLoaded', () => {
 <?php if ($attempt['note']): ?> — <?= h($attempt['note']) ?><?php endif; ?></li>
 <?php endforeach; ?></ul>
 <?php endif; ?>
-<?php if ($user['role'] === 'COURIER' && in_array($selectedRun['run_status'], ['DISPATCHED','IN_PROGRESS'], true)): ?>
+<?php if (rtRoleHasCapability((string) $user['role'], 'delivery.run.execute') && in_array($selectedRun['run_status'], ['DISPATCHED','IN_PROGRESS'], true)): ?>
 <h3>Record delivery attempt</h3>
 <form method="post" class="console-form">
 <input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
