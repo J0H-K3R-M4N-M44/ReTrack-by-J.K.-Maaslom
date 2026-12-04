@@ -31,4 +31,44 @@ if (DIRECTORY_SEPARATOR !== '\\') {
     }
 }
 
-echo "PASS: limiter storage is a real private directory with private regular counter files.\n";
+
+$now = time();
+$expiredPath = $folder . DIRECTORY_SEPARATOR . hash('sha256', 'expired-regression') . '.json';
+$freshPath = $folder . DIRECTORY_SEPARATOR . hash('sha256', 'fresh-regression') . '.json';
+$invalidPath = $folder . DIRECTORY_SEPARATOR . hash('sha256', 'invalid-regression') . '.json';
+$unrelatedPath = $folder . DIRECTORY_SEPARATOR . 'keep-this.tmp';
+$symlinkPath = $folder . DIRECTORY_SEPARATOR . hash('sha256', 'symlink-regression') . '.json';
+
+file_put_contents($expiredPath, json_encode(['count' => 4, 'until' => $now - 1]));
+file_put_contents($freshPath, json_encode(['count' => 2, 'until' => $now + 900]));
+file_put_contents($invalidPath, '{not-json');
+file_put_contents($unrelatedPath, 'keep');
+
+$symlinkCreated = @symlink($freshPath, $symlinkPath);
+$lockPath = $folder . DIRECTORY_SEPARATOR . '.cleanup.lock';
+$lock = fopen($lockPath, 'c+');
+if (!$lock || !flock($lock, LOCK_EX)) {
+    throw new RuntimeException('Could not acquire limiter cleanup lock for regression.');
+}
+try {
+    $removed = loginAttemptCleanupExpired($folder, $now);
+} finally {
+    flock($lock, LOCK_UN);
+    fclose($lock);
+}
+
+if ($removed !== 1 || file_exists($expiredPath)) {
+    throw new RuntimeException('Cleanup did not remove exactly the expired counter.');
+}
+if (!file_exists($freshPath) || !file_exists($invalidPath) || !file_exists($unrelatedPath)) {
+    throw new RuntimeException('Cleanup removed a fresh, malformed or unrelated file.');
+}
+if ($symlinkCreated && !is_link($symlinkPath)) {
+    throw new RuntimeException('Cleanup followed or removed a symlinked counter.');
+}
+if (LOGIN_THROTTLE_MAX_COUNTER_FILES !== 2048 ||
+    LOGIN_THROTTLE_CLEANUP_THRESHOLD >= LOGIN_THROTTLE_MAX_COUNTER_FILES) {
+    throw new RuntimeException('Limiter counter storage bounds are not configured safely.');
+}
+
+echo "PASS: limiter storage permissions, bounded expired-counter cleanup and symlink-safe retention.\\n";
