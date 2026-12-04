@@ -50,7 +50,7 @@ $users = [];
 foreach ([
     ['MANAGER', 'Manager'],
     ['COURIER', 'Courier'],
-    ['CASHIER', 'Cashier'],
+    ['FRONT_DESK', 'Cashier'],
     ['COURIER', 'Other courier'],
 ] as [$role, $label]) {
     $id = codInsert($pdo,
@@ -79,7 +79,8 @@ codAssert(deliveryCanManage($manager), 'Branch Manager must retain delivery mana
 codAssert(!deliveryCanManage(['role' => 'ADMIN']), 'Super Admin must not inherit branch delivery management.');
 codAssert(rtRoleHasCapability($courier['role'], 'delivery.run.execute'), 'Courier must retain delivery execution.');
 codAssert(!rtRoleHasCapability($manager['role'], 'delivery.cod.collect'), 'Branch Manager must not collect courier COD.');
-codAssert(rtRoleHasCapability($cashier['role'], 'delivery.remittance.receive'), 'Legacy Cashier must map to Front Desk remittance receiving.');
+codAssert(rtRoleHasCapability($cashier['role'], 'delivery.remittance.receive'), 'Canonical Front Desk must receive courier remittances.');
+codAssert(rtRoleHasCapability('CASHIER', 'delivery.remittance.receive'), 'Legacy Cashier alias must retain Front Desk remittance receiving.');
 codAssert(!rtRoleHasCapability($cashier['role'], 'delivery.remittance.review'), 'Front Desk must not independently review remittances.');
 codAssert(rtRoleHasCapability($manager['role'], 'delivery.remittance.review'), 'Branch Manager must review remittances.');
 $unassignedCourier = codInsert($pdo,
