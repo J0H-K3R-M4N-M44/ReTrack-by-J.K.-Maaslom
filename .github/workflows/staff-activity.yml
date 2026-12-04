@@ -51,7 +51,7 @@ jobs:
           <?php
           return ['host' => '127.0.0.1', 'database' => 'repairtrack_test_activity',
               'username' => 'root', 'migration_username' => 'root',
-            'migration_password' => getenv('MYSQL_PWD'), 'password' => getenv('MYSQL_PWD')];
+            'migration_password' => 'root', 'password' => getenv('MYSQL_PWD')];
           PHP
           php tests/staff-activity.php
       - name: Verify signed-in desktop and mobile inboxes
@@ -98,7 +98,7 @@ jobs:
           <?php
           return ['host' => '127.0.0.1', 'database' => 'repairtrack_test_intake',
               'username' => 'root', 'migration_username' => 'root',
-            'migration_password' => getenv('MYSQL_PWD'), 'password' => getenv('MYSQL_PWD'),
+            'migration_password' => 'root', 'password' => getenv('MYSQL_PWD'),
               'intake_storage_path' => getenv('RUNNER_TEMP') . '/intake',
               'intake_hmac_key' => str_repeat('ab', 32),
               'app_url' => 'http://127.0.0.1:8742'];
@@ -177,7 +177,7 @@ jobs:
               'host' => '127.0.0.1',
               'database' => 'repairtrack_test_qa',
               'username' => 'root', 'migration_username' => 'root',
-            'migration_password' => getenv('MYSQL_PWD'),
+            'migration_password' => 'root',
               'password' => getenv('MYSQL_PWD'),
           ];
           PHP
@@ -336,7 +336,7 @@ jobs:
               'host' => '127.0.0.1',
               'database' => 'repairtrack_test_staff_governance',
               'username' => 'root', 'migration_username' => 'root',
-            'migration_password' => getenv('MYSQL_PWD'),
+            'migration_password' => 'root',
               'password' => getenv('MYSQL_PWD'),
               'app_url' => 'http://127.0.0.1:8743',
           ];
