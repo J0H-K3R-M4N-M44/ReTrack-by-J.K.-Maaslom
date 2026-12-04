@@ -77,3 +77,19 @@ No consolidated inventory movement report or complete on-hand asset valuation ha
 ### Phase 3 disposition
 
 Report calculation, access scope, navigation, filter/pagination behavior, empty states, responsive layout and report-page keyboard/semantic checks now have automated acceptance coverage in the branch CI workflow. Remaining limitations are the absent consolidated inventory report, no complete asset valuation, no net counter-cash report, no repair-start-to-completion metric, and no manual screen-reader/contrast assessment. Do not close #73 until the latest browser workflow passes and the broader operational-screen accessibility/responsive evidence is reconciled with the approved EDP requirements.
+
+### Dashboard source reconciliation
+
+The report regression now also loads the administrator dashboard from the same synthetic fixture and independently compares dashboard metrics and paged-list totals to source SQL:
+
+- Active repairs against issued device rows in active assigned branches, excluding draft/completed/cancelled states.
+- Active technician accounts against technicians sharing at least one active branch assignment.
+- Pending intake KPI and draft-list total against branch-scoped draft tickets.
+- Tickets issued today against UTC bounds derived from the current Asia/Manila calendar day.
+- Workbench queue total against issued device rows in assigned active branches.
+- Customer roster total against distinct customers with tickets in assigned active branches.
+- Search pagination clamps oversized requested page numbers to the final page.
+
+These assertions passed in the `unread-counts` job of Staff activity run [47365300656](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47365300656). The job also passed the existing staff-report calculations and migration checks. This is synthetic fixture evidence; it does not imply production dashboard data was accessed.
+
+The report browser suite initially failed on an invalid test assumption that `staff_home.php?view=reports` was a report redirect. Source review showed the supported legacy redirect is `dashboard.php?tab=reports`; the test was corrected to exercise that actual route. The corrected browser run is pending and the initial failure remains recorded as a test-harness failure, not a product regression.
