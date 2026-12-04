@@ -237,6 +237,7 @@ try {
   // Five customer writes per tracking token are allowed in the 15-minute window.
   const portalCsrf = await customerPage.locator('input[name=csrf_token]').first().inputValue();
   const fifthWrite = await customerContext.request.post(base + '/track.php', {
+    maxRedirects: 0,
     form: {
       csrf_token: portalCsrf,
       action: 'create_interaction',
@@ -249,6 +250,7 @@ try {
   });
   assert.equal(fifthWrite.status(), 303, 'Fifth customer write should still be allowed');
   const sixthWrite = await customerContext.request.post(base + '/track.php', {
+    maxRedirects: 0,
     form: {
       csrf_token: portalCsrf,
       action: 'create_interaction',
