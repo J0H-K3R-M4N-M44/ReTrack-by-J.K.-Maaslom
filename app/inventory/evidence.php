@@ -80,6 +80,66 @@ function stockEvidenceInspect(string $path): array
     ];
 }
 
+/**
+ * Require a successful ClamAV scan before an uploaded PDF can be persisted.
+ * The command is passed as an argument array (never through a shell), and
+ * missing/unavailable scanners fail closed. This does not sanitize/rewrite PDFs.
+ */
+function stockEvidenceScanPdf(string $path, ?string $scannerBinary = null): void
+{
+    if (!is_file($path) || is_link($path) || !is_readable($path)) {
+        throw new DomainException('The PDF evidence file is unavailable for scanning.');
+    }
+
+    if ($scannerBinary === null) {
+        $configured = getenv('REPAIRTRACK_CLAMSCAN_BINARY');
+        if (is_string($configured) && trim($configured) !== '') {
+            $scannerBinary = trim($configured);
+        } else {
+            $config = require __DIR__ . '/../../config/config.php';
+            $scannerBinary = is_string($config['clamav_binary'] ?? null)
+                ? trim($config['clamav_binary'])
+                : '';
+        }
+    }
+    if ($scannerBinary === '') {
+        throw new RuntimeException('PDF uploads are disabled until a ClamAV scanner is configured.');
+    }
+    if (!function_exists('proc_open')) {
+        throw new RuntimeException('PDF uploads are disabled because PHP process execution is unavailable.');
+    }
+
+    $pipes = [];
+    $process = @proc_open(
+        [$scannerBinary, '--no-summary', '--infected', '--', $path],
+        [
+            0 => ['pipe', 'r'],
+            1 => ['pipe', 'w'],
+            2 => ['pipe', 'w'],
+        ],
+        $pipes,
+        null,
+        null,
+        ['bypass_shell' => true],
+    );
+    if (!is_resource($process)) {
+        throw new RuntimeException('The configured ClamAV scanner could not be started.');
+    }
+
+    fclose($pipes[0]);
+    $stdout = stream_get_contents($pipes[1]);
+    $stderr = stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    $exitCode = proc_close($process);
+
+    if ($exitCode !== 0) {
+        // Do not return scanner output to the browser; it may contain local paths.
+        error_log('RepairTrack PDF malware scan rejected or failed; exit code ' . $exitCode);
+        throw new DomainException('The PDF did not pass malware scanning. Upload was rejected.');
+    }
+}
+
 function stockEvidenceCase(PDO $pdo, string $type, int $id): array
 {
     if ($id <= 0 || !in_array($type, ['LOSS', 'RECOVERY'], true)) {
@@ -229,6 +289,9 @@ function stockEvidenceUpload(PDO $pdo, int $actor, string $type, int $caseId, ar
     }
     @chmod($path,0600);
     try {
+        if ($details['mime'] === 'application/pdf') {
+            stockEvidenceScanPdf($path);
+        }
         return stockEvidenceSaveStaged($pdo,$actor,$type,$caseId,$path,$name,$details);
     } catch (Throwable $error) {
         if (is_file($path) && !is_link($path)) @unlink($path);
