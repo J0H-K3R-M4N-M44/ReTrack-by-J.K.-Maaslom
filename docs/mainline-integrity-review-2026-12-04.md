@@ -7,7 +7,7 @@
 
 ## Executive result
 
-**Mainline is not yet verified against the approved role and financial-control model.** The latest main commit message describes a Front Desk consolidation and Super Admin / Branch Manager separation, but the inspected PHP and schema still implement the legacy role model. A separate role-model branch contains a canonical capability policy, compatibility migration and additional financial exception work, but it has a separate root history and must not be bulk-merged into main.
+**Mainline is not yet verified against the approved role and financial-control model.** The latest main commit message describes a Front Desk consolidation and Super Admin / Branch Manager separation, but the inspected PHP and schema still implement the legacy role model. The working integration branch has selectively ported the canonical capability policy, compatibility migration and financial exception controls from the separate role-model history. The histories remain separate; do not bulk-merge or merge this draft PR into main until exact-head verification is complete.
 
 Do not treat this review as a production acceptance certificate. The review branch now contains a non-enforcing canonical role/capability policy, additive compatibility schema, regression contracts, and a migration dependency sequencing repair. No existing controller or domain service has been switched to the new policy; the mainline runtime authorization behavior remains unchanged.
 
@@ -50,10 +50,10 @@ GitHub Actions run [47104978657](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J
 - Disposable MySQL preparation succeeded.
 - PHP payment/pickup and migration regression step succeeded.
 - Chrome workflow failed during the cross-branch transfer/evidence journey.
-- The server log shows `partsValuationHistory()` rejecting the actor because it is not a Branch Manager assigned to either endpoint branch. The browser fixture uses the legacy Admin identity for an operational transfer/valuation view, while the approved model deliberately excludes Super Admin from branch operations.
+- The earlier server-log failure came from a browser fixture using the legacy Admin/Super Admin identity for an operational transfer/valuation view. The fixture was corrected to use explicitly assigned Branch Managers; unauthorized financial-loss history now returns a generic unavailable response.
 - Related transfer route/service gates still contain legacy `ADMIN` / `MANAGER` checks. This is an authorization integration/test-fixture mismatch, not evidence that Super Admin should be granted the operation.
 
-The failure must be corrected by completing the branch-scoped Branch Manager route/service gates and using explicitly assigned Branch Manager actors in the browser journey—not by weakening the authorization boundary.
+This is now corrected in the service and disposable regression fixtures without weakening the authorization boundary.
 
 ### 5. Mainline CI evidence gap
 
@@ -104,7 +104,7 @@ Remaining service coverage is still incomplete: inventory beyond loss valuation,
 
 `partsValuationDecide()` now requires the explicit `inventory.exception.approve` capability and an active assignment to the source branch. The existing separation-of-duties checks remain intact: the approver cannot be the transfer initiator, loss reporter, operational loss reviewer or valuation preparer. `partsValuationHistory()` now requires `inventory.view` plus assignment to an active source or destination branch. Super Admin no longer receives branch inventory valuation/history access merely from the legacy `ADMIN` alias.
 
-The disposable stock-valuation regression now seeds a separate Branch Manager as the financial reviewer and verifies the operational reviewer, dispatcher/receiver, Front Desk, unrelated branch manager and repeated decision paths are denied as appropriate. The independent verified acquisition-cost register still has its own legacy ADMIN-only approval guard; that is intentionally deferred for a separate review rather than silently changing a second financial workflow.
+The disposable stock-valuation regression seeds a separate Branch Manager as financial reviewer and denies the operational reviewer, dispatcher/receiver, Front Desk, unrelated branch manager, supplier-cost approver and repeated decisions. The linked acquisition-cost reviewer is now explicitly excluded from approving the downstream loss valuation; both supplier-cost approval and loss-valuation approval use the assigned Branch Manager capability, never Super Admin.
 
 ### 14. Delivery and courier-remittance service capability integration
 
@@ -142,7 +142,7 @@ An initial exact-branch browser run exposed the issue as a missing activity head
 
 A new CLI regression covers Super Admin/Admin dashboard routing, Branch Manager/Manager, Front Desk/Intake Agent/Cashier and operational-role workspace routing, including unknown-role fallback. It is wired into the existing role-policy CI job. The exact-branch role-policy job has passed; full browser and PHP workflow regressions remain in progress.
 
-**Boundary:** this is authentication compatibility only. It does not grant Branch Managers access to global Admin controllers, does not merge Front Desk accounts, and does not yet migrate direct domain-service authorization. The latter remains the next workstream.
+**Boundary:** this compatibility migration preserves account identity and branch assignments; it does not grant Branch Managers access to global Admin controllers or merge Front Desk accounts. Subsequent service-level capability gates are documented in the later billing, inventory, delivery, reporting and staff-governance sections.
 
 ### 12. Canonical staff-role creation and branch-scoped governance — implemented, CI pending
 
@@ -210,7 +210,7 @@ This addendum supersedes earlier statements in this document that the integratio
 7. **Inventory regression fixture wording:** stock denial assertions were case-sensitive and did not match the existing service messages. The messages and assertions have been normalized without weakening authorization.
 8. **Customer delivery / internal device-transfer coupling:** customer COD delivery had reused the internal device-transfer authorization helper. Separating the helpers restores the assigned Courier's customer-delivery execution while keeping branch-to-branch dispatch and whole-ticket responsibility with Branch Managers.
 9. **Courier transfer scope:** the approved device-handover workflow includes physical receipt at an explicitly assigned destination branch. A narrow `inventory.transfer.receive` capability now permits Courier receipt only; dispatch and repair-responsibility acceptance remain Branch Manager-only. The workspace hides dispatch and acceptance controls from Couriers, and stock-parts transfers remain unavailable to Couriers.
-10. **Cash workspace role boundary:** canonical Branch Managers can now open final-bill issuance; counter payment and pickup controls are limited to Front Desk capabilities. Direct void/correction/refund mutation remains a separate unresolved financial maker-checker blocker.
+10. **Cash workspace role boundary:** canonical Branch Managers can open final-bill issuance; counter payment and pickup controls are limited to Front Desk capabilities. Direct void/correction/refund mutation now fails closed and the persisted maker/checker request/review workflow is integrated; exact-head service and browser verification remains pending.
 11. **Private inventory evidence denial:** upload, list and download authorization failures now return a generic unavailable response, avoiding disclosure of private investigation existence to unauthorized roles or branches. The underlying branch and capability checks remain enforced.
 
 ### Financial exception maker-checker — ported; exact-head verification pending
