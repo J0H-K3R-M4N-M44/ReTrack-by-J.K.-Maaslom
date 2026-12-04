@@ -192,7 +192,7 @@ try {
 
   // A second manager is assigned only to the receiving branch. Direct reads must not
   // reveal source-branch tickets, evidence, reports, or operational records.
-  const receivingManager = await login('receiving_manager', 1440);
+  let receivingManager = await login('receiving_manager', 1440);
   const foreignTicket = fixture.ticket_id;
   const foreignDevice = fixture.device;
   const foreignIntakeEvidence = await receivingManager.request.get(
@@ -382,7 +382,7 @@ try {
   await press(lossReviewer,'Record count decision');
   await lossReviewer.getByRole('status').getByText('Count review decision recorded').waitFor();
   await lossReviewer.getByText('9.000', {exact:false}).first().waitFor();
-  const receivingManager = await login('receiving_manager',1440);
+  receivingManager = await login('receiving_manager',1440);
   // Cross-branch parts move out at dispatch and into the destination only on receipt.
   await manager.goto(base + '/admin/parts_transfers.php?branch=' + fixture.branch);
   await manager.getByRole('heading', { name: 'Physical parts transfers' }).waitFor();
@@ -498,8 +498,10 @@ try {
     '/admin/parts_transfers.php?branch=' + fixture.branch,
   ]) {
     const response = await unrelatedManager.context().request.get(base + route);
-    assert.equal(response.status(),403,
-      'Unrelated branch must not directly open another branch operational endpoint: ' + route);
+    assert.equal(response.status(),200,
+      'Operational page should safely fall back to the actor\'s assigned branch: ' + route);
+    assert((await response.text()).includes('Unrelated security-test branch'),
+      'Foreign branch query must not change operational data scope: ' + route);
   }
   await unrelatedManager.context().close();
 
