@@ -132,7 +132,7 @@ expectResult((int) $accepted === $neighbor, 'Whole-ticket branch responsibility 
 expectResult(stockRun($pdo, 'SELECT assigned_technician_id FROM ticket_devices WHERE ticket_device_id=?',
     [$device])->fetchColumn() === null, 'Original branch technician was not cleared.');
 expectRefusal(fn() => consoleDevice($pdo, $otherManager, $device), 'outside your assigned work');
-expectRefusal(fn() => acceptTransferredRepair($pdo, $manager['user_id'], $manifestId,
+expectRefusal(fn() => acceptTransferredRepair($pdo, $receivingManagerId, $manifestId,
     $ticket, $branch, 'Repeated acceptance must not succeed.', true),
     'ticket changed');
 $receivingTechId = insertFixture($pdo,
