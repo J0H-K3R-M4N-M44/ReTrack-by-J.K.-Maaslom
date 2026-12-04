@@ -30,7 +30,7 @@ async function captureReview(page, fileName) {
   assert.equal(reviewCount, 1,
     'Expected one active review dialogue: ' + fileName + ' — ' +
     (await page.locator('body').innerText()).slice(-1800));
-  const dialogue = confirm.locator('xpath=ancestor::section[contains(@class,"dashboard-card")][1]');
+  const dialogue = confirm.locator('xpath=ancestor::*[contains(concat(" ",normalize-space(@class)," ")," payments-review ") or contains(concat(" ",normalize-space(@class)," ")," dashboard-card ")][1]');
   assert.equal(await dialogue.count(), 1,
     'Review confirmation must be inside exactly one review card: ' + fileName);
   await dialogue.scrollIntoViewIfNeeded();
