@@ -51,7 +51,7 @@ async function formData(page) {
 try {
   const page = await setup();
   await login(page);
-  await page.getByRole('link', { name: 'Repair workbench' }).click();
+  await page.getByRole('link', { name: 'Workbench' }).click();
   assert(new URL(page.url()).searchParams.get('tab') === 'workbench');
   assert(!(await page.locator('.analytics-grid').isVisible()), 'Overview hidden on workbench');
   await page.reload();
