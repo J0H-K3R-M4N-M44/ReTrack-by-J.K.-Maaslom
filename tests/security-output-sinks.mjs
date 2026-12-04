@@ -42,7 +42,7 @@ assert.deepEqual(
 const drawer = fs.readFileSync(path.resolve('js/workspace-drawer.js'), 'utf8');
 assert(drawer.includes('url.origin !== window.location.origin'));
 assert(drawer.includes('DRAWER_ROUTE_SUFFIXES'));
-assert(drawer.includes('allowInlineScripts = targetUrl.pathname.toLowerCase().endsWith('/admin/deliveries.php')'));
+assert(drawer.includes("allowInlineScripts = targetUrl.pathname.toLowerCase().endsWith('/admin/deliveries.php')"));
 assert(drawer.includes('bodyEl.appendChild(node)'));
 
 const trackingQr = fs.readFileSync(path.resolve('js/tracking-qr.js'), 'utf8');
