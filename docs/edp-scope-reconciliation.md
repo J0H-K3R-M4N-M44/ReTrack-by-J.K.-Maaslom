@@ -35,3 +35,9 @@ The remaining work is verification and documentation, not feature expansion:
 A candidate above may be reconsidered only when the project owner provides a traceable EDP requirement or assessment criterion. Record the requirement, acceptance condition, security/data implications and test before implementation. Do not add it solely because a commercial repair platform commonly has it.
 
 No candidate in the out-of-scope rows is authorized for implementation by this document. No deployment, production migration or customer-data operation is authorized.
+
+## Financial control scope decision
+
+A signed daily cash drawer close/count/sign-off is **not established as an approved EDP requirement** in the current traceable scope. The approved baseline includes final billing, counter payment collection, refunds/corrections with independent approval, paid pickup, and the separate COD courier-remittance reconciliation. It does not define a daily drawer custodian, opening float, cutoff, denomination count, variance thresholds, manager sign-off, or cash-over/short disposition.
+
+Therefore, a signed daily cash-close workflow is **not required for the current EDP baseline and is not authorized for implementation in this integrity pass**. Do not describe the existing gross counter-receipts report or COD remittance review as a daily drawer close. If a written assessment criterion later explicitly requires cash-up, first approve the operating policy and acceptance rules, then design and test it as a separately scoped change.
