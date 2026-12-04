@@ -100,7 +100,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo systemctl start mysql
-          sed -e 's/^CREATE DATABASE IF NOT EXISTS repairtrack$/CREATE DATABASE IF NOT EXISTS repairtrack_test_ci_migrations/' \\
+          sed -e 's/^CREATE DATABASE IF NOT EXISTS repairtrack$/CREATE DATABASE IF NOT EXISTS repairtrack_test_ci_migrations/' \
               -e 's/^USE repairtrack;$/USE repairtrack_test_ci_migrations;/' database/schema.sql |
             mysql -h 127.0.0.1 -u root
           cat > config/config.php <<'PHP'
@@ -133,7 +133,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo systemctl start mysql
-          sed -e 's/^CREATE DATABASE IF NOT EXISTS repairtrack$/CREATE DATABASE IF NOT EXISTS repairtrack_test_journey/' \\
+          sed -e 's/^CREATE DATABASE IF NOT EXISTS repairtrack$/CREATE DATABASE IF NOT EXISTS repairtrack_test_journey/' \
               -e 's/^USE repairtrack;$/USE repairtrack_test_journey;/' database/schema.sql |
             mysql -h 127.0.0.1 -u root
           mkdir -p "$RUNNER_TEMP/journey-evidence" "$RUNNER_TEMP/journey-stock"
@@ -155,7 +155,7 @@ jobs:
         run: |
           set -euo pipefail
           JOURNEY_KEEP_EVIDENCE=1 php tests/mvp-single-ticket-journey.php
-          mysql -N -h 127.0.0.1 -u root repairtrack_test_journey \\
+          mysql -N -h 127.0.0.1 -u root repairtrack_test_journey \
             -e "SELECT COUNT(*) FROM repair_tickets WHERE record_stage='ISSUED' AND case_state='OPEN'" |
             grep -Fxq 0
       - name: Restore SQL and private evidence into a separate disposable database
