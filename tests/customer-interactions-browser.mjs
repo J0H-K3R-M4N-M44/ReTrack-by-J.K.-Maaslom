@@ -234,6 +234,34 @@ try {
     fullPage: false
   });
 
+  // Five customer writes per tracking token are allowed in the 15-minute window.
+  const portalCsrf = await customerPage.locator('input[name=csrf_token]').first().inputValue();
+  const fifthWrite = await customerContext.request.post(base + '/track.php', {
+    form: {
+      csrf_token: portalCsrf,
+      action: 'create_interaction',
+      device_id: String(fixture.device_id),
+      interaction_type: 'CONVERSATION',
+      subject: '',
+      message: 'Fifth customer message within the test window.',
+      request_category: '',
+    },
+  });
+  assert.equal(fifthWrite.status(), 303, 'Fifth customer write should still be allowed');
+  const sixthWrite = await customerContext.request.post(base + '/track.php', {
+    form: {
+      csrf_token: portalCsrf,
+      action: 'create_interaction',
+      device_id: String(fixture.device_id),
+      interaction_type: 'CONVERSATION',
+      subject: '',
+      message: 'Sixth customer message should be throttled.',
+      request_category: '',
+    },
+  });
+  assert.equal(sixthWrite.status(), 429, 'Sixth customer write for one tracking token must be throttled');
+  assert((await sixthWrite.text()).includes('Too many messages or service requests'));
+
   assert.deepEqual(browserErrors, []);
   console.log(
     'PASS: customer message/request submission, safe text rendering, five-character code + PIN access, manager and technician replies/status, customer reply and 320/390/768/1440 responsive layouts.'
