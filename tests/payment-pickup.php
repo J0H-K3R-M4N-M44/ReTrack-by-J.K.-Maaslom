@@ -199,6 +199,17 @@ if (in_array('--financial-exceptions', $argv, true)) {
         cashBillDetails($pdo, $first, $voidBill)['bill_status'] === 'VOIDED',
         'Approved exception must void the bill.',
     );
+    foreach ([
+        ['repair_bill_exception','BILL_EXCEPTION_REQUESTED',$makerRequest,$makerManager],
+        ['repair_bill_exception','BILL_EXCEPTION_APPROVED',$makerRequest,$checkerManager],
+        ['repair_bill','BILL_VOIDED',$voidBill,$checkerManager],
+    ] as [$entityType,$action,$entityId,$actorId]) {
+        $audit = $pdo->prepare('SELECT COUNT(*) FROM audit_events
+            WHERE entity_type=? AND action=? AND entity_id=? AND actor_user_id=?');
+        $audit->execute([$entityType,$action,$entityId,$actorId]);
+        expectResult((int)$audit->fetchColumn() === 1,
+            'Missing or incorrectly attributed financial exception audit event: ' . $action);
+    }
 
     // Reissue the same still-open ticket after its prior bill was voided. This
     // protects the full replacement path, not merely the void state transition.
@@ -810,8 +821,9 @@ $auditedActions = [];
 foreach ($financialAuditActions->fetchAll() as $auditRow) {
     $auditedActions[$auditRow['action']] = (int)$auditRow['total'];
 }
-foreach (['COUNTER_CASH_RECEIVED','BILL_EXCEPTION_REQUESTED','BILL_EXCEPTION_APPROVED',
-    'CORRECTION_RECORDED','REFUND_RECORDED'] as $requiredAuditAction) {
+foreach (['BILL_ISSUED','COUNTER_CASH_RECEIVED','BILL_EXCEPTION_REQUESTED',
+    'BILL_EXCEPTION_APPROVED','BILL_EXCEPTION_STALE','CORRECTION_RECORDED',
+    'REFUND_RECORDED'] as $requiredAuditAction) {
     expectResult(($auditedActions[$requiredAuditAction] ?? 0) > 0,
         'Missing financial audit event: ' . $requiredAuditAction);
 }
