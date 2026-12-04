@@ -214,6 +214,21 @@ expectResult($replacementMovement > $originalMovement,
     'New installation did not supersede the returned one.');
 expectResult((int) stockRun($pdo, 'SELECT COUNT(*) FROM ticket_parts_used WHERE ticket_device_id=?',
     [$id])->fetchColumn() === 2, 'Installation history was lost after the return.');
+$unlinkedUses = (int) stockRun($pdo, "SELECT COUNT(*) FROM inventory_transactions m
+    LEFT JOIN ticket_parts_used u ON u.inventory_transaction_id=m.inventory_transaction_id
+    WHERE m.ticket_device_id=? AND m.transaction_type='TICKET_USE'
+      AND (u.ticket_part_use_id IS NULL OR u.ticket_device_id<>m.ticket_device_id
+        OR u.part_id<>m.part_id OR u.quantity_used<>-m.quantity_delta)", [$id])->fetchColumn();
+expectResult($unlinkedUses === 0, 'Every installation movement must match exactly one repair-part usage record.');
+$invalidReturns = (int) stockRun($pdo, "SELECT COUNT(*) FROM inventory_transactions r
+    JOIN inventory_transactions m
+      ON r.reference_code=CONCAT('RETURN-USE-',m.inventory_transaction_id)
+    WHERE m.ticket_device_id=? AND m.transaction_type='TICKET_USE'
+      AND r.transaction_type='RETURN'
+      AND (r.ticket_device_id<>m.ticket_device_id OR r.branch_id<>m.branch_id
+        OR r.part_id<>m.part_id OR r.quantity_delta<>-m.quantity_delta)", [$id])->fetchColumn();
+expectResult($invalidReturns === 0, 'Every return must reverse the exact original device, branch, part and quantity.');
+
 pilotProgress($pdo,$technician,$id,'TESTING');
 $current = consoleDevice($pdo, $manager, $id);
 consoleSave($pdo, $manager['user_id'], $id, consoleVersion($current), [
