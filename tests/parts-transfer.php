@@ -43,7 +43,7 @@ $lines=$sku1.',3'."\n".$sku2.',2';
 expectRefusal(fn()=>partsTransferDispatch($pdo,$cashier['user_id'],$branch,$receivingBranch,
     $lines,$dispatchNote,true),'branch manager');
 expectRefusal(fn()=>partsTransferDispatch($pdo,$courierId,$branch,$receivingBranch,
-    $lines,$dispatchNote,true),'Branch Manager');
+    $lines,$dispatchNote,true),'branch manager');
 expectRefusal(fn()=>partsTransferDispatch($pdo,$superAdmin,$branch,$receivingBranch,
     $sku1.',1','Platform admin must not operate branch inventory.',true),'branch manager');
 expectRefusal(fn()=>partsTransferQueue($pdo,$superAdmin,$branch,'',1),'branch manager');
