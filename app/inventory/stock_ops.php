@@ -37,7 +37,7 @@ function stockActorBranch(PDO $pdo, int $actorId, string $capability, bool $lock
     )->fetch();
     if (!$staff || !(int) $staff['is_active'] ||
         !rtRoleHasCapability((string) $staff['role'], $capability)) {
-        throw new DomainException('An active Branch Manager with the required inventory capability is required.');
+        throw new DomainException('An active branch manager with the required inventory capability is required.');
     }
     $branches = stockRun(
         $pdo,
