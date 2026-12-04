@@ -29,6 +29,9 @@ function denied(callable $action, string $message): void
     }
     throw new RuntimeException($message);
 }
+verify(consoleCanAssignTechnicians(['role' => 'BRANCH_MANAGER']), 'Canonical Branch Manager must receive technician assignment controls');
+verify(consoleCanAssignTechnicians(['role' => 'MANAGER']), 'Legacy Manager must retain technician assignment controls');
+verify(!consoleCanAssignTechnicians(['role' => 'SUPER_ADMIN']), 'Super Admin must not receive branch technician assignment controls');
 $branch = (int) $pdo->query('SELECT MIN(branch_id) FROM branches')->fetchColumn();
 $otherBranch = (int) $pdo->query('SELECT MAX(branch_id) FROM branches')->fetchColumn();
 $accounts = [];
