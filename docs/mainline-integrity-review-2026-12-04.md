@@ -250,3 +250,37 @@ The payment regression covers maker/checker separation, branch isolation, idempo
 The latest completed PHP run on an earlier checkpoint (`91ce9326...`) passed the maker-checker service/concurrency, COD, stock, evidence, valuation and supplier-cost regressions, then failed only on the stocktake workspace's overly specific unauthorized-denial assertion. That denial is now generic and the test expects the generic response, but it has not yet been rerun on this head. Earlier browser runs exposed stale test assumptions about the history preview and custom map pin DOM; those selectors/flows are corrected, as is the final-bill review panel selector, but the latest browser runs have not yet confirmed them.
 
 **Not yet verified:** final exact-head PHP, payment-browser, workspace-history, branch-map and staff-activity outcomes; any live database upgrade. No human UAT, deployment, merge or production migration was performed.
+
+
+## Follow-up checkpoint — 4 December 2026
+
+**Code checkpoint:** `ce0e524851666df2c5563190ff986264ab988ccf`  
+**Branch:** `integrity-review-2026-12-04` · **PR #66 remains draft** · **main remains unchanged**
+
+### Browser defects corrected after the previous checkpoint
+
+1. **History preview full-page navigation:** the drawer's delegated click handler also intercepted its own `Open full page` link because the target URL matched the drawer's eligible device route. The link therefore reopened the same drawer instead of navigating to the full page. `js/workspace-drawer.js` now excludes the dedicated full-page action from drawer interception, allowing the expected device page and its return-to-console link to load.
+2. **Branch map browser regression:** the branch management page renders an interactive Leaflet map using the shared `RepairTrackMap` helper and custom `.rt-map-pin-wrap` markers. The browser test still mocked the retired Google Maps API and waited for obsolete test globals, so it timed out despite the actual page using Leaflet. The regression now verifies the real custom marker DOM, popup content, and marker count against the mapped-branch list. Branch map explanatory text and its accessible region name now describe the actual interactive map; Google Maps remains only the external directions destination.
+3. **No operational permission expansion:** these changes correct browser navigation, test alignment and user-facing map descriptions. They do not broaden staff capabilities or change branch assignment policy.
+
+### Financial exception control status
+
+The persisted maker-checker implementation is present on this integration branch. Direct legacy bill void/correction/refund mutators fail closed. Requests are persisted and idempotent; approval/rejection requires a different active Branch Manager assigned to the bill's active accountable branch. Bill-version and payment/change state are rechecked under lock, stale requests do not mutate the bill, and decision/audit writes share the transaction. Disposable service, migration and browser coverage has been added. The remaining gate is successful execution of those tests on the latest exact branch head; do not mark the control fully verified solely from source inspection or earlier checkpoint results.
+
+### Exact-head verification status
+
+The latest completed browser batch available for the earlier checkpoint failed in two places:
+- Workspace history navigation timed out because the drawer intercepted its own full-page link; corrected as described above.
+- Branch management map timed out waiting for the retired Google Maps mock state; corrected to assert the actual Leaflet implementation.
+
+The same earlier run passed the single-ticket journey, role-policy contract and dashboard job. These results are diagnostic only and do not establish the status of the newer code. No workflow run or check result has yet been returned for checkpoint `ce0e524851666df2c5563190ff986264ab988ccf`; exact-head CI remains unverified.
+
+### Remaining gates
+
+- Complete the controller and direct-service authorization audit, especially inventory routes beyond the already-integrated controls and repair actions outside the console repository.
+- Confirm acquisition-cost, stocktake, loss/recovery, valuation, evidence-download and transfer review controls retain their required distinct-actor and assigned-branch boundaries.
+- Run the complete PHP, migration, financial exception, COD/payment, browser, staff-governance and dashboard regression suite on one exact head and resolve any genuine failures.
+- Keep Branch Manager staff governance restricted to exactly one active assigned branch unless the approved policy is explicitly changed; the current staff-management documentation and service enforce this rule.
+- Production host configuration, Windows/XAMPP restore, external mail delivery and human accessibility/UAT remain unverified and are outside this milestone.
+
+No merge, deployment, production migration, or live customer-data operation has been performed.
