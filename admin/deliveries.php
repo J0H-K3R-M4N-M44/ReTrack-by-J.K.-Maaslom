@@ -251,7 +251,7 @@ $currentSection = 'deliveries';
     <button type="button" class="secondary-btn" id="mgr-cache-tiles-btn">Cache area offline</button>
   </div>
 </div>
-<div id="manager-deliveries-map" class="rt-map-canvas"></div>
+<div id="manager-deliveries-map" class="rt-map-canvas" data-csrf-token="<?= h(csrfToken()) ?>"></div>
 <p class="rt-map-status" id="manager-deliveries-status">Loading active deliveries...</p>
 </section>
 <script>
@@ -281,7 +281,7 @@ document.addEventListener('DOMContentLoaded', () => {
     cacheBtn.disabled = true;
     const c = inst.map.getCenter();
     try {
-      const res = await window.RepairTrackMap.cacheArea('../api/cache_viewport_tiles.php', c.lat, c.lng);
+      const res = await window.RepairTrackMap.cacheArea('../api/cache_viewport_tiles.php', c.lat, c.lng, el.dataset.csrfToken || '');
       statusEl.textContent = `Offline cache ready: ${res.total_available ?? 0} tiles (${res.downloaded ?? 0} new).`;
     } catch {
       statusEl.textContent = 'Could not download new tiles right now.';
