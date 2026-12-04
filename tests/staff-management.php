@@ -126,6 +126,20 @@ ensure(
     staffLoad($pdo, $branchStaff['user_id'], $managerId)['full_name'] === 'Updated Branch Front Desk',
     'Branch Manager can update staff inside their branch.',
 );
+// A Super Admin branch reassignment must immediately remove the old manager's access.
+$reassignedValues = array_replace($branchStaffValues, [
+    'email' => 'reassigned.staff.' . bin2hex(random_bytes(3)) . '@example.test',
+]);
+$reassigned = staffCreate($pdo, 1, $reassignedValues);
+$reassignedBefore = staffLoad($pdo, $reassigned['user_id'], 1);
+$reassignedValues['branches'] = [(string) $otherBranchId];
+$reassignedValues['default_branch'] = (string) $otherBranchId;
+staffUpdate($pdo, 1, $reassigned['user_id'], staffVersion($reassignedBefore), $reassignedValues);
+fails(fn() => staffLoad($pdo, $reassigned['user_id'], $managerId),
+    'Former Branch Manager must immediately lose access after staff is reassigned.');
+$reassignedBranches = intakeBranches($pdo, $reassigned['user_id']);
+ensure(count($reassignedBranches) === 1 && (int) $reassignedBranches[0]['branch_id'] === $otherBranchId,
+    'Reassigned staff session must resolve only the new active branch on subsequent requests.');
 $branchStaffBefore = staffLoad($pdo, $branchStaff['user_id'], $managerId);
 staffChangeAccess(
     $pdo,
