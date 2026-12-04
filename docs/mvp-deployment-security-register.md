@@ -1,6 +1,6 @@
 # RepairTrack — P0 deployment and security issue register
 
-**As of:** 22 November 2026. This is a **source-level triage register**, not an intrusion finding, penetration test, or statement that the hosted pilot exposes data. No live negative testing was performed and no credentials are included. Owner/host administrator must authorize validation.
+**As of:** 4 December 2026. This is a **source-level triage register**, not an intrusion finding, penetration test, or statement that the hosted pilot exposes data. No live negative testing was performed and no credentials are included. Owner/host administrator must authorize validation.
 
 | ID | Priority | Source observation / risk hypothesis | Severity basis | Evidence needed and safe mitigation | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -8,10 +8,10 @@
 | SEC-02 | P0 | Public repository has PHP project support folders (`config/`, `database/`, `tests/`, `docs/`, `tools/`) and no tracked root `.htaccess` access allowlist | Incorrect host routing/handlers could expose backups, SQL, raw support files or executable tools | Confirm web-root boundary with host owner; ideally serve only public entry points using an external web root and deny-by-default server rules; check access logs and permitted unauthenticated paths under authorization | Risk, not confirmed exposure |
 | SEC-03 | P0 | Config file is ignored in Git, but actual hosted credential hygiene/secret history is unknown | Real secrets in served locations, copies, logs or stale previews could compromise data | Audit authorized hosting file manager, VCS history, old exports and incident logs offline; rotate implicated credentials only through an approved outage/recovery plan; use least-privileged DB account | Unverified |
 | SEC-04 | P0 | Private intake/signature and stock evidence require storage outside the website root | Files include private customer and shop material | Verify actual absolute paths, PHP permissions, direct-URL denial, backup and restore. Never copy genuine files into CI or public docs | Host unverified |
-| SEC-05 | P0 | `track.php` uses short 5-hex code plus 4-digit phone suffix; `reserveLoginAttempt` uses file-backed, single-host throttling | Public access depends on rate limiting, private PIN distribution and host session protection; risk escalates on a shared/multi-node deployment | Confirm server instance count, locked writable temp path, 429/logging, TLS, access-code revocation and customer-facing recovery policy; prefer stronger private tokens before real use | Known design limit, exploitation unverified |
-| SEC-06 | P0 | Session cookie Secure depends on PHP HTTPS signal, and hosted proxy headers/configuration are unverified | Incorrect TLS termination can cause insecure session cookies | Confirm HTTPS/redirects/proxy settings, no-store responses, HSTS policy and session renewal on the target host with authorized review | Unverified |
-| SEC-07 | P1 | Password recovery relies on PHP `mail()` and configured `app_url` | Delivery can fail or send wrong-site links; resetting account may be unreliable | Controlled fictional account delivery test; confirm HTTPS origin, token expiry and transport configuration; avoid exposing raw reset URL in logs | Partial/unverified |
-| SEC-08 | P1 | MySQL recovery succeeded in isolated CI but not on Windows/XAMPP | Schema, charset, large-file and path/permission differences can break real restore | Run `docs/mvp-windows-acceptance-handoff.md` on fictional data, include private evidence hash comparison and restore stop conditions | Not executed |
+| SEC-05 | P1 | Customer tracking and staff/activation throttling use file-backed single-host storage; public tracking credential lifecycle remains policy-limited | A multi-node deployment would not share counters; tracking codes remain reusable until replaced | Keep single-host assumption explicit; use a shared atomic limiter before multi-node hosting and define tracking-code expiry/revocation policy | Source-level limitation documented |
+| SEC-06 | P1 | Session cookie Secure depends on PHP HTTPS signal; reverse-proxy TLS termination is not inferred from arbitrary forwarded headers | Incorrect proxy configuration could cause a cookie without Secure | Configure the trusted proxy/web server so PHP receives the correct HTTPS state; enforce HTTPS and security headers at the edge | Source condition known; host config unverified |
+| SEC-07 | P1 | Password recovery relies on PHP `mail()` and configured `app_url`; provider delivery is external | Delivery can fail or send wrong-site links | Keep generic responses, hashed single-use 30-minute tokens and CSRF; configure HTTPS `app_url` and verify mail transport only if a provider is later connected | Source flow covered by local mail-sink tests; provider delivery unverified |
+| SEC-08 | P2 | Runtime portability depends on host PHP extensions, MySQL/MariaDB compatibility and private-directory ACLs | Platform configuration can prevent uploads or expose private files if ACLs are wrong | Keep PHP filesystem paths platform-neutral; configure NTFS ACLs on Windows or restrictive ownership/modes on Linux; CI recovery verifies application SQL/evidence logic | Code-level guidance documented; host ACLs are operator configuration, not an EDP gate |
 | SEC-09 | P1 | Manual cross-role, accessibility and customer privacy UAT incomplete | Automated tests cannot establish practical usability or host operational safety | Execute UAT-01 to UAT-20 and sign-off real observations; prioritize CSRF, direct-link denials and money/stock concurrency | Not executed |
 
 ## Hard stop conditions
@@ -46,3 +46,35 @@ The following observations apply only to `integrity-review-2026-12-04`; they do 
 - **SEC-12 — Global email outbox scope (source branch):** The global outbox now requires platform audit oversight; Branch Managers cannot browse outbound email/reset content across branches without a branch-specific filter. This is a source change only; no mail delivery or production mailbox was inspected.
 
 These source-branch controls do not change the status of SEC-01 through SEC-09. The deployed revision, host routing, secrets, HTTPS/session settings, actual private evidence storage, Windows/XAMPP recovery, and external mail delivery remain unverified. Manual UAT remains deferred; automated checks do not certify production readiness.
+
+
+## Application-wide source audit continuation — 4 December 2026
+
+Reviewed current source on `integrity-review-2026-12-04` across authentication/session handling, password recovery, staff activation, HTML output helpers, database access, intake/stock evidence, delivery ownership, Apache routing and recovery scripts.
+
+### Controls observed
+
+- Staff login uses `password_verify()`, a dummy hash for unknown users, CSRF validation, session ID regeneration, idle expiry, strict-mode/cookie-only sessions and fresh account/role/branch-scope checks.
+- Login and staff activation use a file-backed limiter. Customer tracking also uses the same single-host design.
+- Password reset tokens are 256-bit random values; only SHA-256 hashes are stored. They expire after 30 minutes, are single-use, invalidate earlier sessions through the credential fingerprint, and the response does not disclose whether an email exists.
+- **New fix on this branch:** public password-reset requests now use the same per-IP and per-address attempt limiter before account lookup or mail delivery. A browser regression checks the sixth request for one address is rejected with HTTP 429 and `Retry-After: 900`. The CI result for the new test is pending until the latest head completes.
+- Output helper `h()` applies UTF-8 `htmlspecialchars` with quotes and substitution. Reviewed repository paths use prepared statements for variable data; dynamic table/column identifiers in the stock evidence service are selected from fixed internal allowlists.
+- Intake and stock evidence use random stored filenames, private paths outside project/document root, content/MIME/size checks, checksums and per-download authorization. Stock PDF evidence is served as an attachment with restrictive response headers and CSP sandbox.
+- Delivery run reads/writes are tied to active branch assignment and assigned Courier ownership; COD recipient mismatch and completed-run replay are denied by browser/service regression.
+- Root Apache rules deny direct access to support/config/database folders, dotfiles and common source/backup extensions. This applies only when the host uses Apache 2.4 with the expected rewrite/override configuration.
+
+### Remaining source/security findings
+
+- The file-backed attempt limiter is single-host. It is acceptable only under that documented topology; multiple web nodes require a shared atomic limiter. Windows directory mode bits are not equivalent to NTFS ACLs.
+- The Secure session-cookie flag depends on PHP's `$_SERVER['HTTPS']`. A reverse proxy must correctly communicate trusted HTTPS state to PHP; the application must not blindly trust arbitrary client-supplied forwarded headers.
+- The example `app_url` is HTTP localhost for development. A future HTTPS deployment must set the real HTTPS origin and enforce HTTPS/HSTS at the web server or trusted proxy. No universal global CSP was established by this source review.
+- Stock PDFs are signature/MIME checked and downloaded, but no malware scanner, content disarm/reconstruction or PDF sanitization is implemented.
+- Recovery email depends on PHP `mail()`; a local CI mail sink verifies link construction, not delivery, SPF/DKIM/DMARC or provider retries.
+- No production monitoring/alerting configuration was found. Connected repository tools did not expose a complete Dependabot/secret-scanning/code-scanning alert inventory.
+- This is a source review plus automated regression evidence, not a penetration test. All PHP endpoints and every output sink have not been exhaustively manually audited in this pass.
+
+### Cross-platform scope
+
+The former Windows/XAMPP rehearsal gate has been removed. The runtime uses generic PHP filesystem APIs and PDO MySQL; Windows private storage must be protected by NTFS ACLs. The Linux Bash recovery script is CI test tooling and is not claimed to be a Windows-native backup utility. See [cross-platform setup notes](mvp-windows-acceptance-handoff.md) and [recovery evidence](mvp-recovery-rehearsal.md).
+
+No production credentials, live customer data, production host settings or external mail accounts were accessed or changed. No merge or deployment is authorized by this register.
