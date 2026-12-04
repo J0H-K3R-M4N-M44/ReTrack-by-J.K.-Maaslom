@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../app/auth.php';
+require_once __DIR__ . '/../app/delivery/repository.php';
 startAppSession();
 header('Content-Type: application/json; charset=UTF-8');
 header('Cache-Control: no-store, private');
@@ -13,9 +14,17 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
 }
 
 $user = currentAccount();
-if (!$user) {
+if (!$user || !deliveryCanManage($user)) {
     http_response_code(403);
-    echo json_encode(['ok' => false, 'error' => 'Staff login required']);
+    echo json_encode(['ok' => false, 'error' => 'Delivery management access required']);
+    exit();
+}
+
+// One shared limiter caps total persistent tile-cache growth across all staff/IPs.
+if (!reserveLoginAttempt('tile-cache-global', $_SERVER['REMOTE_ADDR'] ?? 'unknown')) {
+    http_response_code(429);
+    header('Retry-After: 900');
+    echo json_encode(['ok' => false, 'error' => 'Tile caching is temporarily rate limited']);
     exit();
 }
 
@@ -50,6 +59,33 @@ $tileCoords = static function (float $latDeg, float $lngDeg, int $zoom): array {
 };
 
 $tileRoot = __DIR__ . '/../storage/tiles';
+$tileCacheLimit = 5000;
+$cachedTileFiles = 0;
+if (is_dir($tileRoot)) {
+    try {
+        $tileIterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($tileRoot, FilesystemIterator::SKIP_DOTS),
+        );
+        foreach ($tileIterator as $tileEntry) {
+            if ($tileEntry->isFile() && strtolower($tileEntry->getExtension()) === 'png') {
+                $cachedTileFiles++;
+                if ($cachedTileFiles >= $tileCacheLimit) {
+                    break;
+                }
+            }
+        }
+    } catch (Throwable $error) {
+        http_response_code(503);
+        echo json_encode(['ok' => false, 'error' => 'Tile cache is unavailable']);
+        exit();
+    }
+}
+$remainingTileCapacity = max(0, $tileCacheLimit - $cachedTileFiles);
+if ($remainingTileCapacity === 0) {
+    http_response_code(507);
+    echo json_encode(['ok' => false, 'error' => 'The local tile cache has reached its storage limit']);
+    exit();
+}
 $ctx = stream_context_create([
     'http' => [
         'timeout' => 5,
@@ -61,7 +97,7 @@ $ctx = stream_context_create([
 $cached = 0;
 $downloaded = 0;
 $failed = 0;
-$maxTilesPerRequest = 80;
+$maxTilesPerRequest = min(80, $remainingTileCapacity);
 $processed = 0;
 
 for ($z = $minZoom; $z <= $maxZoom; $z++) {
@@ -105,4 +141,6 @@ echo json_encode([
     'downloaded' => $downloaded,
     'failed' => $failed,
     'total_available' => $cached + $downloaded,
+    'cache_limit' => $tileCacheLimit,
+    'cache_remaining' => max(0, $remainingTileCapacity - $downloaded),
 ]);
