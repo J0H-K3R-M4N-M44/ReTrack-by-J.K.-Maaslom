@@ -205,6 +205,9 @@ function staffReportDemandBreakdown(PDO $pdo, string $scope, array $parameters, 
 
 function loadStaffReport(PDO $pdo, array $user, array $period, ?int $branchId): array
 {
+    if (!consoleCanViewReports($user)) {
+        throw new DomainException('Reports are unavailable for this role.');
+    }
     $role = (string) $user['role'];
     $canonicalRole = rtCanonicalRole($role);
     $definition = staffReportDefinition($role);
