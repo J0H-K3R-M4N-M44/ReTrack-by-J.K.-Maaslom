@@ -39,6 +39,7 @@ policyAssert(!rtRoleHasCapability('SUPER_ADMIN', 'repair.progress.update'), 'Sup
 policyAssert(!rtRoleHasCapability('SUPER_ADMIN', 'finance.exception.approve'), 'Super Admin is not branch approver');
 policyAssert(rtRoleHasCapability('BRANCH_MANAGER', 'branch.staff.manage'), 'Branch Manager staff capability');
 policyAssert(!rtRoleHasCapability('BRANCH_MANAGER', 'platform.branches.manage'), 'Branch Manager cannot manage global branches');
+policyAssert(!rtRoleHasCapability('BRANCH_MANAGER', 'platform.audit.view'), 'Branch Manager cannot view the global audit/email outbox');
 policyAssert(!rtRoleHasCapability('BRANCH_MANAGER', 'billing.payment.record'), 'Branch Manager is not default cashier');
 policyAssert(rtRoleHasCapability('FRONT_DESK', 'intake.issue'), 'Front Desk intake');
 policyAssert(rtRoleHasCapability('FRONT_DESK', 'customer.tracking.manage'), 'Front Desk tracking access');

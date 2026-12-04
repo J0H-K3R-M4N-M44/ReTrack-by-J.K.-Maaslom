@@ -3,7 +3,10 @@ declare(strict_types=1);
 require_once __DIR__ . '/../app/auth.php';
 require_once __DIR__ . '/../app/quotes/repository.php';
 startAppSession();
-$user = requireRoles(['ADMIN', 'MANAGER', 'TECHNICIAN', 'INTAKE_AGENT', 'CASHIER']);
+$user = requireAccount();
+if (!quoteCanPrepare($user) && !quoteCanRecord($user)) {
+    unavailablePage('Your role cannot access repair quotes.', 403);
+}
 header('Cache-Control: no-store, private');
 $error = '';
 $review = false;

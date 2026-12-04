@@ -3,7 +3,12 @@ declare(strict_types=1);
 require_once __DIR__ . '/../app/auth.php';
 require_once __DIR__ . '/../app/quotes/repository.php';
 startAppSession();
-$user = requireRoles(['ADMIN', 'MANAGER', 'TECHNICIAN', 'INTAKE_AGENT', 'CASHIER', 'VIEWER']);
+$user = requireAccount();
+if (!rtRoleHasCapability((string) $user['role'], 'repair.queue.manage') &&
+    !rtRoleHasCapability((string) $user['role'], 'repair.assigned.view') &&
+    !rtRoleHasCapability((string) $user['role'], 'branch.readonly.view')) {
+    unavailablePage('Your role cannot open repair device details.', 403);
+}
 header('Cache-Control: no-store, private');
 $returnQuery = workspaceReturnQuery($user, requestText($_GET, 'return'));
 $error = '';

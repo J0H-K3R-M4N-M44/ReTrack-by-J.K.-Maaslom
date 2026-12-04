@@ -4,7 +4,10 @@ require_once __DIR__ . '/../app/auth.php';
 require_once __DIR__ . '/../app/payments/repository.php';
 require_once __DIR__ . '/../app/staff/repository.php';
 startAppSession();
-$user = requireRoles(['BRANCH_MANAGER', 'FRONT_DESK', 'MANAGER', 'INTAKE_AGENT', 'CASHIER']);
+$user = requireAccount();
+if (!cashCanOpen($user)) {
+    unavailablePage('Your role cannot access the cash desk.', 403);
+}
 header('Cache-Control: no-store, private');
 
 $pdo = getPDO();

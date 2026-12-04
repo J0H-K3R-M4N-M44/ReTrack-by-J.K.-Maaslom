@@ -2,7 +2,10 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../app/auth.php';
 startAppSession();
-$user = requireRoles(['ADMIN', 'MANAGER']);
+$user = requireAccount();
+if (!rtRoleHasCapability((string) $user['role'], 'platform.audit.view')) {
+    unavailablePage('Only platform oversight can access the global email outbox.', 403);
+}
 header('Cache-Control: no-store, private');
 
 $outboxDir = __DIR__ . '/../storage/mail_outbox';

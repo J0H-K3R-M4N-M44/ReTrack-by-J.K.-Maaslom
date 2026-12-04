@@ -4,7 +4,13 @@ require_once __DIR__ . '/../app/auth.php';
 require_once __DIR__ . '/../app/delivery/repository.php';
 require_once __DIR__ . '/../app/intake/repository.php';
 startAppSession();
-$user = requireRoles(['SUPER_ADMIN', 'BRANCH_MANAGER', 'FRONT_DESK', 'ADMIN', 'MANAGER', 'COURIER', 'CASHIER', 'INTAKE_AGENT']);
+$user = requireAccount();
+if (!deliveryCanManage($user) &&
+    !rtRoleHasCapability((string) $user['role'], 'delivery.assigned.view') &&
+    !rtRoleHasCapability((string) $user['role'], 'delivery.remittance.receive') &&
+    !rtRoleHasCapability((string) $user['role'], 'delivery.remittance.review')) {
+    unavailablePage('Your role cannot access delivery operations.', 403);
+}
 header('Cache-Control: no-store, private');
 
 $pdo = getPDO();
