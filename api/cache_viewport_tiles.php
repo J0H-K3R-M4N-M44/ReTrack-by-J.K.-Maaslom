@@ -24,6 +24,12 @@ if (!is_array($payload)) {
     $payload = $_POST;
 }
 
+if (!csrfIsValid((string) ($payload['csrf_token'] ?? ''))) {
+    http_response_code(403);
+    echo json_encode(['ok' => false, 'error' => 'A valid session token is required']);
+    exit();
+}
+
 $lat = isset($payload['lat']) ? (float) $payload['lat'] : 10.3869;
 $lng = isset($payload['lng']) ? (float) $payload['lng'] : 124.9830;
 $minZoom = max(10, min(16, (int) ($payload['min_zoom'] ?? 13)));
