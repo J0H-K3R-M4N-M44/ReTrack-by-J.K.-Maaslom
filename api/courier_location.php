@@ -24,6 +24,11 @@ $payload = json_decode((string) file_get_contents('php://input'), true);
 if (!is_array($payload)) {
     $payload = $_POST;
 }
+if (!csrfIsValid((string) ($payload['csrf_token'] ?? ''))) {
+    http_response_code(403);
+    echo json_encode(['ok' => false, 'error' => 'A valid session token is required']);
+    exit();
+}
 
 $ticketId = (int) ($payload['ticket_id'] ?? 0);
 $runId = isset($payload['run_id']) ? (int) $payload['run_id'] : null;

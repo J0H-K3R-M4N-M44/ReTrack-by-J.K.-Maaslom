@@ -67,6 +67,15 @@ try {
   await destination.waitFor();
   await destination.scrollIntoViewIfNeeded();
   await screenshot(manager, '02-manager-private-manifest-1440.png');
+  const managerCsrf = await manager.locator('#run-delivery-map').getAttribute('data-csrf-token');
+  assert(managerCsrf, 'Manager delivery page must render a CSRF token for the map session.');
+  assert.equal((await manager.request.get(base + '/api/all_courier_locations.php')).status(), 200,
+    'Branch Manager should see active courier locations in assigned branches.');
+  assert.equal((await manager.request.get(base + '/api/get_location.php?ticket_id=' + fixture.ticket_id)).status(), 200,
+    'Branch Manager should view a location for an assigned-branch ticket.');
+  assert.equal((await manager.request.post(base + '/api/courier_location.php', { data: {
+    csrf_token: managerCsrf, ticket_id: fixture.ticket_id, run_id: runId, lat: 10.3869, lng: 124.9830,
+  }})).status(), 403, 'Branch Manager must not spoof a Courier GPS pin.');
   const reassign = manager.locator('form').filter({
     has: manager.locator('input[name=action][value=reassign]')
   });
@@ -94,6 +103,17 @@ try {
   await courier.getByRole('status').getByText('Delivery run dispatched', { exact: false }).waitFor();
   await courier.locator('#rt-drawer-close').click();
   await courier.locator('#rt-main').getByRole('link', { name: 'Open manifest' }).click();
+  const courierCsrf = await courier.locator('#run-delivery-map').getAttribute('data-csrf-token');
+  assert(courierCsrf, 'Courier delivery page must render its CSRF token.');
+  const locationPayload = { ticket_id: fixture.ticket_id, run_id: runId, lat: 10.3869, lng: 124.9830, accuracy: 5 };
+  assert.equal((await courier.request.get(base + '/api/all_courier_locations.php')).status(), 403,
+    'Courier must not enumerate branch-wide courier locations.');
+  assert.equal((await courier.request.get(base + '/api/get_location.php?ticket_id=' + fixture.ticket_id)).status(), 200,
+    'Assigned Courier should view their own delivery location.');
+  assert.equal((await courier.request.post(base + '/api/courier_location.php', { data: locationPayload })).status(), 403,
+    'Courier GPS updates must reject missing CSRF tokens.');
+  assert.equal((await courier.request.post(base + '/api/courier_location.php', { data: { ...locationPayload, csrf_token: courierCsrf } })).status(), 200,
+    'Assigned Courier with a valid CSRF token should be able to post a location pin.');
   const attempt = courier.locator('form').filter({ has: courier.locator('input[name=action][value=attempt]') });
   await attempt.locator('[name=outcome]').selectOption('DELIVERED');
   await attempt.locator('[name=recipient]').fill('Browser Test Recipient');
@@ -109,6 +129,8 @@ try {
   const cashier = await login('cashier', 360);
   await cashier.goto(base + '/admin/deliveries.php');
   await cashier.getByRole('heading', { name: 'Courier cash remittances' }).waitFor();
+  assert.equal((await cashier.request.get(base + '/api/get_location.php?ticket_id=' + fixture.ticket_id)).status(), 403,
+    'Front Desk must not read private courier GPS locations.');
   const receive = cashier.locator('form').filter({ has: cashier.locator('input[name=action][value=remit]') });
   await receive.locator('[name=counted_amount]').fill('124.00');
   await receive.locator('[name=variance_reason]').fill('PHP 1.00 shortage identified during physical cash count.');

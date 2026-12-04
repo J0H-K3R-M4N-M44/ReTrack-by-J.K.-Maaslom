@@ -385,6 +385,7 @@ document.addEventListener('DOMContentLoaded', () => {
   <div id="run-delivery-map" class="rt-map-canvas"
        data-ticket-id="<?= (int) $selectedRun['ticket_id'] ?>"
        data-run-id="<?= (int) $selectedRun['delivery_run_id'] ?>"
+       data-csrf-token="<?= h(csrfToken()) ?>"
        data-can-post="<?= (rtRoleHasCapability((string) $user['role'], 'delivery.run.execute') && in_array($selectedRun['run_status'], ['DISPATCHED', 'IN_PROGRESS'], true)) ? '1' : '0' ?>"></div>
   <p class="rt-map-status" id="run-delivery-status">Loading map...</p>
 </div>
@@ -398,6 +399,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const ticketId = Number(el.dataset.ticketId);
   const runId = Number(el.dataset.runId);
   const canPost = el.dataset.canPost === '1';
+  const csrfToken = el.dataset.csrfToken || '';
 
   const inst = window.RepairTrackMap.createMap(el, {
     center: [10.3869, 124.9830],
@@ -425,7 +427,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const res = await fetch('../api/courier_location.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ticket_id: ticketId, run_id: runId, lat, lng, accuracy }),
+        body: JSON.stringify({ csrf_token: csrfToken, ticket_id: ticketId, run_id: runId, lat, lng, accuracy }),
       });
       const data = await res.json();
       if (data.ok) {
