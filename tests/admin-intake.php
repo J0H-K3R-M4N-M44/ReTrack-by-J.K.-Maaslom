@@ -52,8 +52,8 @@ try {
 $data = loadDashboardData($pdo, ['customers_page' => '2']);
 check($data['pages']['customers']['total'] === 30, 'Count all customers');
 check(
-    count($data['customers']) === 12 && $data['pages']['customers']['from'] === 13,
-    'Second customer page',
+    count($data['customers']) === 10 && $data['pages']['customers']['from'] === 11,
+    'Second customer page uses the dashboard’s current 10-row page size',
 );
 check(
     loadDashboardData($pdo, ['q' => '%'])['pages']['customers']['total'] === 0,
