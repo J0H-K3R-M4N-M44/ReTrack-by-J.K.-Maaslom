@@ -339,6 +339,11 @@ function consoleSave(PDO $pdo, int $actorId, int $id, string $version, array $in
 
 function consoleTransfers(PDO $pdo, array $user, array $input): array
 {
+    // Couriers handle destination-side custody only; Branch Managers retain either-branch visibility.
+    $isCustodyReceiver = rtRoleHasCapability((string) ($user['role'] ?? ''), 'device.transfer.receive');
+    $branchScope = $isCustodyReceiver
+        ? 'a.branch_id = t.to_branch_id'
+        : 'a.branch_id IN (t.from_branch_id, t.to_branch_id)';
     $sql = "SELECT x.device_transfer_item_id, x.item_status, x.sent_condition_note,
         x.receipt_condition_note, t.device_transfer_id, t.transfer_code, t.dispatched_at,
         t.from_branch_id, t.to_branch_id, d.ticket_id, rt.accountable_branch_id,
@@ -349,7 +354,7 @@ function consoleTransfers(PDO $pdo, array $user, array $input): array
         JOIN repair_tickets rt ON rt.ticket_id = d.ticket_id
         JOIN storage_locations l ON l.location_id = x.to_location_id
         WHERE EXISTS (SELECT 1 FROM user_branch_assignments a JOIN branches active ON active.branch_id = a.branch_id
-            WHERE a.user_id = ? AND active.is_active = 1 AND a.branch_id IN (t.from_branch_id, t.to_branch_id))
+            WHERE a.user_id = ? AND active.is_active = 1 AND $branchScope)
         AND t.transfer_code LIKE ? ESCAPE '!'";
     $sql .=
         consoleView($user, $input) === 'history'
