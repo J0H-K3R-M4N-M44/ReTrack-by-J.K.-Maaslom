@@ -184,7 +184,7 @@ $two=stocktakeDesk($pdo,$signer,$branch,2,$fourth);
 expectResult($one['total']===15 && count($one['lines'])===10 &&
     count($two['lines'])===5 && $two['page']===2,
     'Long physical audit list is not paginated across all SKUs.');
-expectRefusal(fn()=>stocktakeDesk($pdo,$outsider,$branch,1,$fourth),'outside');
+expectRefusal(fn()=>stocktakeDesk($pdo,$outsider,$branch,1,$fourth),'workspace is unavailable');
 stocktakeCancel($pdo,$manager['user_id'],$fourth,
     'Pagination verified; do not sign off uncounted sample catalog parts.',true);
 expectResult(stockShelfState($pdo,$branch,$b)['on_hand']==='3.000' &&
