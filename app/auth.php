@@ -61,6 +61,16 @@ function loginAdmin(string $email, string $password): bool
     return loginAccount($email, $password, true);
 }
 
+/** Stable fingerprint of the account's live branch scope, including default-branch changes. */
+function accountScopeFingerprint(PDO $pdo, int $userId): string
+{
+    $query = $pdo->prepare(
+        'SELECT branch_id, is_default FROM user_branch_assignments WHERE user_id = ? ORDER BY branch_id',
+    );
+    $query->execute([$userId]);
+    return hash('sha256', json_encode($query->fetchAll(PDO::FETCH_ASSOC), JSON_THROW_ON_ERROR));
+}
+
 function loginAccount(string $email, string $password, bool $adminOnly = false): bool
 {
     $query = getPDO()->prepare(
@@ -86,6 +96,7 @@ function loginAccount(string $email, string $password, bool $adminOnly = false):
         'user_id' => (int) $user['user_id'],
         'account_role' => $user['role'],
         'credential_version' => hash('sha256', $user['password_hash'] . '|' . $user['email']),
+        'scope_version' => accountScopeFingerprint(getPDO(), (int) $user['user_id']),
         'last_activity' => time(),
     ];
     if (rtCanonicalRole((string) $user['role']) === RT_ROLE_SUPER_ADMIN) {
@@ -122,7 +133,9 @@ function currentAccount(): ?array
             !hash_equals(
                 $_SESSION['credential_version'],
                 hash('sha256', $user['password_hash'] . '|' . $user['email']),
-            ))
+            ) ||
+        !isset($_SESSION['scope_version']) ||
+        !hash_equals($_SESSION['scope_version'], accountScopeFingerprint(getPDO(), (int) $user['user_id'])))
     ) {
         logoutAdmin();
         return null;
