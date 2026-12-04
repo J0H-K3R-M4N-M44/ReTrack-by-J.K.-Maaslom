@@ -18,6 +18,8 @@ async function login(role, width) {
     return route.request().url().startsWith(base + '/') ? route.continue() : route.abort();
   });
   await page.goto(base + '/admin/login.php');
+  const sessionCsrf = await page.locator('input[name="csrf_token"]').inputValue();
+  page.__sessionCsrf = sessionCsrf;
   await page.locator('#email').fill(fixture[role]);
   await page.locator('#password').fill(fixture.password);
   await press(page, 'Login');
@@ -57,6 +59,38 @@ async function checkRole(role, destination) {
       assert.equal(response.status(), 403,
         role + ' must not directly access Branch Manager inventory endpoint ' + route);
     }
+  }
+
+  // Direct POST must be denied even when the caller has a valid session CSRF token.
+  if (role !== 'manager') {
+    const deniedInventoryWrite = await page.request.post(base + '/admin/inventory.php', {
+      maxRedirects: 0,
+      form: {
+        csrf_token: page.__sessionCsrf,
+        branch: String(fixture.branch),
+        action: 'quarantine',
+        part: '1',
+        expected_on_hand: '1',
+        movement_id: '1',
+        quantity: '1',
+        reason: 'Unauthorized direct mutation regression attempt.',
+        confirm: 'yes',
+      },
+    });
+    assert.equal(deniedInventoryWrite.status(), 403,
+      role + ' must not POST directly to the protected inventory mutation handler.');
+
+    const deniedExceptionWrite = await page.request.post(base + '/admin/cash-exceptions.php', {
+      maxRedirects: 0,
+      form: {
+        csrf_token: page.__sessionCsrf,
+        form_key: 'forged-or-expired',
+        decision: 'approve',
+        decision_reason: 'Unauthorized direct financial approval regression attempt.',
+      },
+    });
+    assert.equal(deniedExceptionWrite.status(), 403,
+      role + ' must not POST directly to financial exception approval.');
   }
 
   if (role !== 'manager' && role !== 'admin') {
