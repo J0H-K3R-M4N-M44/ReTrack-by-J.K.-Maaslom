@@ -53,7 +53,16 @@ try {
     window.L = {
       marker: () => ({
         addTo() { return this; },
-        bindPopup(content) { window.__popups.push(content); return this; },
+        bindPopup(content) {
+          if (typeof content === 'string') {
+            const popup = document.createElement('div');
+            popup.innerHTML = content; // Simulate Leaflet's string-popup HTML parsing.
+            window.__popups.push(popup);
+          } else {
+            window.__popups.push(content);
+          }
+          return this;
+        },
         setLatLng() { return this; },
       }),
       latLngBounds: () => ({}),
@@ -63,6 +72,7 @@ try {
 
   await page.addScriptTag({ path: site + '/js/public-location-map.js' });
   await page.waitForFunction(() => window.__popups.length === 3);
+  await page.waitForTimeout(100);
 
   const result = await page.evaluate(() => ({
     popups: window.__popups.map((popup) => ({
