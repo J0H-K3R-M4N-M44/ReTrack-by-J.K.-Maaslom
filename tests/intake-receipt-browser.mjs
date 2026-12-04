@@ -11,10 +11,10 @@ try {
     route.request().url().startsWith(base + '/') ? route.continue() : route.abort()
   );
   await page.goto(base + '/admin/login.php');
-  await page.locator('#email').fill('admin@example.test');
-  await page.locator('#password').fill('DemoRepair2026!');
+  await page.locator('#email').fill('canonical.issuer@example.test');
+  await page.locator('#password').fill('CanonicalIssuer2026!');
   await page.getByRole('button', { name: 'Login', exact: true }).click();
-  await page.waitForURL('**/dashboard.php');
+  await page.waitForURL('**/staff_home.php');
   await page.goto(base + '/admin/ticket.php?id=' + fixture.id);
   const card = suffix => page.locator('section').filter({
     has: page.getByRole('heading', { name: fixture.code + suffix, exact: true })

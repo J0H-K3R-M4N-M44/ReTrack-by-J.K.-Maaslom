@@ -40,10 +40,10 @@ try {
     if (message.type() === 'error') consoleErrors.push(message.text());
   });
   await page.goto(url + '/admin/login.php');
-  await page.locator('[name=email]').fill('admin@example.test');
-  await page.locator('[name=password]').fill('DemoRepair2026!');
+  await page.locator('[name=email]').fill('canonical.issuer@example.test');
+  await page.locator('[name=password]').fill('CanonicalIssuer2026!');
   await page.getByRole('button', { name: 'Login', exact: true }).click();
-  await page.waitForURL('**/dashboard.php');
+  await page.waitForURL('**/staff_home.php');
   await page.goto(url + '/admin/intake_create.php?id=' + id);
   await page.getByRole('link', { name: 'Complete checks and issue ticket' }).click();
   assert(await page.getByRole('heading', { name: 'Complete intake checks' }).isVisible());
@@ -165,6 +165,16 @@ try {
   assert.equal((await other.request.get(url + '/admin/ticket.php?id=' + id)).status(), 404);
   assert.equal((await other.request.get(url + '/admin/' + evidenceLink)).status(), 404);
   await otherContext.close();
+  const superAdminContext = await browser.newContext({ javaScriptEnabled: false });
+  const superAdminPage = await superAdminContext.newPage();
+  await superAdminPage.goto(url + '/admin/login.php');
+  await superAdminPage.locator('[name=email]').fill('admin@example.test');
+  await superAdminPage.locator('[name=password]').fill('DemoRepair2026!');
+  await superAdminPage.getByRole('button', { name: 'Login', exact: true }).click();
+  await superAdminPage.waitForURL('**/dashboard.php');
+  const intakeDenied = await superAdminPage.goto(url + '/admin/intake_create.php');
+  assert.equal(intakeDenied.status(), 403, 'Super Admin must not enter branch intake operations');
+  await superAdminContext.close();
   console.log(
     'PASS: real HTTP uploads, invalid-image cleanup, private previews, no-JS review/issue, mobile, receipt, replay rejection and issued draft protection.'
   );
