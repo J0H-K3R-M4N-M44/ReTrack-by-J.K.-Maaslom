@@ -200,6 +200,9 @@ try {
     $pdo->prepare('UPDATE ticket_devices SET assigned_technician_id = ? WHERE ticket_device_id = ?')
         ->execute([$staff['tech']['user_id'], $first]);
     $cash = loadStaffReport($pdo, $staff['cash'], $period, $market);
+    checkReport(consoleCanViewReports($staff['intake']), 'Merged Intake Agent identity retains Front Desk cash reporting');
+    checkReport(loadStaffReport($pdo, $staff['intake'], $period, $market)['totals'] === $cash['totals'],
+        'Front Desk legacy aliases receive the same branch-scoped cash report');
     checkReport($cash['totals'] === ['cash_cents' => 100020, 'payments' => 3, 'returned' => 2], 'Exact gross receipts without joining devices or currencies');
     checkReport($cash['balance'] === ['bills' => 2, 'cents' => 9000], 'Current balances include old partial payments and unpaid bills');
     $firstDay = $period['start']->format('Y-m-d');
@@ -234,7 +237,7 @@ try {
         $empty = loadStaffReport($pdo, $staff['cash'], $period, $branches[$key]);
         checkReport(max($empty['totals']) === 0 && $empty['balance']['cents'] === 0, 'Empty or inaccessible scope');
     }
-    foreach (['viewer', 'courier', 'intake'] as $key) {
+    foreach (['viewer', 'courier'] as $key) {
         checkReport(!consoleCanViewReports($staff[$key]), 'Role has no report navigation');
         try {
             loadStaffReport($pdo, $staff[$key], $period, null);
