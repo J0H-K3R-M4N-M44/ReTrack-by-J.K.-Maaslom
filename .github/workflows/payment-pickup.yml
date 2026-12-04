@@ -6,6 +6,9 @@ on:
     paths:
       - '.github/workflows/payment-pickup.yml'
       - 'tests/payment-pickup.php'
+      - 'tests/stocktaking.php'
+      - 'tests/payment-browser.mjs'
+      - 'tests/cod-delivery-browser.mjs'
       - 'tests/financial-exception-migration-contract.php'
       - 'database/migrations/financial_exception_approvals.sql'
       - 'app/**'
