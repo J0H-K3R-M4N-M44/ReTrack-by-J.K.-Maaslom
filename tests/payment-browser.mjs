@@ -186,8 +186,8 @@ try {
   await billingManager.getByText(/This bill was voided\. Its original lines and audit history are retained\./).waitFor();
   await billingManager.getByText('Replacement browser test repair', { exact: true }).waitFor();
   await billingManager.screenshot({ path: correctionScreens + '/original-voided-bill-history-1440.png', fullPage: true });
-  const replacementLink = billingManager.getByRole('link', { name: 'Prepare replacement bill' });
-  const replacementHref = await replacementLink.getAttribute('href');
+  const replacementBillLink = billingManager.getByRole('link', { name: 'Prepare replacement bill' });
+  const replacementHref = await replacementBillLink.getAttribute('href');
   const replacementTarget = new URL(replacementHref, base);
   console.log('Replacement link target:', replacementTarget.pathname + replacementTarget.search,
     'expected ticket:', fixture.void_ticket);
@@ -200,7 +200,7 @@ try {
         'URL:', response.url());
     }
   });
-  await replacementLink.click();
+  await replacementBillLink.click();
   await billingManager.waitForURL('**/admin/cash.php?ticket_id=*');
   await billingManager.getByRole('heading', { name: 'Issue final bill' }).waitFor();
   console.log('Replacement preparation route:', billingManager.url(),
