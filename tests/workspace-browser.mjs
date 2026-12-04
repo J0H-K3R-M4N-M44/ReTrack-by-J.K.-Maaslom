@@ -154,7 +154,7 @@ try {
   await navTooltip.waitFor({ state: 'hidden' });
   await rail.click();
 
-  const workspacePages = page.getByRole('navigation', { name: 'Workspace pages' });
+  const workspacePages = page.getByRole('navigation', { name: 'Primary navigation' });
   await workspacePages.getByRole('link', { name: 'Repair queue', exact: true }).click();
   assert((await page.locator('tbody tr').count()) <= 10);
   await workspacePages.getByRole('link', { name: 'Status board', exact: true }).click();
