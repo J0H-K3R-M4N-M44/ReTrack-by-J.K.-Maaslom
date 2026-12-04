@@ -9,6 +9,13 @@ require_once __DIR__ . '/authorization/policy.php';
 // Start the staff session and expire it after 30 minutes without activity.
 function startAppSession(): void
 {
+    // Apply safe defaults to every session-backed application response, including
+    // public account-recovery and customer-tracking pages. Sensitive routes may
+    // strengthen Referrer-Policy to no-referrer.
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: DENY');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+
     if (session_status() === PHP_SESSION_ACTIVE) {
         return;
     }
@@ -81,7 +88,7 @@ function loginAccount(string $email, string $password, bool $adminOnly = false):
     );
     $query->execute([strtolower(trim($email))]);
     $user = $query->fetch();
-    $dummyHash = '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.';
+    $dummyHash = '$2y$10$92IXUNpkjO0rQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.';
     $matches = password_verify($password, $user['password_hash'] ?? $dummyHash);
     if (!$user || !$matches) {
         return false;
