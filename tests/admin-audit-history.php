@@ -174,20 +174,17 @@ try {
     if ($partId <= 0) {
         throw new RuntimeException('Simulation data must include at least one inventory part.');
     }
-    $insert->execute([$adminId, 'branch_inventory', $partId, 'STOCK_COUNT_ADJUSTED']);
-    $pdo->prepare("UPDATE audit_events SET after_data = ?
-        WHERE entity_type = 'branch_inventory' AND entity_id = ? AND action = 'STOCK_COUNT_ADJUSTED'
-        ORDER BY audit_event_id DESC LIMIT 1")->execute([
-            json_encode(['branch_id' => $branchId, 'quantity_on_hand' => 4], JSON_THROW_ON_ERROR),
-            $partId,
-        ]);
-    $insert->execute([$adminId, 'part', $partId, 'ACQUISITION_COST_PROPOSED']);
-    $pdo->prepare("UPDATE audit_events SET after_data = ?
-        WHERE entity_type = 'part' AND entity_id = ? AND action = 'ACQUISITION_COST_PROPOSED'
-        ORDER BY audit_event_id DESC LIMIT 1")->execute([
-            json_encode(['branch_id' => $branchId, 'record_id' => 1], JSON_THROW_ON_ERROR),
-            $partId,
-        ]);
+    $insertWithData = $pdo->prepare("INSERT INTO audit_events
+        (actor_type, actor_user_id, entity_type, entity_id, action, after_data, created_at)
+        VALUES ('USER', ?, ?, ?, ?, ?, UTC_TIMESTAMP())");
+    $insertWithData->execute([
+        $adminId, 'branch_inventory', $partId, 'STOCK_COUNT_ADJUSTED',
+        json_encode(['branch_id' => $branchId, 'quantity_on_hand' => 4], JSON_THROW_ON_ERROR),
+    ]);
+    $insertWithData->execute([
+        $adminId, 'part', $partId, 'ACQUISITION_COST_PROPOSED',
+        json_encode(['branch_id' => $branchId, 'record_id' => 1], JSON_THROW_ON_ERROR),
+    ]);
 
     $pdo->prepare("INSERT INTO inventory_transfers
         (transfer_code, from_branch_id, to_branch_id, status, initiated_by_user_id, dispatched_at)
