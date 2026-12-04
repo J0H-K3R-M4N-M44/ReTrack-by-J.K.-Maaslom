@@ -3,8 +3,14 @@ declare(strict_types=1);
 require_once __DIR__ . '/../app/auth.php';
 require_once __DIR__ . '/../app/console/repository.php';
 require_once __DIR__ . '/../app/console/transfers.php';
+require_once __DIR__ . '/../app/authorization/policy.php';
 startAppSession();
-$user = requireRoles(['ADMIN','MANAGER','COURIER']);
+$user = requireAccount();
+$role = (string) $user['role'];
+if (!rtRoleHasCapability($role, 'inventory.transfer.manage') &&
+    !rtRoleHasCapability($role, 'delivery.run.execute')) {
+    unavailablePage('Your role cannot manage or execute device transfers.', 403);
+}
 header('Cache-Control: no-store, private');
 $id = (int)$user['user_id'];
 $notice = $_SESSION['transfer_notice'] ?? '';
