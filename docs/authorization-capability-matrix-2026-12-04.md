@@ -1,7 +1,7 @@
 # Authorization capability matrix and endpoint inventory — 4 December 2026
 
 **Review branch:** `integrity-review-2026-12-04`  
-**Reviewed code baseline:** `a7c66730a93455d7e50157c626f5ef048044bc51` (the cross-branch test additions are subsequent commits)  
+**Reviewed code baseline:** `37d97482e1c8d2daa2d781006d8228ef8cbffbe4` (authorization negative tests, API CSRF enforcement and the public/API route inventory are included)  
 **Status:** working authorization inventory; not a production security certification.
 
 ## Authorization rules
