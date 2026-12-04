@@ -141,18 +141,19 @@
         if (main) {
           bodyEl.replaceChildren();
           const inlineScripts = [];
+          const allowInlineScripts = targetUrl.pathname.toLowerCase().endsWith('/admin/deliveries.php');
           while (main.firstChild) {
             const node = main.firstChild;
-            if (node.tagName === 'SCRIPT' && !node.src) {
-              inlineScripts.push(node.textContent);
+            if (node.tagName === 'SCRIPT') {
+              if (!node.src && allowInlineScripts) inlineScripts.push(node.textContent);
               main.removeChild(node);
             } else {
               bodyEl.appendChild(node);
             }
           }
-          bodyEl.querySelectorAll('script:not([src])').forEach((s) => {
-            inlineScripts.push(s.textContent);
-            s.remove();
+          bodyEl.querySelectorAll('script').forEach((script) => {
+            if (!script.src && allowInlineScripts) inlineScripts.push(script.textContent);
+            script.remove();
           });
           inlineScripts.forEach((code) => {
             const s = document.createElement('script');
