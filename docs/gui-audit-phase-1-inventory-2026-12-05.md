@@ -332,24 +332,102 @@ These scripts are excluded from the GUI screen count. Their operational safety a
 
 Test files are not UI screens. Browser test coverage and the screen/state each test exercises will be cross-referenced during Phase 2 and Phase 3.
 
-## 9. Shared shell and component map — pending source confirmation
 
-The view tree identifies reusable navigation and presentation fragments, notably `views/workspace/navigation.php`, plus console, intake, payment, quote, staff and public tracking templates. The application modules provide shared data/policy services. Exact shell composition, include graph, CSS/JS ownership, modal/form/table components and per-route dependencies are deliberately marked **pending** until include and asset references are inspected in Phase 2.
+## 9. Verified route-to-template and shared-shell map
 
-## 10. Inventory limitations and handoff
+The route wrappers and view includes were inspected directly. The following is the source-level composition map at the audited checkpoint. “Inline” means the route emits its page markup directly; it does not mean the screen is a single component.
 
-- The repository tree was complete and not truncated at the audited commit.
-- Route candidates are identified by root public pages and `admin/*.php`; route aliases, rewrite rules and dynamic navigation are not yet exhaustively traced.
-- Page purpose labels are source-name-level classifications, not validated user-task walkthroughs.
-- Exact capability matrices, branch scoping, forms/actions, tables, dialogs, charts, validation, empty/loading/error states and responsive behavior remain to be verified.
-- The source inventory does not prove runtime reachability or visual correctness.
-- Asset files are enumerated, but per-screen asset usage and unused-asset detection remain outstanding.
-- No GUI code, framework, dependency, or business workflow was changed in Phase 1.
+| Route | Rendered view / shell | Source-level access boundary (summary) |
+|---|---|---|
+| `index.php` | Public landing page, inline | Public |
+| `learn.php` | `views/learning/center.php` | Authenticated account |
+| `track.php` | `views/public/tracking.php` | Public tracking token/session flow |
+| `admin/acquisition_costs.php` | Inline + `views/workspace/navigation.php` | Account; `inventory.view` |
+| `admin/activate.php` | Inline activation form | One-time activation token; no authenticated workspace |
+| `admin/activity.php` | `views/console/activity.php` | Account; activity groups scoped by role |
+| `admin/audit-history.php` | `views/console/audit-history.php` | Account; platform or branch audit-view capability |
+| `admin/branches.php` | `views/staff/branches.php` | Admin account |
+| `admin/cash-exceptions.php` | `views/payments/exceptions.php` | Account; exceptional payment review policy |
+| `admin/cash.php` | `views/payments/desk.php` | Account; `cashCanOpen()` |
+| `admin/customer-interactions.php` | `views/console/customer-interactions.php` | Account; queue-management or assigned-repair view capability |
+| `admin/dashboard.php` | Inline + `views/workspace/navigation.php` | Admin account; reports tab redirects to role-scoped report route |
+| `admin/deliveries.php` | Inline + `views/workspace/navigation.php` | Account; delivery-management, assigned-view or remittance capability |
+| `admin/device.php` | `views/console/device.php` | Account; repair queue, assigned repair or own-report capability |
+| `admin/forgot_password.php` | Inline recovery request | Public; CSRF and request throttling |
+| `admin/intake_create.php` | `views/intake/create.php` | Account; `intake.register` |
+| `admin/intake_evidence.php` | Private evidence response; no ordinary view | Account; `intake.issue`; scoped form/ticket evidence |
+| `admin/intake_issue.php` | `views/intake/issue.php` | Account; `intake.issue` |
+| `admin/inventory.php` | Inline + `views/workspace/navigation.php` | Account; `inventory.view` |
+| `admin/learning.php` | `views/learning/center.php` | Account |
+| `admin/locations.php` | `views/staff/locations.php` | Account; `locations.manage` |
+| `admin/login.php` | Inline login form | Public; CSRF and login throttling |
+| `admin/logout.php` | State-changing POST endpoint; no page render | Session + CSRF; POST only |
+| `admin/mail_outbox.php` | Inline + `views/workspace/navigation.php` | Account; `platform.audit.view` |
+| `admin/part_requests.php` | `views/parts/requests.php` | Account; repair-parts-request or repair-queue capability |
+| `admin/parts_transfers.php` | Inline + `views/workspace/navigation.php` | Account; `inventory.transfer.manage` |
+| `admin/quote.php` | `views/quotes/editor.php` | Account; quote prepare or quote record capability |
+| `admin/reports.php` | `views/console/reports.php` | Account; `consoleCanViewReports()` |
+| `admin/reset_password.php` | Inline password reset form | Public one-time reset token; CSRF and throttling |
+| `admin/staff.php` | `views/staff/manage.php` | Account; platform staff oversight or branch staff management |
+| `admin/staff_home.php` | `views/console/home.php` (includes overview and navigation) | Account; canonical approved workspace role |
+| `admin/stock_evidence.php` | Private attachment download; no ordinary view | Account; `inventory.view`; attachment is forced download |
+| `admin/stocktaking.php` | Inline + `views/workspace/navigation.php` | Account; `inventory.view`; separate approval capability |
+| `admin/ticket.php` | Inline ticket/receipt view | Account or public tracking authorization; ticket-scoped data |
+| `admin/transfers.php` | Inline + `views/workspace/navigation.php` | Account; inventory transfer management or device-transfer receive capability |
 
-## 11. Phase 1 exit assessment
+This table records the observed first-level guard and render target, not a final authorization certification. The canonical role matrix, all branch predicates, POST action-level checks and negative cross-branch tests are Phase 2 work. In particular, broad labels such as “Account” are not permission grants.
 
-**Status: inventory enumeration complete; interaction/dependency mapping partially pending.**
+## 10. Confirmed API-to-screen dependency map
 
-The full tracked repository tree has been reconciled into the categories above. The deliverable provides a reproducible file-level inventory and explicitly separates page candidates, templates, APIs, application modules, assets, tools and tests. The audit must not claim Phase 1's stronger “complete screen/component/asset map” exit gate until Phase 2 confirms route aliases, shared include graphs, role guards, per-screen assets and API consumers.
+| API | Confirmed consumer | Interaction and classification |
+|---|---|---|
+| `api/all_courier_locations.php` | `admin/deliveries.php` | GET courier/active delivery map data; JSON interaction |
+| `api/courier_location.php` | `admin/deliveries.php` | POST courier location update; JSON state-changing interaction |
+| `api/cache_viewport_tiles.php` | `admin/deliveries.php` | POST viewport tile-cache request; JSON state-changing interaction |
+| `api/get_location.php` | `admin/deliveries.php`, `js/public-location-map.js` used by public tracking | GET ticket location lookup; scoped staff/public tracking interaction |
+| `api/tiles.php` | `admin/deliveries.php`, `js/leaflet-offline-map.js`, public map views | GET map tile image; map asset delivery, not a business-data screen |
 
-**Next phase:** Phase 2 — static source and interaction-path inspection. Continue on the same branch. No GUI implementation before the Phase 7 approval gate.
+The API endpoints are not counted as pages. Each has its own HTTP-method and authorization behavior; their full request/response validation, CSRF, privacy, cache and failure-path audit remains Phase 2.
+
+## 11. Shared view and asset dependency groups
+
+### Shared authenticated workspace shell
+- `views/workspace/navigation.php` is included by the console activity, audit-history, customer-interactions, device, home, reports, intake create/issue, learning, staff branch/location/manage, quote, and relevant inline admin screens.
+- The navigation template itself depends on `app/console/workspace.php`, `app/authorization/policy.php`, `app/console/activity.php`, and `js/workspace-drawer.js`.
+- The common authenticated visual stack is `css/base.css`, `css/dashboard.css`, `css/staff.css`, `css/console.css`, `css/workspace.css`, and `css/workspace-design.css`, with selective page-specific styles.
+- `js/workspace-design.js` is the shared presentation interaction layer on the majority of the authenticated screens; `js/workspace.js`, `js/workspace-drawer.js`, and `js/trans.js` are selectively loaded.
+
+### Screen-specific groups
+- Public landing: `css/base.css`, `css/landing.css`, `js/landing.js`.
+- Public tracking: `css/base.css`, `css/public.css`, Leaflet CSS/JS, `js/leaflet-offline-map.js`, `js/public-location-map.js`, `js/qr-scanner.js`, and `js/public-tracking.js`.
+- Staff workspace home: common workspace styles, Leaflet/offline map, QR scanner, `js/workspace.js`, and `js/qr-scanner.js`.
+- Intake wizard: `css/intake-wizard.css`, `js/intake-wizard.js`, `js/trans.js`, plus shared workspace styling.
+- Intake issuance/ticket receipt: `css/issuance.css`, QR generation/scanning helpers where applicable.
+- Cash/payment desk and exceptions: `css/payments.css` plus shared console/workspace styles.
+- Reports/activity/audit: `css/reports.css` plus shared workspace styles.
+- Learning center: `css/learning.css`, `js/learning.js`.
+- Branch and delivery maps: Leaflet CSS/JS and `js/leaflet-offline-map.js`.
+- Login and account recovery: `css/login.css`; login additionally uses `css/alerts.css`, `js/login.js`, and shared translation helper where included.
+
+External Font Awesome CDN usage was observed on the landing/login/intake pages. This is recorded as a dependency; offline behavior, integrity pinning and failure fallback are not certified here.
+
+## 12. Phase 1 closeout and remaining audit boundaries
+
+**Phase 1 status: COMPLETE — repository inventory and source-level dependency map committed.**
+
+Completed in this continuation:
+- Inspected all 35 route candidates at source level and identified their first-level render target or non-page response behavior.
+- Confirmed the 20 view templates are fragments, not additional routes.
+- Mapped the five API endpoints to their confirmed screen/JavaScript consumers.
+- Identified the shared navigation shell, major view include relationships and page-specific asset groups.
+- Captured first-level route guards/capabilities without treating them as a completed permission audit.
+- Rechecked the branch's required Integrity CI run: it completed successfully on the Phase 1 inventory commit.
+
+Carry forward to Phase 2:
+- Rewrite rules, aliases, dynamic links and actual runtime reachability.
+- Full route-by-route capability matrix and branch scoping, including action-level POST checks.
+- Every form action, validation state, table behavior, modal/dialog, chart, empty/loading/error state and JS fallback.
+- Exhaustive per-screen asset edge reconciliation and dead/unused asset detection.
+- API negative tests, cache behavior, privacy boundaries and failure handling.
+
+No GUI code, dependency, framework or business workflow was changed. Phases 0–7 remain audit/planning; implementation remains gated until Phase 7 approval.
