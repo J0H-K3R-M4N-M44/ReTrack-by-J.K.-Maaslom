@@ -260,8 +260,18 @@ denied(
 );
 $pdo->prepare('UPDATE branches SET is_active=1 WHERE branch_id=?')->execute([$branch]);
 
+$ticketIdQuery = $pdo->prepare('SELECT ticket_id FROM ticket_devices WHERE ticket_device_id = ?');
+$ticketIdQuery->execute([$deviceId]);
+$ticketId = (int) $ticketIdQuery->fetchColumn();
+verify($ticketId > 0 && $draft > 0, 'Ticket and intake draft screen fixtures exist');
 file_put_contents(
     __DIR__ . '/console-fixture.json',
-    json_encode(['device' => $deviceId, 'outside' => $outside, 'accounts' => $accounts]),
+    json_encode([
+        'device' => $deviceId,
+        'ticket' => $ticketId,
+        'intake_draft' => $draft,
+        'outside' => $outside,
+        'accounts' => $accounts,
+    ], JSON_THROW_ON_ERROR),
 );
 echo "PASS: role/branch scope, assignments, stages, approval gate, stale writes, rollback, dashboard scope, intake menus and intake-role guards.\n";
