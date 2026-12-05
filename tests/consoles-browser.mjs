@@ -71,10 +71,11 @@ try {
   assert.equal((await viewer.request.get(url + '/admin/intake_create.php')).status(), 403);
   const courier = await staff('COURIER');
   assert(await courier.getByRole('heading', { name: 'Transfer overview' }).isVisible());
-  assert.equal(
-    (await courier.request.get(url + '/admin/device.php?id=' + fixture.device)).status(),
-    403
+  const courierDeviceResponse = await courier.request.get(
+    url + '/admin/device.php?id=' + fixture.device
   );
+  assert.equal(courierDeviceResponse.status(), 404);
+  assert.doesNotMatch(await courierDeviceResponse.text(), /Browser private repair note/);
   await courier.screenshot({ path: site + '/courier-console.png', fullPage: true });
 
   const intake = await staff('INTAKE_AGENT');
