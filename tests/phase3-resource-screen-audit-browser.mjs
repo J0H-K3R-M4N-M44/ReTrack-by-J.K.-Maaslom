@@ -138,6 +138,9 @@ try {
   assert([403, 404, 409].includes(missingTicket?.status() || 0),
     'Unknown ticket ID should be denied/not found, not rendered as an empty ticket.');
 
+  fs.writeFileSync(process.env.RUNNER_TEMP + '/phase3-frontdesk-storage-state.json',
+    JSON.stringify(await frontDesk.context.storageState()), { mode: 0o600 });
+
   console.log('PHASE3_RESOURCE_SCREEN_AUDIT ' + JSON.stringify({
     intakeIssue: { status: issueResponse.status(), measurements: issueMeasurements, emptyForm: issueValidity, noJavaScript: true },
     ticket: { status: ticketResponse.status(), code: ticketCode, measurements: ticketMeasurements, print: printState, pdfBytes: statSync(ticketPdf).size },
