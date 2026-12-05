@@ -135,3 +135,43 @@ Carry-forward items:
 - Do not claim local working-tree cleanliness.
 
 Phase 0 may be closed after the three focused failures have a source-backed disposition (fixed with regression evidence, demonstrated stale expectation, or explicitly accepted as a known limitation) and repository-control limitations are accepted. Phase 1 inventory can proceed in parallel, but GUI implementation remains prohibited through Phases 0–7.
+
+
+## 9. Final Phase 0 resolution — 5 December 2026
+
+This section supersedes the earlier interim "partially complete" assessments above. The three initial test failures and two follow-up focused browser failures have now been reconciled on the selected branch. No assertion was removed or weakened.
+
+**Verified branch HEAD:** `04beac7b052fdd6c6d57b1f7b4d874e953c12e48`
+
+### Resolved failures
+
+| Failure | Source-backed disposition | Verification |
+|---|---|---|
+| Quote fixture missing legacy `ADMIN` key | Added the expected ADMIN fixture alias to the staff-console fixture without changing production role policy | MVP quote browser job passed |
+| Dashboard injected-failure anchor stale | Updated the test's unique injection anchor to match the current metrics array initializer; production dashboard behavior unchanged | Dashboard browser job passed |
+| Ticket status expected internal `RECEIVED` | Updated browser expectation to the customer-facing `Received` label already rendered by the application | Staff activity workflow passed |
+| Quote controls below 44px on mobile | Added a scoped minimum 44px height and full-width sizing to quote editor controls, excluding checkbox/radio/hidden inputs | Quote browser job passed at 390px |
+| Intake evidence warning assertion stale | Updated the regression to assert the actual privacy-safe warning shown when the recorded private evidence file is unavailable | Intake receipt browser job passed |
+
+### Final CI evidence on the verified HEAD
+
+All five workflows below completed successfully on `04beac7b052fdd6c6d57b1f7b4d874e953c12e48`:
+
+- [Required integrity gate #193](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47462364132) — all five jobs passed: fresh schema/constraints/audit triggers; disposable authentication/session/throttle; migration/idempotency/recovery; synthetic database/private-evidence restore; static/security/workflow contracts.
+- [MVP dashboard usability regression #1237](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47462364167) — all six jobs passed, including quote/tracking (public and quote-specific), single-ticket journey, role-policy contract, dashboard, and branch-management browser.
+- [Staff activity isolation](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47462364143) — all four jobs passed, including unread counts, intake receipt, governance, and repair QA.
+- [PHP shop workflow checks](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47462364218) — payment/pickup passed.
+- [Demand analytics browser acceptance](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47462364319) — disposable report browser passed.
+
+### Accepted limitations and carry-forward
+
+- GitHub branch metadata reports `protected: false` and protection disabled for this branch. Required checks are passing, but they are **not enforced by branch protection** on this branch. Enabling repository rules is an owner-level governance decision and remains outstanding.
+- The latest commit is unsigned; no signed-commit requirement has been established.
+- The GitHub integration cannot inspect a local developer checkout's uncommitted working tree. Local cleanliness remains unverified; CI independently checks out the exact committed SHA.
+- The screen inventory counts in Section 2 are source-derived from existing records and still require recursive reconciliation during Phase 1. This is intentionally carried into the next phase rather than represented as complete.
+
+### Phase 0 exit decision
+
+**Phase 0: COMPLETE, with the limitations above explicitly accepted and carried forward.** The selected branch and exact source checkpoint are recorded; baseline controls and scope boundaries are documented; the identified test failures have source-backed dispositions; and the focused workflows plus required CI gate are green on the same verified HEAD.
+
+This completion authorizes proceeding to **Phase 1 — complete screen, component, and asset inventory** only. It does not authorize redesign implementation, merging, deployment, or production access. GUI implementation remains gated until the audit and redesign plan (Phases 0–7) is completed and approved.
