@@ -162,7 +162,7 @@ try {
   await resetPage.goto(url + '/admin/forgot_password.php');
   const resetCsrf = await resetPage.locator('[name=csrf_token]').inputValue();
   const resetResponse = await resetPage.request.post(url + '/admin/forgot_password.php', {
-    form: { csrf_token: resetCsrf, email: 'browser.staff@example.test' },
+    form: { csrf_token: resetCsrf, email: 'admin@example.test' },
   });
   assert.equal(resetResponse.status(), 200);
   assert((await resetResponse.text()).includes('has been requested'));
@@ -173,8 +173,8 @@ try {
   const populatedOutbox = page.locator('article.console-event');
   assert(await populatedOutbox.count() >= 1,
     'A synthetic password reset must populate the Super Admin outbox.');
-  assert((await populatedOutbox.first().innerText()).includes('browser.staff@example.test'),
-    'Populated outbox must show the synthetic recipient.');
+  assert((await populatedOutbox.first().innerText()).includes('admin@example.test'),
+    'Populated outbox must show the seeded administrator recipient.');
   const populatedDisclosure = populatedOutbox.first().locator('summary');
   await populatedDisclosure.focus();
   assert.equal(await populatedDisclosure.evaluate(el => document.activeElement === el), true);
