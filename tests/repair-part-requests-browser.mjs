@@ -68,9 +68,7 @@ try {
   // Re-check the populated six-column table at phone widths, including its
   // rightmost action. The table may scroll inside its labelled wrapper; the
   // page itself must not overflow and the action must remain keyboard reachable.
-  const managerTable = manager.page.locator('.staff-table-wrap').filter({
-    has: manager.page.locator('.staff-table tr').filter({ hasText: label })
-  });
+  const managerTable = manager.page.locator('.staff-table-wrap').first();
   const populatedRow = managerTable.locator('tbody tr').filter({ hasText: label });
   assert.equal(await populatedRow.locator('td').count(), 6);
   for (const width of [320, 390]) {
