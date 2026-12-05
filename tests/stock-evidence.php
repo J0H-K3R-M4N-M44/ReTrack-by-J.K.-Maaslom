@@ -164,9 +164,6 @@ expectResult(stockEvidenceRead($pdo,$approver,$recoveryFile)['bytes']===strlen($
     'Recovery evidence became unavailable after case approval.');
 if ($browserFixture && ($fixturePath = getenv('PHASE3_STOCK_EVIDENCE_FIXTURE_PATH')) !== false) {
     file_put_contents($fixturePath, json_encode([
-        'approver_email' => $run.'-proof@example.test',
-        'outsider_email' => $run.'-other@example.test',
-        'password' => $password,
         'evidence_id' => $id,
         'branch_id' => $branch,
     ], JSON_THROW_ON_ERROR));
