@@ -132,3 +132,91 @@ The following work is explicitly not complete:
 **Phase 4 remains OPEN.** The confirmed findings above are sufficiently evidenced to carry into Phase 5 as provisional scored candidates, but the required uniform per-screen accessibility and visual checklist is not complete. In particular, automated tests cannot replace screen-reader review and formal contrast measurements.
 
 No application interface source, styles, scripts, dependencies or business behavior were changed. The Phase 7 owner approval gate remains mandatory before any GUI implementation.
+
+
+## 8. Checkpoint reconciliation addendum — 2026-12-05
+
+This addendum supersedes earlier provisional statuses where later exact-checkpoint evidence contradicts them. It does not authorize UI implementation.
+
+**Current checkpoint:** `0052b3d40b2243ae8421c3f0a3f3ce7b95821113`  
+**Relevant passing evidence:** MVP run `47509217486`, Staff Activity run `47509217549`, PHP Shop run `47509217566`, Demand Analytics run `47509217572`, Required Integrity CI run `47509217590`.
+
+### 8.1 Earlier findings retested
+
+| Earlier finding | Current evidence | Updated status |
+|---|---|---|
+| A11Y-01 — drawer initial focus/focus containment failed | Current interaction audit reports `initialFocusInside=true`, `focusEscaped=false`, `shiftTabEscaped=false`, and both Escape/close restore focus. | **Not reproduced at current checkpoint.** Remove from active defect list; preserve as regression coverage. |
+| UX-ERR-01 — drawer HTTP error responses rendered as normal content | Offline, timeout, malformed body and HTTP 401/403/404/429/500 all fell back to the full-page target. | **Not reproduced at current checkpoint.** The existing drawer fallback correction is covered by the current test. |
+| UX-ERR-02 — map tile-cache error could show false success | All eight offline/timeout/malformed/HTTP error cases retained the offline grid and showed the failure message; `falseSuccess=false`. | **Not reproduced at current checkpoint.** Preserve regression coverage. |
+| A11Y-02 — part-request table header contrast estimated at 1.12:1 | Current source has an explicit `#1c0d02` foreground on `#fef3c7` header background; calculated ratio is approximately **17.02:1**. Latest screenshot shows dark header text. | **Superseded; no longer an active header-contrast finding.** This does not clear link/notice contrast findings below. |
+| RWD-01 — stocktaking 320px document overflow | Current 320/360/390/768/1024/1440 sweep reports document width equal to viewport at all six widths. | **Not reproduced at current checkpoint.** Do not claim a code fix in this phase. |
+| RWD-02 — acquisition-cost 320px document overflow | Current six-width sweep reports document width equal to viewport at all six widths. | **Not reproduced at current checkpoint.** Do not claim a code fix in this phase. |
+
+### 8.2 New confirmed visual/accessibility findings
+
+**A11Y-03 — Staff-page links use insufficient text contrast**
+- **Affected surfaces:** storage locations, part requests and other `.staff-page` links using the shared default warm palette.
+- **Source tokens:** `.staff-page a` uses `var(--gold-300)` (`#fde68a`); the light dashboard surface is `#fffbeb`.
+- **Calculated contrast:** approximately **1.20:1**, well below the 4.5:1 ordinary-text target.
+- **Visual evidence:** downloaded 320px storage-location and 390px part-request screenshots show pale yellow links such as “Back to staff workspace” and “Return to repair” on a pale cream background.
+- **Impact:** important navigation/action links are difficult to distinguish and read.
+- **Priority:** P1.
+- **No CSS change made.**
+
+**A11Y-04 — Part-request success notice uses insufficient foreground/background contrast**
+- **Affected surface:** `.staff-notice` after a manager records a part-request decision.
+- **Source tokens:** notice background `#25493e`; inherited dashboard text foreground `#1c0d02` because the notice defines no explicit foreground.
+- **Calculated contrast:** approximately **1.90:1**, below the 4.5:1 ordinary-text target.
+- **Visual evidence:** populated manager part-request screenshot at 320px shows the dark text in the dark green success notice.
+- **Priority:** P1.
+- **No CSS change made.**
+
+**F3-RWD-001 — Storage-location mobile cards omit visible field labels**
+- **Current exact evidence:** at 320px and 390px, all five cells on the created location row have no `data-label`; generated `::before` content is an empty string. The five table headers remain in the accessibility tree but are visually clipped at the mobile breakpoint.
+- **Impact:** card values are shown without visible “Branch”, “Code”, “Location”, “Type” and “State” labels.
+- **Priority:** P2.
+- **No markup/CSS change made.**
+
+**F3-RWD-002 — Part-request table requires horizontal scrolling**
+- **Current exact evidence:** populated table scroll width **567px**; scroll viewport width **258px at 320px** and **328px at 390px**. The wrapper is `overflow-x:auto`; the document itself does not overflow.
+- **Keyboard evidence:** focusing the rightmost “Open request” action scrolls it into the visible wrapper at both widths.
+- **Impact:** action is keyboard reachable, but users must discover horizontal scrolling to see all six columns.
+- **Priority:** P2 improvement opportunity, not a page-overflow defect.
+- **No markup/CSS change made.**
+
+**PRINT-01 — Staff report print layout retains workspace navigation and splits content**
+- **Evidence:** actual populated A4 PDF manually rendered and inspected; three pages. The fixed sidebar and sticky top header repeat; skip link and report filters/pager print; status content and daily table rows split across pages; third page is mostly blank except navigation and trailing report content. `css/reports.css` contains no print media rules.
+- **Priority:** P2.
+- **No print CSS change made.**
+
+**PRINT-02 — Ticket receipt uses a clean print palette but leaves a mostly blank second page**
+- **Evidence:** actual A4 ticket PDF manually rendered and inspected; two pages. White background, receipt content retained, `.no-print` controls hidden, and no unissued private tracking code printed. Accessories and signed-terms content occupy only the top of page two.
+- **Classification:** improvement opportunity, P2. No privacy defect observed in the synthetic fixture.
+- **No print CSS change made.**
+
+### 8.3 Updated automated keyboard evidence
+
+Current Playwright evidence verifies:
+- Drawer initial focus, Tab/Shift+Tab containment, Escape and close-button focus restoration.
+- Report chart disclosure keyboard operation and visible focus on filters.
+- Public customer skip link, named/helpful inputs, target size, reduced motion and responsive behavior.
+- Part-request rightmost action focus and horizontal auto-scroll at 320px/390px.
+- Selected no-JavaScript paths.
+
+These are automated keyboard/browser checks. They are **not** a manual human-operated keyboard-only certification and do not replace a screen-reader session.
+
+### 8.4 Human assistive-technology status
+
+**Not performed.** No NVDA, JAWS, VoiceOver, TalkBack or other human-operated screen-reader session is represented by the current CI evidence. The audit environment cannot truthfully certify those interactions. The owner/QA team must complete at least:
+1. NVDA with Firefox or Chrome: public tracking, intake, part request, report and drawer journeys.
+2. VoiceOver with Safari on a mobile-width device: public tracking, intake form, workspace navigation and report table.
+3. Keyboard-only task completion for staff login, intake review/issue, quote response, part request decision and cash handover.
+4. Manual confirmation of focus order, announcement order, headings/landmarks, form errors, status announcements and scroll-region discoverability.
+
+Do not claim WCAG 2.2 AA conformance until formal contrast measurement and human assistive-technology review are completed.
+
+## 9. Updated Phase 4 decision
+
+The earlier drawer/map and stocktaking/acquisition overflow findings are no longer reproduced in the current checkpoint and are removed from the active defect list pending future regression. New contrast, mobile-label and print-layout findings are now evidence-backed.
+
+**Phase 4 remains OPEN.** Human assistive-technology review, formal whole-screen contrast audit and remaining role/state visual checks are still outstanding. No application UI, CSS, JavaScript, dependencies or workflows were redesigned or changed for these findings. Phase 7 approval remains mandatory.
