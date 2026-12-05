@@ -301,7 +301,7 @@ The complete findings and exact evidence are in the route/state matrix and the P
 ## 11. Updated Phase 3 decision
 
 **Phase 3 remains OPEN.** All 35 routes are now reconciled to role-specific evidence, and the valid-ID intake/quote/ticket details plus current screenshot/PDF artifacts have been reviewed. Remaining closure requirements are:
-1. Dedicated rendered journeys for acquisition-cost decisions, inventory actions, stocktake count/reconciliation, parts-transfer dispatch/receipt/loss, Super Admin mail outbox, valid stock-evidence download and reset-password token states.
+1. Dedicated rendered journeys for acquisition-cost decisions, inventory actions, stocktake count/reconciliation, parts-transfer dispatch/receipt/loss, valid stock-evidence download and valid/expired reset-password token states.
 2. Full state matrix for tracking/intake/reports JavaScript network failures beyond the drawer/map consumer tests.
 3. Human-operated keyboard-only and assistive-technology sessions, especially NVDA and VoiceOver. Automated keyboard assertions are not a substitute.
 4. Formal contrast measurements across all relevant screens and themes.
