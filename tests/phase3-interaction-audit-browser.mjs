@@ -41,16 +41,16 @@ try {
   const { context, page } = await managerContext();
   const state = await context.storageState();
   const trigger = await openDevice(page);
-  await page.locator('#rt-drawer[role="dialog"]').waitFor({ state: 'visible' });
+  await page.locator('.rt-drawer[role="dialog"]').waitFor({ state: 'visible' });
   const initialFocusInside = await page.evaluate(() => {
-    const dialog = document.querySelector('#rt-drawer');
+    const dialog = document.querySelector('.rt-drawer[role="dialog"]');
     return !!dialog && dialog.contains(document.activeElement);
   });
   let focusEscaped = !initialFocusInside;
   for (let i = 0; i < 12; i++) {
     await page.keyboard.press('Tab');
     const inside = await page.evaluate(() => {
-      const dialog = document.querySelector('#rt-drawer');
+      const dialog = document.querySelector('.rt-drawer[role="dialog"]');
       return !!dialog && dialog.contains(document.activeElement);
     });
     if (!inside) focusEscaped = true;
