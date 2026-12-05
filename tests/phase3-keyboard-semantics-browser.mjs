@@ -92,28 +92,28 @@ try {
     await fd.page.keyboard.press('Enter');
     assert(await summary.locator('..').evaluate(element => element.open),
       'Quote editor disclosure did not open using Enter');
-    await manager.page.keyboard.press('Space');
+    await fd.page.keyboard.press('Space');
     assert(!(await summary.locator('..').evaluate(element => element.open)),
       'Quote editor disclosure did not close using Space');
   }
-  const quoteTabOrder = await keyboardWalk(manager.page, 'Quote detail');
+  const quoteTabOrder = await keyboardWalk(fd.page, 'Quote detail');
 
-  await manager.page.goto(base + '/admin/reports.php');
-  await manager.page.getByRole('heading', { level: 1 }).waitFor();
-  const reportNames = await auditNames(manager.page, 'Reports');
-  const reportDisclosure = manager.page.locator('.report-status summary').first();
+  await fd.page.goto(base + '/admin/reports.php');
+  await fd.page.getByRole('heading', { level: 1 }).waitFor();
+  const reportNames = await auditNames(fd.page, 'Reports');
+  const reportDisclosure = fd.page.locator('.report-status summary').first();
   if (await reportDisclosure.count()) {
     await reportDisclosure.focus();
-    await manager.page.keyboard.press('Enter');
+    await fd.page.keyboard.press('Enter');
     assert(await reportDisclosure.locator('..').evaluate(element => element.open),
       'Report status disclosure did not open from keyboard');
-    await manager.page.keyboard.press('Escape');
+    await fd.page.keyboard.press('Escape');
     assert(!(await reportDisclosure.locator('..').evaluate(element => element.open)),
       'Report status disclosure did not close on Escape');
   }
-  const reportTabOrder = await keyboardWalk(manager.page, 'Reports');
-  await manager.page.setViewportSize({ width: 320, height: 844 });
-  assert(await manager.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  const reportTabOrder = await keyboardWalk(fd.page, 'Reports');
+  await fd.page.setViewportSize({ width: 320, height: 844 });
+  assert(await fd.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     'Keyboard-tested report route overflows at 320px');
   await fd.context.close();
 
