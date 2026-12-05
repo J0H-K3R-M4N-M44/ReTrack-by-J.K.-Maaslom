@@ -89,6 +89,23 @@ $unassignedCourier = codInsert($pdo,
 codRefuse(fn() => deliveryRequireAssignedBranch($pdo, $unassignedCourier, $branch),
     'not assigned to this active delivery branch');
 
+$foreignBranch = codInsert($pdo,
+    'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
+    [$token . '-FOREIGN', 'Unrelated delivery branch']);
+$foreignManagerId = codInsert($pdo,
+    "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'MANAGER')",
+    ['Foreign branch manager', $token . '-foreign-manager@example.test',
+        password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT)]);
+$foreignCashierId = codInsert($pdo,
+    "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'FRONT_DESK')",
+    ['Foreign branch cashier', $token . '-foreign-cashier@example.test',
+        password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT)]);
+$pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)')
+    ->execute([$foreignManagerId, $foreignBranch]);
+$pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)')
+    ->execute([$foreignCashierId, $foreignBranch]);
+$foreignManager = ['user_id' => $foreignManagerId, 'role' => 'MANAGER'];
+
 
 $customer = codInsert($pdo, 'INSERT INTO customers (full_name,normalized_name) VALUES (?,?)',
     ['COD Customer', 'cod customer']);
@@ -131,6 +148,10 @@ $courierQueue = consoleDevices($pdo, $courier, ['view' => 'queue'])['page']['row
 codAssert(count($courierQueue) === 1 && $courierQueue[0]['ticket_code'] === $token,
     'Courier workspace must be limited to tickets with a run currently assigned to that courier.');
 codRefuse(fn() => consoleDevice($pdo, $courier, $device), 'cannot open repair details');
+codRefuse(fn() => deliveryRunDetails($pdo, $foreignManager, $run),
+    'unavailable or outside your assignment');
+codRefuse(fn() => deliveryReassignRun($pdo, $foreignManager['user_id'], $run,
+    $otherCourier['user_id']), 'not-yet-dispatched');
 $managerRuns = deliveryRunList($pdo, $manager);
 codAssert(count($managerRuns) === 1 && $managerRuns[0]['delivery_run_id'] === $run,
     'Manager cannot see assigned delivery run.');
@@ -276,6 +297,9 @@ codAssert($handedOver['repair_status'] === 'COMPLETED' && $handedOver['custody_s
 codRefuse(fn() => deliveryRecordAttempt($pdo, $courier['user_id'], $run, 'DELIVERED',
     '', '', 'COD Recipient', 'CUSTOMER', 'yes', '125.00'), 'active delivery queue');
 
+codRefuse(fn() => deliveryReceiveRemittance($pdo, $foreignCashierId, $run,
+    '125.00', 'Foreign branch must not receive this remittance.'),
+    'completed delivery assigned to your branch');
 deliveryReceiveRemittance($pdo, $cashier['user_id'], $run, '124.00', 'PHP 1.00 short on physical count.');
 $remittance = $pdo->query('SELECT * FROM delivery_cash_remittances WHERE delivery_run_id=' . $run)->fetch();
 codAssert($remittance['remittance_status'] === 'RECEIVED' && $remittance['counted_amount'] === '124.00' &&
@@ -300,6 +324,9 @@ foreach ([
 }
 codRefuse(fn() => deliveryResolveRemittance($pdo, $cashier['user_id'], $run,
     'REPAYMENT_CONFIRMED', 'Cashier cannot decide a discrepancy.'), 'only a branch manager');
+codRefuse(fn() => deliveryResolveRemittance($pdo, $foreignManagerId, $run,
+    'REPAYMENT_CONFIRMED', 'Foreign branch must not resolve this remittance.'),
+    'different assigned manager');
 codRefuse(fn() => deliveryResolveRemittance($pdo, $manager['user_id'], $run,
     'VARIANCE_ACCEPTED', 'Shortage must not be silently accepted.'), 'shortage stays unresolved');
 codRefuse(fn() => deliveryResolveRemittance($pdo, $manager['user_id'], $run,
