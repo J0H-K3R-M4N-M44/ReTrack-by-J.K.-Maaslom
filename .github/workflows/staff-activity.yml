@@ -346,6 +346,7 @@ jobs:
             'migration_password' => 'root',
               'password' => getenv('MYSQL_PWD'),
               'app_url' => 'http://127.0.0.1:8743',
+              'mail_from' => 'repairtrack@example.test',
           ];
           PHP
           php -l app/staff/repository.php
