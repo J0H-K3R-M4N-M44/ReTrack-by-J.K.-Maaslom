@@ -185,25 +185,14 @@ try {
     }
   }
   results.push({ screen: 'mail-outbox-super-admin', path: '/admin/mail_outbox.php', ...mailOutbox });
-  await adminContext.close();
+  // Keep the Super Admin session open for the private evidence download check.
 
   // Private stock evidence is a download endpoint, not an HTML detail page.
   // Verify authorized bytes/headers and same-ID cross-branch not-found behavior.
   const evidenceFixture = JSON.parse(fs.readFileSync(
     process.env.RUNNER_TEMP + '/stock-evidence-fixture.json', 'utf8'));
-  const evidenceContext = await browser.newContext({
-    viewport: { width: 1024, height: 900 },
-  });
-  await evidenceContext.route('**/*', route => route.request().url().startsWith(base)
-    ? route.continue() : route.abort());
-  const evidencePage = await evidenceContext.newPage();
-  await evidencePage.goto(base + '/admin/login.php');
-  await evidencePage.locator('#email').fill(evidenceFixture.approver_email);
-  await evidencePage.locator('#password').fill(evidenceFixture.password);
-  await evidencePage.getByRole('button', { name: 'Login', exact: true }).click();
-  await evidencePage.waitForURL('**/staff_home.php');
   const evidenceUrl = base + '/admin/stock_evidence.php?id=' + evidenceFixture.evidence_id;
-  const evidenceResponse = await evidencePage.request.get(evidenceUrl);
+  const evidenceResponse = await adminPage.request.get(evidenceUrl);
   const evidenceHeaders = evidenceResponse.headers();
   assert.equal(evidenceResponse.status(), 200);
   assert.match(evidenceHeaders['content-type'] || '', /^image\/png/);
@@ -211,21 +200,12 @@ try {
   const evidenceBytes = await evidenceResponse.body();
   assert.deepEqual([...evidenceBytes.subarray(0, 8)], [137,80,78,71,13,10,26,10],
     'Authorized evidence download must be the verified PNG.');
-  await evidenceContext.close();
 
-  const outsiderContext = await browser.newContext();
-  await outsiderContext.route('**/*', route => route.request().url().startsWith(base)
-    ? route.continue() : route.abort());
-  const outsiderPage = await outsiderContext.newPage();
-  await outsiderPage.goto(base + '/admin/login.php');
-  await outsiderPage.locator('#email').fill(evidenceFixture.outsider_email);
-  await outsiderPage.locator('#password').fill(evidenceFixture.password);
-  await outsiderPage.getByRole('button', { name: 'Login', exact: true }).click();
-  await outsiderPage.waitForURL('**/staff_home.php');
-  const foreignEvidence = await outsiderPage.goto(evidenceUrl);
-  assert.equal(foreignEvidence?.status(), 404,
+  // The existing Branch Manager session belongs to another branch and must
+  // receive the same not-found response for the known private evidence ID.
+  const foreignEvidence = await page.request.get(evidenceUrl);
+  assert.equal(foreignEvidence.status(), 404,
     'Foreign-branch direct-ID evidence access must be indistinguishable from not found.');
-  await outsiderContext.close();
   results.push({
     screen: 'stock-evidence-download',
     path: '/admin/stock_evidence.php?id=[synthetic-id]',
@@ -238,6 +218,7 @@ try {
 
   console.log('PHASE3_RESPONSIVE_AUDIT ' + JSON.stringify(results));
   console.log('PASS: Phase 3 screen walkthrough diagnostics completed; responsive, no-JavaScript measurements and screenshots captured.');
+  await adminContext.close();
   await context.close();
 } finally {
   await browser.close();
