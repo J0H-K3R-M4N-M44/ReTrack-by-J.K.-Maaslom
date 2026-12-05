@@ -94,9 +94,9 @@ try {
     });
     await openDevice(testPage);
     if (scenario.name.startsWith('http-')) {
-      await testPage.locator('#rt-drawer-title').getByText(/Injected HTTP/).waitFor();
-      results.push({ area: 'drawer-network', scenario: scenario.name, surfacedAsDrawerContent: true,
-        title: await testPage.locator('#rt-drawer-title').innerText() });
+      await testPage.waitForURL('**/admin/device.php*', { timeout: 15000 });
+      results.push({ area: 'drawer-network', scenario: scenario.name, fellBackToFullPage: true,
+        finalUrl: testPage.url() });
     } else {
       await testPage.waitForURL('**/admin/device.php*', { timeout: 15000 });
       results.push({ area: 'drawer-network', scenario: scenario.name, fellBackToFullPage: true,
