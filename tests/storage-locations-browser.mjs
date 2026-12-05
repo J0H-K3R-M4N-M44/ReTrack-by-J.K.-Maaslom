@@ -48,7 +48,9 @@ try {
     await page.setViewportSize({ width, height: 844 });
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       'Location page overflow at ' + width);
-    const labels = await locationTable.locator('tbody tr').first().locator('td').evaluateAll(cells =>
+    const createdRow = locationTable.locator('tbody tr').filter({ hasText: code });
+    await createdRow.waitFor();
+    const labels = await createdRow.locator('td').evaluateAll(cells =>
       cells.map(cell => ({
         text: cell.innerText.trim(),
         dataLabel: cell.getAttribute('data-label'),
