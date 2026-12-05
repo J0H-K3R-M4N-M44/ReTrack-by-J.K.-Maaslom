@@ -377,6 +377,7 @@ jobs:
           name: mvp-${{ matrix.suite }}-browser-screens
           path: |
             quote-*.png
+            phase3-populated-location-screens/*.png
             branch-*.png
             public-tracking-mobile.png
             public-estimate-decision-mobile.png
