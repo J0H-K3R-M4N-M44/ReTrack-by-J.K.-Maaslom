@@ -1,7 +1,7 @@
 # GUI Audit Phase 2 — Source and Interaction-Path Audit
 
 **Audit branch:** `integrity-review-2026-12-04`  
-**Source checkpoint:** `4a27624be563dee524f96ef28820fe88d705ffe7`  
+**Source checkpoint:** `8edafdc9580f9fd61bf9e6066227f03c6cc49339`  
 **Audit date:** 2026-12-05  
 **Status:** Source inspection pass recorded; dynamic negative-case and full rendered-screen verification remain open.  
 **Scope:** Route guards, mutation entry points, service/repository enforcement, branch/resource scope, form contracts, client-side behavior, and existing test evidence. No application behavior was changed by this audit.
@@ -206,4 +206,4 @@ The existing domain tests were also sampled against the Phase 2 gaps:
 
 These are meaningful targeted tests, but they do not constitute the complete cross-branch direct-ID matrix across every route family. Test-by-test coverage mapping, route-level invalid-CSRF execution, and browser/network failure-state coverage remain outstanding.
 
-**CI checkpoint:** Required Integrity CI run `47465994434` was created for commit `4a27624be563dee524f96ef28820fe88d705ffe7`. At the time of this report update, two jobs had completed successfully (authentication/session/throttle security regression and synthetic database/private-evidence restore rehearsal); the remaining jobs had not yet completed. No overall green result is claimed.
+**CI checkpoint:** Required Integrity CI run `47465994434` for commit `4a27624be563dee524f96ef28820fe88d705ffe7` was superseded/cancelled when the report update triggered a newer push. The first complete attempt on that sequence exposed a defect in the new test's quoted-method regex; this was corrected in commit `8edafdc9580f9fd61bf9e6066227f03c6cc49339`. Required Integrity CI run `47466159583` for that exact corrected commit completed successfully: all five jobs passed, including the static/security contract job that executes `tests/post-form-csrf-contract.mjs`, fresh schema/rollback, disposable auth/session/throttle, migration/idempotency/recovery, and synthetic backup/restore. This is a green CI result for the exact test/source checkpoint, not proof that the remaining dynamic Phase 2 gaps are closed.
