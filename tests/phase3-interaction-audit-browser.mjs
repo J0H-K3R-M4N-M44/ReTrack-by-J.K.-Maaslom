@@ -114,7 +114,8 @@ try {
     await mapPage.getByRole('button', { name: 'Cache area offline' }).click();
     await mapPage.waitForFunction(() => {
       const el = document.querySelector('#manager-deliveries-status');
-      return el && el.textContent.trim() !== 'Loading active deliveries...';
+      const message = el?.textContent.trim() || '';
+      return message === 'Could not download new tiles right now.' || message.startsWith('Offline cache ready:');
     });
     const message = (await mapPage.locator('#manager-deliveries-status').innerText()).trim();
     results.push({
