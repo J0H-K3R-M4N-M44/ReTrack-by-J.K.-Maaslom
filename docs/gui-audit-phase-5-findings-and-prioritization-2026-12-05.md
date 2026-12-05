@@ -28,11 +28,11 @@ Risk receives the greatest weight. Lower effort and lower regression risk increa
 |---|---|---:|---:|---:|---:|---:|---:|---:|---|
 | A11Y-01 | Workspace drawer has no initial focus and allows Tab/Shift+Tab to escape its modal boundary | Confirmed defect | 4 | 3 | 5 | 2 | 3 | 80 | P1 |
 | UX-ERR-01 | Workspace drawer treats HTTP 401/403/404/429/500 responses as ordinary content | Confirmed defect | 4 | 3 | 4 | 2 | 3 | 74 | P1 |
-| UX-ERR-02 | Delivery map-cache action can show success for HTTP error JSON | Confirmed defect | 4 | 2 | 5 | 2 | 3 | 71 | P1 |
-| A11Y-02 | Part-request table headings have very poor contrast (about 1.12:1 screenshot screening estimate) | Confirmed defect | 4 | 3 | 4 | 1 | 2 | 83 | P1 |
-| RWD-01 | Stocktaking page overflows by 18px at 320px viewport | Confirmed defect | 2 | 2 | 2 | 1 | 2 | 53 | P2 |
-| RWD-02 | Acquisition-cost page overflows by 11px at 320px viewport | Confirmed defect | 2 | 2 | 2 | 1 | 2 | 53 | P2 |
-| VIS-01 | Inconsistent visual language across legacy, workspace and reporting screen families | Improvement opportunity | 2 | 4 | 2 | 4 | 3 | 41 | P2 |
+| UX-ERR-02 | Delivery map-cache action can show success for HTTP error JSON | Confirmed defect | 4 | 2 | 5 | 2 | 3 | 77 | P1 |
+| A11Y-02 | Part-request table headings have very poor contrast (about 1.12:1 screenshot screening estimate) | Confirmed defect | 4 | 3 | 4 | 1 | 2 | 80 | P1 |
+| RWD-01 | Stocktaking page overflows by 18px at 320px viewport | Confirmed defect | 2 | 2 | 2 | 1 | 2 | 55 | P2 |
+| RWD-02 | Acquisition-cost page overflows by 11px at 320px viewport | Confirmed defect | 2 | 2 | 2 | 1 | 2 | 55 | P2 |
+| VIS-01 | Inconsistent visual language across legacy, workspace and reporting screen families | Improvement opportunity | 2 | 4 | 2 | 4 | 3 | 49 | P2 |
 
 *Frequency estimates are provisional because production analytics/telemetry were not used. Scores are reproducible from the displayed dimensions and formula, subject to those estimates.
 
