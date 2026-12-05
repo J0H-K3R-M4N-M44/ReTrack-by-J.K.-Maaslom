@@ -282,7 +282,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const c = inst.map.getCenter();
     try {
       const res = await window.RepairTrackMap.cacheArea('../api/cache_viewport_tiles.php', c.lat, c.lng, el.dataset.csrfToken || '');
-      statusEl.textContent = `Offline cache ready: ${res.total_available ?? 0} tiles (${res.downloaded ?? 0} new).`;
+      const available = Number(res.total_available) || 0;
+      const downloaded = Number(res.downloaded) || 0;
+      const failed = Number(res.failed) || 0;
+      statusEl.textContent = failed > 0
+        ? `Offline cache partially ready: ${available} tiles available (${downloaded} new); ${failed} could not be cached.`
+        : `Offline cache ready: ${available} tiles (${downloaded} new).`;
     } catch {
       statusEl.textContent = 'Could not download new tiles right now.';
     }
