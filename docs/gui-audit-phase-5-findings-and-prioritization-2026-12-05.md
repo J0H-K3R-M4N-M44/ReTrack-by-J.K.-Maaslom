@@ -132,7 +132,7 @@ The same scoring formula in section 1 is retained. Frequency and effort remain p
 The following remain open and must not be promoted to confirmed defects without evidence:
 - Human-operated keyboard-only and screen-reader review (NVDA/Firefox or Chrome; VoiceOver/Safari).
 - Formal contrast measurement across all screen families, themes, focus indicators and status colors.
-- Full valid-resource browser journeys for acquisition-cost decisions, inventory actions, stocktaking decisions, parts-transfer dispatch/receipt/loss, Super Admin mail outbox, stock-evidence download and reset-password valid/expired tokens.
+- Full valid-resource browser journeys for acquisition-cost decisions, inventory actions, stocktaking decisions, parts-transfer dispatch/receipt/loss, valid stock-evidence download and reset-password valid/expired tokens.
 - Additional offline/timeout/malformed/API-error handling for tracking, intake and report consumers beyond the tested drawer and map consumers.
 - Empty/populated/error/stale screenshots for the remaining route families identified in the Phase 3 matrix.
 
