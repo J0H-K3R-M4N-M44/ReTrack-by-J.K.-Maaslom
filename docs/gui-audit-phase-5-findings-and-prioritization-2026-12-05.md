@@ -92,3 +92,50 @@ Any future approved work must preserve:
 5. Re-score if new evidence changes frequency, impact, effort or regression risk.
 
 The present ranking is a defensible working backlog, not final implementation authorization. Phase 6 may prepare a traceable redesign matrix using these provisional findings, but must preserve uncertainty labels and carry all unresolved evidence gaps forward. Phase 7 owner approval remains mandatory. No GUI implementation has begun.
+
+
+## 7. Evidence-baseline reconciliation — 2026-12-05
+
+The original scoring table used an earlier Phase 3 checkpoint and must not be treated as the current active defect list. Phase 3/4 addenda and the 35-route matrix provide newer evidence. The following supersedes the earlier active status:
+
+### 7.1 Earlier findings removed from active confirmed backlog
+
+| Earlier ID | Earlier finding | Current checkpoint evidence | Updated disposition |
+|---|---|---|---|
+| A11Y-01 | Drawer initial focus/focus trap failure | Current test confirms initial focus inside, Tab/Shift+Tab contained, Escape/close restore focus. | Not reproduced; keep as regression test only. |
+| UX-ERR-01 | Drawer non-2xx responses shown as ordinary content | Offline, timeout, malformed and HTTP 401/403/404/429/500 all fall back to full page. | Not reproduced; keep as regression test only. |
+| UX-ERR-02 | Map cache HTTP error could show false success | Eight network/error scenarios show expected failure and `falseSuccess=false`. | Not reproduced; keep as regression test only. |
+| A11Y-02 | Part-request table heading contrast around 1.12:1 | Current explicit header pairing is approximately 17.02:1. | Superseded; no longer active. |
+| RWD-01 | Stocktaking page overflow at 320px | Current six-width sweep reports no document overflow. | Not reproduced at current checkpoint. |
+| RWD-02 | Acquisition-cost page overflow at 320px | Current six-width sweep reports no document overflow. | Not reproduced at current checkpoint. |
+
+No implementation fix is claimed for these six items by this Phase 3/4 audit work. The current source and browser tests simply no longer reproduce the old observations.
+
+### 7.2 Updated active findings and provisional scores
+
+The same scoring formula in section 1 is retained. Frequency and effort remain provisional estimates pending production telemetry and approved implementation discovery.
+
+| ID | Finding / scope | Class | I | F* | R | E | G | Score | Priority |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|
+| A11Y-05 | Staff-page links use `#fde68a` on `#fffbeb` (about 1.20:1) | Confirmed contrast defect | 4 | 4 | 4 | 2 | 2 | 80 | P1 |
+| A11Y-06 | Part-request success notice inherits `#1c0d02` on `#25493e` (about 1.90:1) | Confirmed contrast defect | 3 | 3 | 4 | 1 | 2 | 75 | P1 |
+| F3-RWD-001 | Storage-location mobile cards have no visible replacement field labels | Confirmed usability/accessibility defect | 3 | 3 | 3 | 2 | 2 | 66 | P2 |
+| PRINT-01 | Staff report print output retains navigation and splits report/table content across three pages | Confirmed print defect | 3 | 3 | 3 | 2 | 3 | 63 | P2 |
+| F3-RWD-002 | Part-request list needs horizontal scroll at 320/390px; focused action is reachable after auto-scroll | Improvement opportunity | 2 | 3 | 2 | 2 | 2 | 55 | P2 |
+| PRINT-02 | Ticket receipt puts accessories/signed terms alone on a mostly blank second page | Improvement opportunity | 2 | 2 | 2 | 2 | 2 | 52 | P2 |
+| VIS-01 | Multiple visual languages across legacy, workspace and reporting screen families | Improvement opportunity | 2 | 4 | 2 | 4 | 3 | 49 | P2 |
+
+*Frequency estimates are provisional. Contrast calculations use current CSS token values and WCAG relative luminance; a formal whole-site contrast audit is still required. The two print findings are based on actual generated PDFs manually rendered and inspected.
+
+### 7.3 Remaining unscored evidence gaps
+
+The following remain open and must not be promoted to confirmed defects without evidence:
+- Human-operated keyboard-only and screen-reader review (NVDA/Firefox or Chrome; VoiceOver/Safari).
+- Formal contrast measurement across all screen families, themes, focus indicators and status colors.
+- Full valid-resource browser journeys for acquisition-cost decisions, inventory actions, stocktaking decisions, parts-transfer dispatch/receipt/loss, Super Admin mail outbox, stock-evidence download and reset-password valid/expired tokens.
+- Additional offline/timeout/malformed/API-error handling for tracking, intake and report consumers beyond the tested drawer and map consumers.
+- Empty/populated/error/stale screenshots for the remaining route families identified in the Phase 3 matrix.
+
+### 7.4 Updated Phase 5 decision
+
+**Phase 5 remains OPEN.** The earlier seven-row scoring table is superseded by the active list above. Phase 4 human assistive-technology and formal contrast checks, plus the remaining Phase 3 role/state walkthroughs, must be completed or explicitly accepted as outstanding by the owner before this backlog is frozen. No GUI implementation is authorized; Phase 7 approval remains mandatory.
