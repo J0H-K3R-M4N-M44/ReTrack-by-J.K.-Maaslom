@@ -83,16 +83,13 @@ try {
   await fd.page.keyboard.press('Tab');
   const afterSelect = await fd.page.evaluate(() => document.activeElement?.tagName.toLowerCase());
   assert(afterSelect && afterSelect !== 'body', 'Keyboard focus stalled after storage selector');
-  await fd.context.close();
-
-  const manager = await login('manager.console@example.test');
-  await manager.page.goto(base + '/admin/quote.php?id=' + fixture.device);
-  await manager.page.locator('main h1').first().waitFor();
-  const quoteNames = await auditNames(manager.page, 'Quote detail');
-  const summary = manager.page.locator('.quote-editor summary').first();
+  await fd.page.goto(base + '/admin/quote.php?id=' + fixture.device);
+  await fd.page.locator('main h1').first().waitFor();
+  const quoteNames = await auditNames(fd.page, 'Quote detail');
+  const summary = fd.page.locator('.quote-editor summary').first();
   if (await summary.count()) {
     await summary.focus();
-    await manager.page.keyboard.press('Enter');
+    await fd.page.keyboard.press('Enter');
     assert(await summary.locator('..').evaluate(element => element.open),
       'Quote editor disclosure did not open using Enter');
     await manager.page.keyboard.press('Space');
@@ -118,7 +115,7 @@ try {
   await manager.page.setViewportSize({ width: 320, height: 844 });
   assert(await manager.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     'Keyboard-tested report route overflows at 320px');
-  await manager.context.close();
+  await fd.context.close();
 
   console.log('PHASE3_KEYBOARD_AUDIT ' + JSON.stringify({
     intake: { ...intakeNames, tabOrder: intakeTabOrder },
