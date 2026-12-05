@@ -105,7 +105,7 @@ try {
   const ticketHeading = frontDesk.page.locator('main h1').first();
   await ticketHeading.waitFor();
   const ticketCode = (await ticketHeading.innerText()).trim();
-  assert.match(ticketCode, /^(?:RT-[A-F0-9]{12}|DEMO-RT-\\d{4})$/, 'Ticket screen should show a real issued or seeded demo reference.');
+  assert.match(ticketCode, /^(?:RT-[A-F0-9]{12}|DEMO-RT-[0-9]{4})$/, 'Ticket screen should show a real issued or seeded demo reference.');
   const ticketMeasurements = await measure(frontDesk.page, 'ticket-receipt');
   await frontDesk.page.emulateMedia({ media: 'print' });
   const printState = await frontDesk.page.evaluate(() => ({
@@ -115,7 +115,7 @@ try {
       getComputedStyle(element).display === 'none'),
     bodyBackground: getComputedStyle(document.body).backgroundColor,
   }));
-  assert.match(printState.title, /^(?:RT-[A-F0-9]{12}|DEMO-RT-\\d{4})$/, 'Print view must retain the actual ticket reference.');
+  assert.match(printState.title, /^(?:RT-[A-F0-9]{12}|DEMO-RT-[0-9]{4})$/, 'Print view must retain the actual ticket reference.');
   assert(printState.receiptSections >= 2);
   assert(printState.noPrintHidden);
   const ticketPdf = out + '/ticket-receipt-print.pdf';
