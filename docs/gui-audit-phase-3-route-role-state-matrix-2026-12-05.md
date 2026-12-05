@@ -95,6 +95,7 @@ The current Phase 3 screenshot set was downloaded and visually inspected, includ
 Visual findings confirmed by the review:
 - Storage-location mobile cards render values without visible replacement field labels.
 - The populated part-request table is 567px wide inside a 258px/328px scroll viewport. The keyboard-focused rightmost action is visible after automatic scrolling, but the initial viewport does not communicate the full table without horizontal movement.
+- The Super Admin mail outbox was visually inspected in empty and populated mobile/desktop states. Its collapsed message summary remains visible after scrolling; the bottom dock does not overlap the content at the bottom scroll position (796px content bottom vs 832px dock top).
 - Part-request action links use the gold text token on the light surface; see contrast measurement in the Phase 4 addendum.
 - The success notice uses dark inherited text on a dark green background; see contrast measurement in the Phase 4 addendum.
 
