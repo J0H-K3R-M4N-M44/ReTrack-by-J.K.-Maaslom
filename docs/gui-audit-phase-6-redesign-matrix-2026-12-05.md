@@ -131,3 +131,41 @@ Every approved batch must meet all applicable criteria:
 4. Affected source paths are identified at route/component level; exact selectors/template call sites must be confirmed during approved implementation planning.
 
 Phase 7 must present this matrix and its uncertainties to the project owner and record approve/reject/defer decisions per batch. Until then, all GUI implementation remains prohibited.
+
+
+## 6. Current-evidence reconciliation addendum — 2026-12-05
+
+This section supersedes the earlier Phase 6 package ordering where its source evidence is stale. It remains a planning document only; no interface changes are authorized.
+
+### 6.1 Packages no longer active as confirmed work
+
+- **Earlier WP-01 drawer accessibility:** current browser test passes initial focus, Tab/Shift+Tab containment and Escape/close focus restoration. Retain as regression criteria; do not schedule a fix unless future evidence regresses.
+- **Earlier WP-02 drawer/map HTTP handling:** current controlled network matrix passes for offline, timeout, malformed body and HTTP 401/403/404/429/500. Retain regression coverage; no active fix package.
+- **Earlier WP-03 part-request header contrast:** current header token pairing is approximately 17.02:1. The earlier 1.12:1 observation is superseded.
+- **Earlier WP-04 stocktaking/acquisition page overflow:** current six-width browser sweep does not reproduce either document overflow. Do not schedule a CSS fix without new reproduction.
+
+### 6.2 Updated provisional implementation order (only after Phase 7 approval)
+
+| Order | Work package | Evidence/finding | Proposed scope | Priority | Gate |
+|---|---|---|---|---|---|
+| 1 | Accessible staff link and status tokens | A11Y-05, A11Y-06 | Correct insufficient text contrast for shared staff links and success notices; use measured semantic token pairs and preserve status meaning. | P1 | Formal contrast review and approved CSS-only scope |
+| 2 | Storage-location mobile labels | F3-RWD-001 | Provide explicit visible field labels for Branch, Code, Location, Type and State while retaining semantic table headers. | P2 | Approve markup/CSS change and verify desktop/mobile semantics |
+| 3 | Staff report print stylesheet | PRINT-01 | Hide workspace navigation/skip link/filter controls as appropriate; set print-safe colors, page margins and table/section break behavior; preserve report identity and data. | P2 | Approve print-only CSS scope; inspect actual A4 PDFs after change |
+| 4 | Part-request responsive table discoverability | F3-RWD-002 | Decide between labelled stacked rows and a clearly signposted horizontal scroll region; do not drop columns or hide actions. | P2 | Human mobile task test and keyboard/screen-reader review |
+| 5 | Ticket receipt page-break refinement | PRINT-02 | Keep accessories and signed-terms section with relevant device/receipt content where feasible; avoid mostly blank trailing page. | P2 | Approve print-only CSS/layout scope and inspect PDFs |
+| 6 | Visual-system foundations | VIS-01 | Define common semantic tokens and components while retaining justified public, workspace, reporting and print variants. | P2 | Only after scoped owner approval; no framework migration |
+
+No new framework or dependency is proposed. PHP server-rendered routes, ordinary forms, current authorization, CSRF, stale-record and audit behavior remain mandatory invariants.
+
+### 6.3 Open discovery before Phase 7
+
+The following are not yet approved implementation tasks:
+- Browser walkthroughs for acquisition-cost decisions, inventory actions, stocktake decisions, parts-transfer dispatch/receipt/loss, Super Admin mail outbox, valid stock-evidence download and valid/expired reset-password tokens.
+- Remaining empty/populated/error/stale states for those route families.
+- Human keyboard-only and assistive-technology review with NVDA and VoiceOver.
+- Formal whole-site contrast audit.
+- Tracking/intake/report network failure tests beyond the drawer and map consumer matrices.
+
+### 6.4 Updated Phase 6 decision
+
+**Phase 6 remains OPEN and provisional.** The current evidence changes the package order substantially: the drawer/map and old overflow/header-contrast work should not be implemented as fixes without a new reproduction. The new link/notice contrast, mobile-label and print findings are candidates for owner approval only. Phase 7 remains the mandatory approval gate.
