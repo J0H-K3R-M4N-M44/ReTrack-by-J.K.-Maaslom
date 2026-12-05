@@ -160,7 +160,7 @@ No new framework or dependency is proposed. PHP server-rendered routes, ordinary
 ### 6.3 Open discovery before Phase 7
 
 The following are not yet approved implementation tasks:
-- Browser walkthroughs for acquisition-cost decisions, inventory actions, stocktake decisions, parts-transfer dispatch/receipt/loss, Super Admin mail outbox, valid stock-evidence download and valid/expired reset-password tokens.
+- Browser walkthroughs for acquisition-cost decisions, inventory actions, stocktake decisions, parts-transfer dispatch/receipt/loss, valid stock-evidence download and valid/expired reset-password tokens.
 - Remaining empty/populated/error/stale states for those route families.
 - Human keyboard-only and assistive-technology review with NVDA and VoiceOver.
 - Formal whole-site contrast audit.
