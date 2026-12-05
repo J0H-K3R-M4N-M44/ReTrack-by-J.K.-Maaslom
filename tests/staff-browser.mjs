@@ -70,6 +70,31 @@ try {
   const page = await pageFor({ javaScriptEnabled: false });
   await login(page, 'admin@example.test', 'DemoRepair2026!');
   await page.waitForURL('**/dashboard.php');
+
+  // Super Admin's actual outbox view: exercise whichever disposable state the
+  // fixture produced (empty or populated) without expanding private email bodies.
+  await page.goto(url + '/admin/mail_outbox.php');
+  await page.getByRole('heading', { name: 'Email outbox' }).waitFor();
+  const outboxMessages = page.locator('article.console-event');
+  const outboxCount = await outboxMessages.count();
+  const emptyOutbox = page.getByText('No emails have been queued or sent yet.');
+  assert(outboxCount > 0 || await emptyOutbox.isVisible(),
+    'Outbox must show either its empty state or populated messages.');
+  if (outboxCount > 0) {
+    assert(await outboxMessages.first().locator('summary').isVisible(),
+      'Populated outbox message must expose a keyboard-reachable content disclosure.');
+    await outboxMessages.first().locator('summary').focus();
+    assert.equal(await outboxMessages.first().locator('summary').evaluate(el =>
+      document.activeElement === el), true);
+  }
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'Mail outbox overflow at ' + width);
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.screenshot({ path: site + '/staff-mail-outbox-desktop.png', fullPage: true });
+  await page.goto(url + '/admin/dashboard.php');
   await page.getByRole('link', { name: 'Staff accounts', exact: true }).first().click();
   await page.getByRole('button', { name: 'Review staff details' }).click();
   assert(await page.locator('[role=alert]').isVisible());
