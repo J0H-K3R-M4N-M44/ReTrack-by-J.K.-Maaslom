@@ -49,7 +49,7 @@
 | 26 | `admin/reset_password.php` | TOKEN | `tests/admin-browser.mjs` reset handoff; `tests/password-reset-throttle-browser.mjs` | Token/expiry/throttle and password reset; **browser flow covered** |
 | 27 | `admin/staff.php` | SA; BM scoped staff governance | `tests/staff-browser.mjs` | Role restrictions, branch scope, direct-ID and mobile; **browser covered** |
 | 28 | `admin/staff_home.php` | All staff roles with role-specific workspace | `tests/workspace-browser.mjs`, `tests/consoles-browser.mjs`, `tests/payment-browser.mjs`, `tests/mvp-overview-browser.mjs` | SA/BM/FD/TECH/COU/CASH/VIEW overview/navigation; **browser covered** |
-| 29 | `admin/stock_evidence.php` | BM/authorized stock evidence viewer; branch-scoped | No dedicated positive browser walkthrough identified | `tests/stock-evidence.php` and Phase 2 direct-ID security coverage; **rendered screen gap** |
+| 29 | `admin/stock_evidence.php` | BM/authorized stock evidence download; branch-scoped | Phase 3 valid-ID download check: HTTP 200, `image/png`, attachment header, valid PNG bytes; same known ID from foreign-branch BM returns 404 | `tests/stock-evidence.php` and no-ID 404 boundary; **download route covered; not an HTML screen** |
 | 30 | `admin/stocktaking.php` | BM/authorized counter and approver roles | Phase 3 20-route screen sweep (BM): stocktaking screen rendered at six widths | `tests/stocktaking.php` exercises count, submit, decide, cancel, rollback and cross-branch denial; **screen covered, mutation/dialog journey partial** |
 | 31 | `admin/ticket.php` | FD/BM with ticket branch scope | `tests/ticket-issuance-browser.mjs`, `tests/intake-receipt-browser.mjs`; new Phase 3 resource-screen audit | Valid ticket ID, receipt/evidence, print media and branch denial; **new Phase 3 rerun pending** |
 | 32 | `admin/transfers.php` | BM sender/receiver; courier custody where applicable | `tests/device-handovers-browser.mjs` | Dispatch, receive, missing/found and history; **browser covered** |
@@ -104,7 +104,7 @@ The 35-route reconciliation is complete as a coverage inventory, not as 35 fully
 
 ### Remaining state-specific gaps
 
-1. No positive authorized-role screen evidence for stock evidence. Acquisition costs, inventory, parts transfers and stocktaking have responsive screen-sweep evidence but still need interaction/dialog walkthroughs for their primary mutations.
+1. Activation-token setup remains without a positive browser walkthrough. Acquisition costs, inventory, parts transfers and stocktaking have responsive screen-sweep evidence but still need interaction/dialog walkthroughs for their primary mutations.
 2. Activation-token flow and account activation expiry/error rendering need a dedicated browser fixture; password reset flow is covered separately.
 3. Cash-exception page needs a positive pending and resolved browser walkthrough rather than relying only on the related payment/COD journeys.
 4. Empty/populated states are representative, not exhaustive for all 35 routes.
