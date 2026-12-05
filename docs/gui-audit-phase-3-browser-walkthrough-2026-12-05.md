@@ -205,7 +205,7 @@ The full Phase 1 inventory of 35 navigable PHP page candidates is now reconciled
 
 - [Phase 3 35-route role coverage matrix](gui-audit-phase-3-route-role-coverage-2026-12-05.md)
 
-The matrix distinguishes full browser journey evidence, Phase 3 responsive screen-sweep evidence, partial coverage, denial-only boundary checks, and routes with service/source tests but no rendered browser walkthrough. It does not inflate a PHP unit test into a visual screen pass. Two routes have no positive rendered walkthrough yet (activation and stock evidence); the mail outbox now has a positive Super Admin screen pass. Additional routes have a screen sweep but still need interaction/dialog journeys.
+The matrix distinguishes full browser journey evidence, Phase 3 responsive screen-sweep evidence, partial coverage, denial-only boundary checks, and routes with service/source tests but no rendered browser walkthrough. It does not inflate a PHP unit test into a visual screen pass. Activation is the only route without a positive browser walkthrough; the stock-evidence route is a binary download endpoint (not an HTML screen) and now has a positive authorized-download plus foreign-branch denial test. The mail outbox has a positive Super Admin screen pass. Additional routes have a screen sweep but still need interaction/dialog journeys.
 
 To eliminate the prior missing-resource-ID gap, `tests/staff-consoles.php` now exports the disposable fixture's actual ticket ID and saved intake draft ID alongside its ticket-device ID. New `tests/phase3-resource-screen-audit-browser.mjs` opens the intake issue form, quote detail and ticket receipt with valid synthetic IDs, checks blank required-field validation and no-JavaScript form rendering, measures responsive widths, creates a ticket print PDF, and verifies missing/unknown resource boundaries. The test is wired into the public browser job and its artifact upload.
 
@@ -227,7 +227,7 @@ A proper manual review remains required with at least one desktop screen reader/
 
 ## 13. Current Phase 3 decision
 
-**Phase 3 remains open.** The 35-route coverage reconciliation is complete as an inventory, and valid-ID resource/keyboard browser diagnostics are implemented. Their latest CI rerun must pass before the new checks can be counted as verified. Positive authorized-role interaction/dialog walkthroughs remain open for acquisition costs, cash exceptions, inventory, parts transfers and stocktaking; positive rendered-screen walkthroughs remain open for activation and stock evidence. Human visual review of screenshots/PDFs and manual assistive-technology testing also remain outstanding.
+**Phase 3 remains open.** The 35-route coverage reconciliation is complete as an inventory, and valid-ID resource/keyboard browser diagnostics are implemented. Their latest CI rerun must pass before the new checks can be counted as verified. Positive authorized-role interaction/dialog walkthroughs remain open for acquisition costs, cash exceptions, inventory, parts transfers and stocktaking; positive rendered/token walkthrough remains open for activation. Stock evidence is covered as a private download endpoint, not a rendered page. Human visual review of screenshots/PDFs and manual assistive-technology testing also remain outstanding.
 
 No visual redesign, framework/dependency migration, business workflow change, merge or deployment was performed. Phase 7 approval remains mandatory before GUI redesign implementation.
 
@@ -331,3 +331,18 @@ The Super Admin mail outbox rendered HTTP 200 at 320, 390, 768 and 1440 px with 
 The 35-route matrix now has positive authorized-role coverage for mail outbox. The only routes without a positive rendered detail walkthrough are activation-token setup and stock-evidence detail (which still needs a valid private evidence fixture). The matrix separately identifies screens with responsive sweep coverage but incomplete primary mutation/dialog walkthroughs.
 
 The latest test-code checkpoint has green required, MVP, PHP shop, staff and demand workflows. Documentation-only follow-up commits do not change application or test code. Manual assistive-technology testing remains the outstanding human verification item.
+
+
+## 18. Stock evidence download route — positive and cross-branch checks
+
+The Phase 3 browser screen job now seeds a private stock-evidence file in the disposable database and exercises `admin/stock_evidence.php` using an authorized Branch Manager session. On the successful browser checkpoint `47515196179`:
+- Authorized download returned HTTP 200.
+- Response content type was `image/png`.
+- Response disposition was `attachment`.
+- Download body was 79 bytes and matched the PNG file signature.
+- The same known evidence ID requested through the existing Branch Manager session assigned to another branch returned HTTP 404.
+- The route without an evidence ID continues to return HTTP 404.
+
+The fixture stores only its evidence ID and temporary authorized test credentials under the runner's temporary directory; it is not uploaded as an artifact. The browser test uses existing authenticated sessions for the foreign-branch denial and does not expose production evidence.
+
+The 35-route matrix now marks stock evidence as a covered private-download route (not an HTML page). The activation-token page is the only route still lacking a positive token-driven browser walkthrough.
