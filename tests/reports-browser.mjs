@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 
@@ -153,7 +153,7 @@ try {
     'Print preview must retain populated report data.');
   const reportPdf = join(pictures, 'staff-report-print.pdf');
   await manager.pdf({ path: reportPdf, format: 'A4', printBackground: true });
-  assert(fs.statSync(reportPdf).size > 1000,
+  assert(statSync(reportPdf).size > 1000,
     'Report print PDF is unexpectedly empty.');
   console.log('PHASE3_REPORT_PRINT_AUDIT ' + JSON.stringify(printState));
   await manager.emulateMedia({ media: 'screen' });
