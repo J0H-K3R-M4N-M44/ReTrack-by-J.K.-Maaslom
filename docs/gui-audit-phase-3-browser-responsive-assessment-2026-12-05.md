@@ -307,3 +307,10 @@ The complete findings and exact evidence are in the route/state matrix and the P
 4. Formal contrast measurements across all relevant screens and themes.
 
 No GUI redesign, framework/dependency migration, merge or deployment was performed. Phase 7 approval remains mandatory.
+
+
+## 12. Additional route-state checks — 2026-12-05
+
+- `admin/reset_password.php`: the malformed/expired-token error path was added to `tests/password-reset-throttle-browser.mjs`. It submits the synthetic invalid token and verifies the visible alert (“This reset link is invalid or has expired”) while retaining both password fields. The admin-password-reset-throttle job passed in Staff Activity run `47509900257`. Valid-token success remains open.
+- `admin/mail_outbox.php`: the Super Admin empty state was rendered and screenshot-captured at 320/390/1440px in Staff Activity run `47509900257`; log recorded `count=0`. The role boundary for non-oversight staff remains covered. A populated outbox path using a synthetic password-reset email has been added to `tests/staff-browser.mjs`; its rerun is pending.
+- No email body or one-time reset token is expanded or included in screenshots. Only the synthetic recipient/subject summary is intended to be visible.
