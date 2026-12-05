@@ -26,6 +26,18 @@ const routes = [
   ['activity', '/admin/activity.php'],
   ['cash', '/admin/cash.php'],
   ['deliveries', '/admin/deliveries.php'],
+  // Additional Phase 1 routes: open each in the authenticated branch-manager
+  // context and record its actual HTTP response; forbidden/private responses
+  // are evidence, not silently treated as successful screen walkthroughs.
+  ['cash-exceptions', '/admin/cash-exceptions.php'],
+  ['intake-create', '/admin/intake_create.php'],
+  ['intake-issue', '/admin/intake_issue.php'],
+  ['quote', '/admin/quote.php'],
+  ['ticket', '/admin/ticket.php'],
+  ['device-transfers', '/admin/transfers.php'],
+  ['intake-evidence-no-id', '/admin/intake_evidence.php'],
+  ['stock-evidence-no-id', '/admin/stock_evidence.php'],
+  ['mail-outbox-role-boundary', '/admin/mail_outbox.php'],
 ];
 const results = [];
 try {
