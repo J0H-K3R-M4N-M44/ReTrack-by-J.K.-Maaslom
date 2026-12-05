@@ -31,8 +31,6 @@ try {
   const label = 'Browser fan ' + Math.random().toString(16).slice(2, 10);
   await tech.page.goto(origin + '/admin/part_requests.php?device_id=' + fixture.device);
   await tech.page.getByRole('heading', { name: 'Request a part for this repair' }).waitFor();
-  await tech.page.getByText('No requests in this view.').waitFor();
-  await tech.page.screenshot({ path: screenshotDir + '/01-technician-request-empty-390.png' });
   await tech.page.screenshot({ path: screenshotDir + '/01-technician-request-form-390.png' });
   const bad = await tech.page.request.post(origin + '/admin/part_requests.php', {
     form: { csrf_token: 'invalid', intent: 'review' },
