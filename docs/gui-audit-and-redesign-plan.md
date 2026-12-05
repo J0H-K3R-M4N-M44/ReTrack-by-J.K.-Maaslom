@@ -2,7 +2,7 @@
 
 **Working branch:** `integrity-review-2026-12-04`  
 **Baseline checkpoint:** `26de1545bbdc248cca2a33b999be463b3c309d3d`  
-**Status:** Audit plan and route-level screen map only. No interface code has been changed by this work.  
+**Status:** Audit plan and route-level screen map, with a narrow non-visual drawer failure-fallback correction and browser-test additions. No GUI redesign has been implemented.  
 **Project constraint:** Student EDP project; preserve the existing PHP/MySQL architecture and avoid feature creep.
 
 ## 1. Objective
@@ -11,7 +11,7 @@ Conduct a repository-wide GUI audit before changing any interface code. Inventor
 
 The intended direction is a server-rendered PHP interface with reusable semantic HTML/CSS components, responsive layouts, and selective progressive enhancement. Bootstrap 5.3 may be used if the current styling baseline supports it; HTMX and Alpine.js are optional candidates, not pre-approved dependencies.
 
-The audit is not authorization to implement a new frontend framework, rewrite the application as an SPA, change business workflows, or add features outside the approved EDP scope.
+The audit is not authorization to implement a new frontend framework, rewrite the application as an SPA, change business workflows, or add features outside the approved EDP scope. The only application behavior correction made during Phase 3 was to send failed/non-2xx workspace-drawer fetches to the existing full-page target; no layout, template, stylesheet, dependency or business workflow redesign was made.
 
 ## 2. Branch and source baseline
 
