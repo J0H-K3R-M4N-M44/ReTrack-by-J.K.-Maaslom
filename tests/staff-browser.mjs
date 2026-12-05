@@ -173,7 +173,7 @@ try {
   ), 'A replayed activation token must display its expired/used error state.');
   await activationReplayPage.setViewportSize({ width: 390, height: 844 });
   await activationReplayPage.screenshot({
-    path: site + '/activation-replay-390.png',
+    path: site + '/staff-activation-replay-390.png',
     fullPage: true,
   });
   await activationReplayPage.close();
