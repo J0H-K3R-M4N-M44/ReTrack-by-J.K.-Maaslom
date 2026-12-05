@@ -91,6 +91,43 @@ try {
     }
     await testContext.close();
   }
+  const mapCases = [
+    { name: 'offline-abort', action: route => route.abort(), expected: 'Could not download new tiles right now.' },
+    { name: 'timeout-abort', action: async route => { await new Promise(resolve => setTimeout(resolve, 2500)); await route.abort(); }, expected: 'Could not download new tiles right now.' },
+    { name: 'malformed-200', action: route => route.fulfill({ status: 200, contentType: 'text/plain', body: 'not-json' }), expected: 'Could not download new tiles right now.' },
+    ...[401, 403, 404, 429, 500].map(status => ({
+      name: 'http-' + status,
+      action: route => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify({ error: 'controlled HTTP ' + status }) }),
+      expected: 'Could not download new tiles right now.',
+    })),
+  ];
+  for (const scenario of mapCases) {
+    const { context: mapContext, page: mapPage } = await managerContext(state);
+    await mapPage.route('**/api/tiles.php*', route => route.abort());
+    await mapPage.goto(base + '/admin/deliveries.php');
+    await mapPage.locator('#manager-deliveries-map .leaflet-grid-layer canvas').first().waitFor();
+    const offlineGridPresent = await mapPage.locator('#manager-deliveries-map .leaflet-grid-layer canvas').count() > 0;
+    await mapPage.route('**/api/cache_viewport_tiles.php*', async route => {
+      if (route.request().resourceType() !== 'fetch') return route.continue();
+      await scenario.action(route);
+    });
+    await mapPage.getByRole('button', { name: 'Cache area offline' }).click();
+    await mapPage.waitForFunction(() => {
+      const el = document.querySelector('#manager-deliveries-status');
+      return el && el.textContent.trim() !== 'Loading active deliveries...';
+    });
+    const message = (await mapPage.locator('#manager-deliveries-status').innerText()).trim();
+    results.push({
+      area: 'map-cache-network',
+      scenario: scenario.name,
+      offlineGridPresent,
+      message,
+      expectedFailureMessage: scenario.expected,
+      falseSuccess: message.startsWith('Offline cache ready:'),
+    });
+    await mapContext.close();
+  }
+
   console.log('PHASE3_INTERACTION_AUDIT ' + JSON.stringify(results));
   console.log('PASS: Phase 3 interaction diagnostics completed; findings are reported rather than silently treated as conformance.');
 } finally {
