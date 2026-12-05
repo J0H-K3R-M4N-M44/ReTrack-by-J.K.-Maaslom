@@ -257,3 +257,46 @@ I downloaded and visually inspected the PNG artifact from MVP browser run `47502
 ### Print evidence boundary
 
 The report PDF was visually inspected. Ticket receipt print generation and structural assertions are now included in the new valid-ID Phase 3 resource test, but its updated artifact is still awaiting the current CI rerun. Do not treat ticket print as visually reviewed until that artifact is available and inspected.
+
+
+## 15. Valid-ID detail, keyboard and ticket-print checkpoint
+
+The resource-backed and keyboard suites passed on code checkpoint `e9755d84f2600f3982458c088f8de71881f2c9f2`:
+
+| Workflow | Run ID | Result |
+|---|---:|---|
+| MVP dashboard usability | `47513743498` | All 6 jobs successful, including public Phase 3 resource and keyboard audits |
+| Required Integrity CI | `47513743512` | All 5 jobs successful |
+
+The public job recorded:
+- Intake issue: HTTP 200 using a valid saved draft; empty form correctly fails native validation for required location, identifiers, accessory confirmation, photo, signed form, terms version and confirmations; JavaScript-disabled form remains visible.
+- Quote: HTTP 200 using a valid ticket-device ID under Front Desk quote-record capability.
+- Ticket: HTTP 200 using a single-device ticket fixture `DEMO-RT-0006`.
+- All three resource pages measured at 320, 390, 768, 1024 and 1440 px with no document-level horizontal overflow.
+- Missing intake and quote IDs return HTTP 400; unknown ticket ID returns HTTP 404.
+- Ticket print PDF generated at 27,869 bytes; receipt sections remain, and `.no-print` controls are hidden in print media.
+
+### Ticket print visual review
+
+I downloaded and visually inspected the ticket receipt PDF from the Phase 3 artifact. The fixture now uses a single-device ticket, avoiding the earlier 16-device workspace test ticket. The corrected ticket PDF is two A4 pages:
+- Page 1 contains the ticket reference, customer tracking information and single-device condition/status details.
+- Page 2 contains only the accessory-at-intake note and signed terms version, followed by substantial blank space.
+
+**F3-PRT-002 — Ticket receipt print splits a short accessory/terms section onto a mostly blank second page.**
+- **Classification:** Confirmed print usability defect; medium priority.
+- **Recommendation:** In a future approved GUI batch, keep the accessory/terms section with the device details when it fits; avoid forced page breaks for short accessory lists while retaining a deliberate break for genuinely long multi-device receipts.
+- **No implementation made in Phase 3.**
+
+### Keyboard audit results
+
+The automated keyboard-only browser audit passed:
+- Intake issue: 14 visible controls, no unnamed visible controls, and a complete Tab traversal through the saved-draft link, storage selector, identifiers, accessories, required evidence/terms fields and review button.
+- Quote detail: 1 visible control, no unnamed visible controls; keyboard navigation reached the quote history table.
+- Reports: 4 visible controls, no unnamed visible controls; filter, apply, daily figures and cash desk links were keyboard-reachable.
+- Quote and report disclosure keyboard interactions passed.
+- This is browser-driven keyboard simulation, not a claim of manual human keyboard testing or screen-reader conformance. Manual assistive-technology testing remains open.
+
+Artifact:
+https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47513743498/artifacts/15930545739
+
+The current branch subsequently adds a positive Super Admin mail-outbox responsive walkthrough and shares the synthetic Front Desk session state between the resource and keyboard scripts to avoid redundant login throttling. Those latest diagnostic changes are pending their own CI rerun.
