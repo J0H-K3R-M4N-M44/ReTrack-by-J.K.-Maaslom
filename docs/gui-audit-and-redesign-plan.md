@@ -103,47 +103,250 @@ This is a route-level audit map based on the existing entry-point inventory and 
 
 Inspect all 20 `views/**/*.php` templates plus shared navigation, form, table, badge, alert, modal, chart, receipt, map and empty-state fragments discovered during the recursive tree scan. Also inventory every stylesheet, local script, icon source, font, image, and third-party asset referenced by the screens. Do not assume a shared component exists solely because multiple pages look similar.
 
-## 5. Audit execution method
+## 5. Phased audit walkthrough
 
-### Stage A — Freeze and inventory
-1. Keep the selected working branch and record its exact HEAD SHA.
-2. Read the recursive repository tree and enumerate every navigable PHP route, included template, stylesheet, script, icon/font/image asset, and API consumer.
-3. Separate navigable pages, shared templates, API interaction surfaces, and CLI-only tools.
-4. Record role/capability and branch/resource boundaries for each protected screen using the role and route inventories.
+The audit is divided into phases with explicit inputs, actions, evidence, outputs, exit criteria, and safeguards. Complete each phase before treating the next phase as accepted. This is an audit plan, not authorization to change interface code.
 
-### Stage B — Static source inspection
-1. Inspect each page's PHP structure, included templates, CSS classes, JavaScript, forms, tables, dialogs, and output contexts.
-2. Identify duplicated markup, inconsistent visual tokens, inline styles/scripts, page-level helper globals, CDN dependencies, and dead assets.
-3. Trace each form and interactive control to its server endpoint and confirm that existing CSRF, role, branch, resource, and workflow-state checks remain server-side.
-4. Record exact file/line evidence; do not infer a visual defect from route names alone.
+### Phase 0 — Establish the baseline and audit controls
 
-### Stage C — Browser evidence
-1. Use synthetic fixtures and existing browser automation; no production/customer data.
-2. Inspect each screen at 320, 390, 768, 1024 and 1440 CSS-pixel widths, plus keyboard-only navigation.
-3. Capture screenshots or reproducible notes for normal, empty, validation-error, permission-denied, pending, success and failure states where applicable.
-4. Exercise representative role journeys: Super Admin, Branch Manager, Front Desk, Technician, Courier and Viewer. Verify direct URL access separately from visible navigation.
-5. Check print output for ticket receipts and relevant reports.
-6. Use automated accessibility checks as screening only; document manual assistive-technology/contrast evaluation as unverified if not performed.
+**Purpose:** Ensure everyone is reviewing the same source and that no visual change is mixed into the audit.
 
-### Stage D — Score and prioritize
-Score each finding on:
-- user/workflow impact (1–5),
-- frequency/criticality (1–5),
-- accessibility/privacy/security risk (1–5),
-- implementation effort (1–5, inverse score for prioritization),
-- regression risk (1–5).
+**Walkthrough**
+1. Confirm the working branch is `integrity-review-2026-12-04`; do not create a branch.
+2. Record the exact HEAD commit, working tree/source checkpoint, and relevant CI run URLs.
+3. Confirm the GUI audit document, route inventory, role/capability matrix, security route inventory, and existing browser suites are available.
+4. Record the no-deployment/no-production-data constraint and use synthetic fixtures only.
+5. Create an audit evidence register. Each entry gets a stable finding ID, route/path, audit date, reviewer, evidence link or reproduction steps, and status.
+6. Explicitly label existing assumptions and unverified states; do not turn a planned test into a passed result.
 
-Security, privacy, financial correctness, authorization, and accessibility blockers outrank cosmetic consistency. Prefer shared-component fixes that improve several screens without changing business logic. Every proposal must identify a test that protects existing behavior.
+**Evidence to capture**
+- Branch and commit SHA.
+- CI run IDs and conclusions for the baseline.
+- List of source documents and existing browser test commands.
+- Audit evidence register with status values: Not assessed, In review, Confirmed, Not a defect, Blocked, Accepted.
 
-### Stage E — Produce the redesign plan
-Deliver a screen-by-screen matrix with: current pattern, evidence, defect, target technique, shared component opportunity, affected paths, risk, effort, priority, and regression suite. Group related changes into small batches and sequence them by dependency. Separate confirmed defects from optional polish and out-of-scope feature ideas.
+**Deliverable:** Baseline record and empty evidence register.
 
-### Stage F — Approval gate before implementation
-1. Present the complete audit findings and ranked redesign backlog.
-2. Confirm which visual changes are approved.
-3. Establish baseline screenshots and relevant browser/service test results.
-4. Only then begin implementation in small, reviewable commits on the selected existing branch.
-5. Re-run focused browser tests and Integrity CI against the exact resulting HEAD. Do not merge or deploy without separate authorization.
+**Exit gate:** Source baseline and test environment are reproducible; no GUI implementation edits have been made.
+
+### Phase 1 — Build the complete screen, component, and asset inventory
+
+**Purpose:** Prove the audit has not missed a page, shared template, or user-visible interaction.
+
+**Walkthrough**
+1. Read the recursive repository tree and compare it with `docs/security-route-inventory.md`.
+2. Enumerate every navigable public and admin PHP page, including authentication and error/confirmation states.
+3. Enumerate included PHP templates and identify where each is included.
+4. Enumerate stylesheets, JavaScript files, local fonts, icon libraries, SVGs, images, and third-party assets.
+5. Map each API endpoint to the page, script, map, form, or other UI consumer that calls it.
+6. Separate navigable screens from API-only endpoints, CLI-only scripts, background jobs, and reusable templates.
+7. Record role/capability access and branch/resource context for each protected page.
+8. Identify screens that have multiple tabs, modes, or conditional panels; count them as states of the same screen unless they have distinct navigable routes.
+9. Reconcile totals with the current inventory: 35 navigable PHP pages, 20 included templates, 5 API interaction surfaces, and 10 CLI-only scripts. If the recursive scan shows drift, update the inventory and explain the difference.
+
+**Evidence to capture**
+- Route-to-template-to-asset relationship table.
+- API endpoint-to-UI-consumer table.
+- Role/branch access notes for each protected route.
+- Missing, orphaned, duplicate, or uncertain inventory entries.
+
+**Deliverable:** Complete screen and dependency inventory.
+
+**Exit gate:** Every discovered route, template, asset family, and API consumer is either mapped or explicitly marked not applicable/unknown with a reason.
+
+### Phase 2 — Static source and interaction-path inspection
+
+**Purpose:** Understand what each screen actually renders and what each visible control does before judging its design.
+
+**Walkthrough**
+1. Inspect each page's PHP markup and its included templates.
+2. Inspect the CSS selectors and responsive rules that affect the page.
+3. Inspect JavaScript event handlers, initialization/failure paths, and DOM updates.
+4. Catalogue each link, button, form, table action, dialog, tab, dropdown, and disclosure control.
+5. For every form, record method, action, field names, validation, CSRF behavior, success response, error response, and retry behavior.
+6. Trace each mutation to its server-side handler and identify the authorization, branch, resource, workflow-state, and audit checks that must remain authoritative.
+7. Identify duplicated markup, inconsistent tokens, inline styles/scripts, page-level globals, unnecessary dependencies, dead assets, and expensive/repeated requests.
+8. Inspect output contexts and ensure visual changes will not weaken escaping, private evidence handling, or sensitive-data minimization.
+9. Do not recommend AJAX/HTMX for an interaction until its current request/response and failure behavior are understood.
+
+**Evidence to capture**
+- File and line references.
+- Control-to-endpoint map.
+- Existing server-side validation and authorization references.
+- Repeated component patterns and concrete examples.
+- Suspected issues separated from confirmed defects.
+
+**Deliverable:** Static screen inspection sheets and interaction-path map.
+
+**Exit gate:** Every screen has an initial source inspection; every state-changing control has a known server-side destination or a documented investigation item.
+
+### Phase 3 — Browser walkthrough and responsive evidence
+
+**Purpose:** Observe real rendered behavior, rather than infer appearance from PHP source.
+
+**Walkthrough**
+1. Prepare a disposable test environment using existing setup and browser-test conventions. Use synthetic records only.
+2. Confirm the environment matches the Phase 0 baseline and does not connect to production services or data.
+3. Sign in using available synthetic accounts for Super Admin, Branch Manager, Front Desk, Technician, Courier, and Viewer where supported.
+4. Open every navigable screen directly and through its normal navigation path.
+5. Inspect each screen at 320, 390, 768, 1024, and 1440 CSS-pixel widths.
+6. At each relevant viewport, check horizontal overflow, clipped content, table usability, sticky/fixed elements, navigation collapse, touch target spacing, and readable line lengths.
+7. Exercise screen states: normal, empty, populated, validation error, permission denied, pending, success, failure, stale data, unavailable evidence, and rate-limited responses where applicable.
+8. Exercise keyboard-only navigation: logical tab order, visible focus, activation, escape/close behavior, focus return, and no keyboard traps.
+9. Test representative end-to-end journeys: login, intake, issue ticket, technician update, part request/approval, quotation decision, payment, pickup, delivery/remittance, stock movement, report filtering, and customer tracking.
+10. Check ticket receipt and report print layouts.
+11. Capture screenshots or reproducible notes with route, role, viewport, state, and test data identifier. Avoid screenshots containing real personal or financial information.
+
+**Evidence to capture**
+- Screenshot or reproducible browser steps for each confirmed issue.
+- Viewport and role metadata.
+- Browser console/network errors relevant to the screen.
+- Failed and passed interaction notes.
+- Print-preview evidence for applicable pages.
+
+**Deliverable:** Browser evidence pack and per-screen walkthrough results.
+
+**Exit gate:** All 35 routes have been opened or have a documented blocker; all applicable major states and role journeys are exercised or explicitly marked unverified.
+
+### Phase 4 — Accessibility, usability, and visual-system assessment
+
+**Purpose:** Evaluate the interface consistently against modern GUI techniques.
+
+**Walkthrough**
+1. Check semantic landmarks, one clear page heading, heading order, form labels, table headers/captions, and accessible names.
+2. Check keyboard operation, focus visibility, dialog focus management, status announcements, and error identification.
+3. Assess text and control contrast, zoom/reflow, touch target size, reduced motion, and non-color status communication.
+4. Check visual hierarchy: page title, primary action, secondary actions, critical warnings, and supporting information.
+5. Compare typography, spacing, border radius, surfaces, shadows, button hierarchy, status colors, icon families, and form control styles across screens.
+6. Check data density, table scanning, pagination, chart alternatives, empty states, and explanation of metrics.
+7. Check forms for grouped fields, clear required/optional labels, helpful errors, safe input retention, and clear success/failure recovery.
+8. Check loading/pending feedback and ensure no interaction reports success before server confirmation.
+9. Check mobile layout and print styles for relevant documents.
+10. Use automated accessibility scanners as a screening aid only. Record screen-reader, manual contrast, and assistive-technology checks as unverified unless actually performed.
+
+**Evidence to capture**
+- Accessibility findings with affected element and criterion.
+- Cross-screen visual inconsistency examples.
+- Screenshots showing hierarchy or responsive problems.
+- Automated tool output and separate manual-review status.
+
+**Deliverable:** Accessibility and design-system assessment.
+
+**Exit gate:** Each screen is assessed against the same checklist; unperformed manual checks are clearly disclosed.
+
+### Phase 5 — Consolidate, validate, and score findings
+
+**Purpose:** Turn observations into a trustworthy defect register and avoid unnecessary redesign work.
+
+**Walkthrough**
+1. Merge duplicate observations that share the same root cause.
+2. Classify each item as Confirmed defect, Improvement opportunity, Not a defect, Out of scope, or Blocked.
+3. Link every confirmed defect to source or browser evidence.
+4. Score each finding from 1–5 for user/workflow impact, frequency/criticality, accessibility/privacy/security risk, implementation effort, and regression risk.
+5. Prioritize security, privacy, financial correctness, authorization, and accessibility blockers above cosmetic changes.
+6. Identify shared-component fixes that address multiple screens without changing business rules.
+7. Estimate dependencies and regression coverage for each proposed change.
+8. Separate defects from feature requests. Do not add CRM, offline transactions, external notifications, warranty, new reports, or other unapproved scope as GUI redesign.
+9. Review each proposed partial-update interaction and justify whether ordinary PHP navigation/forms, HTMX, or small local JavaScript is the least complex suitable approach.
+10. Do not adopt Bootstrap, HTMX, Alpine.js, icon packages, or other dependencies until their current use, compatibility, accessibility, maintenance cost, and bundle impact have been checked.
+
+**Suggested scoring guide**
+- Impact: 1 = cosmetic/minor; 5 = blocks or materially risks a core workflow.
+- Frequency: 1 = rare; 5 = encountered in a common workflow.
+- Risk: 1 = negligible; 5 = security, privacy, financial, or accessibility blocker.
+- Effort: 1 = small; 5 = substantial.
+- Regression risk: 1 = isolated; 5 = touches shared or sensitive behavior.
+
+Use a documented weighted score or explicit rationale; do not present a numeric ranking as objective if evidence is incomplete.
+
+**Deliverable:** Deduplicated, evidence-backed and scored findings register.
+
+**Exit gate:** Every finding has a classification, evidence, impact, risk, effort, dependencies, and proposed verification.
+
+### Phase 6 — Produce the screen-by-screen redesign plan
+
+**Purpose:** Translate the verified findings into an implementation-ready sequence without yet changing interface code.
+
+**Walkthrough**
+1. Create one row for every screen and shared component.
+2. Record current pattern, confirmed problem, evidence ID, target technique, proposed visual behavior, affected files, shared component opportunity, priority, effort, dependencies, and regression tests.
+3. Group changes into coherent batches: design tokens/shell, forms and feedback, tables/data display, operational workspaces, finance/inventory, customer/public pages, governance, and polish.
+4. Identify which changes are visual-only and which alter interaction behavior.
+5. For interaction changes, specify request/response contract, pending/error behavior, progressive-enhancement fallback, and authorization/CSRF invariants.
+6. Define before/after acceptance checks and screenshot comparisons for each batch.
+7. List items that should not be redesigned because current behavior is correct or because the change would expand EDP scope.
+8. Rank the backlog by risk reduction and user value relative to implementation effort.
+
+**Required redesign matrix columns**
+- Finding ID and screen/component.
+- Current behavior and evidence.
+- Classification and user impact.
+- Recommended GUI technique.
+- Proposed target behavior.
+- Affected source paths.
+- Priority, effort, and regression risk.
+- Dependencies and test coverage.
+- Acceptance criteria.
+- Explicit scope/security guardrails.
+
+**Deliverable:** Prioritized redesign plan and implementation backlog.
+
+**Exit gate:** Every proposed change is traceable to evidence and has acceptance criteria and regression tests.
+
+### Phase 7 — Owner review and approval gate
+
+**Purpose:** Ensure the proposed redesign matches the EDP scope and project constraints before implementation.
+
+**Walkthrough**
+1. Present the screen inventory, findings register, visual evidence, and prioritized redesign matrix.
+2. Explain high-risk changes and any proposed dependency additions.
+3. Mark uncertain findings and unresolved accessibility checks.
+4. Identify work that is explicitly excluded or deferred.
+5. Obtain approval for the specific redesign batches, not blanket approval for a frontend rewrite.
+6. Record accepted, rejected, deferred, and clarification-required decisions.
+7. Freeze the approved backlog and baseline screenshots.
+
+**Deliverable:** Owner-reviewed and approved redesign backlog.
+
+**Exit gate:** No GUI implementation begins until approval is recorded. If approval is withheld, retain the audit findings and make no interface changes.
+
+### Phase 8 — Post-approval implementation and verification (future work only)
+
+**Purpose:** Implement only the approved redesign, in small steps, while preserving existing system integrity.
+
+**Walkthrough**
+1. Work only on the selected existing branch; do not create a new branch.
+2. Implement shared tokens/components before applying them broadly.
+3. Keep each change set small and focused on one approved batch.
+4. Preserve server-rendered PHP as the source of truth. Add HTMX or Alpine.js only where the approved plan identifies a concrete need.
+5. Keep all role, branch, resource, CSRF, workflow-state, and audit checks on the server.
+6. Preserve payment idempotency, optimistic locking, maker-checker approval, and audit atomicity.
+7. Keep normal links/forms usable when JavaScript is unavailable wherever practical.
+8. Run focused PHP, service, security, and browser regressions after each batch.
+9. Compare screenshots at the agreed viewport sizes and review keyboard/accessibility behavior.
+10. Run the complete Integrity CI against the exact final commit and record results.
+11. Stop and correct regressions before starting the next batch.
+12. Do not merge, deploy, or modify production configuration/data without separate explicit authorization.
+
+**Deliverable:** Approved GUI improvements with regression evidence and an updated audit trail.
+
+**Exit gate:** All acceptance criteria and relevant tests pass on the exact candidate commit; any unverified operational or manual accessibility work remains explicitly outstanding.
+
+## 6. Phase dependency and completion overview
+
+| Phase | Name | Depends on | Completion evidence |
+|---|---|---|---|
+| 0 | Baseline and controls | None | Commit/CI baseline and evidence register |
+| 1 | Inventory | Phase 0 | Complete route/template/asset/API map |
+| 2 | Static inspection | Phase 1 | Source and interaction-path sheets |
+| 3 | Browser walkthrough | Phases 0–2 | Per-screen screenshots and state tests |
+| 4 | Accessibility and visual assessment | Phases 1–3 | Consistent assessment and accessibility register |
+| 5 | Findings consolidation and scoring | Phases 2–4 | Deduplicated, evidence-backed findings |
+| 6 | Redesign plan | Phase 5 | Prioritized screen-by-screen redesign matrix |
+| 7 | Owner approval | Phase 6 | Recorded accept/reject/defer decisions |
+| 8 | Implementation and verification | Phase 7 | Approved changes and passing regression evidence |
+
+Phases 0–7 constitute the audit and planning work. Phase 8 is a separate future implementation stage and must not begin early.
 
 ## 6. Provisional redesign priorities
 
