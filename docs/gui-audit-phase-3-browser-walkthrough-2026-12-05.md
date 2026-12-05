@@ -95,3 +95,79 @@ Phase 3 is not complete. The following evidence is still required:
 ## 6. Current decision
 
 **Phase 3 remains open.** The current checkpoint has a reproducible browser-test failure that prompted a narrow reliability correction, and the rerun is pending. No visual redesign or dependency/framework migration has been performed. Phase 7 approval remains mandatory before any GUI redesign implementation.
+
+
+## 7. Completed browser rerun — 2026-12-05
+
+The corrected Phase 3 browser run completed successfully on the exact report checkpoint `204893ca769e99ce5dd8f52be378dc399747fb15`.
+
+| Workflow | Run ID | Result |
+|---|---:|---|
+| MVP dashboard usability, including Phase 3 interaction and screen audit | `47502247972` | **Success — all six jobs** |
+| Required Integrity CI | `47502244173` | **Success — all five jobs** |
+| PHP shop workflow checks | `47502247961` | **Success** |
+| Demand analytics browser acceptance | `47502247944` | **Success** |
+
+The MVP public browser job ran both Phase 3 scripts after the existing public tracking, customer interaction, accessibility and homepage browser checks. The screen evidence artifact is available at:
+https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47502247972/artifacts/15925650470
+
+### Drawer and map interaction results
+
+- Drawer focus started inside the dialog; neither Tab nor Shift+Tab escaped the dialog.
+- Escape and the close button both restored focus to the original trigger.
+- All eight drawer scenarios fell back to the full-page device view: offline abort, delayed timeout, malformed 200 response, and HTTP 401/403/404/429/500.
+- All eight map-cache scenarios preserved the offline grid and displayed the expected failure message. None reported a false cache success.
+
+This verifies the narrowly corrected drawer fallback against the tested failure cases. It does not establish every possible network failure or every JavaScript consumer.
+
+### Responsive screen sweep results
+
+The dedicated sweep opened 20 route candidates under a Branch Manager session:
+
+| Response | Count | Interpretation |
+|---|---:|---|
+| HTTP 200 and measured at all six widths | 14 | Rendered and measured |
+| HTTP 400 | 3 | Intake issue, quote and ticket direct entries lacked required resource IDs; these need their workflow-specific fixtures for a full detail-screen walkthrough |
+| HTTP 404 | 2 | Private evidence routes without an evidence ID; expected not-found boundary |
+| HTTP 403 | 1 | Mail outbox under a Branch Manager; expected role boundary |
+
+For all 14 HTTP 200 screens, the document-level scroll width stayed within the viewport at 320, 360, 390, 768, 1024 and 1440 px. All 14 returned HTTP 200 with JavaScript disabled and retained the main landmark. The no-JS pass also recorded their form/control counts; it does not prove every interaction is operable without JavaScript.
+
+### Confirmed responsive/usability findings
+
+**F3-RWD-001 — Storage-location mobile cards omit visible field labels.**
+- **Classification:** Confirmed usability/accessibility defect; medium priority.
+- **Evidence:** `views/staff/locations.php` renders the five table cells without `data-label` attributes. At max-width 600 px, `css/staff.css` hides the table header and uses `td::before { content: attr(data-label) }`. The rendered cells therefore have no visible replacement labels while the header is hidden.
+- **Impact:** A mobile user sees card-like values without their column labels, making branch/code/location/type/state harder to distinguish.
+- **Recommendation:** In a future approved UI batch, provide explicit per-cell labels or retain a responsive header association; preserve semantic table headers and test with keyboard and assistive technology.
+- **Affected paths:** `views/staff/locations.php`, `css/staff.css`.
+- **Regression:** Add a browser assertion that each mobile location value has a visible label at 320/390 px and that desktop table semantics remain intact.
+- **No implementation made in Phase 3.**
+
+**F3-RWD-002 — Repair-part request table requires horizontal scrolling on narrow screens.**
+- **Classification:** Improvement opportunity; medium priority.
+- **Evidence:** `views/parts/requests.php` renders a six-column `.staff-table`; at 320/360/390 px the table's measured content width is 452 px while the document itself remains within the viewport. The surrounding `.staff-table-wrap` is horizontally scrollable.
+- **Impact:** No page-level horizontal overflow was observed, but users must discover and operate a sideways-scrolling table to inspect all columns.
+- **Recommendation:** In a future approved UI batch, evaluate a labelled stacked-row presentation or a clearly discoverable scroll region. Do not hide critical columns or change the workflow.
+- **Affected paths:** `views/parts/requests.php`, `css/staff.css`.
+- **Regression:** Verify all six fields remain accessible by keyboard and screen reader at 320/390 px, and desktop table order is preserved.
+- **No implementation made in Phase 3.**
+
+**Map measurement caution:** Leaflet tile canvases and its zero-size proxy element appeared in the raw off-viewport element list at some viewport widths, while the document scroll width remained equal to the viewport. Those elements are part of Leaflet's tile positioning and are not, by themselves, proof of a visible map overflow defect. The current screen diagnostic does not record the map container's own bounding box or visually verify map usability after each resize; mark that portion **needs targeted manual/screenshot review**, not confirmed defect.
+
+### Screen and role coverage remaining
+
+The 20-route sweep is not the complete 35-route inventory. Existing role-specific browser suites provide separate journey evidence for the landing page, login, staff workspace, quotes, ticket issuance/receipt, customer tracking/interactions, payment/COD, branch governance, storage locations, repair part requests, reports, audit history, activity, device handovers and other workflows. However, those suites are not a substitute for one complete role-by-route visual matrix.
+
+Still open:
+1. Add a consolidated 35-route to browser-suite coverage matrix, with exact role and test name per route.
+2. Run missing routes (activation, forgot/reset password, audit history, branches, staff management, customer interactions, login/logout, public learn/tracking) through their existing dedicated browser suites and record final evidence at the current checkpoint.
+3. Re-run intake issue, quote and ticket detail views using valid synthetic IDs, rather than treating their no-ID HTTP 400 responses as screen coverage.
+4. Expand the responsive diagnostic to explicitly record `.staff-table-wrap` scroll width and the delivery map container's bounding box; visually review the captured screenshots.
+5. Exercise representative empty, populated, validation, denied, pending, success, stale, unavailable-evidence and rate-limited states across remaining screen families.
+6. Complete print-preview review for ticket receipts and reports.
+7. Record manual screen-reader/assistive-technology review as not performed unless actually completed.
+
+## 8. Decision after rerun
+
+**Phase 3 remains in progress, with the first dedicated responsive/interaction browser checkpoint green.** Two actionable responsive findings are recorded above. The remaining 35-route/role reconciliation, fixture-backed detail views, visual screenshot review, print review and manual accessibility work remain open. No GUI redesign or dependency/framework migration was performed; Phase 7 approval remains mandatory.
