@@ -314,3 +314,16 @@ No GUI redesign, framework/dependency migration, merge or deployment was perform
 - `admin/reset_password.php`: the malformed/expired-token error path was added to `tests/password-reset-throttle-browser.mjs`. It submits the synthetic invalid token and verifies the visible alert (“This reset link is invalid or has expired”) while retaining both password fields. The admin-password-reset-throttle job passed in Staff Activity run `47509900257`. Valid-token success remains open.
 - `admin/mail_outbox.php`: the Super Admin empty state was rendered and screenshot-captured at 320/390/1440px in Staff Activity run `47509900257`; log recorded `count=0`. The role boundary for non-oversight staff remains covered. A populated outbox path using a synthetic password-reset email has been added to `tests/staff-browser.mjs`; its rerun is pending.
 - No email body or one-time reset token is expanded or included in screenshots. Only the synthetic recipient/subject summary is intended to be visible.
+
+
+## 13. Super Admin outbox populated-state completion — 2026-12-05
+
+The populated mail-outbox walkthrough is now green on the Staff Activity run for commit `646d55471ed535ed57237377e9c96737d3b5fad4` (run `47510474174`):
+- Empty outbox rendered first: `count=0`.
+- A synthetic reset email was then generated for the seeded administrator; the populated outbox rendered one record with the expected recipient.
+- The email-content `summary` received keyboard focus, but the details were not expanded. No one-time token or email body was exposed in screenshots/logs.
+- 320/390/1440px widths passed document-overflow checks.
+- The mobile bottom dock was measured at the bottom scroll position: content bottom 796px, dock top 832px, `overlap=false`.
+- The mobile and desktop screenshots are included in artifact `15928119946`.
+
+The initial outbox test attempt revealed the staff-governance test configuration lacked `mail_from`; the isolated workflow fixture now supplies a synthetic sender. This is test-environment configuration only, not a production mail setting or application feature change.
