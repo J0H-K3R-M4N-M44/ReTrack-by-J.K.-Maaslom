@@ -238,3 +238,24 @@ The five requested activities are now executed:
 - findings are consolidated and scored in Phase 5.
 
 No UI code, styles, scripts, dependencies or business behavior were changed. No redesign implementation, merge, deployment or new branch was started. Phase 7 owner approval remains mandatory before any GUI implementation.
+
+
+## 9. Latest expanded interaction diagnostic — exact commit verification
+
+**Source commit:** `2e9bff5b5e1050e3dda04eb12d71ecbe6a3fed10`
+
+The expanded MVP browser workflow `47473466880` completed successfully (6/6 jobs). The public quote/tracking browser job log emitted the following interaction evidence:
+
+- Drawer focus: `initialFocusInside=false`, `focusEscaped=true`, `shiftTabEscaped=true`.
+- Focus restoration: Escape close and close-button close both restored focus to the invoking control.
+- Drawer offline abort, timeout abort and malformed-200 response each fell back to the full-page device route.
+- Drawer HTTP 401, 403, 404, 429 and 500 responses were surfaced as ordinary drawer content rather than being rejected as failed responses.
+- Map-cache offline, timeout and malformed-200 paths retained the offline grid and showed a failure message. (The previously recorded HTTP error JSON false-success behavior remains a confirmed finding.)
+
+The same exact commit passed:
+- Required Integrity CI `47473466860` (5/5 jobs).
+- PHP shop workflow `47473466863` (1/1 job).
+- Demand analytics workflow `47473466941` (1/1 job).
+- Staff activity workflow `47473466972` (4/4 jobs).
+
+This verifies the new keyboard diagnostics; it does not close the Phase 3 exit gate. The focus trap and initial-focus behavior are confirmed defects, not test failures. The two HTTP error-handling defects remain application findings. Remaining route coverage, populated-table checks, and human assistive-technology/contrast review are still outstanding.
