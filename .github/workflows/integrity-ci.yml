@@ -37,6 +37,7 @@ jobs:
           set -euo pipefail
           node tests/security-output-sinks.mjs
           node tests/route-security-inventory.mjs
+          node tests/post-form-csrf-contract.mjs
       - name: Enforce workflow failure and synthetic-fixture contracts
         run: |
           set -euo pipefail
