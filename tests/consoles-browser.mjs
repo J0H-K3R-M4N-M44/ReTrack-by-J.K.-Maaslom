@@ -79,7 +79,7 @@ try {
   await courier.screenshot({ path: site + '/courier-console.png', fullPage: true });
 
   const intake = await staff('INTAKE_AGENT');
-  await intake.getByRole('link', { name: 'New intake' }).click();
+  await intake.getByRole('link', { name: 'New intake', exact: true }).first().click();
   await intake.locator('[name=customer_name]').fill('Menu Browser Customer');
   await intake.locator('[name=contact_value]').fill('09178889999');
   await intake.locator('[name=device_type]').selectOption('Other');
