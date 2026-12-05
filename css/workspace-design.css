@@ -942,3 +942,26 @@ body.rt-drawer-open { overflow: hidden; }
   width: 100%;
   min-height: 44px;
 }
+
+
+/* Approved GUI remediation: narrow workspace header sizing and clear keyboard focus. */
+@media (max-width: 767px) {
+  .rt-top > span {
+    flex: 1 1 120px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  #rt-menu {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  #rt-menu summary {
+    min-width: 0;
+    max-width: 100%;
+    padding-inline: 10px;
+  }
+}
+.rt-drawer :focus-visible {
+  outline: 3px solid var(--rt-accent);
+  outline-offset: 3px;
+}
