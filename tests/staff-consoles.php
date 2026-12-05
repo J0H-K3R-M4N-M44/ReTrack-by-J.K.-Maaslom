@@ -51,6 +51,7 @@ foreach (['MANAGER', 'INTAKE_AGENT', 'TECHNICIAN', 'COURIER', 'VIEWER'] as $role
     $accounts[$role] = ['user_id' => $id, 'role' => $role];
 }
 $admin = ['user_id' => 1, 'role' => 'ADMIN'];
+$accounts['ADMIN'] = $admin;
 $deviceId = (int) $pdo
     ->query(
         "SELECT d.ticket_device_id FROM ticket_devices d JOIN repair_tickets t ON t.ticket_id = d.ticket_id
