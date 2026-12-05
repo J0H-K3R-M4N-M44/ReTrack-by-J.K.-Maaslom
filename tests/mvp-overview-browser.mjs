@@ -221,7 +221,7 @@ try {
   // Emulate one query failure on the disposable runner, then restore source.
   const dataFile = 'app/dashboard_data.php';
   const original = readFileSync(dataFile, 'utf8');
-  const anchor = '    $metrics = [];';
+  const anchor = '    $metrics = [';
   assert.equal(original.split(anchor).length, 2);
   try {
     writeFileSync(dataFile, original.replace(anchor,
