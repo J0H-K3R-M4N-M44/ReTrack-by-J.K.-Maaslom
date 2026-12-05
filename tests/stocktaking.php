@@ -121,7 +121,7 @@ expectResult(stockRun($pdo,'SELECT status FROM inventory_stocktakes WHERE stockt
     'Failed stocktake audit left the session submitted.');
 expectResult((int)stockRun($pdo,"SELECT COUNT(*) FROM audit_events
     WHERE entity_type='branch' AND entity_id=? AND action='STOCKTAKE_SUBMITTED'
-      AND JSON_EXTRACT(after_data,'$.stocktake_id')=CAST(? AS JSON)",
+      AND JSON_UNQUOTE(JSON_EXTRACT(after_data,'$.stocktake_id'))=?",
     [$branch,$first])->fetchColumn()===0,
     'Failed stocktake audit left a submission event.');
 stocktakeSubmit($pdo,$manager['user_id'],$first,$submitNote,true);
