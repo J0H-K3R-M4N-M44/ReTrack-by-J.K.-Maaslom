@@ -29,6 +29,23 @@ try {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   assert(await page.locator('#site-nav').isVisible());
   await page.screenshot({ path: site + '/home-mobile.png', fullPage: true });
+
+  // Public learning route: server-rendered manual must remain available with
+  // JavaScript disabled even though the interactive practice is enhanced.
+  await page.goto(url + '/learn.php');
+  await page.getByRole('heading', { name: 'Learn RepairTrack' }).waitFor();
+  assert(await page.locator('#manual').isVisible(), 'Public manual is missing without JavaScript.');
+  assert(await page.locator('#practice-start').isHidden(),
+    'Interactive practice start control must not appear as an inert no-JS button.');
+  assert(await page.locator('noscript').isVisible(),
+    'No-JS practice explanation must be present.');
+  for (const width of [390, 320, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'Public learning route overflow at ' + width);
+  }
+  await page.screenshot({ path: site + '/learn-public-mobile.png', fullPage: true });
+
   const motion = await pageFor({
     reducedMotion: 'reduce',
     viewport: { width: 1440, height: 1000 },
