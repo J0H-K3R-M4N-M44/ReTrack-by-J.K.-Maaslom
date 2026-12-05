@@ -41,7 +41,7 @@
 | 18 | `admin/locations.php` | BM; branch-scoped | `tests/storage-locations-browser.mjs` | Populated create/review, mobile cell-label defect and CSRF; **browser covered** |
 | 19 | `admin/login.php` | All staff roles | `tests/admin-browser.mjs`, `tests/workspace-browser.mjs`, `tests/login-regression.cjs` | Real login, error/recovery, no-JS, idle expiry; **browser covered** |
 | 20 | `admin/logout.php` | Authenticated staff; POST + CSRF | `tests/admin-browser.mjs`, `tests/workspace-browser.mjs` | Logout and session destruction; **browser covered** |
-| 21 | `admin/mail_outbox.php` | SA/authorized mail operator; BM denied | Phase 3 screen sweep records BM 403 boundary | No positive authorized-role rendered walkthrough identified; **role-boundary only** |
+| 21 | `admin/mail_outbox.php` | SA/authorized mail operator; BM denied | Phase 3 screen sweep records BM 403; new Super Admin positive walkthrough at 320/390/768/1440 px and screenshots is wired into CI | **Positive-role walkthrough pending latest CI** |
 | 22 | `admin/part_requests.php` | TECH create; BM decide; VIEW denied | `tests/repair-part-requests-browser.mjs` | Populated six-column list, decision and narrow scroll region; **browser covered** |
 | 23 | `admin/parts_transfers.php` | BM/authorized inventory roles | Phase 3 20-route screen sweep (BM): transfer screen rendered at six widths | `tests/parts-transfer.php` and stock transfer service tests; **screen covered, transfer dialogue/decision journey partial** |
 | 24 | `admin/quote.php` | TECH prepare; BM/FD communicate or decide as allowed | `tests/quotes-browser.mjs`; new Phase 3 resource-screen audit | Review/save/share/decision/stale replay/no-JS; **browser covered; new valid-ID viewport rerun pending** |
