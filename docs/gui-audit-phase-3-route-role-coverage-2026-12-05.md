@@ -41,7 +41,7 @@
 | 18 | `admin/locations.php` | BM; branch-scoped | `tests/storage-locations-browser.mjs` | Populated create/review, mobile cell-label defect and CSRF; **browser covered** |
 | 19 | `admin/login.php` | All staff roles | `tests/admin-browser.mjs`, `tests/workspace-browser.mjs`, `tests/login-regression.cjs` | Real login, error/recovery, no-JS, idle expiry; **browser covered** |
 | 20 | `admin/logout.php` | Authenticated staff; POST + CSRF | `tests/admin-browser.mjs`, `tests/workspace-browser.mjs` | Logout and session destruction; **browser covered** |
-| 21 | `admin/mail_outbox.php` | SA/authorized mail operator; BM denied | Phase 3 screen sweep records BM 403; new Super Admin positive walkthrough at 320/390/768/1440 px and screenshots is wired into CI | **Positive-role walkthrough pending latest CI** |
+| 21 | `admin/mail_outbox.php` | SA/authorized mail operator; BM denied | Phase 3 screen sweep records BM 403; Super Admin positive walkthrough returned HTTP 200 at 320/390/768/1440 px with no page overflow | **Positive-role screen covered** |
 | 22 | `admin/part_requests.php` | TECH create; BM decide; VIEW denied | `tests/repair-part-requests-browser.mjs` | Populated six-column list, decision and narrow scroll region; **browser covered** |
 | 23 | `admin/parts_transfers.php` | BM/authorized inventory roles | Phase 3 20-route screen sweep (BM): transfer screen rendered at six widths | `tests/parts-transfer.php` and stock transfer service tests; **screen covered, transfer dialogue/decision journey partial** |
 | 24 | `admin/quote.php` | TECH prepare; BM/FD communicate or decide as allowed | `tests/quotes-browser.mjs`; new Phase 3 resource-screen audit | Review/save/share/decision/stale replay/no-JS; **browser covered; new valid-ID viewport rerun pending** |
@@ -104,7 +104,7 @@ The 35-route reconciliation is complete as a coverage inventory, not as 35 fully
 
 ### Remaining state-specific gaps
 
-1. No positive authorized-role screen evidence for mail outbox and stock evidence. Acquisition costs, inventory, parts transfers and stocktaking have responsive screen-sweep evidence but still need interaction/dialog walkthroughs for their primary mutations.
+1. No positive authorized-role screen evidence for stock evidence. Acquisition costs, inventory, parts transfers and stocktaking have responsive screen-sweep evidence but still need interaction/dialog walkthroughs for their primary mutations.
 2. Activation-token flow and account activation expiry/error rendering need a dedicated browser fixture; password reset flow is covered separately.
 3. Cash-exception page needs a positive pending and resolved browser walkthrough rather than relying only on the related payment/COD journeys.
 4. Empty/populated states are representative, not exhaustive for all 35 routes.
