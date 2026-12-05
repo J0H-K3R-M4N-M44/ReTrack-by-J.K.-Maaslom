@@ -259,3 +259,51 @@ The same exact commit passed:
 - Staff activity workflow `47473466972` (4/4 jobs).
 
 This verifies the new keyboard diagnostics; it does not close the Phase 3 exit gate. The focus trap and initial-focus behavior are confirmed defects, not test failures. The two HTTP error-handling defects remain application findings. Remaining route coverage, populated-table checks, and human assistive-technology/contrast review are still outstanding.
+
+
+## 10. Route, role and state reconciliation addendum — 2026-12-05
+
+A separate 35-route matrix now maps each Phase 1 route candidate to its intended/tested role, owning browser suite, state evidence and remaining visual gap:
+
+`docs/gui-audit-phase-3-route-role-state-matrix-2026-12-05.md`
+
+The matrix distinguishes complete selected journeys from route-load/authorization-only evidence. It does not treat a 403/404/400 boundary as a rendered-screen walkthrough.
+
+### Valid-resource detail re-runs
+
+On the exact checkpoint `0052b3d40b2243ae8421c3f0a3f3ce7b95821113`:
+- Intake issue and ticket receipt ran with real synthetic draft/ticket IDs. Real HTTP uploads, invalid-image cleanup, no-JS review/issue, mobile, receipt, replay rejection and issued-draft protection passed.
+- Quote detail ran with a valid synthetic device ID and covered review/edit/save, CSRF/replay, responsive/no-JS, recorded approval and technician start.
+- Ticket print audit generated a valid A4 PDF. Print media retained the ticket heading and receipt cards, hid `.no-print` controls, used a white background and did not expose a tracking code that had not been issued.
+- Populated part requests were rechecked at 320px and 390px. The 567px table is horizontally scrollable; keyboard focus brings the rightmost action into the wrapper viewport.
+
+### Exact-checkpoint CI
+
+All five workflow groups passed on `0052b3d40b2243ae8421c3f0a3f3ce7b95821113`:
+- MVP run `47509217486`: all 6 jobs passed.
+- Staff Activity run `47509217549`: all 4 jobs passed.
+- PHP Shop run `47509217566`: passed.
+- Demand Analytics run `47509217572`: passed.
+- Required Integrity CI run `47509217590`: all 5 jobs passed.
+
+### Screenshot and print review
+
+The latest screenshots were downloaded and visually reviewed for the public learning page, public tracking/estimate, customer interactions, role workspaces, quote review, storage locations, part-request creation/decision/list and ticket receipt/issue review.
+
+The public learning no-JS test was added to `tests/home-browser.mjs`; it asserts the manual remains visible with JavaScript disabled and checks 320/390/1440 widths.
+
+Two actual A4 PDFs were downloaded and visually inspected:
+- **Report:** three pages, workspace sidebar/topbar and filters still printed, status/table content split, third page mostly blank. Confirmed print usability defect; report CSS has no print rules.
+- **Ticket receipt:** two pages, clean white print surface and controls hidden; accessories/signed terms are alone at the top of page two, leaving most of that page blank. Improvement opportunity; no unissued private tracking code was printed.
+
+The complete findings and exact evidence are in the route/state matrix and the Phase 4 reconciliation addendum. No UI/print implementation was made.
+
+## 11. Updated Phase 3 decision
+
+**Phase 3 remains OPEN.** All 35 routes are now reconciled to role-specific evidence, and the valid-ID intake/quote/ticket details plus current screenshot/PDF artifacts have been reviewed. Remaining closure requirements are:
+1. Dedicated rendered journeys for acquisition-cost decisions, inventory actions, stocktake count/reconciliation, parts-transfer dispatch/receipt/loss, Super Admin mail outbox, valid stock-evidence download and reset-password token states.
+2. Full state matrix for tracking/intake/reports JavaScript network failures beyond the drawer/map consumer tests.
+3. Human-operated keyboard-only and assistive-technology sessions, especially NVDA and VoiceOver. Automated keyboard assertions are not a substitute.
+4. Formal contrast measurements across all relevant screens and themes.
+
+No GUI redesign, framework/dependency migration, merge or deployment was performed. Phase 7 approval remains mandatory.
