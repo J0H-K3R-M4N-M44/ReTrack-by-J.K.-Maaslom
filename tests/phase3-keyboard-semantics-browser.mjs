@@ -48,7 +48,7 @@ async function auditNames(page, label) {
 }
 
 async function keyboardWalk(page, label, maxTabs = 45) {
-  await page.locator('body').click({ position: { x: 2, y: 2 } }).catch(() => {});
+  await page.evaluate(() => document.activeElement?.blur());
   const visited = [];
   let previous = '';
   for (let i = 0; i < maxTabs; i++) {
