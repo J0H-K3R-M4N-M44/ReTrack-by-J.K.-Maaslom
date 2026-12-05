@@ -222,6 +222,31 @@ codRefuse(fn() => deliveryRecordAttempt($pdo, $courier['user_id'], $run, 'DELIVE
 codRefuse(fn() => deliveryRecordAttempt($pdo, $courier['user_id'], $run, 'DELIVERED',
     '', '', 'Different Person', 'CUSTOMER', 'yes', '125.00'), 'does not match the named delivery recipient');
 
+// The COD receipt, delivery state and audit record are one transaction.
+$pdo->exec("CREATE TRIGGER test_cod_delivery_audit BEFORE INSERT ON audit_events
+    FOR EACH ROW BEGIN IF NEW.action='COD_DELIVERED'
+    THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Injected COD audit failure'; END IF; END");
+try {
+    try {
+        deliveryRecordAttempt($pdo, $courier['user_id'], $run, 'DELIVERED',
+            '', 'Injected audit failure test.', 'COD Recipient', 'CUSTOMER', 'yes', '125.00');
+        throw new RuntimeException('COD delivery survived an injected audit failure.');
+    } catch (PDOException $expected) {
+        codAssert(str_contains($expected->getMessage(), 'Injected COD audit failure'),
+            'Unexpected COD audit rollback exception: ' . $expected->getMessage());
+    }
+} finally {
+    $pdo->exec('DROP TRIGGER test_cod_delivery_audit');
+}
+$afterFailedCod = $pdo->query('SELECT run_status FROM delivery_runs WHERE delivery_run_id=' . (int)$run)->fetchColumn();
+$afterFailedCustody = $pdo->query('SELECT custody_state FROM ticket_devices WHERE ticket_device_id=' . (int)$device)->fetchColumn();
+codAssert($afterFailedCod === 'IN_PROGRESS' && $afterFailedCustody === 'IN_TRANSIT',
+    'Failed COD audit did not roll back delivery state and physical custody.');
+codAssert((int)$pdo->query('SELECT COUNT(*) FROM repair_bill_payments WHERE bill_id=' . (int)$bill)->fetchColumn() === 0,
+    'Failed COD audit left a payment receipt.');
+codAssert((int)$pdo->query("SELECT COUNT(*) FROM delivery_attempts WHERE delivery_run_id=" . (int)$run . " AND outcome='DELIVERED'")->fetchColumn() === 0,
+    'Failed COD audit left a delivered attempt.');
+
 deliveryRecordAttempt($pdo, $courier['user_id'], $run, 'DELIVERED',
     '', 'Your repaired device was delivered.', 'COD Recipient', 'CUSTOMER', 'yes', '125.00');
 codRefuse(fn() => deliveryRecordAttempt($pdo, $courier['user_id'], $run, 'DELIVERED',
