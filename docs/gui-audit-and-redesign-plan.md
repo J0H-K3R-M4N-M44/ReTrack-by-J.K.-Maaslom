@@ -421,3 +421,8 @@ The route inventory and current evidence have been reconciled in:
 Current source/test checkpoint for the browser walkthroughs is `0052b3d40b2243ae8421c3f0a3f3ce7b95821113`. The five workflow groups passed on that checkpoint: MVP `47509217486`, Staff Activity `47509217549`, PHP Shop `47509217566`, Demand Analytics `47509217572`, and Required Integrity CI `47509217590`.
 
 **Phase 3–6 remain audit/planning only and are not closed.** Human screen-reader/assistive-technology review, formal whole-site contrast measurement, and several role-specific resource/state walkthroughs remain open. The report-print defect, mobile labels and contrast findings are documented for owner prioritization. No GUI redesign, dependency/framework migration, merge or deployment is authorized. Phase 7 owner approval remains mandatory.
+
+
+Follow-up route-state evidence after the `0052` baseline:
+- Staff Activity run `47510474174` on `646d55471ed535ed57237377e9c96737d3b5fad4` passed all four jobs, including invalid reset-token response, Super Admin empty/populated outbox, synthetic email disclosure keyboard focus, mobile outbox widths and staff-governance regression.
+- The route/state matrix and Phase 3/4/5/6 addenda were updated afterward as documentation-only changes. Human assistive-technology review remains unperformed and is a Phase 3/4 blocker.
