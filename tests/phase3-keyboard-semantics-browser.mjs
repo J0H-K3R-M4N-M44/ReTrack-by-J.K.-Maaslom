@@ -12,16 +12,16 @@ const browser = await chromium.launch({
   env: { ...process.env, LD_LIBRARY_PATH: process.cwd() + '/qa' },
 });
 
-async function login(email) {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+async function existingFrontDeskSession() {
+  const statePath = process.env.RUNNER_TEMP + '/phase3-frontdesk-storage-state.json';
+  const storageState = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+  const context = await browser.newContext({
+    storageState,
+    viewport: { width: 390, height: 844 },
+  });
   await context.route('**/*', route => route.request().url().startsWith(base)
     ? route.continue() : route.abort());
   const page = await context.newPage();
-  await page.goto(base + '/admin/login.php');
-  await page.locator('#email').fill(email);
-  await page.locator('#password').fill('ConsoleDemo2026!');
-  await page.getByRole('button', { name: 'Login', exact: true }).click();
-  await page.waitForURL('**/staff_home.php');
   return { context, page };
 }
 
@@ -72,7 +72,7 @@ async function keyboardWalk(page, label, maxTabs = 45) {
 }
 
 try {
-  const fd = await login('intake_agent.console@example.test');
+  const fd = await existingFrontDeskSession();
   await fd.page.goto(base + '/admin/intake_issue.php?id=' + fixture.intake_draft);
   await fd.page.getByRole('heading', { name: 'Complete intake checks' }).waitFor();
   const intakeNames = await auditNames(fd.page, 'Intake issue form');
