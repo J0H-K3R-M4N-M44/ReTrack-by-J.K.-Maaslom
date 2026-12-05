@@ -124,6 +124,40 @@ try {
   for (const width of [1280, 1024, 768, 430, 390, 360, 320]) await checkWidth(manager, width);
   await manager.setViewportSize({ width: 1440, height: 1000 });
 
+  // Capture a real populated report in print media. The current report CSS has
+  // no @media print rules; record shell/control visibility for human review.
+  await manager.emulateMedia({ media: 'print' });
+  const printState = await manager.evaluate(() => {
+    const selectors = ['.rt-side', '.rt-top', '.rt-dock', '.report-filters', '.report-pager'];
+    return {
+      heading: document.querySelector('h1')?.innerText.trim() || '',
+      dailyRows: document.querySelectorAll('#daily tbody tr').length,
+      chartPoints: document.querySelectorAll('.report-point').length,
+      surfaces: Object.fromEntries(selectors.map(selector => {
+        const element = document.querySelector(selector);
+        if (!element) return [selector, null];
+        const style = getComputedStyle(element);
+        const rect = element.getBoundingClientRect();
+        return [selector, {
+          display: style.display, position: style.position,
+          width: Math.round(rect.width), height: Math.round(rect.height),
+        }];
+      })),
+      hasPrintStylesheet: [...document.styleSheets].some(sheet => {
+        try { return [...sheet.cssRules].some(rule => rule.conditionText?.includes('print')); }
+        catch { return false; }
+      }),
+    };
+  });
+  assert(printState.heading.length > 0 && printState.dailyRows > 0,
+    'Print preview must retain populated report data.');
+  const reportPdf = join(pictures, 'staff-report-print.pdf');
+  await manager.pdf({ path: reportPdf, format: 'A4', printBackground: true });
+  assert((await import('node:fs')).statSync(reportPdf).size > 1000,
+    'Report print PDF is unexpectedly empty.');
+  console.log('PHASE3_REPORT_PRINT_AUDIT ' + JSON.stringify(printState));
+  await manager.emulateMedia({ media: 'screen' });
+
   await apply(manager, 7, quiet);
   assert(await manager.getByText('No recorded activity in this period.').isVisible());
   assert.deepEqual(await totals(manager), ['0', '0', '0']);
