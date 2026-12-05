@@ -19,7 +19,7 @@ The selected branch is `integrity-review-2026-12-04`. It contains the current se
 
 Older GUI-labelled branches were inspected at route-file level. The available comparison showed unrelated histories, and sampled dashboard/ticket files on the older visual branch did not include later working-branch improvements. Do not force-overwrite those independent histories merely to rename or clean up branches. Continue on the selected existing branch; do not create a new branch.
 
-The source-derived route inventory in `docs/security-route-inventory.md` identifies 32 admin pages, 3 public pages, 5 API endpoints, 20 included presentation templates, and 10 CLI-only scripts. The 10 CLI scripts are not GUI screens. API endpoints are audited as interaction surfaces, not counted as navigable pages.
+The recursive tree inventory at the Phase 1 checkpoint confirms 32 admin page candidates, 3 public page candidates, 5 API endpoints, 20 included presentation templates, 42 application PHP modules, 17 CSS files, 52 JavaScript files, 5 visual assets, 10 PHP CLI tools, and 74 test files. See `docs/gui-audit-phase-1-inventory-2026-12-05.md` for the complete path lists. CLI tools are not GUI screens; API endpoints are interaction surfaces, not navigable pages.
 
 ## 3. Audit principles and technique checklist
 
@@ -383,4 +383,4 @@ The GUI audit is complete only when:
 - the prioritized redesign matrix identifies affected files, shared components, regression tests and dependencies;
 - the project owner has approved the redesign backlog before interface code changes begin.
 
-**Current status:** Route-level screen inventory and audit method are documented. Detailed per-screen source/browser inspection, evidence capture, scoring and owner-approved redesign backlog remain outstanding.
+**Current status (2026-12-05):** Phase 0 is complete with CI evidence. Phase 1 has enumerated the complete, non-truncated repository tree and committed `docs/gui-audit-phase-1-inventory-2026-12-05.md`: 35 page candidates, 20 view templates, 5 API endpoints, 42 application PHP modules, 17 CSS files, 52 JavaScript files, 5 visual assets, 10 PHP CLI tools, and 74 test files. Phase 1 inventory enumeration is complete, but its stronger exit gate remains partially open: exact route aliases, include/asset dependency edges, per-screen API consumers, role/capability guards, and runtime reachability still require Phase 2 source inspection. Detailed per-screen source/browser inspection, evidence capture, scoring and owner-approved redesign backlog remain outstanding. No GUI implementation has begun.
