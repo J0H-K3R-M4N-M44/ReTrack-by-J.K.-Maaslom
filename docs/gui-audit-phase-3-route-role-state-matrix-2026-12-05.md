@@ -106,6 +106,14 @@ Visual findings confirmed by the review:
 
 No print CSS or layout changes were made; they remain behind the Phase 7 approval gate.
 
+### Artifact references from the exact browser checkpoint
+
+- [Public, tracking, customer and responsive screen captures](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47509217486/artifacts/15928395525)
+- [Quote, storage-location and role-workspace screenshots](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47509217486/artifacts/15927878441)
+- [Populated part-request mobile and decision screenshots](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47509217549/artifacts/15927858588)
+- [Intake issue, receipt and ticket print PDF](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47509217549/artifacts/15927779156)
+- [Report screenshots and staff report print PDF](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47509217572/artifacts/15927319624)
+
 ## 5. Keyboard and assistive-technology evidence
 
 Automated keyboard/browser checks passed on the current checkpoint:
