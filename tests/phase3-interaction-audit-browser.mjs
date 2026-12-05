@@ -40,6 +40,7 @@ async function openDevice(page) {
 try {
   const { context, page } = await managerContext();
   const state = await context.storageState();
+  fs.writeFileSync(process.env.RUNNER_TEMP + '/phase3-manager-storage-state.json', JSON.stringify(state), { mode: 0o600 });
   const trigger = await openDevice(page);
   await page.locator('.rt-drawer[role="dialog"]').waitFor({ state: 'visible' });
   const initialFocusInside = await page.evaluate(() => {
