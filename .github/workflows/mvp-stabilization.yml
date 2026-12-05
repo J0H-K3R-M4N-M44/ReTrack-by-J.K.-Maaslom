@@ -64,6 +64,7 @@ on:
       - 'tests/workspace-browser.mjs'
       - 'tests/phase3-interaction-audit-browser.mjs'
       - 'tests/phase3-screen-audit-browser.mjs'
+      - 'tests/phase3-resource-screen-audit-browser.mjs'
       - 'tests/consoles-browser.mjs'
       - 'tests/staff-workspace.php'
       - 'tests/staff-consoles.php'
@@ -367,7 +368,7 @@ jobs:
           node tests/workspace-browser.mjs
           case "${{ matrix.suite }}" in
             quotes) node tests/quotes-browser.mjs && node tests/storage-locations-browser.mjs && node tests/consoles-browser.mjs ;;
-            public) php tests/public-tracking.php && php tests/customer-interactions.php && node tests/mvp-accessibility-browser.mjs && node tests/public-browser.mjs && node tests/customer-interactions-browser.mjs && node tests/home-browser.mjs && node tests/phase3-interaction-audit-browser.mjs && node tests/phase3-screen-audit-browser.mjs ;;
+            public) php tests/public-tracking.php && php tests/customer-interactions.php && node tests/mvp-accessibility-browser.mjs && node tests/public-browser.mjs && node tests/customer-interactions-browser.mjs && node tests/home-browser.mjs && node tests/phase3-interaction-audit-browser.mjs && node tests/phase3-screen-audit-browser.mjs && node tests/phase3-resource-screen-audit-browser.mjs ;;
             *) exit 2 ;;
           esac
       - name: Upload fictional quote/customer tracking screenshots
@@ -410,5 +411,6 @@ jobs:
             courier-console.png
             quick-intake-mobile.png
             ${{ runner.temp }}/repairtrack-phase3-screen-audit/*.png
+            ${{ runner.temp }}/repairtrack-phase3-resource-screens/*
           retention-days: 7
           if-no-files-found: ignore
