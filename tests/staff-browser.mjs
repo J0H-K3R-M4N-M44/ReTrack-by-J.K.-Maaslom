@@ -171,6 +171,11 @@ try {
   assert((await activationReplayPage.getByRole('alert').textContent()).includes(
     'This link is invalid, expired, or already used.'
   ), 'A replayed activation token must display its expired/used error state.');
+  await activationReplayPage.setViewportSize({ width: 390, height: 844 });
+  await activationReplayPage.screenshot({
+    path: site + '/activation-replay-390.png',
+    fullPage: true,
+  });
   await activationReplayPage.close();
 
   // Trigger one synthetic password-reset email after confirming the empty
