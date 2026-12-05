@@ -143,6 +143,7 @@
           body,
           credentials: 'same-origin',
         });
+        if (!res.ok) throw new Error('Workspace view request failed: ' + res.status);
         const html = await res.text();
         const doc = new DOMParser().parseFromString(html, 'text/html');
         const main = doc.querySelector('main');
@@ -185,7 +186,9 @@
           window.location.href = url;
         }
       } catch {
-        window.location.href = url;
+        // Keep the original target outside the try scope so network failures
+        // reliably fall back to the requested full page.
+        window.location.href = targetUrl.href;
       }
     }
 
