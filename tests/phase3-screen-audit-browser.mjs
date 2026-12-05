@@ -41,16 +41,18 @@ const routes = [
 ];
 const results = [];
 try {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const managerState = JSON.parse(fs.readFileSync(
+    process.env.RUNNER_TEMP + '/phase3-manager-storage-state.json', 'utf8'));
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    storageState: managerState,
+  });
   await context.route('**/*', route => route.request().url().startsWith(base)
     ? route.continue() : route.abort());
   const page = await context.newPage();
   page.setDefaultTimeout(12000);
-  await page.goto(base + '/admin/login.php');
-  await page.locator('#email').fill('manager.console@example.test');
-  await page.locator('#password').fill('ConsoleDemo2026!');
-  await page.getByRole('button', { name: 'Login', exact: true }).click();
-  await page.waitForURL('**/staff_home.php');
+  await page.goto(base + '/admin/staff_home.php');
+  await page.locator('main').waitFor();
 
   for (const [name, path] of routes) {
     const response = await page.goto(base + path);
