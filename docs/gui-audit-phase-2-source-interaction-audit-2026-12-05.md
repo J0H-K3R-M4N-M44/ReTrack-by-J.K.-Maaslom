@@ -248,3 +248,48 @@ Phase 3 remains a separate upcoming stage for browser walkthroughs, responsive b
 - No production deployment, merge, new branch, GUI redesign, framework/dependency change or business workflow change was made.
 
 **Decision:** Phase 2 remains open. The newly added tests are green in their owning PHP/MVP/staff-governance job checkpoints, but the complete direct-ID route/action matrix, per-route HTTP CSRF negative submissions, and remaining private-evidence/download, activity, location, intake, quote, payment-exception and delivery API payload negatives still need explicit test evidence. Do not start Phase 3 or implement GUI changes until Phase 2 is closed and the Phase 7 approval gate is reached.
+
+
+## 12. Phase 2 closure addendum — 2026-12-05
+
+This addendum supersedes the earlier open-blocker and verification-snapshot statements in Sections 10–11. Those sections accurately recorded the state at their original update time but are no longer the latest audit decision.
+
+### Consolidated route/action matrix
+
+The full route-to-handler-to-service authorization and test mapping is now recorded in:
+
+[`docs/gui-audit-phase-2-route-action-matrix-2026-12-05.md`](gui-audit-phase-2-route-action-matrix-2026-12-05.md)
+
+It maps the public/authentication, staff/branch/location, activity, intake/issuance/evidence, repair/device, quote, parts request, payment/financial exception, delivery/COD, inventory/stocktake/transfer/loss/recovery, private evidence, customer portal, report/audit, and API route families. Each row records the service boundary, authorization invariant, and actual test evidence. Static contracts are explicitly distinguished from dynamic service and HTTP evidence.
+
+### Reconciliation of the former blockers
+
+1. **Route/action matrix — complete.** The consolidated matrix is committed as a separate audit artifact.
+2. **Representative route-level HTTP CSRF — complete.** Real browser requests exercise forged tokens on authentication/login and logout, authenticated staff mutation, intake evidence issuance/upload, public tracking actions, and authenticated API writes. Missing-token courier GPS writes are rejected; valid-token writes succeed only for the assigned courier. Cross-branch mutation requests are also tested with a valid CSRF token, demonstrating that CSRF does not replace resource authorization. The unit test rejects empty, forged and superseded session tokens. The static POST-form contract remains a drift detector and is not misrepresented as runtime proof for every form.
+3. **Direct-ID branch/resource negatives — reconciled against existing suites.** The test map identifies exercised coverage for private intake and stock evidence, activity read receipts, storage-location creation, intake issue, quotes, payment exceptions, stocktakes, staff records, delivery runs/remittances, customer interaction threads, inventory transfers/loss/recovery, and device custody. Not every possible ID permutation has an independent test; the exact verified boundary is stated in each matrix row.
+4. **Rollback/concurrency — evidence present across critical mutation families.** Existing tests inject audit failures for intake issuance, staff governance, storage locations, stocktake submission, COD delivery, financial exceptions and related inventory/repair workflows; payment/exception and checkout suites also exercise concurrency and stale state.
+5. **Owning workflows — verified.** The PHP shop/payment-pickup run, MVP dashboard run, and Staff activity isolation run have all been polled after completion. Every job in each run concluded successfully. Required Integrity CI run `47467984825` also completed with all five jobs successful.
+
+### Verified workflow results
+
+| Workflow | Run ID | Final result |
+|---|---:|---|
+| PHP shop / payment-pickup | `47467520213` | All job(s) successful |
+| MVP dashboard usability | `47467506226` | All 6 jobs successful |
+| Staff activity isolation | `47467579324` | All 4 jobs successful |
+| Required Integrity CI | `47467984825` | All 5 jobs successful |
+
+Required Integrity CI covered fresh schema/constraints/rollback, disposable authentication/session/throttle security, migrations/idempotency/recovery, synthetic full-database/private-evidence restore, and static/security/workflow contracts.
+
+### Phase 2 decision
+
+**Phase 2 is complete at the documented audit and test-evidence boundary.** The source/interaction review, route/action mapping, representative HTTP CSRF checks, key cross-branch/direct-ID negative tests, mutation rollback/concurrency evidence, and owning CI verification are recorded. No confirmed cross-branch authorization bypass was found in the reviewed source or exercised negative cases.
+
+This is not a claim of exhaustive penetration testing or production readiness. The following remain explicit carryovers:
+- Phase 3: per-screen browser walkthroughs, responsive review, keyboard/focus and accessibility assessment, and deeper UI loading/empty/error-state review.
+- Phase 3: exhaustive JavaScript offline/timeout/malformed-response and HTTP error-state testing across every fetch consumer.
+- Operational verification: production HTTPS/reverse-proxy behavior, database grants, storage ACLs, scheduled backup/retention and restore operations.
+- PDF malware scanning remains dependent on deployment configuration; the code path's fail-closed behavior is covered, but production scanner installation/configuration is not.
+- Formal human WCAG 2.2 AA conformance has not been established.
+
+No GUI redesign, framework/dependency migration, business feature expansion, merge, or deployment was performed. Phase 3 may proceed as an assessment only. GUI implementation remains prohibited until the Phase 7 approval gate.
