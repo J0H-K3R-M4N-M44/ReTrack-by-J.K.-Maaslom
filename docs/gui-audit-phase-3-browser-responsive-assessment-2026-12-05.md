@@ -318,7 +318,7 @@ No GUI redesign, framework/dependency migration, merge or deployment was perform
 
 ## 13. Super Admin outbox populated-state completion — 2026-12-05
 
-The populated mail-outbox walkthrough is now green on the Staff Activity run for commit `646d55471ed535ed57237377e9c96737d3b5fad4` (run `47510474174`):
+The populated mail-outbox walkthrough is now green on the Staff Activity run for commit `646d55471ed535ed57237377e9c96737d3b5fad4` (run `47510474174`). Required Integrity CI on the same commit (run `47510474187`) also passed all five jobs. The outbox evidence:
 - Empty outbox rendered first: `count=0`.
 - A synthetic reset email was then generated for the seeded administrator; the populated outbox rendered one record with the expected recipient.
 - The email-content `summary` received keyboard focus, but the details were not expanded. No one-time token or email body was exposed in screenshots/logs.
