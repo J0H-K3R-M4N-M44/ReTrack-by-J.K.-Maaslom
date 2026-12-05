@@ -59,6 +59,7 @@ on:
       - 'admin/staff_home.php'
       - 'app/console/workspace.php'
       - 'js/workspace.js'
+      - 'js/workspace-drawer.js'
       - 'js/workspace-design.js'
       - 'tests/workspace-browser.mjs'
       - 'tests/phase3-interaction-audit-browser.mjs'
