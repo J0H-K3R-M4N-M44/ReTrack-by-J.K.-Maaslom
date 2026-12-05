@@ -44,6 +44,7 @@ try {
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       'Public learning route overflow at ' + width);
   }
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: site + '/learn-public-mobile.png', fullPage: true });
 
   const motion = await pageFor({
