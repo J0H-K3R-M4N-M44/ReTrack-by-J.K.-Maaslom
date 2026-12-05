@@ -94,11 +94,20 @@
       if (!target) return;
       try {
         const res = await fetch(window.location.href, { credentials: 'same-origin' });
+        if (!res.ok) {
+          window.location.href = url;
+          return;
+        }
         const html = await res.text();
         const doc = new DOMParser().parseFromString(html, 'text/html');
         const fresh = doc.querySelector('#work-list, .rt-bento-grid');
         if (fresh) target.replaceWith(fresh);
       } catch {}
+    }
+
+    function getDrawerFocusable() {
+      return [...drawer.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+        .filter((element) => element.getClientRects().length && getComputedStyle(element).visibility !== 'hidden');
     }
 
     function closeDrawer() {
@@ -126,6 +135,7 @@
       bodyEl.replaceChildren(loading);
       backdrop.hidden = false;
       document.body.classList.add('rt-drawer-open');
+      closeBtn.focus();
 
       try {
         const res = await fetch(url, {
@@ -218,8 +228,28 @@
       if (event.target === backdrop) closeDrawer();
     });
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && !backdrop.hidden) {
+      if (backdrop.hidden) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
         closeDrawer();
+        return;
+      }
+      if (event.key === 'Tab') {
+        const focusable = getDrawerFocusable();
+        if (!focusable.length) {
+          event.preventDefault();
+          closeBtn.focus();
+          return;
+        }
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && (document.activeElement === first || !drawer.contains(document.activeElement))) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && (document.activeElement === last || !drawer.contains(document.activeElement))) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     });
   });
