@@ -930,3 +930,15 @@ body.rt-drawer-open { overflow: hidden; }
     max-width: 100%;
   }
 }
+
+
+/* Quote editor controls retain accessible touch size on narrow screens. */
+.rt-layout .quote-editor .quote-form :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  select,
+  textarea
+) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+}
