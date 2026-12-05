@@ -262,8 +262,21 @@ $pdo->prepare('UPDATE branches SET is_active=1 WHERE branch_id=?')->execute([$br
 
 $ticketIdQuery = $pdo->prepare('SELECT ticket_id FROM ticket_devices WHERE ticket_device_id = ?');
 $ticketIdQuery->execute([$deviceId]);
-$ticketId = (int) $ticketIdQuery->fetchColumn();
-verify($ticketId > 0 && $draft > 0, 'Ticket and intake draft screen fixtures exist');
+$workspaceTicketId = (int) $ticketIdQuery->fetchColumn();
+// staff-workspace.php adds multiple synthetic devices to the console fixture's
+// ticket. Use a different single-device ticket for a representative receipt.
+$receiptTicketQuery = $pdo->prepare(
+    "SELECT t.ticket_id FROM repair_tickets t
+      JOIN ticket_devices d ON d.ticket_id = t.ticket_id
+     WHERE t.record_stage = 'ISSUED' AND t.accountable_branch_id = ?
+       AND t.ticket_id <> ? AND t.case_state IN ('OPEN', 'CLOSED')
+     GROUP BY t.ticket_id
+    HAVING COUNT(d.ticket_device_id) = 1
+     ORDER BY t.ticket_id LIMIT 1",
+);
+$receiptTicketQuery->execute([$branch, $workspaceTicketId]);
+$ticketId = (int) $receiptTicketQuery->fetchColumn();
+verify($ticketId > 0 && $draft > 0, 'Single-device ticket and intake draft screen fixtures exist');
 file_put_contents(
     __DIR__ . '/console-fixture.json',
     json_encode([
