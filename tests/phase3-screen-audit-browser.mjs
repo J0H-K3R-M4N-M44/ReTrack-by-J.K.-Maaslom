@@ -193,7 +193,6 @@ try {
     process.env.RUNNER_TEMP + '/stock-evidence-fixture.json', 'utf8'));
   const evidenceContext = await browser.newContext({
     viewport: { width: 1024, height: 900 },
-    acceptDownloads: true,
   });
   await evidenceContext.route('**/*', route => route.request().url().startsWith(base)
     ? route.continue() : route.abort());
@@ -204,22 +203,12 @@ try {
   await evidencePage.getByRole('button', { name: 'Login', exact: true }).click();
   await evidencePage.waitForURL('**/staff_home.php');
   const evidenceUrl = base + '/admin/stock_evidence.php?id=' + evidenceFixture.evidence_id;
-  const evidenceResponsePromise = evidencePage.waitForResponse(response =>
-    response.url().includes('/admin/stock_evidence.php'));
-  const evidenceDownloadPromise = evidencePage.waitForEvent('download');
-  await evidencePage.goto(evidenceUrl).catch(error => {
-    if (!String(error.message).includes('Download is starting')) throw error;
-  });
-  const [evidenceResponse, evidenceDownload] = await Promise.all([
-    evidenceResponsePromise, evidenceDownloadPromise,
-  ]);
-  const evidenceHeaders = await evidenceResponse.allHeaders();
+  const evidenceResponse = await evidencePage.request.get(evidenceUrl);
+  const evidenceHeaders = evidenceResponse.headers();
   assert.equal(evidenceResponse.status(), 200);
   assert.match(evidenceHeaders['content-type'] || '', /^image\/png/);
   assert.match(evidenceHeaders['content-disposition'] || '', /^attachment;/);
-  const evidencePath = await evidenceDownload.path();
-  assert(evidencePath, 'Authorized private evidence download has no file path.');
-  const evidenceBytes = fs.readFileSync(evidencePath);
+  const evidenceBytes = await evidenceResponse.body();
   assert.deepEqual([...evidenceBytes.subarray(0, 8)], [137,80,78,71,13,10,26,10],
     'Authorized evidence download must be the verified PNG.');
   await evidenceContext.close();
