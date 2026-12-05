@@ -312,3 +312,22 @@ The additional authorized-role screen sweep passed on commit `13088e33daa0b83be3
 - The Super Admin mail-outbox route returns HTTP 200 and was measured at 320, 390, 768 and 1440 px with no document-level horizontal overflow. Screenshots were captured at 390 and 1440 px.
 
 The 35-route matrix now records positive mail-outbox coverage. The remaining clear positive-render gaps are the activation-token page and stock-evidence detail route; the latter requires a valid private evidence ID and an authorized branch-scoped fixture. Other inventory screens have responsive screen-sweep coverage but still need interaction/dialog walkthroughs.
+
+
+## 17. Latest Phase 3 browser and workflow checkpoint
+
+The positive Super Admin mail-outbox screen sweep and the session-reuse diagnostics passed on code checkpoint `13088e33daa0b83be3f0ff888667de7ed53a440f`:
+
+| Workflow | Run ID | Result |
+|---|---:|---|
+| MVP dashboard usability | `47513959713` | All 6 jobs successful |
+| Required Integrity CI | `47513964138` | All 5 jobs successful |
+| PHP shop workflow | `47513964156` | Successful |
+| Staff activity isolation | `47513964175` | All 4 jobs successful |
+| Demand analytics browser acceptance | `47513964168` | Successful |
+
+The Super Admin mail outbox rendered HTTP 200 at 320, 390, 768 and 1440 px with no document overflow. I visually reviewed its 390 px screenshot: the outbox heading, message summary, recipient, UTC timestamp and expandable content control are legible. The Branch Manager denial remains HTTP 403.
+
+The 35-route matrix now has positive authorized-role coverage for mail outbox. The only routes without a positive rendered detail walkthrough are activation-token setup and stock-evidence detail (which still needs a valid private evidence fixture). The matrix separately identifies screens with responsive sweep coverage but incomplete primary mutation/dialog walkthroughs.
+
+The latest test-code checkpoint has green required, MVP, PHP shop, staff and demand workflows. Documentation-only follow-up commits do not change application or test code. Manual assistive-technology testing remains the outstanding human verification item.
