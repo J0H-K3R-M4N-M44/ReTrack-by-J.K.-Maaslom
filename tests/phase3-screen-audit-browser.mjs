@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { mkdirSync } from 'node:fs';
+import { chromium } from 'playwright-core';
+
+const base = process.env.REPAIRTRACK_TEST_URL;
+const site = process.env.REPAIRTRACK_TEST_SITE;
+const outDir = process.env.RUNNER_TEMP + '/repairtrack-phase3-screen-audit';
+mkdirSync(outDir, { recursive: true });
+assert(base && site && ['localhost', '127.0.0.1'].includes(new URL(base).hostname));
+const fixture = JSON.parse(fs.readFileSync(site + '/tests/console-fixture.json', 'utf8'));
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH || process.cwd() + '/qa/chromium',
+  args: ['--no-sandbox'],
+  env: { ...process.env, LD_LIBRARY_PATH: process.cwd() + '/qa' },
+});
+const routes = [
+  ['inventory', '/admin/inventory.php'],
+  ['stocktaking', '/admin/stocktaking.php'],
+  ['parts-transfers', '/admin/parts_transfers.php'],
+  ['acquisition-costs', '/admin/acquisition_costs.php'],
+  ['storage-locations', '/admin/locations.php'],
+  ['part-requests', '/admin/part_requests.php'],
+  ['learning', '/admin/learning.php'],
+  ['reports', '/admin/reports.php'],
+  ['activity', '/admin/activity.php'],
+  ['cash', '/admin/cash.php'],
+  ['deliveries', '/admin/deliveries.php'],
+];
+const results = [];
+try {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await context.route('**/*', route => route.request().url().startsWith(base)
+    ? route.continue() : route.abort());
+  const page = await context.newPage();
+  page.setDefaultTimeout(12000);
+  await page.goto(base + '/admin/login.php');
+  await page.locator('#email').fill('manager.console@example.test');
+  await page.locator('#password').fill('ConsoleDemo2026!');
+  await page.getByRole('button', { name: 'Login', exact: true }).click();
+  await page.waitForURL('**/staff_home.php');
+
+  for (const [name, path] of routes) {
+    const response = await page.goto(base + path);
+    const entry = { screen: name, path, status: response?.status() ?? null, widths: [] };
+    if (!response || response.status() !== 200) {
+      results.push(entry);
+      continue;
+    }
+    await page.locator('main').waitFor();
+    entry.heading = (await page.locator('main h1, main h2').first().textContent().catch(() => ''))?.trim() || '';
+    for (const width of [320, 360, 390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const measurement = await page.evaluate(() => {
+        const offenders = [...document.querySelectorAll('body *')].map(element => {
+          const rect = element.getBoundingClientRect();
+          const style = getComputedStyle(element);
+          return {
+            tag: element.tagName.toLowerCase(),
+            id: element.id,
+            className: typeof element.className === 'string' ? element.className : '',
+            right: Math.round(rect.right),
+            left: Math.round(rect.left),
+            width: Math.round(rect.width),
+            scrollWidth: element.scrollWidth,
+            clientWidth: element.clientWidth,
+            overflowX: style.overflowX,
+          };
+        }).filter(item => item.right > innerWidth + 1 || item.left < -1)
+          .slice(0, 8);
+        const scrollRegions = [...document.querySelectorAll('table, [role="table"], .table-responsive, .workspace-table')]
+          .map(element => ({
+            tag: element.tagName.toLowerCase(),
+            className: typeof element.className === 'string' ? element.className : '',
+            scrollWidth: element.scrollWidth,
+            clientWidth: element.clientWidth,
+            overflowX: getComputedStyle(element).overflowX,
+          })).filter(item => item.scrollWidth > item.clientWidth + 2);
+        return {
+          viewport: innerWidth,
+          documentWidth: document.documentElement.scrollWidth,
+          pageOverflow: document.documentElement.scrollWidth > innerWidth,
+          offenders,
+          scrollRegions,
+          visibleHeadings: [...document.querySelectorAll('main h1, main h2, main h3')]
+            .filter(el => el.getClientRects().length).length,
+          visibleControls: [...document.querySelectorAll('main input, main select, main textarea, main button, main a')]
+            .filter(el => el.getClientRects().length).length,
+        };
+      });
+      entry.widths.push(measurement);
+      if (width === 390 || width === 1440) {
+        await page.screenshot({ path: outDir + '/' + name + '-' + width + '.png', fullPage: true });
+      }
+    }
+    results.push(entry);
+  }
+  console.log('PHASE3_RESPONSIVE_AUDIT ' + JSON.stringify(results));
+  console.log('PASS: Phase 3 screen walkthrough diagnostics completed; responsive measurements and screenshots captured.');
+  await context.close();
+} finally {
+  await browser.close();
+}
