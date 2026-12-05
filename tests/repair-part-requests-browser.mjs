@@ -31,6 +31,8 @@ try {
   const label = 'Browser fan ' + Math.random().toString(16).slice(2, 10);
   await tech.page.goto(origin + '/admin/part_requests.php?device_id=' + fixture.device);
   await tech.page.getByRole('heading', { name: 'Request a part for this repair' }).waitFor();
+  await tech.page.getByText('No requests in this view.').waitFor();
+  await tech.page.screenshot({ path: screenshotDir + '/01-technician-request-empty-390.png' });
   await tech.page.screenshot({ path: screenshotDir + '/01-technician-request-form-390.png' });
   const bad = await tech.page.request.post(origin + '/admin/part_requests.php', {
     form: { csrf_token: 'invalid', intent: 'review' },
@@ -64,6 +66,41 @@ try {
   await manager.page.screenshot({ path: screenshotDir + '/06-manager-decision-recorded-390.png' });
   await manager.page.getByRole('row').filter({ hasText: label })
     .getByText('ACKNOWLEDGED').waitFor();
+
+  // Re-check the populated six-column table at phone widths, including its
+  // rightmost action. The table may scroll inside its labelled wrapper; the
+  // page itself must not overflow and the action must remain keyboard reachable.
+  const managerTable = manager.page.locator('.staff-table-wrap').filter({
+    has: manager.page.locator('.staff-table tr').filter({ hasText: label })
+  });
+  const populatedRow = managerTable.locator('tbody tr').filter({ hasText: label });
+  assert.equal(await populatedRow.locator('td').count(), 6);
+  for (const width of [320, 390]) {
+    await manager.page.setViewportSize({ width, height: 844 });
+    assert(await manager.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'Populated part-request page overflow at ' + width);
+    const geometry = await managerTable.evaluate(element => ({
+      clientWidth: element.clientWidth,
+      scrollWidth: element.scrollWidth,
+      overflowX: getComputedStyle(element).overflowX,
+    }));
+    assert(geometry.scrollWidth >= geometry.clientWidth,
+      'Part-request scroll region must expose its full content width.');
+    const action = populatedRow.getByRole('link', { name: /Open request/ });
+    await action.focus();
+    const actionBounds = await action.evaluate(element => {
+      const rect = element.getBoundingClientRect();
+      const parent = element.closest('.staff-table-wrap').getBoundingClientRect();
+      return { left: Math.round(rect.left), right: Math.round(rect.right),
+        parentLeft: Math.round(parent.left), parentRight: Math.round(parent.right),
+        focused: document.activeElement === element };
+    });
+    assert(actionBounds.focused && actionBounds.left >= actionBounds.parentLeft - 1 &&
+      actionBounds.right <= actionBounds.parentRight + 1,
+      'Keyboard-focused rightmost action must be brought into the scroll viewport.');
+    await manager.page.screenshot({ path: screenshotDir + '/07-manager-populated-list-' + width + '.png', fullPage: true });
+    console.log('PHASE3_PART_REQUEST_POPULATED ' + JSON.stringify({ width, geometry, actionBounds }));
+  }
   const viewer = await startRole('viewer.console@example.test');
   const unauthorized = await viewer.page.goto(origin + '/admin/part_requests.php');
   assert.equal(unauthorized.status(), 403);
