@@ -407,3 +407,17 @@ Created `docs/gui-audit-phase-5-findings-and-prioritization-2026-12-05.md`. Seve
 Created `docs/gui-audit-phase-6-redesign-matrix-2026-12-05.md`. The provisional matrix covers all 35 navigable PHP page candidates, shared presentation surfaces and five API consumers. It maps current evidence/classification, target technique, affected route/component source area, priority/effort, acceptance criteria and security/EDP guardrails. It sequences candidate work into accessible drawer behavior, HTTP response correctness, measured contrast/narrow-screen corrections, conditional data-heavy fixes, and shared visual foundations.
 
 Phase 6 remains OPEN: Phase 3–5 evidence gaps remain, several routes are deliberately audit-only, frequency scores are provisional, and exact selectors/call sites must be confirmed before any approved implementation. Phase 7 owner review must record decisions for each batch. No GUI implementation, application behavior, dependency, merge or deployment has been authorized or performed.
+
+
+## 8. Current audit checkpoint — 2026-12-05
+
+The route inventory and current evidence have been reconciled in:
+- `docs/gui-audit-phase-3-route-role-state-matrix-2026-12-05.md` — all 35 route candidates mapped to roles, browser suites, states and remaining gaps.
+- `docs/gui-audit-phase-3-browser-responsive-assessment-2026-12-05.md` — latest responsive/browser and valid-resource detail evidence.
+- `docs/gui-audit-phase-4-accessibility-visual-assessment-2026-12-05.md` — current contrast, keyboard, screenshot and print findings, including superseded earlier findings.
+- `docs/gui-audit-phase-5-findings-and-prioritization-2026-12-05.md` — current provisional scoring.
+- `docs/gui-audit-phase-6-redesign-matrix-2026-12-05.md` — current provisional work packages.
+
+Current source/test checkpoint for the browser walkthroughs is `0052b3d40b2243ae8421c3f0a3f3ce7b95821113`. The five workflow groups passed on that checkpoint: MVP `47509217486`, Staff Activity `47509217549`, PHP Shop `47509217566`, Demand Analytics `47509217572`, and Required Integrity CI `47509217590`.
+
+**Phase 3–6 remain audit/planning only and are not closed.** Human screen-reader/assistive-technology review, formal whole-site contrast measurement, and several role-specific resource/state walkthroughs remain open. The report-print defect, mobile labels and contrast findings are documented for owner prioritization. No GUI redesign, dependency/framework migration, merge or deployment is authorized. Phase 7 owner approval remains mandatory.
