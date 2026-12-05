@@ -92,6 +92,21 @@ try {
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       'Mail outbox overflow at ' + width);
     if (width === 320) {
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const dockAudit = await page.evaluate(() => {
+        const content = document.querySelector('.dashboard-card:last-child');
+        const dock = document.querySelector('.rt-dock');
+        if (!content || !dock) return null;
+        const contentRect = content.getBoundingClientRect();
+        const dockRect = dock.getBoundingClientRect();
+        return {
+          contentBottom: Math.round(contentRect.bottom),
+          dockTop: Math.round(dockRect.top),
+          overlap: contentRect.bottom > dockRect.top,
+        };
+      });
+      console.log('PHASE3_MAIL_OUTBOX_DOCK ' + JSON.stringify(dockAudit));
+      await page.evaluate(() => window.scrollTo(0, 0));
       await page.screenshot({ path: site + '/staff-mail-outbox-mobile.png', fullPage: true });
     }
   }
