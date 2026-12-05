@@ -55,8 +55,27 @@ try {
   });
   assert.equal(twentyFirst.status(), 429, 'Twenty-first request from one IP is throttled');
   assert.equal(twentyFirst.headers()['retry-after'], '900');
+
+  // Exercise the reset-password route itself with a malformed/expired token.
+  // The route must return an associated, user-visible error and must not
+  // update an account when the token is invalid.
+  await page.goto(url + '/admin/reset_password.php?token=invalid-token');
+  assert(await page.getByRole('heading', { name: 'Choose a new password' }).isVisible());
+  await page.locator('#password').fill('RepairTrackInvalid2026!');
+  await page.locator('#confirm-password').fill('RepairTrackInvalid2026!');
+  await page.getByRole('button', { name: 'Update password' }).click();
+  const resetError = page.getByRole('alert');
+  await resetError.waitFor();
+  assert((await resetError.innerText()).includes('invalid or has expired'),
+    'Invalid reset token must be reported without changing the password.');
+  assert(await page.getByLabel('New password').isVisible());
+  assert(await page.getByLabel('Confirm new password').isVisible());
+  console.log('PHASE3_RESET_INVALID_TOKEN ' + JSON.stringify({
+    alert: (await resetError.innerText()).trim(),
+    passwordFields: await page.locator('#password, #confirm-password').count(),
+  }));
   await context.close();
-  console.log('PASS: password reset headers, generic response, per-address limit and per-IP limit.');
+  console.log('PASS: password reset headers, generic response, per-address/IP limits and invalid reset-token route.');
 } finally {
   await browser.close();
 }
