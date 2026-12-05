@@ -3,7 +3,7 @@
 **Branch:** `integrity-review-2026-12-04`  
 **Audit date:** 2026-12-05  
 **Source checkpoint:** `1e826379a80c81b9236344ef78091014e6eb6481`  
-**Status:** Automated browser evidence reviewed; human visual review and exhaustive interaction-state coverage remain open.  
+**Status:** Targeted screenshot review, responsive walkthroughs, focus diagnostics and network-failure diagnostics completed; Phase 3 exit gate remains open for the remaining route inventory and human assistive-technology review.  
 **Authorization boundary:** Assessment only. No GUI redesign, CSS/JS behavior change, dependency change, or business workflow change is included.
 
 ## 1. Scope and method
@@ -118,3 +118,123 @@ No CSS/JS/HTML change is proposed in this report. A recommendation is not implem
 - No new branch.
 
 Phase 3 produces assessment evidence and a prioritized redesign proposal only. Any implementation remains prohibited until the Phase 7 owner approval gate is explicitly reached and approved.
+
+
+## 8. Follow-up execution — manual screenshots, expanded walkthroughs and failure-state diagnostics
+
+**Execution checkpoint:** `600cdfdf469cd3466a109e667d49430d91febce4`  
+**MVP browser workflow:** [run 47472974362](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47472974362) — success, all six jobs  
+**Required Integrity CI:** [run 47472974403](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47472974403) — success, all five jobs  
+**Screenshot artifact:** `mvp-public-browser-screens`, artifact ID `15912467584`; includes the 22 new data-heavy screen screenshots (11 routes × 390px and 1440px), in addition to the public/workspace evidence.
+
+### 8.1 Manual screenshot inspection
+
+Downloaded and inspected the actual GitHub Actions screenshot ZIPs, including desktop and mobile evidence from public tracking, intake, workspace roles, cashier/payment, COD/delivery, audit history, branch management, quotes, and demand reports. The expanded screen-audit artifact was also inspected at 390px and 1440px for inventory, stocktaking, parts transfers, acquisition costs, storage locations, part requests, learning, reports, activity, cash and deliveries.
+
+Visual observations:
+- The inventory and parts-transfer pages use stacked mobile cards and retain the key stock/quantity information without document-level horizontal overflow in the measured widths.
+- Cashier bill records retain labelled fields and an actionable link in the 360px screenshot; the last record action is positioned above the fixed dock in the existing browser assertion.
+- Public tracking and estimate pages use long vertical layouts; the approved-estimate screenshot is especially long. This is a usability/scroll-length review item, not a proven functional defect.
+- Audit history and reports render as long mobile sections with fixed bottom navigation. A human scroll walkthrough is still needed to ensure the dock never obscures the control or content currently being used.
+- Parts-request page has a distinct legacy warm/serif visual treatment compared with the blue workspace shell and modern operational pages. Its table headings are very pale against the yellow table surface. A screenshot-pixel sample of the header text/background is approximately 1.12:1 contrast; this is a screening estimate, not a formal WCAG contrast measurement, but it is plainly below a suitable text contrast target and is a high-priority accessibility finding.
+- The broader repository still mixes warm legacy screens, blue/white workspace screens and dark reporting screens. Record as a visual-system consistency issue for Phase 6; do not normalize styles during this audit.
+
+### 8.2 Expanded browser walkthrough and no-JavaScript checks
+
+Added:
+- `tests/phase3-screen-audit-browser.mjs`
+- `tests/phase3-interaction-audit-browser.mjs`
+
+The public browser workflow runs both scripts after the existing workspace/public journey tests. The screen audit opened 11 additional data-heavy routes using a synthetic Branch Manager account and measured widths 320, 360, 390, 768, 1024 and 1440 CSS pixels. It also reopened all 11 routes with JavaScript disabled and recorded HTTP status, main-content presence, form count and control count.
+
+All 11 routes returned HTTP 200 in the JavaScript-enabled pass and HTTP 200 with visible main content in the no-JavaScript pass:
+- Branch inventory
+- Monthly branch stocktaking
+- Physical parts transfers
+- Verified supplier acquisition costs
+- Storage locations
+- Repair part requests
+- Learning center
+- Branch operations reports
+- Staff activity
+- Cash and handover
+- Customer deliveries
+
+Responsive measurements:
+| Screen | 320 | 360 | 390 | 768 | 1024 | 1440 |
+|---|---|---|---|---|---|---|
+| Inventory | Fits | Fits | Fits | Fits | Fits | Fits |
+| Stocktaking | **338px document width** | Fits | Fits | Fits | Fits | Fits |
+| Parts transfers | Fits | Fits | Fits | Fits | Fits | Fits |
+| Acquisition costs | **331px document width** | Fits | Fits | Fits | Fits | Fits |
+| Storage locations | Document fits; table row extends to 443px | Document fits; table row extends to 443px | Document fits; table row extends to 443px | Fits | Fits | Fits |
+| Part requests | Document fits; table is 452px wide | Document fits; table is 452px wide | Document fits; table is 452px wide | Fits | Fits | Fits |
+| Learning | Fits | Fits | Fits | Fits | Fits | Fits |
+| Reports | Fits | Fits | Fits | Fits | Fits | Fits |
+| Activity | Fits | Fits | Fits | Fits | Fits | Fits |
+| Cash | Fits | Fits | Fits | Fits | Fits | Fits |
+| Deliveries | Fits | Fits | Fits | Fits | Fits | Fits |
+
+Interpretation:
+- Stocktaking and acquisition-costs have a measured top-navigation overflow at 320px (18px and 11px respectively), with the menu control extending beyond the viewport.
+- Storage locations and part requests do not increase document scroll width, but their table/row geometry extends beyond the viewport. The storage-location screenshot presents stacked location cards; confirm whether the measured table is visually hidden or can become exposed in another state. The part-request fixture is empty, so populate requests before deciding whether the rightmost action/data columns are clipped in a real populated list.
+- The delivery map has tile canvases outside its internal map viewport by design; the map container clips them and document width remains within the viewport. This is not counted as page-level overflow.
+- No-JavaScript route checks confirm the pages render their server-side main content and controls; they do not prove every optional interaction is fully operable without JavaScript.
+
+### 8.3 Drawer focus verification
+
+The diagnostic exercised the workspace device drawer using the actual staff workspace fixture:
+- `initialFocusInside: false`
+- `focusEscaped: true` after repeated Tab navigation
+- `escapeRestoredFocus: true`
+
+This confirms a focus-management defect: opening the drawer does not move focus into the dialog, and keyboard focus can leave the `aria-modal=true` drawer. Closing with Escape correctly returns focus to the invoking link. Source review found the same implementation gap: no initial focus assignment and no Tab/Shift+Tab focus loop. The drawer does implement Escape/backdrop/button close and attempts to restore focus to the last trigger.
+
+The reviewed operational templates use in-flow review panels rather than native `<dialog>` elements; the workspace drawer is the audited `role="dialog"` component. A full inventory-level search and manual screen-reader review remain part of the accessibility phase.
+
+### 8.4 Controlled network-failure results
+
+The browser diagnostic controlled the actual drawer fetch and delivery-map tile/cache requests.
+
+| Consumer | Scenario | Observed behavior | Result |
+|---|---|---|---|
+| Workspace drawer | Offline abort | Falls back to full-page device route | Recovery path works |
+| Workspace drawer | Delayed request then timeout/abort | Falls back to full-page device route | Recovery path works |
+| Workspace drawer | Malformed 200 body without a main element | Falls back to full-page device route | Recovery path works |
+| Workspace drawer | HTTP 401, 403, 404, 429, 500 | Injected error-page content is treated as normal drawer content | **Defect: response status is not checked before rendering** |
+| Delivery map cache | Offline abort | Shows “Could not download new tiles right now.”; offline grid remains visible | Recovery path works |
+| Delivery map cache | Delayed request then timeout/abort | Shows the same failure message; offline grid remains visible | Recovery path works |
+| Delivery map cache | Malformed 200 JSON | Shows the failure message; offline grid remains visible | Recovery path works |
+| Delivery map cache | HTTP 401, 403, 404, 429, 500 with JSON error bodies | Shows “Offline cache ready: 0 tiles (0 new).” | **Defect: non-success HTTP responses are falsely reported as successful cache operations** |
+
+These are reproducible behavior findings from run 47472974362. The test scripts deliberately report observations rather than changing UI behavior or forcing the existing workflow to fail.
+
+### 8.5 Prioritized Phase 3 findings
+
+| Priority | Finding | Evidence | Required follow-up |
+|---|---|---|---|
+| P1 | Workspace drawer lacks initial focus and focus containment | `drawer-focus`: false / true; Escape restoration true | Add focus-management acceptance criteria to Phase 6 backlog; implementation remains gated |
+| P1 | Drawer renders HTTP error response bodies as ordinary drawer content | Controlled 401/403/404/429/500 cases | Require explicit non-2xx handling and safe recovery state in future approved implementation |
+| P1 | Delivery map cache reports success for HTTP error JSON | Controlled 401/403/404/429/500 cases | Require `response.ok` and server-success validation before success notification |
+| P1 | Parts-request table heading contrast is extremely low | Desktop and mobile screenshots; approximate screenshot sample 1.12:1 | Confirm exact CSS colors and record a formal contrast result in Phase 4 |
+| P2 | Stocktaking and acquisition-costs top menu overflow at 320px | 338px and 331px measured document widths | Reassess header layout at 320px |
+| P2 | Storage-location and part-request tables have wider-than-viewport geometry | 403px and 452px table/row widths | Repeat with populated data and confirm clipping/scroll access |
+| P2 | Mobile audit history, inventory and public estimate pages are long | Full-page screenshots | Evaluate task segmentation, content density and scroll/fixed-dock interaction |
+| P2 | Inconsistent visual language across legacy/public, workspace and reports | Screenshot comparison | Consolidate design tokens and component plan in Phase 6; no Phase 3 styling changes |
+
+### 8.6 Phase 3 completion status
+
+The five requested activities are now executed:
+1. Screenshot artifacts manually downloaded and inspected at desktop and mobile sizes.
+2. Additional browser walkthroughs completed for 11 previously under-covered data-heavy routes, including server-rendered/no-JavaScript checks.
+3. Workspace drawer focus entry, containment and restoration tested.
+4. Offline, timeout, malformed-response and HTTP error scenarios exercised for the drawer and delivery-map cache; offline tile-grid fallback verified.
+5. Responsive measurements completed for the 11 additional routes at six widths, with concrete overflow/table-geometry findings recorded.
+
+**Phase 3 audit evidence collection is substantially complete, but the formal Phase 3 exit gate remains open** until:
+- remaining Phase 1 routes without an actual rendered walkthrough (including admin-only/utility and private-evidence views) are opened or explicitly marked not applicable/blocked;
+- populated storage-location and parts-request lists are rechecked for clipping at 320–390px;
+- manual keyboard/screen-reader and exact contrast assessment are performed in Phase 4;
+- findings are consolidated and scored in Phase 5.
+
+No UI code, styles, scripts, dependencies or business behavior were changed. No redesign implementation, merge, deployment or new branch was started. Phase 7 owner approval remains mandatory before any GUI implementation.
