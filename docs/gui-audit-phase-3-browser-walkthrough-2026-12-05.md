@@ -205,7 +205,7 @@ The full Phase 1 inventory of 35 navigable PHP page candidates is now reconciled
 
 - [Phase 3 35-route role coverage matrix](gui-audit-phase-3-route-role-coverage-2026-12-05.md)
 
-The matrix distinguishes full browser journey evidence, Phase 3 responsive screen-sweep evidence, partial coverage, denial-only boundary checks, and routes with service/source tests but no rendered browser walkthrough. It does not inflate a PHP unit test into a visual screen pass. Three routes have no positive authorized-role rendered walkthrough yet (activation, mail outbox, and stock evidence); additional routes have a screen sweep but still need interaction/dialog journeys.
+The matrix distinguishes full browser journey evidence, Phase 3 responsive screen-sweep evidence, partial coverage, denial-only boundary checks, and routes with service/source tests but no rendered browser walkthrough. It does not inflate a PHP unit test into a visual screen pass. Two routes have no positive rendered walkthrough yet (activation and stock evidence); the mail outbox now has a positive Super Admin screen pass. Additional routes have a screen sweep but still need interaction/dialog journeys.
 
 To eliminate the prior missing-resource-ID gap, `tests/staff-consoles.php` now exports the disposable fixture's actual ticket ID and saved intake draft ID alongside its ticket-device ID. New `tests/phase3-resource-screen-audit-browser.mjs` opens the intake issue form, quote detail and ticket receipt with valid synthetic IDs, checks blank required-field validation and no-JavaScript form rendering, measures responsive widths, creates a ticket print PDF, and verifies missing/unknown resource boundaries. The test is wired into the public browser job and its artifact upload.
 
@@ -227,7 +227,7 @@ A proper manual review remains required with at least one desktop screen reader/
 
 ## 13. Current Phase 3 decision
 
-**Phase 3 remains open.** The 35-route coverage reconciliation is complete as an inventory, and valid-ID resource/keyboard browser diagnostics are implemented. Their latest CI rerun must pass before the new checks can be counted as verified. Positive authorized-role interaction/dialog walkthroughs remain open for acquisition costs, cash exceptions, inventory, parts transfers and stocktaking; positive rendered-screen walkthroughs remain open for activation, mail outbox and stock evidence. Human visual review of screenshots/PDFs and manual assistive-technology testing also remain outstanding.
+**Phase 3 remains open.** The 35-route coverage reconciliation is complete as an inventory, and valid-ID resource/keyboard browser diagnostics are implemented. Their latest CI rerun must pass before the new checks can be counted as verified. Positive authorized-role interaction/dialog walkthroughs remain open for acquisition costs, cash exceptions, inventory, parts transfers and stocktaking; positive rendered-screen walkthroughs remain open for activation and stock evidence. Human visual review of screenshots/PDFs and manual assistive-technology testing also remain outstanding.
 
 No visual redesign, framework/dependency migration, business workflow change, merge or deployment was performed. Phase 7 approval remains mandatory before GUI redesign implementation.
 
@@ -300,3 +300,15 @@ Artifact:
 https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47513743498/artifacts/15930545739
 
 The current branch subsequently adds a positive Super Admin mail-outbox responsive walkthrough and shares the synthetic Front Desk session state between the resource and keyboard scripts to avoid redundant login throttling. Those latest diagnostic changes are pending their own CI rerun.
+
+
+## 16. Positive Super Admin mail-outbox walkthrough
+
+The additional authorized-role screen sweep passed on commit `13088e33daa0b83be3f0ff888667de7ed53a440f`:
+
+- MVP dashboard usability run `47513959713`: all 6 jobs successful.
+- Required Integrity CI run `47513964138`: all 5 jobs successful.
+- The Branch Manager mail-outbox route continues to return the expected HTTP 403 boundary.
+- The Super Admin mail-outbox route returns HTTP 200 and was measured at 320, 390, 768 and 1440 px with no document-level horizontal overflow. Screenshots were captured at 390 and 1440 px.
+
+The 35-route matrix now records positive mail-outbox coverage. The remaining clear positive-render gaps are the activation-token page and stock-evidence detail route; the latter requires a valid private evidence ID and an authorized branch-scoped fixture. Other inventory screens have responsive screen-sweep coverage but still need interaction/dialog walkthroughs.
