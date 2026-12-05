@@ -153,7 +153,7 @@ try {
     'Print preview must retain populated report data.');
   const reportPdf = join(pictures, 'staff-report-print.pdf');
   await manager.pdf({ path: reportPdf, format: 'A4', printBackground: true });
-  assert((await import('node:fs')).statSync(reportPdf).size > 1000,
+  assert(fs.statSync(reportPdf).size > 1000,
     'Report print PDF is unexpectedly empty.');
   console.log('PHASE3_REPORT_PRINT_AUDIT ' + JSON.stringify(printState));
   await manager.emulateMedia({ media: 'screen' });
