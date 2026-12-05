@@ -154,7 +154,7 @@ This addendum supersedes earlier provisional statuses where later exact-checkpoi
 
 ### 8.2 New confirmed visual/accessibility findings
 
-**A11Y-03 — Staff-page links use insufficient text contrast**
+**A11Y-05 — Staff-page links use insufficient text contrast**
 - **Affected surfaces:** storage locations, part requests and other `.staff-page` links using the shared default warm palette.
 - **Source tokens:** `.staff-page a` uses `var(--gold-300)` (`#fde68a`); the light dashboard surface is `#fffbeb`.
 - **Calculated contrast:** approximately **1.20:1**, well below the 4.5:1 ordinary-text target.
@@ -163,7 +163,7 @@ This addendum supersedes earlier provisional statuses where later exact-checkpoi
 - **Priority:** P1.
 - **No CSS change made.**
 
-**A11Y-04 — Part-request success notice uses insufficient foreground/background contrast**
+**A11Y-06 — Part-request success notice uses insufficient foreground/background contrast**
 - **Affected surface:** `.staff-notice` after a manager records a part-request decision.
 - **Source tokens:** notice background `#25493e`; inherited dashboard text foreground `#1c0d02` because the notice defines no explicit foreground.
 - **Calculated contrast:** approximately **1.90:1**, below the 4.5:1 ordinary-text target.
