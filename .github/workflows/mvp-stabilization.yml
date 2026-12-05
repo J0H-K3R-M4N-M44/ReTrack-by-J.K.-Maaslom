@@ -66,6 +66,8 @@ on:
       - 'tests/phase3-screen-audit-browser.mjs'
       - 'tests/phase3-resource-screen-audit-browser.mjs'
       - 'tests/phase3-keyboard-semantics-browser.mjs'
+      - 'tests/stock-evidence.php'
+      - 'tests/payment-pickup.php'
       - 'tests/consoles-browser.mjs'
       - 'tests/staff-workspace.php'
       - 'tests/staff-consoles.php'
@@ -352,7 +354,12 @@ jobs:
           php -l tests/repair-part-requests.php
           case "${{ matrix.suite }}" in
             quotes) php tests/quotes.php ;;
-            public) : ;; # Public tracking mutates its fixture; run it after the workspace overview check.
+            public)
+              export PHASE3_STOCK_EVIDENCE_FIXTURE_PATH="$RUNNER_TEMP/stock-evidence-fixture.json"
+              php tests/payment-pickup.php --stock-evidence --browser-fixture
+              test -s "$PHASE3_STOCK_EVIDENCE_FIXTURE_PATH"
+              ;;
+            # Public tracking mutates its fixture; run it after the workspace overview check.
             *) exit 2 ;;
           esac
       - name: Exercise real quote or tracking HTTP views in Chrome
