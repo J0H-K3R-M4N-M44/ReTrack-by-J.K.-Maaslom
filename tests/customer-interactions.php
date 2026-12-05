@@ -276,6 +276,17 @@ rejectInteraction(
     'Manager was allowed to read a device outside the assigned branch.',
 );
 rejectInteraction(
+    fn() => customerInteractionStaffSave(
+        $pdo,
+        $manager,
+        (int) $staff['outside'],
+        $first,
+        'Attempted cross-branch direct-ID thread mutation.',
+        'IN_REVIEW',
+    ),
+    'Manager was allowed to mutate a thread using a foreign-branch device ID.',
+);
+rejectInteraction(
     fn() => customerInteractionAccess($pdo, $code, $pin, (int) $staff['outside']),
     'Private code opened a device from another ticket.',
 );
