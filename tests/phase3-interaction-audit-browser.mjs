@@ -105,8 +105,9 @@ try {
     const { context: mapContext, page: mapPage } = await managerContext(state);
     await mapPage.route('**/api/tiles.php*', route => route.abort());
     await mapPage.goto(base + '/admin/deliveries.php');
-    await mapPage.locator('#manager-deliveries-map .leaflet-grid-layer canvas').first().waitFor();
-    const offlineGridPresent = await mapPage.locator('#manager-deliveries-map .leaflet-grid-layer canvas').count() > 0;
+    await mapPage.locator('#manager-deliveries-map.leaflet-container').waitFor({ state: 'visible' });
+    await mapPage.waitForTimeout(500);
+    const offlineGridPresent = await mapPage.locator('#manager-deliveries-map .leaflet-tile').count() > 0;
     await mapPage.route('**/api/cache_viewport_tiles.php*', async route => {
       if (route.request().resourceType() !== 'fetch') return route.continue();
       await scenario.action(route);
