@@ -258,3 +258,10 @@
     max-width: 100%;
   }
 }
+
+
+/* Part-request table headings use a measured, high-contrast light header surface. */
+.staff-page .staff-table thead th {
+  color: #1c0d02;
+  background: #fef3c7;
+}
