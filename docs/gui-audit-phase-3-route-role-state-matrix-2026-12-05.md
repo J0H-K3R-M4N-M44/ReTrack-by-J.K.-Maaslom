@@ -54,7 +54,7 @@ The ticket print test recorded receipt `RT-A79B08AF4451`, three receipt cards, h
 | 21 | `admin/locations.php` | Branch Manager | `tests/storage-locations-browser.mjs` | **Full selected journey; confirmed visual defect.** Create/list, invalid CSRF and mobile screenshots. Mobile cards lack visible field labels; see F3-RWD-001. |
 | 22 | `admin/login.php` | All staff roles | `tests/login-regression.cjs` and all role-specific browser suites | **Full selected security journey.** Authentication, throttle, role landing and session boundaries. Dedicated manual keyboard/AT review remains open. |
 | 23 | `admin/logout.php` | All authenticated staff | `tests/staff-browser.mjs`, `tests/workspace-browser.mjs` | **Full selected boundary.** GET rejected, POST requires valid CSRF and workspace logout is POST-based. Rendered failure-response visual review remains open. |
-| 24 | `admin/mail_outbox.php` | Super Admin / platform oversight only | `tests/staff-browser.mjs`, Phase 3 screen sweep | **Partial.** The empty Super Admin outbox was rendered at 320/390/1440px and screenshot-captured (Staff run `47509900257`); Branch Manager 403 is verified. A synthetic populated-email walkthrough has been added but is awaiting its rerun. |
+| 24 | `admin/mail_outbox.php` | Super Admin / platform oversight only | `tests/staff-browser.mjs` | **Full selected state walkthrough.** Empty and populated states, 320/390/1440 widths, keyboard focus on collapsed email disclosure, Branch Manager denial; one synthetic reset email is shown without expanding its private body. Staff run `47510474174` passed the Super Admin journey. |
 | 25 | `admin/part_requests.php` | Technician creates; Branch Manager reviews; Viewer denied | `tests/repair-part-requests-browser.mjs` | **Full selected journey.** Create/review/acknowledge, CSRF, Viewer denial and populated table. 320/390 focus-scroll evidence; horizontal table discovery remains an improvement opportunity. |
 | 26 | `admin/parts_transfers.php` | Assigned Branch Manager | `tests/phase3-screen-audit-browser.mjs`, inventory transfer PHP tests, `tests/staff-browser.mjs` | **Partial.** Six-width/no-JS route and service/role tests. Dispatch, partial receipt and loss detail screens still need a browser walkthrough. |
 | 27 | `admin/quote.php` | Technician prepares; Branch Manager records customer response | `tests/quotes-browser.mjs` | **Full selected journey with valid device ID.** Draft/revision, review/save, CSRF/replay, stale state, approval and technician start. |
@@ -72,7 +72,7 @@ The ticket print test recorded receipt `RT-A79B08AF4451`, three receipt cards, h
 | State class | Evidence now present | Remaining route-specific gaps |
 |---|---|---|
 | Empty | Reports with no recorded activity; no active branch; no assigned technician workload; empty/zero report metrics; empty Super Admin mail outbox. | Dedicated empty stocktake, inventory and transfer screens. |
-| Populated | Ticket receipt; quote revisions; payments; reports; audit history; locations; part requests; customer conversations; delivery workflows. | Dedicated populated browser screenshots for acquisition-cost decisions, inventory action history, stocktake lines and parts-transfer manifests. |
+| Populated | Ticket receipt; quote revisions; payments; reports; audit history; locations; part requests; customer conversations; delivery workflows; populated Super Admin mail outbox. | Dedicated populated browser screenshots for acquisition-cost decisions, inventory action history, stocktake lines and parts-transfer manifests. |
 | Validation/error | Invalid uploads, malformed intake data, CSRF rejection, quote validation, location duplicate/validation, staff forms, payment exceptions. | One route-to-error-screen reconciliation pass for acquisition costs, stocktaking and parts transfers. |
 | Stale/replay | Intake review expiry/replay; quote replay/stale version; branch and staff stale updates; part-request one-time form handling and service stale checks. | Browser-visible stale-version screenshots for stocktaking and transfer decisions. |
 | Pending | Quote awaiting customer, part request OPEN/ACKNOWLEDGED, delivery/COD/remittance and independent QA gates. | Screenshot review of pending states in acquisition-cost and stocktake screens. |
@@ -113,6 +113,7 @@ No print CSS or layout changes were made; they remain behind the Phase 7 approva
 - [Populated part-request mobile and decision screenshots](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47509217549/artifacts/15927858588)
 - [Intake issue, receipt and ticket print PDF](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47509217549/artifacts/15927779156)
 - [Report screenshots and staff report print PDF](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47509217572/artifacts/15927319624)
+- [Super Admin empty/populated outbox and staff-governance screenshots](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47510474174/artifacts/15928119946)
 
 ## 5. Keyboard and assistive-technology evidence
 
