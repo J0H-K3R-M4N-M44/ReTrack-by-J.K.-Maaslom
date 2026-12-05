@@ -45,6 +45,28 @@ expectRefusal(fn()=>stocktakeOpen($pdo,$manager['user_id'],$branch,'2001-01',
 expectRefusal(fn()=>stocktakeOpen($pdo,$outsider,$branch,$period,
     $opening,true),'not assigned');
 $first=stocktakeOpen($pdo,$manager['user_id'],$branch,$period,$opening,true);
+
+// Direct-ID mutation attempts must not reveal or alter a stocktake belonging to
+// another branch, even when the caller knows its numeric ID.
+$foreignLineBefore=stockRun($pdo,'SELECT counted_at,counted_by_user_id FROM inventory_stocktake_lines
+    WHERE stocktake_id=? AND part_id=?',[$first,$a])->fetch();
+$foreignStatusBefore=stockRun($pdo,'SELECT status FROM inventory_stocktakes WHERE stocktake_id=?',
+    [$first])->fetchColumn();
+expectRefusal(fn()=>stocktakeCount($pdo,$outsider,$first,$a,'5.000','0.000',0,
+    '5.000',$note,true),'not assigned');
+expectRefusal(fn()=>stocktakeSubmit($pdo,$outsider,$first,
+    'Foreign branch must not submit this count.',true),'not assigned');
+expectRefusal(fn()=>stocktakeDecide($pdo,$outsider,$first,'return',
+    'Foreign branch must not review this count.',true),'not assigned');
+expectRefusal(fn()=>stocktakeCancel($pdo,$outsider,$first,
+    'Foreign branch must not cancel this count.',true),'not assigned');
+expectResult(stockRun($pdo,'SELECT status FROM inventory_stocktakes WHERE stocktake_id=?',
+    [$first])->fetchColumn()===$foreignStatusBefore,
+    'Foreign direct-ID mutations changed stocktake state.');
+$foreignLineAfter=stockRun($pdo,'SELECT counted_at,counted_by_user_id FROM inventory_stocktake_lines
+    WHERE stocktake_id=? AND part_id=?',[$first,$a])->fetch();
+expectResult($foreignLineAfter===$foreignLineBefore,
+    'Foreign direct-ID count changed a stocktake line.');
 expectResult($first>0,'A monthly physical count was not opened.');
 expectResult(stocktakeDesk($pdo,$manager['user_id'],$branch)['total']===3,
     'Opening cycle does not include all branch shelves (including inactive SKU).');
@@ -79,6 +101,29 @@ expectResult(stocktakeDesk($pdo,$manager['user_id'],$branch)['discrepancies']===
     'One physical count variance was not reported.');
 expectRefusal(fn()=>stocktakeSubmit($pdo,$secondManager['user_id'],$first,
     $submitNote,true),'Only the session opener');
+// A failed audit write must roll back submission state as well as its event.
+$pdo->exec("CREATE TRIGGER test_stocktake_submit_audit BEFORE INSERT ON audit_events
+    FOR EACH ROW BEGIN IF NEW.action='STOCKTAKE_SUBMITTED'
+    THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Injected stocktake audit failure'; END IF; END");
+try {
+    try {
+        stocktakeSubmit($pdo,$manager['user_id'],$first,$submitNote,true);
+        throw new RuntimeException('Stocktake submission survived an injected audit failure.');
+    } catch (PDOException $expected) {
+        expectResult(str_contains($expected->getMessage(),'Injected stocktake audit failure'),
+            'Unexpected stocktake audit rollback exception: '.$expected->getMessage());
+    }
+} finally {
+    $pdo->exec('DROP TRIGGER test_stocktake_submit_audit');
+}
+expectResult(stockRun($pdo,'SELECT status FROM inventory_stocktakes WHERE stocktake_id=?',
+    [$first])->fetchColumn()==='OPEN',
+    'Failed stocktake audit left the session submitted.');
+expectResult((int)stockRun($pdo,"SELECT COUNT(*) FROM audit_events
+    WHERE entity_type='branch' AND entity_id=? AND action='STOCKTAKE_SUBMITTED'
+      AND JSON_EXTRACT(after_data,'$.stocktake_id')=CAST(? AS JSON)",
+    [$branch,$first])->fetchColumn()===0,
+    'Failed stocktake audit left a submission event.');
 stocktakeSubmit($pdo,$manager['user_id'],$first,$submitNote,true);
 expectRefusal(fn()=>stocktakeCount($pdo,$manager['user_id'],$first,$a,'5.000','0.000',0,
     '5.000',$note,true),'Only an open stocktake');
