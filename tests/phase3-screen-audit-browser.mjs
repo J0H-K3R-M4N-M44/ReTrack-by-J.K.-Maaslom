@@ -150,6 +150,43 @@ try {
     }
   }
   await plainContext.close();
+
+  // Super Admin: positive authorized-role mail outbox walkthrough, in addition
+  // to the Branch Manager 403 boundary recorded above.
+  const demoGuide = fs.readFileSync(site + '/docs/database-demo.md', 'utf8');
+  const adminPassword = demoGuide.match(/- Password: `([^`]+)`/)?.[1];
+  assert(adminPassword, 'Documented demo administrator password is missing');
+  const adminContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await adminContext.route('**/*', route => route.request().url().startsWith(base)
+    ? route.continue() : route.abort());
+  const adminPage = await adminContext.newPage();
+  await adminPage.goto(base + '/admin/login.php');
+  await adminPage.locator('#email').fill('admin@example.test');
+  await adminPage.locator('#password').fill(adminPassword);
+  await adminPage.getByRole('button', { name: 'Login', exact: true }).click();
+  await adminPage.waitForURL('**/dashboard.php', { timeout: 10000 });
+  const mailResponse = await adminPage.goto(base + '/admin/mail_outbox.php');
+  assert.equal(mailResponse?.status(), 200, 'Super Admin should open the mail outbox.');
+  await adminPage.locator('main').waitFor();
+  const mailOutbox = { status: mailResponse.status(), heading: (await adminPage.locator('main h1').first().textContent().catch(() => ''))?.trim() || '', widths: [] };
+  for (const width of [320, 390, 768, 1440]) {
+    await adminPage.setViewportSize({ width, height: 900 });
+    const measurement = await adminPage.evaluate(() => ({
+      viewport: innerWidth,
+      documentWidth: document.documentElement.scrollWidth,
+      pageOverflow: document.documentElement.scrollWidth > innerWidth,
+      headings: [...document.querySelectorAll('main h1,main h2,main h3')].filter(el => el.getClientRects().length).length,
+      controls: [...document.querySelectorAll('main input,main select,main textarea,main button,main a')].filter(el => el.getClientRects().length).length,
+    }));
+    assert.equal(measurement.pageOverflow, false, 'Mail outbox overflows at ' + width + 'px.');
+    mailOutbox.widths.push(measurement);
+    if (width === 390 || width === 1440) {
+      await adminPage.screenshot({ path: outDir + '/mail-outbox-super-admin-' + width + '.png', fullPage: true });
+    }
+  }
+  results.push({ screen: 'mail-outbox-super-admin', path: '/admin/mail_outbox.php', ...mailOutbox });
+  await adminContext.close();
+
   console.log('PHASE3_RESPONSIVE_AUDIT ' + JSON.stringify(results));
   console.log('PASS: Phase 3 screen walkthrough diagnostics completed; responsive, no-JavaScript measurements and screenshots captured.');
   await context.close();
