@@ -197,3 +197,36 @@ The enhanced measurements confirm:
 The previous c5/204893 checkpoint results remain useful historical evidence; the d62 checkpoint supersedes them for the enhanced screen diagnostics and has green required, MVP, PHP shop, staff and demand workflows.
 
 **Decision remains unchanged:** Phase 3 is not closed. The enhanced measurements confirm two actionable responsive findings, but the complete 35-route/role matrix, fixture-backed intake/quote/ticket detail views, print-preview review, and manual assistive-technology checks remain open.
+
+
+## 10. Route reconciliation and resource-backed detail screens
+
+The full Phase 1 inventory of 35 navigable PHP page candidates is now reconciled against the existing role-specific browser suites and route/service checks:
+
+- [Phase 3 35-route role coverage matrix](gui-audit-phase-3-route-role-coverage-2026-12-05.md)
+
+The matrix distinguishes full browser journey evidence, partial coverage, denial-only boundary checks, and routes with service/source tests but no rendered browser walkthrough. It does not inflate a PHP unit test into a visual screen pass. Eight route families still have explicit rendered-screen gaps, with additional partial coverage called out in the matrix.
+
+To eliminate the prior missing-resource-ID gap, `tests/staff-consoles.php` now exports the disposable fixture's actual ticket ID and saved intake draft ID alongside its ticket-device ID. New `tests/phase3-resource-screen-audit-browser.mjs` opens the intake issue form, quote detail and ticket receipt with valid synthetic IDs, checks blank required-field validation and no-JavaScript form rendering, measures responsive widths, creates a ticket print PDF, and verifies missing/unknown resource boundaries. The test is wired into the public browser job and its artifact upload.
+
+New `tests/phase3-keyboard-semantics-browser.mjs` adds keyboard-only tab traversal, quote/report disclosure keyboard operation, and accessible-name checks for visible controls on intake, quote and reports screens. This is automated keyboard simulation and DOM semantics inspection; it is not a manual screen-reader test.
+
+## 11. Screenshot and print review limits
+
+The CI suites generate PNG screenshots and print PDFs for ticket receipts and reports. Automated checks inspect layout measurements, page overflow, key print-media visibility, retained receipt/report sections, and non-empty PDF output. The report browser test also records the report shell/filter/pager computed styles under print media.
+
+The GitHub Actions artifact download is available as a file reference, but this session does not expose the ZIP's binary image/PDF contents for visual rendering. Therefore I have **not** claimed a human visual inspection of the PNG/PDF artifacts. A human reviewer must open the linked artifacts and confirm typography, clipping, image rendering, pagination, page breaks, contrast and print legibility. Automated print checks are not equivalent to visually reviewing the PDF.
+
+## 12. Keyboard and assistive-technology status
+
+- Automated keyboard checks already cover the public skip link, workspace navigation, drawer focus containment/restoration, report disclosures, quote disclosure, and the new resource-screen tab traversal.
+- The new keyboard semantics audit additionally checks that visible form controls and links have programmatic names on the audited intake, quote and reports screens.
+- **Manual screen-reader/assistive-technology checks have not been performed.** This environment has no interactive NVDA, JAWS, VoiceOver or TalkBack session available. No WCAG 2.2 AA conformance claim is made.
+
+A proper manual review remains required with at least one desktop screen reader/browser combination and one mobile screen-reader/browser combination, checking landmark navigation, headings, labels/help/error announcements, table header associations, dialog/drawer announcements, focus return, status/live-region updates, and zoom/reflow. Record AT name/version, browser/OS, route, steps, observed speech/output and defects.
+
+## 13. Current Phase 3 decision
+
+**Phase 3 remains open.** The 35-route coverage reconciliation is complete as an inventory, and valid-ID resource/keyboard browser diagnostics are implemented. Their latest CI rerun must pass before the new checks can be counted as verified. Positive authorized-role screen walkthroughs remain open for acquisition costs, activation, cash exceptions, inventory, mail outbox, parts transfers, stock evidence and stocktaking. Human visual review of screenshots/PDFs and manual assistive-technology testing also remain outstanding.
+
+No visual redesign, framework/dependency migration, business workflow change, merge or deployment was performed. Phase 7 approval remains mandatory before GUI redesign implementation.
