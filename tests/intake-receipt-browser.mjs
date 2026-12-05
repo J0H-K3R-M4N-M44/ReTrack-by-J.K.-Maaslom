@@ -37,9 +37,9 @@ try {
     await page.reload();
     assert(await photo(card('-01')).isVisible());
     assert.equal(await photo(card('-02')).count(), 0);
-    assert(await card('-02').getByText('Condition photo unavailable for this device.').isVisible());
+    assert(await card('-02').getByText('A condition photo record exists, but its private file is unavailable.').isVisible());
     assert.equal(await signed.count(), 0);
-    assert(await page.getByText('Signed intake form unavailable for this ticket.').isVisible());
+    assert(await page.getByText('A signed intake form is recorded, but its private file is unavailable.').isVisible());
   } finally {
     for (const file of moved) renameSync(file + '.held', file);
   }
