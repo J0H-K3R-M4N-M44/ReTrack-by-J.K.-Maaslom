@@ -80,7 +80,7 @@ try {
           };
         }).filter(item => item.right > innerWidth + 1 || item.left < -1)
           .slice(0, 8);
-        const scrollRegions = [...document.querySelectorAll('table, [role="table"], .table-responsive, .workspace-table')]
+        const scrollRegions = [...document.querySelectorAll('table, [role="table"], .table-responsive, .workspace-table, .staff-table-wrap')]
           .map(element => ({
             tag: element.tagName.toLowerCase(),
             className: typeof element.className === 'string' ? element.className : '',
@@ -98,6 +98,27 @@ try {
             .filter(el => el.getClientRects().length).length,
           visibleControls: [...document.querySelectorAll('main input, main select, main textarea, main button, main a')]
             .filter(el => el.getClientRects().length).length,
+          mobileTableLabels: [...document.querySelectorAll('.staff-directory .staff-table tbody td')]
+            .map(cell => ({
+              text: cell.innerText.trim().slice(0, 80),
+              dataLabel: cell.getAttribute('data-label'),
+              generatedLabel: getComputedStyle(cell, '::before').content,
+            })),
+          deliveryMap: (() => {
+            const map = document.querySelector('#manager-deliveries-map');
+            if (!map) return null;
+            const rect = map.getBoundingClientRect();
+            return {
+              width: Math.round(rect.width), height: Math.round(rect.height),
+              clientWidth: map.clientWidth, scrollWidth: map.scrollWidth,
+              pane: (() => {
+                const pane = map.querySelector('.leaflet-map-pane');
+                if (!pane) return null;
+                const bounds = pane.getBoundingClientRect();
+                return { width: Math.round(bounds.width), left: Math.round(bounds.left), right: Math.round(bounds.right) };
+              })(),
+            };
+          })(),
         };
       });
       entry.widths.push(measurement);
