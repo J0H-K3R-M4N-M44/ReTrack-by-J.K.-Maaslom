@@ -224,7 +224,7 @@ The following focused negative tests were added to existing disposable-database 
 | Staff management | Foreign-branch Branch Manager attempts direct-ID read and update of another branch's staff member. | Staff activity isolation #1220 queued at time of update; this new test is not yet verified. |
 | Session CSRF | Empty, forged, and superseded session CSRF tokens are rejected; active token validates. | Required Integrity CI #234 completed successfully on current source commit `b9928164a0e9f9ff464ed0e20629016d2a6b13af`; authentication/session/throttle job passed. |
 
-The Required Integrity CI result for current branch HEAD is green. The PHP shop workflow #1140 has completed its PHP payment and pickup regression step successfully, including the stocktaking and COD tests above; its Chrome walkthrough step was still in progress at report time. The staff activity isolation #1220 workflow was queued, so the added foreign-branch staff mutation test remains pending verification.
+The Required Integrity CI run #236 completed successfully on the report commit `e0f35c924766349e39548ac38568bbb19685af7f`. The PHP shop workflow #1140 completed successfully on source commit `5d011e45a269b317a5012d866caeea04bdbf2ae6`, including its PHP payment/pickup/stocktaking/COD regression step and Chrome billing/COD walkthrough. The MVP dashboard usability workflow #1256 completed successfully on commit `322e4af43c07870785b2eb1f5a6735db17a4066c`, including public/tracking/customer-interaction tests. In Staff activity isolation workflow #1220 on source commit `b9928164a0e9f9ff464ed0e20629016d2a6b13af`, the repair QA, password-reset throttle and staff-governance jobs all completed successfully; the unread-counts job was still running at report time. The staff-governance job executed the new foreign-branch staff direct-ID read/update tests successfully.
 
 ### Phase 2 closure blockers retained
 
@@ -236,3 +236,15 @@ Phase 2 is **not closed**. The remaining evidence gaps are:
 5. Verify every newly added dynamic test on its owning workflow and capture final workflow results before closure.
 
 Phase 3 remains a separate upcoming stage for browser walkthroughs, responsive behavior, keyboard/focus and accessibility review. No redesign implementation, dependency change, or business workflow change is authorized before the Phase 7 approval gate.
+
+
+## 11. Latest verification snapshot
+
+- Current report commit: `e0f35c924766349e39548ac38568bbb19685af7f`.
+- Required Integrity CI #236: **success** on the exact report commit.
+- PHP shop workflow #1140: **success**, including the new stocktaking and COD direct-ID/audit-rollback tests and existing browser walkthrough.
+- MVP dashboard usability #1256: **success**, including customer interaction service/browser regression.
+- Staff activity isolation #1220: repair QA, password-reset throttle and staff-governance jobs **success**; unread-counts job remained in progress when checked. The staff-governance test containing the new foreign-branch staff direct-ID read/update assertions passed.
+- No production deployment, merge, new branch, GUI redesign, framework/dependency change or business workflow change was made.
+
+**Decision:** Phase 2 remains open. The newly added tests are green in their owning PHP/MVP/staff-governance job checkpoints, but the complete direct-ID route/action matrix, per-route HTTP CSRF negative submissions, and remaining private-evidence/download, activity, location, intake, quote, payment-exception and delivery API payload negatives still need explicit test evidence. Do not start Phase 3 or implement GUI changes until Phase 2 is closed and the Phase 7 approval gate is reached.
