@@ -153,6 +153,29 @@ try {
   await page.goto(url + '/admin/ticket.php?id=' + id);
   assert.match(await page.locator('h1').textContent(), /^RT-[A-F0-9]{12}$/);
 
+  // Print-media/PDF inspection of the real synthetic ticket receipt. The
+  // receipt intentionally retains its record content while hiding controls.
+  await page.emulateMedia({ media: 'print' });
+  const printState = await page.evaluate(() => ({
+    title: document.querySelector('h1')?.innerText.trim() || '',
+    receiptCards: document.querySelectorAll('.ticket-receipt').length,
+    hiddenControls: [...document.querySelectorAll('.no-print')].every(element =>
+      getComputedStyle(element).display === 'none'),
+    visiblePrivateCode: [...document.querySelectorAll('#private-code')].some(element =>
+      getComputedStyle(element).display !== 'none' && element.value.trim() !== ''),
+    background: getComputedStyle(document.body).backgroundColor,
+  }));
+  assert.match(printState.title, /^RT-[A-F0-9]{12}$/);
+  assert(printState.receiptCards >= 2, 'Print view must retain the ticket/device receipt sections.');
+  assert(printState.hiddenControls, 'Print view must suppress controls marked no-print.');
+  assert.equal(printState.visiblePrivateCode, false,
+    'This fixture must not print a private tracking code that was never issued.');
+  const printPath = screenshots + '/ticket-receipt-print.pdf';
+  await page.pdf({ path: printPath, format: 'A4', printBackground: true });
+  assert(fs.statSync(printPath).size > 1000, 'Ticket print PDF is unexpectedly empty.');
+  console.log('PHASE3_TICKET_PRINT_AUDIT ' + JSON.stringify(printState));
+  await page.emulateMedia({ media: 'screen' });
+
   const otherContext = await browser.newContext();
   const other = await otherContext.newPage();
   await other.goto(url + '/admin/login.php');
