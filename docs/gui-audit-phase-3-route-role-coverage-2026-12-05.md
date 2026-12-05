@@ -21,12 +21,12 @@
 
 | # | Phase 1 route | Intended role(s) / boundary | Browser walkthrough evidence | Other evidence / status |
 |---:|---|---|---|---|
-| 1 | `admin/acquisition_costs.php` | BM; SA governance as policy permits | No dedicated browser walkthrough identified | `tests/part-acquisition-costs.php` covers service/data rules. **Rendered screen gap** |
+| 1 | `admin/acquisition_costs.php` | BM; SA governance as policy permits | Phase 3 20-route screen sweep (BM): populated screen, screenshots at 390/1440 and six-width measurement | `tests/part-acquisition-costs.php` covers service/data rules. **Rendered screen covered; interaction/role-specific journey partial** |
 | 2 | `admin/activate.php` | TOKEN | No dedicated browser walkthrough identified | Authentication/token service and route-security tests only. **Rendered screen gap** |
 | 3 | `admin/activity.php` | Staff activity inbox; CASH specifically exercised | `tests/activity-browser.mjs` at desktop and 360 px | `tests/staff-activity.php`; **CASH browser coverage** |
 | 4 | `admin/audit-history.php` | SA; VIEW denied | `tests/admin-audit-history-browser.mjs` | Search/filter/mobile and Viewer denial; **browser covered** |
 | 5 | `admin/branches.php` | SA; BM denied/limited | `tests/branch-management-browser.mjs` | Invalid coordinates, create/review/map marker and role boundaries; **browser covered** |
-| 6 | `admin/cash-exceptions.php` | BM/CASH according to exception action | No standalone page-specific browser walkthrough identified | `tests/payment-browser.mjs`, `tests/cod-delivery-browser.mjs` cover related decisions; **partial workflow, rendered route gap** |
+| 6 | `admin/cash-exceptions.php` | BM/CASH according to exception action | Phase 3 20-route screen sweep (BM): empty/pending screen rendered at six widths | `tests/payment-browser.mjs`, `tests/cod-delivery-browser.mjs` cover related decisions; **screen covered, populated decision-state walkthrough partial** |
 | 7 | `admin/cash.php` | CASH; BM billing where permitted | `tests/payment-browser.mjs`; `tests/activity-browser.mjs` navigation/inbox | Payment, pickup, responsive cashier flow; **browser covered** |
 | 8 | `admin/customer-interactions.php` | BM/FD; other branches denied | `tests/customer-interactions-browser.mjs` | `tests/customer-interactions.php`; **browser covered** |
 | 9 | `admin/dashboard.php` | SA dashboard alias / reports compatibility | `tests/reports-browser.mjs`; `tests/admin-browser.mjs` | Alias redirects/preserves report query; **browser covered as alias** |
@@ -36,21 +36,21 @@
 | 13 | `admin/intake_create.php` | FD; other roles denied | `tests/consoles-browser.mjs`; `tests/intake-search-browser.mjs`; `tests/admin-browser.mjs` | Quick intake, customer search, multiple devices and no-JS; **browser covered** |
 | 14 | `admin/intake_evidence.php` | FD/BM with scoped private evidence; anonymous/foreign branch denied | `tests/ticket-issuance-browser.mjs`; `tests/intake-receipt-browser.mjs`; `tests/intake-issued-public-browser.mjs` | Missing/restored private files and branch denial; **browser covered through receipt/evidence link** |
 | 15 | `admin/intake_issue.php` | FD; others denied | `tests/ticket-issuance-browser.mjs`; new `tests/phase3-resource-screen-audit-browser.mjs` | Valid draft ID, blank required fields, no-JS and responsive screen; **new Phase 3 rerun pending** |
-| 16 | `admin/inventory.php` | BM; branch-scoped | No dedicated browser screen walkthrough identified | Stock pilot, quarantine, valuation, loss/recovery and evidence PHP tests; **rendered screen gap** |
+| 16 | `admin/inventory.php` | BM; branch-scoped | Phase 3 20-route screen sweep (BM): populated inventory and pending-review sections rendered at six widths | Stock pilot, quarantine, valuation, loss/recovery and evidence PHP tests; **screen covered, mutation/dialog journey partial** |
 | 17 | `admin/learning.php` | Authenticated staff | `tests/reports-browser.mjs` visits staff learning; `tests/home-browser.mjs` covers public manual | Staff learning is only partially visually asserted; **partial browser coverage** |
 | 18 | `admin/locations.php` | BM; branch-scoped | `tests/storage-locations-browser.mjs` | Populated create/review, mobile cell-label defect and CSRF; **browser covered** |
 | 19 | `admin/login.php` | All staff roles | `tests/admin-browser.mjs`, `tests/workspace-browser.mjs`, `tests/login-regression.cjs` | Real login, error/recovery, no-JS, idle expiry; **browser covered** |
 | 20 | `admin/logout.php` | Authenticated staff; POST + CSRF | `tests/admin-browser.mjs`, `tests/workspace-browser.mjs` | Logout and session destruction; **browser covered** |
 | 21 | `admin/mail_outbox.php` | SA/authorized mail operator; BM denied | Phase 3 screen sweep records BM 403 boundary | No positive authorized-role rendered walkthrough identified; **role-boundary only** |
 | 22 | `admin/part_requests.php` | TECH create; BM decide; VIEW denied | `tests/repair-part-requests-browser.mjs` | Populated six-column list, decision and narrow scroll region; **browser covered** |
-| 23 | `admin/parts_transfers.php` | BM/authorized inventory roles | No dedicated browser screen walkthrough identified | `tests/parts-transfer.php` and stock transfer service tests; **rendered screen gap** |
+| 23 | `admin/parts_transfers.php` | BM/authorized inventory roles | Phase 3 20-route screen sweep (BM): transfer screen rendered at six widths | `tests/parts-transfer.php` and stock transfer service tests; **screen covered, transfer dialogue/decision journey partial** |
 | 24 | `admin/quote.php` | TECH prepare; BM/FD communicate or decide as allowed | `tests/quotes-browser.mjs`; new Phase 3 resource-screen audit | Review/save/share/decision/stale replay/no-JS; **browser covered; new valid-ID viewport rerun pending** |
 | 25 | `admin/reports.php` | SA/BM/TECH/FD role-specific report | `tests/reports-browser.mjs`; `tests/demand-report-browser.mjs` | Empty/populated, branch denied, pagination, keyboard details and print PDF; **browser covered** |
 | 26 | `admin/reset_password.php` | TOKEN | `tests/admin-browser.mjs` reset handoff; `tests/password-reset-throttle-browser.mjs` | Token/expiry/throttle and password reset; **browser flow covered** |
 | 27 | `admin/staff.php` | SA; BM scoped staff governance | `tests/staff-browser.mjs` | Role restrictions, branch scope, direct-ID and mobile; **browser covered** |
 | 28 | `admin/staff_home.php` | All staff roles with role-specific workspace | `tests/workspace-browser.mjs`, `tests/consoles-browser.mjs`, `tests/payment-browser.mjs`, `tests/mvp-overview-browser.mjs` | SA/BM/FD/TECH/COU/CASH/VIEW overview/navigation; **browser covered** |
 | 29 | `admin/stock_evidence.php` | BM/authorized stock evidence viewer; branch-scoped | No dedicated positive browser walkthrough identified | `tests/stock-evidence.php` and Phase 2 direct-ID security coverage; **rendered screen gap** |
-| 30 | `admin/stocktaking.php` | BM/authorized counter and approver roles | No dedicated browser walkthrough identified | `tests/stocktaking.php` exercises count, submit, decide, cancel, rollback and cross-branch denial; **rendered screen gap** |
+| 30 | `admin/stocktaking.php` | BM/authorized counter and approver roles | Phase 3 20-route screen sweep (BM): stocktaking screen rendered at six widths | `tests/stocktaking.php` exercises count, submit, decide, cancel, rollback and cross-branch denial; **screen covered, mutation/dialog journey partial** |
 | 31 | `admin/ticket.php` | FD/BM with ticket branch scope | `tests/ticket-issuance-browser.mjs`, `tests/intake-receipt-browser.mjs`; new Phase 3 resource-screen audit | Valid ticket ID, receipt/evidence, print media and branch denial; **new Phase 3 rerun pending** |
 | 32 | `admin/transfers.php` | BM sender/receiver; courier custody where applicable | `tests/device-handovers-browser.mjs` | Dispatch, receive, missing/found and history; **browser covered** |
 | 33 | `index.php` | PUBLIC | `tests/home-browser.mjs` | FAQ, no-JS navigation, reduced motion, mobile/desktop; **browser covered** |
@@ -104,7 +104,7 @@ The 35-route reconciliation is complete as a coverage inventory, not as 35 fully
 
 ### Remaining state-specific gaps
 
-1. No positive authorized-role screen evidence for mail outbox and several inventory screens (acquisition costs, inventory, parts transfers, stock evidence, stocktaking).
+1. No positive authorized-role screen evidence for mail outbox and stock evidence. Acquisition costs, inventory, parts transfers and stocktaking have responsive screen-sweep evidence but still need interaction/dialog walkthroughs for their primary mutations.
 2. Activation-token flow and account activation expiry/error rendering need a dedicated browser fixture; password reset flow is covered separately.
 3. Cash-exception page needs a positive pending and resolved browser walkthrough rather than relying only on the related payment/COD journeys.
 4. Empty/populated states are representative, not exhaustive for all 35 routes.
