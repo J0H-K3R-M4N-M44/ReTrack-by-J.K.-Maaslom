@@ -84,8 +84,10 @@ try {
       scrollWidth: element.scrollWidth,
       overflowX: getComputedStyle(element).overflowX,
     }));
-    assert(geometry.scrollWidth >= geometry.clientWidth,
-      'Part-request scroll region must expose its full content width.');
+    assert.equal(geometry.overflowX, 'auto',
+      'Part-request narrow table must keep an explicit scrollable region.');
+    assert(geometry.scrollWidth > geometry.clientWidth,
+      'Populated six-column table should expose its horizontal scroll requirement.');
     const action = populatedRow.getByRole('link', { name: /Open request/ });
     await action.focus();
     const actionBounds = await action.evaluate(element => {
