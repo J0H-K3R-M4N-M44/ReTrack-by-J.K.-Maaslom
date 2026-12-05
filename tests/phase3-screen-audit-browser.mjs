@@ -207,7 +207,9 @@ try {
   const evidenceResponsePromise = evidencePage.waitForResponse(response =>
     response.url().includes('/admin/stock_evidence.php'));
   const evidenceDownloadPromise = evidencePage.waitForEvent('download');
-  await evidencePage.goto(evidenceUrl);
+  await evidencePage.goto(evidenceUrl).catch(error => {
+    if (!String(error.message).includes('Download is starting')) throw error;
+  });
   const [evidenceResponse, evidenceDownload] = await Promise.all([
     evidenceResponsePromise, evidenceDownloadPromise,
   ]);
