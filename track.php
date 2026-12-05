@@ -70,6 +70,19 @@ try {
                 http_response_code(403);
                 $error = 'Your tracking session expired. Re-enter your current code and PIN.';
             } else {
+                if (!reserveLoginAttempt(
+                    'portal-write:' . hash('sha256', (string) ($access['token'] ?? '')),
+                    'tracking:' . ($_SERVER['REMOTE_ADDR'] ?? 'unknown'),
+                )) {
+                    http_response_code(429);
+                    header('Retry-After: 900');
+                    $error = 'Too many messages or service requests. Please try again in 15 minutes.';
+                    $repair = publicRepair(
+                        getPDO(),
+                        (string) $access['token'],
+                        (string) ($access['pin'] ?? ''),
+                    );
+                } else {
                 try {
                     $deviceText = requestText($_POST, 'device_id');
                     if (!ctype_digit($deviceText)) {
@@ -123,6 +136,7 @@ try {
                         (string) $access['token'],
                         (string) ($access['pin'] ?? ''),
                     );
+                }
                 }
             }
         } else {

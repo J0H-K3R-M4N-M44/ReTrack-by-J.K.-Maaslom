@@ -55,6 +55,15 @@ locationReject(fn() => locationCreate($pdo, (int) $intake['user_id'], $values),
     'Intake agent created a location.');
 locationReject(fn() => locationCreate($pdo, (int) $tech['user_id'], $values),
     'Technician created a location.');
+$superAdminId = (int) $pdo->query(
+    "SELECT user_id FROM users WHERE role IN ('ADMIN','SUPER_ADMIN') AND is_active=1 ORDER BY user_id LIMIT 1",
+)->fetchColumn();
+if ($superAdminId > 0) {
+    locationReject(
+        fn() => locationCreate($pdo, $superAdminId, $values),
+        'Super Admin gained operational storage-location authority.',
+    );
+}
 $outside = $pdo->prepare(
     'SELECT b.branch_id FROM branches b WHERE b.is_active=1 AND NOT EXISTS
     (SELECT 1 FROM user_branch_assignments a WHERE a.user_id=? AND a.branch_id=b.branch_id)

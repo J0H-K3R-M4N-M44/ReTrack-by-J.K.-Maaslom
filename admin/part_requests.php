@@ -3,7 +3,11 @@ declare(strict_types=1);
 require_once __DIR__ . '/../app/auth.php';
 require_once __DIR__ . '/../app/parts/requests.php';
 startAppSession();
-$user = requireRoles(['ADMIN', 'MANAGER', 'TECHNICIAN']);
+$user = requireAccount();
+if (!rtRoleHasCapability((string) $user['role'], 'repair.parts.request') &&
+    !rtRoleHasCapability((string) $user['role'], 'repair.queue.manage')) {
+    unavailablePage('Your role cannot access internal part requests.', 403);
+}
 header('Cache-Control: no-store, private');
 header('Referrer-Policy: no-referrer');
 $error = '';

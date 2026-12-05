@@ -28,6 +28,18 @@ function workspaceDenied(callable $action): void
     }
     throw new RuntimeException('Expected rejection.');
 }
+$_SESSION['account_role'] = 'SUPER_ADMIN';
+workspaceCheck(accountHome() === 'dashboard.php', 'Canonical Super Admin must return to the platform dashboard.');
+$_SESSION['account_role'] = 'ADMIN';
+workspaceCheck(accountHome() === 'dashboard.php', 'Legacy Admin must retain the platform dashboard destination.');
+workspaceCheck(consoleCanViewReports(['user_id' => 1, 'role' => 'ADMIN']) ===
+    consoleCanViewReports(['user_id' => 1, 'role' => 'SUPER_ADMIN']),
+    'Legacy Admin and canonical Super Admin must expose identical report navigation capability.');
+$_SESSION['account_role'] = 'BRANCH_MANAGER';
+workspaceCheck(accountHome() === 'staff_home.php', 'Branch Manager must return to the staff workspace.');
+$_SESSION['account_role'] = 'MANAGER';
+workspaceCheck(accountHome() === 'staff_home.php', 'Legacy Manager must return to the staff workspace.');
+unset($_SESSION['account_role']);
 $f = json_decode(
     file_get_contents(__DIR__ . '/console-fixture.json'),
     true,
@@ -55,6 +67,21 @@ foreach ($f['accounts'] as $roleName => $roleAccount) {
 }
 $admin = ['user_id' => 1, 'role' => 'ADMIN'];
 workspaceCheck(consoleView($admin, []) === 'overview', 'Admin console fallback should remain an overview.');
+workspaceCheck(consoleView($admin, ['view' => 'queue']) === 'overview',
+    'Super Admin must not open branch repair queues.');
+workspaceCheck(consoleView($admin, ['view' => 'cash']) === 'overview',
+    'Super Admin must not open branch cash operations.');
+workspaceDenied(fn() => consoleDevice($pdo, $admin, $f['device']));
+workspaceDenied(fn() => consoleCashDesk($pdo, $admin, []));
+
+workspaceCheck(
+    consoleView(['user_id' => 900001, 'role' => 'SUPER_ADMIN'], ['view' => 'queue']) === 'overview',
+    'Super Admin must not inherit branch operations while canonical controllers are pending.',
+);
+workspaceCheck(
+    consoleView(['user_id' => 900002, 'role' => 'UNKNOWN'], ['view' => 'queue']) === 'overview',
+    'Unknown roles must fail closed to the overview.',
+);
 workspaceCheck(
     consoleView($f['accounts']['COURIER'], ['view' => 'board']) === 'overview',
     'Courier must not open the repair board.',
@@ -64,8 +91,8 @@ workspaceCheck(
     'Technician must not open the cash desk.',
 );
 workspaceCheck(
-    consoleView($f['accounts']['INTAKE_AGENT'], ['view' => 'cash']) === 'overview',
-    'Intake agent must not open the cash desk.',
+    consoleView($f['accounts']['INTAKE_AGENT'], ['view' => 'cash']) === 'cash',
+    'Legacy Intake Agent identity must retain the approved combined Front Desk cash-desk capability.',
 );
 $device = consoleDevice($pdo, $tech, $f['device']);
 $ticket = (int) $device['ticket_id'];
@@ -249,6 +276,10 @@ workspaceCheck(
     consoleView($cashier, ['view' => 'queue']) === 'overview',
     'Cashier must not open the repair queue.',
 );
+workspaceCheck(
+    consoleView($f['accounts']['INTAKE_AGENT'], ['view' => 'queue']) === 'overview',
+    'Legacy Intake Agent must share Front Desk queue restrictions.',
+);
 workspaceCheck(consoleView($cashier, ['view' => 'cash']) === 'cash', 'Cashier cash desk is unavailable.');
 $pdo->prepare(
     'INSERT INTO user_branch_assignments(user_id,branch_id,is_default) VALUES(?,?,1)',
@@ -265,6 +296,7 @@ workspaceCheck(
     'Cash scope failed',
 );
 workspaceDenied(fn() => consoleDevice($pdo, $cashier, $f['device']));
+workspaceDenied(fn() => consoleDevice($pdo, $f['accounts']['INTAKE_AGENT'], $f['device']));
 workspaceDenied(fn() => consoleCashDesk($pdo, $tech, []));
 workspaceCheck(count(consoleStartTrend($pdo, $tech)) === 7, 'Missing trend dates');
 $pdo->prepare("UPDATE ticket_devices SET repair_status='TESTING' WHERE ticket_device_id=?")->execute([$f['device']]);

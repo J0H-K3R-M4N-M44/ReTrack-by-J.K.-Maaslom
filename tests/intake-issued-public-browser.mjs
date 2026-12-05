@@ -24,10 +24,10 @@ try {
 
   // Continue from the ticket created by the real intake and issuance browser test.
   await page.goto(base + '/admin/login.php');
-  await page.locator('[name=email]').fill('admin@example.test');
-  await page.locator('[name=password]').fill('DemoRepair2026!');
+  await page.locator('[name=email]').fill('canonical.issuer@example.test');
+  await page.locator('[name=password]').fill('CanonicalIssuer2026!');
   await page.getByRole('button', { name: 'Login', exact: true }).click();
-  await page.waitForURL('**/dashboard.php');
+  await page.waitForURL('**/staff_home.php');
 
   await page.goto(base + '/admin/ticket.php?id=' + fixture.id);
   assert(await page.getByRole('heading', { name: /^RT-[A-F0-9]{12}$/ }).isVisible());

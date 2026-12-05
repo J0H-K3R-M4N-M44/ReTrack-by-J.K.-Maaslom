@@ -17,8 +17,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $email = is_string($_POST['email'] ?? null) ? $_POST['email'] : '';
 
         try {
-            requestAdminPasswordReset($email);
-            // Keep the message the same whether or not an account exists.
+            // Apply both per-address and per-IP limits before account lookup or mail delivery.
+            // The limiter stores only hashes of these identities, not submitted email addresses.
+            if (!reserveLoginAttempt(
+                'password-reset:' . strtolower(trim($email)),
+                $_SERVER['REMOTE_ADDR'] ?? 'unknown',
+            )) {
+                http_response_code(429);
+                header('Retry-After: 900');
+            } else {
+                requestAdminPasswordReset($email);
+            }
+            // Keep the message the same whether or not an account exists or the limit was reached.
             $status =
                 'If an active staff account matches, a reset email has been requested. Delivery depends on the mail service. Contact your administrator if it does not arrive.';
         } catch (Throwable $exception) {

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/recoveries.php';
+require_once __DIR__ . '/../authorization/policy.php';
 
 /**
  * The parts catalog has no trustworthy acquisition cost. Quote unit_price is a
@@ -208,7 +209,7 @@ function partsValuationPropose(PDO $pdo, int $actorId, int $lossId,
 }
 
 /**
- * Different source-branch ADMIN reviews and freezes the submitted valuation.
+ * A different source-branch Branch Manager with inventory exception approval reviews and freezes the submitted valuation.
  * Approval must recheck physical loss and all approved recoveries under locks.
  * No stock, cash, customer balance, tax or general ledger posting occurs.
  */
@@ -236,9 +237,9 @@ function partsValuationDecide(PDO $pdo, int $actorId, int $valuationId,
             throw new DomainException('The transfer is unavailable for valuation approval.');
         }
         stockAuthorizeManager($pdo,$actorId,(int)$manifest['from_branch_id']);
-        $role=stockRun($pdo,'SELECT role FROM users WHERE user_id=?',[$actorId])->fetchColumn();
-        if ($role!=='ADMIN') {
-            throw new DomainException('Only an independent source-branch administrator may approve a monetary valuation.');
+        $role=(string)stockRun($pdo,'SELECT role FROM users WHERE user_id=? AND is_active=1',[$actorId])->fetchColumn();
+        if (!rtRoleHasCapability($role,'inventory.exception.approve')) {
+            throw new DomainException('Only a Branch Manager with the independent source-branch approval capability may approve a monetary valuation.');
         }
         $itemId=(int)stockRun($pdo,'SELECT inventory_transfer_item_id FROM stock_transfer_loss_cases
             WHERE loss_case_id=?',[$lossId])->fetchColumn();
@@ -251,13 +252,25 @@ function partsValuationDecide(PDO $pdo, int $actorId, int $valuationId,
         if (!$loss || !$valuation || $valuation['status']!=='PENDING') {
             throw new DomainException('This financial valuation is no longer awaiting review.');
         }
+        $costReviewerId = 0;
+        if ($valuation['part_acquisition_cost_id'] !== null) {
+            $costReviewerId = (int) stockRun(
+                $pdo,
+                'SELECT reviewed_by_user_id FROM part_acquisition_cost_records
+                 WHERE cost_record_id = ? FOR UPDATE',
+                [(int) $valuation['part_acquisition_cost_id']],
+            )->fetchColumn();
+        }
         if (in_array($actorId,[
             (int)$manifest['initiated_by_user_id'],
             (int)$loss['reported_by_user_id'],
             (int)$loss['reviewed_by_user_id'],
-            (int)$valuation['prepared_by_user_id']
+            (int)$valuation['prepared_by_user_id'],
+            $costReviewerId,
         ],true)) {
-            throw new DomainException('A different administrator must independently review the financial loss.');
+            throw new DomainException(
+                'A different independent Branch Manager must review the financial loss, not an operational or supplier-cost reviewer.',
+            );
         }
         if ($decision==='approve') {
             $physical=lossValuationPhysicalSnapshot($pdo,$lossId,
@@ -318,13 +331,18 @@ function partsValuationHistory(PDO $pdo, int $actorId, int $lossId): array
         JOIN inventory_transfers transfer ON transfer.inventory_transfer_id=item.inventory_transfer_id
         WHERE loss.loss_case_id=?',[$lossId])->fetch();
     if (!$case) throw new DomainException('Financial loss history is unavailable.');
-    $check=stockRun($pdo,"SELECT 1 FROM users u
-        JOIN user_branch_assignments a ON a.user_id=u.user_id
-        JOIN branches b ON b.branch_id=a.branch_id
-        WHERE u.user_id=? AND u.is_active=1 AND u.role IN ('ADMIN','MANAGER')
-          AND b.is_active=1 AND a.branch_id IN (?,?) LIMIT 1",
-        [$actorId,(int)$case['from_branch_id'],(int)$case['to_branch_id']])->fetchColumn();
-    if (!$check) throw new DomainException('Financial loss history is unavailable.');
+    try {
+        stockRequireAnyBranchCapability(
+            $pdo,
+            $actorId,
+            [(int) $case['from_branch_id'], (int) $case['to_branch_id']],
+            'inventory.view',
+        );
+    } catch (DomainException $error) {
+        // Do not reveal whether a private financial-loss case exists or which
+        // branch owns it to an unassigned or unauthorized account.
+        throw new DomainException('Financial loss history is unavailable.');
+    }
     return stockRun($pdo,'SELECT valuation_id,revision_no,status,remaining_quantity,
         unit_cost_php,exposure_php,cost_basis,cost_reference,part_acquisition_cost_id,report_reason,
         prepared_by_user_id,prepared_at,reviewed_by_user_id,reviewed_at,review_reason

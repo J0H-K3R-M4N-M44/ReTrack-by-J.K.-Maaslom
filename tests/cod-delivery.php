@@ -50,7 +50,7 @@ $users = [];
 foreach ([
     ['MANAGER', 'Manager'],
     ['COURIER', 'Courier'],
-    ['CASHIER', 'Cashier'],
+    ['FRONT_DESK', 'Cashier'],
     ['COURIER', 'Other courier'],
 ] as [$role, $label]) {
     $id = codInsert($pdo,
@@ -65,6 +65,47 @@ $manager = $users['Manager'];
 $courier = $users['Courier'];
 $cashier = $users['Cashier'];
 $otherCourier = $users['Other courier'];
+$independentManager = null;
+if (!$browserFixture) {
+    $independentId = codInsert($pdo,
+        "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'MANAGER')",
+        ['Independent financial checker', $token . '-independent-manager@example.test',
+            password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT)]);
+    $pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)')
+        ->execute([$independentId, $branch]);
+    $independentManager = ['user_id' => $independentId, 'role' => 'MANAGER'];
+}
+codAssert(deliveryCanManage($manager), 'Branch Manager must retain delivery management.');
+codAssert(!deliveryCanManage(['role' => 'ADMIN']), 'Super Admin must not inherit branch delivery management.');
+codAssert(rtRoleHasCapability($courier['role'], 'delivery.run.execute'), 'Courier must retain delivery execution.');
+codAssert(!rtRoleHasCapability($manager['role'], 'delivery.cod.collect'), 'Branch Manager must not collect courier COD.');
+codAssert(rtRoleHasCapability($cashier['role'], 'delivery.remittance.receive'), 'Canonical Front Desk must receive courier remittances.');
+codAssert(rtRoleHasCapability('CASHIER', 'delivery.remittance.receive'), 'Legacy Cashier alias must retain Front Desk remittance receiving.');
+codAssert(!rtRoleHasCapability($cashier['role'], 'delivery.remittance.review'), 'Front Desk must not independently review remittances.');
+codAssert(rtRoleHasCapability($manager['role'], 'delivery.remittance.review'), 'Branch Manager must review remittances.');
+$unassignedCourier = codInsert($pdo,
+    "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'COURIER')",
+    ['Unassigned courier', $token.'-unassigned@example.test', password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT)]);
+codRefuse(fn() => deliveryRequireAssignedBranch($pdo, $unassignedCourier, $branch),
+    'not assigned to this active delivery branch');
+
+$foreignBranch = codInsert($pdo,
+    'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
+    [$token . '-FOREIGN', 'Unrelated delivery branch']);
+$foreignManagerId = codInsert($pdo,
+    "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'MANAGER')",
+    ['Foreign branch manager', $token . '-foreign-manager@example.test',
+        password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT)]);
+$foreignCashierId = codInsert($pdo,
+    "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'FRONT_DESK')",
+    ['Foreign branch cashier', $token . '-foreign-cashier@example.test',
+        password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT)]);
+$pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)')
+    ->execute([$foreignManagerId, $foreignBranch]);
+$pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)')
+    ->execute([$foreignCashierId, $foreignBranch]);
+$foreignManager = ['user_id' => $foreignManagerId, 'role' => 'MANAGER'];
+
 
 $customer = codInsert($pdo, 'INSERT INTO customers (full_name,normalized_name) VALUES (?,?)',
     ['COD Customer', 'cod customer']);
@@ -103,6 +144,14 @@ if ($browserFixture) {
 
 $run = deliveryAssignRun($pdo, $manager['user_id'], $ticket, $courier['user_id'],
     'Private delivery address', 'COD Recipient', '09170000000', 'Call on arrival');
+$courierQueue = consoleDevices($pdo, $courier, ['view' => 'queue'])['page']['rows'];
+codAssert(count($courierQueue) === 1 && $courierQueue[0]['ticket_code'] === $token,
+    'Courier workspace must be limited to tickets with a run currently assigned to that courier.');
+codRefuse(fn() => consoleDevice($pdo, $courier, $device), 'cannot open repair details');
+codRefuse(fn() => deliveryRunDetails($pdo, $foreignManager, $run),
+    'unavailable or outside your assignment');
+codRefuse(fn() => deliveryReassignRun($pdo, $foreignManager['user_id'], $run,
+    $otherCourier['user_id']), 'not-yet-dispatched');
 $managerRuns = deliveryRunList($pdo, $manager);
 codAssert(count($managerRuns) === 1 && $managerRuns[0]['delivery_run_id'] === $run,
     'Manager cannot see assigned delivery run.');
@@ -112,9 +161,21 @@ codAssert($reassigned['courier_name'] === 'Other courier',
     'Manager reassignment did not update the assigned courier.');
 codRefuse(fn() => deliveryRunDetails($pdo, $courier, $run), 'unavailable');
 codRefuse(fn() => deliveryReassignRun($pdo, $courier['user_id'], $run, $courier['user_id']),
-    'only an administrator or manager');
+    'only a branch manager');
 deliveryReassignRun($pdo, $manager['user_id'], $run, $courier['user_id']);
 $runDetails = deliveryRunDetails($pdo, $courier, $run);
+codAssert(deliveryLocationAccess($pdo, $manager, $ticket)['delivery_run_id'] === null,
+    'Branch Manager must view locations only within the assigned branch.');
+codRefuse(fn() => deliveryLocationAccess($pdo, $manager, $ticket, $run, true),
+    'Only the assigned Courier');
+codRefuse(fn() => deliveryLocationAccess($pdo, $courier, $ticket, $run, true),
+    'not assigned to your active Courier account');
+codRefuse(fn() => deliveryLocationAccess($pdo, $otherCourier, $ticket, $run, true),
+    'not assigned to your active Courier account');
+codRefuse(fn() => deliveryLocationAccess($pdo, $courier, $ticket, null, true),
+    'run ID is required');
+codRefuse(fn() => deliveryLocationAccess($pdo, $cashier, $ticket),
+    'cannot view courier location');
 codAssert($runDetails['destination_address'] === 'Private delivery address',
     'Assigned courier cannot see private destination.');
 codRefuse(fn() => deliveryRunDetails($pdo, $otherCourier, $run), 'unavailable');
@@ -126,13 +187,18 @@ codRefuse(fn() => cashCompleteHandover($pdo, $cashier['user_id'], $bill, $counte
     'COD Recipient', 'CUSTOMER', 'yes'), 'active');
 
 // Bill corrections and refunds must also wait until the courier has physically returned the run.
-codRefuse(fn() => cashRecordBillChange($pdo, $manager['user_id'], $bill,
-    $counterView['version'], 'correction', '120.00',
-    'Attempted bill correction while courier still has custody.', true), 'active');
-codRefuse(fn() => cashRecordBillChange($pdo, $cashier['user_id'], $bill,
-    $counterView['version'], 'refund', '1.00',
-    'Attempted refund while courier still has custody.', true), 'active');
+codRefuse(fn() => cashRequestBillException($pdo, $manager['user_id'], $bill,
+    $counterView['version'], 'CORRECTION', '120.00',
+    'Attempted bill correction while courier still has custody.',
+    bin2hex(random_bytes(32)), true), 'customer delivery is active');
+codRefuse(fn() => cashRequestBillException($pdo, $cashier['user_id'], $bill,
+    $counterView['version'], 'REFUND', '1.00',
+    'Attempted refund while courier still has custody.',
+    bin2hex(random_bytes(32)), true), 'customer delivery is active');
 deliveryDispatchRun($pdo, $courier['user_id'], $run);
+$ownLocation = deliveryLocationAccess($pdo, $courier, $ticket, $run, true);
+codAssert((int) $ownLocation['delivery_run_id'] === $run,
+    'Dispatched Courier must be able to submit a pin for the active assigned run.');
 codRefuse(fn() => deliveryCancelAssignedRun($pdo, $manager['user_id'], $run,
     'Cancel after dispatch is not allowed.', true), 'not been dispatched');
 codRefuse(fn() => deliveryReassignRun($pdo, $manager['user_id'], $run, $otherCourier['user_id']),
@@ -153,9 +219,46 @@ codAssert($unchanged['repair_status'] === 'READY_FOR_PICKUP' && $unchanged['cust
     'Failed attempt changed repair status or incorrectly cleared courier custody.');
 codRefuse(fn() => deliveryRecordAttempt($pdo, $courier['user_id'], $run, 'DELIVERED',
     '', '', 'COD Recipient', 'CUSTOMER', 'yes', '124.99'), 'exact current bill balance');
+codRefuse(fn() => deliveryRecordAttempt($pdo, $courier['user_id'], $run, 'DELIVERED',
+    '', '', 'Different Person', 'CUSTOMER', 'yes', '125.00'), 'does not match the named delivery recipient');
+
+// The COD receipt, delivery state and audit record are one transaction.
+$pdo->exec("CREATE TRIGGER test_cod_delivery_audit BEFORE INSERT ON audit_events
+    FOR EACH ROW BEGIN IF NEW.action='COD_DELIVERED'
+    THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Injected COD audit failure'; END IF; END");
+try {
+    try {
+        deliveryRecordAttempt($pdo, $courier['user_id'], $run, 'DELIVERED',
+            '', 'Injected audit failure test.', 'COD Recipient', 'CUSTOMER', 'yes', '125.00');
+        throw new RuntimeException('COD delivery survived an injected audit failure.');
+    } catch (PDOException $expected) {
+        codAssert(str_contains($expected->getMessage(), 'Injected COD audit failure'),
+            'Unexpected COD audit rollback exception: ' . $expected->getMessage());
+    }
+} finally {
+    $pdo->exec('DROP TRIGGER test_cod_delivery_audit');
+}
+$afterFailedCod = $pdo->query('SELECT run_status FROM delivery_runs WHERE delivery_run_id=' . (int)$run)->fetchColumn();
+$afterFailedCustody = $pdo->query('SELECT custody_state FROM ticket_devices WHERE ticket_device_id=' . (int)$device)->fetchColumn();
+codAssert($afterFailedCod === 'IN_PROGRESS' && $afterFailedCustody === 'IN_TRANSIT',
+    'Failed COD audit did not roll back delivery state and physical custody.');
+codAssert((int)$pdo->query('SELECT COUNT(*) FROM repair_bill_payments WHERE bill_id=' . (int)$bill)->fetchColumn() === 0,
+    'Failed COD audit left a payment receipt.');
+codAssert((int)$pdo->query("SELECT COUNT(*) FROM delivery_attempts WHERE delivery_run_id=" . (int)$run . " AND outcome='DELIVERED'")->fetchColumn() === 0,
+    'Failed COD audit left a delivered attempt.');
 
 deliveryRecordAttempt($pdo, $courier['user_id'], $run, 'DELIVERED',
     '', 'Your repaired device was delivered.', 'COD Recipient', 'CUSTOMER', 'yes', '125.00');
+codRefuse(fn() => deliveryRecordAttempt($pdo, $courier['user_id'], $run, 'DELIVERED',
+    '', 'Replay of the same successful handover.', 'COD Recipient', 'CUSTOMER', 'yes', '125.00'),
+    'not currently assigned to your active delivery queue');
+$cashierQueue = deliveryRemittanceQueue($pdo, $cashier);
+codAssert(count($cashierQueue) === 1 &&
+    $cashierQueue[0]['remittance_status'] === 'PENDING' &&
+    (int) $cashierQueue[0]['delivery_run_id'] === $run,
+    'Front Desk must see assigned-branch pending remittances so it can physically receive courier cash.');
+codRefuse(fn() => deliveryRemittanceQueue($pdo, $courier),
+    'cannot access courier cash remittances');
 $payment = $pdo->query('SELECT payment_method,amount,delivery_attempt_id FROM repair_bill_payments WHERE bill_id=' . $bill)->fetch();
 $attempt = $pdo->query('SELECT public_summary FROM delivery_attempts WHERE delivery_run_id=' . $run .
     " AND outcome='DELIVERED'")->fetch();
@@ -168,6 +271,48 @@ codAssert($publicProgress['status'] === 'COMPLETED' &&
     'Customer tracking did not show the completed COD delivery.');
 codAssert($payment['payment_method'] === 'CASH_ON_DELIVERY' && $payment['amount'] === '125.00' &&
     (int) $payment['delivery_attempt_id'] > 0, 'COD payment was not uniquely linked to its successful attempt.');
+$codLedger = $pdo->query('SELECT a.cash_received, r.expected_amount, p.amount,
+        p.payment_method, p.delivery_attempt_id
+    FROM delivery_cash_remittances r
+    JOIN delivery_attempts a ON a.delivery_run_id=r.delivery_run_id AND a.outcome=\'DELIVERED\'
+    JOIN repair_bill_payments p ON p.delivery_attempt_id=a.delivery_attempt_id
+    WHERE r.delivery_run_id=' . (int) $run)->fetch();
+codAssert($codLedger && $codLedger['cash_received'] === '125.00' &&
+    $codLedger['amount'] === '125.00' && $codLedger['expected_amount'] === '125.00' &&
+    $codLedger['payment_method'] === 'CASH_ON_DELIVERY' &&
+    (int) $codLedger['delivery_attempt_id'] === (int) $payment['delivery_attempt_id'],
+    'COD attempt, bill payment and courier remittance must reconcile to one exact collection.');
+$counterRows = (int) $pdo->query('SELECT COUNT(*) FROM repair_bill_payments
+    WHERE bill_id=' . (int) $bill . ' AND payment_method=\'COUNTER_CASH\'')->fetchColumn();
+codAssert($counterRows === 0, 'COD must not be double-counted as a counter payment.');
+
+// Reconciliation fixtures must detect an inconsistent COD source row, not merely
+// assert that the happy-path records happen to agree.
+$remittanceId = (int)$pdo->query('SELECT remittance_id FROM delivery_cash_remittances WHERE delivery_run_id=' . (int)$run)->fetchColumn();
+$pdo->prepare('UPDATE delivery_cash_remittances SET expected_amount=? WHERE remittance_id=?')
+    ->execute(['124.00',$remittanceId]);
+$detectedCodMismatch = (int)$pdo->query("SELECT COUNT(*) FROM delivery_cash_remittances r
+    JOIN delivery_attempts a ON a.delivery_run_id=r.delivery_run_id AND a.outcome='DELIVERED'
+    JOIN repair_bill_payments p ON p.delivery_attempt_id=a.delivery_attempt_id
+    WHERE r.remittance_id=" . $remittanceId . "
+      AND (r.expected_amount<>a.cash_received OR r.expected_amount<>p.amount
+        OR a.cash_received<>p.amount)")->fetchColumn();
+codAssert($detectedCodMismatch === 1,
+    'COD reconciliation failed to detect an intentionally inconsistent remittance amount.');
+$pdo->prepare('UPDATE delivery_cash_remittances SET expected_amount=? WHERE remittance_id=?')
+    ->execute(['125.00',$remittanceId]);
+
+$auditChecks = [
+    ['delivery_run','COD_DELIVERED',$run,$courier['user_id']],
+];
+foreach ($auditChecks as [$entityType,$action,$entityId,$actorId]) {
+    $audit = $pdo->prepare('SELECT COUNT(*) FROM audit_events
+        WHERE entity_type=? AND action=? AND entity_id=? AND actor_user_id=?');
+    $audit->execute([$entityType,$action,$entityId,$actorId]);
+    codAssert((int)$audit->fetchColumn() === 1,
+        'Missing or incorrectly attributed COD audit event: ' . $action);
+}
+
 $closed = $pdo->query('SELECT case_state,closure_outcome FROM repair_tickets WHERE ticket_id=' . $ticket)->fetch();
 $handedOver = $pdo->query('SELECT repair_status,custody_state,physical_location_id FROM ticket_devices WHERE ticket_device_id=' . $device)->fetch();
 codAssert($closed['case_state'] === 'CLOSED' && $closed['closure_outcome'] === 'ALL_COMPLETED',
@@ -177,6 +322,9 @@ codAssert($handedOver['repair_status'] === 'COMPLETED' && $handedOver['custody_s
 codRefuse(fn() => deliveryRecordAttempt($pdo, $courier['user_id'], $run, 'DELIVERED',
     '', '', 'COD Recipient', 'CUSTOMER', 'yes', '125.00'), 'active delivery queue');
 
+codRefuse(fn() => deliveryReceiveRemittance($pdo, $foreignCashierId, $run,
+    '125.00', 'Foreign branch must not receive this remittance.'),
+    'completed delivery assigned to your branch');
 deliveryReceiveRemittance($pdo, $cashier['user_id'], $run, '124.00', 'PHP 1.00 short on physical count.');
 $remittance = $pdo->query('SELECT * FROM delivery_cash_remittances WHERE delivery_run_id=' . $run)->fetch();
 codAssert($remittance['remittance_status'] === 'RECEIVED' && $remittance['counted_amount'] === '124.00' &&
@@ -189,8 +337,21 @@ codAssert($remittance['remittance_status'] === 'REVIEWED' &&
     (int) $remittance['received_by_user_id'] === $cashier['user_id'] &&
     (int) $remittance['reviewed_by_user_id'] === $manager['user_id'],
     'Independent cash receipt and review were not preserved.');
+foreach ([
+    ['COURIER_CASH_RECEIVED',$cashier['user_id']],
+    ['COURIER_CASH_REVIEWED',$manager['user_id']],
+] as [$action,$actorId]) {
+    $audit = $pdo->prepare("SELECT COUNT(*) FROM audit_events
+        WHERE entity_type='delivery_remittance' AND entity_id=? AND action=? AND actor_user_id=?");
+    $audit->execute([(int)$remittance['remittance_id'],$action,$actorId]);
+    codAssert((int)$audit->fetchColumn() === 1,
+        'Missing or incorrectly attributed courier remittance audit event: ' . $action);
+}
 codRefuse(fn() => deliveryResolveRemittance($pdo, $cashier['user_id'], $run,
-    'REPAYMENT_CONFIRMED', 'Cashier cannot decide a discrepancy.'), 'only an administrator or manager');
+    'REPAYMENT_CONFIRMED', 'Cashier cannot decide a discrepancy.'), 'only a branch manager');
+codRefuse(fn() => deliveryResolveRemittance($pdo, $foreignManagerId, $run,
+    'REPAYMENT_CONFIRMED', 'Foreign branch must not resolve this remittance.'),
+    'different assigned manager');
 codRefuse(fn() => deliveryResolveRemittance($pdo, $manager['user_id'], $run,
     'VARIANCE_ACCEPTED', 'Shortage must not be silently accepted.'), 'shortage stays unresolved');
 codRefuse(fn() => deliveryResolveRemittance($pdo, $manager['user_id'], $run,
@@ -202,28 +363,38 @@ $resolution = $pdo->query('SELECT decision, decision_note FROM delivery_remittan
 codAssert($resolution['decision'] === 'REPAYMENT_CONFIRMED' &&
     $resolution['decision_note'] === 'Courier returned the missing PHP 1.00; receipt verified.',
     'Manager discrepancy decision was not retained.');
+$audit = $pdo->prepare("SELECT COUNT(*) FROM audit_events
+    WHERE entity_type='delivery_remittance' AND entity_id=?
+      AND action='COURIER_CASH_DISCREPANCY_DECIDED' AND actor_user_id=?");
+$audit->execute([(int)$remittance['remittance_id'],$manager['user_id']]);
+codAssert((int)$audit->fetchColumn() === 1,
+    'Courier cash discrepancy resolution must have one manager-attributed audit event.');
 codRefuse(fn() => deliveryResolveRemittance($pdo, $manager['user_id'], $run,
     'REPAYMENT_CONFIRMED', 'Duplicate decision.'), 'already been recorded');
 
 
 // Preserve the original COD receipt and reviewed courier remittance during a later refund.
 $codBillBefore = cashBillDetails($pdo, $cashier, $bill);
-cashRecordBillChange($pdo, $manager['user_id'], $bill, $codBillBefore['version'],
-    'correction', '120.00', 'Corrected an overcharged delivery invoice.', true);
+$codCorrectionRequest = cashRequestBillException($pdo, $manager['user_id'], $bill,
+    $codBillBefore['version'], 'CORRECTION', '120.00',
+    'Corrected an overcharged delivery invoice.', bin2hex(random_bytes(32)), true);
+cashDecideBillException($pdo, $independentManager['user_id'], $codCorrectionRequest, true, '');
 $codBillCorrected = cashBillDetails($pdo, $cashier, $bill);
 codAssert($codBillCorrected['case_state'] === 'CLOSED' &&
     $codBillCorrected['refund_due_cents'] === 500 &&
     $codBillCorrected['balance_cents'] === 0,
     'Post-delivery COD correction did not calculate the PHP 5 refund due.');
-cashRecordBillChange($pdo, $cashier['user_id'], $bill, $codBillCorrected['version'],
-    'refund', '5.00', 'Returned the corrected COD overpayment.', true);
+$codRefundRequest = cashRequestBillException($pdo, $cashier['user_id'], $bill,
+    $codBillCorrected['version'], 'REFUND', '5.00',
+    'Returned the corrected COD overpayment.', bin2hex(random_bytes(32)), true);
+codRefuse(fn() => cashRequestBillException($pdo, $cashier['user_id'], $bill,
+    $codBillCorrected['version'], 'REFUND', '5.00',
+    'Duplicate COD refund from a stale screen.', bin2hex(random_bytes(32)), true), 'already pending');
+cashDecideBillException($pdo, $independentManager['user_id'], $codRefundRequest, true, '');
 $codBillRefunded = cashBillDetails($pdo, $cashier, $bill);
-codRefuse(fn() => cashRecordBillChange($pdo, $cashier['user_id'], $bill,
-    $codBillCorrected['version'], 'refund', '5.00',
-    'Duplicate COD refund from a stale screen.', true), 'bill changed');
-codRefuse(fn() => cashRecordBillChange($pdo, $cashier['user_id'], $bill,
-    $codBillRefunded['version'], 'refund', '0.01',
-    'COD refund beyond remaining due.', true), 'refund due');
+codRefuse(fn() => cashRequestBillException($pdo, $cashier['user_id'], $bill,
+    $codBillRefunded['version'], 'REFUND', '0.01',
+    'COD refund beyond remaining due.', bin2hex(random_bytes(32)), true), 'exceeds the currently refundable balance');
 codAssert($codBillRefunded['refund_due_cents'] === 0 &&
     count($codBillRefunded['payments']) === 1 &&
     $codBillRefunded['payments'][0]['payment_method'] === 'CASH_ON_DELIVERY' &&
@@ -232,6 +403,8 @@ codAssert($codBillRefunded['refund_due_cents'] === 0 &&
 $remittanceAfterRefund = $pdo->query('SELECT remittance_status,expected_amount,counted_amount
     FROM delivery_cash_remittances WHERE delivery_run_id=' . $run)->fetch();
 codAssert($remittanceAfterRefund['remittance_status'] === 'REVIEWED' &&
+    $remittanceAfterRefund['expected_amount'] === '125.00' &&
+    $remittanceAfterRefund['counted_amount'] === '124.00' &&
     $remittanceAfterRefund['expected_amount'] === '125.00' &&
     $remittanceAfterRefund['counted_amount'] === '124.00',
     'Customer refund changed the separately reviewed courier remittance.');
@@ -287,24 +460,28 @@ $staleReturnBill = cashBillDetails($pdo, $cashier, $returnBill);
 cashRecordPayment($pdo, $cashier['user_id'], $returnBill, $staleReturnBill['version'],
     '50.00', bin2hex(random_bytes(32)));
 $paidReturnBill = cashBillDetails($pdo, $cashier, $returnBill);
-codRefuse(fn() => cashRecordBillChange($pdo, $manager['user_id'], $returnBill,
-    $staleReturnBill['version'], 'correction', '40.00',
-    'Stale correction after counter payment.', true), 'bill changed');
-cashRecordBillChange($pdo, $manager['user_id'], $returnBill, $paidReturnBill['version'],
-    'correction', '40.00', 'Corrected charge after failed delivery return.', true);
+codRefuse(fn() => cashRequestBillException($pdo, $manager['user_id'], $returnBill,
+    $staleReturnBill['version'], 'CORRECTION', '40.00',
+    'Stale correction after counter payment.', bin2hex(random_bytes(32)), true), 'bill changed');
+$returnCorrectionRequest = cashRequestBillException($pdo, $manager['user_id'], $returnBill,
+    $paidReturnBill['version'], 'CORRECTION', '40.00',
+    'Corrected charge after failed delivery return.', bin2hex(random_bytes(32)), true);
+cashDecideBillException($pdo, $independentManager['user_id'], $returnCorrectionRequest, true, '');
 $correctedReturnBill = cashBillDetails($pdo, $cashier, $returnBill);
 codAssert($correctedReturnBill['refund_due_cents'] === 1000 &&
     $correctedReturnBill['balance_cents'] === 0,
     'Post-return bill correction did not calculate the PHP 10 refund due.');
-cashRecordBillChange($pdo, $cashier['user_id'], $returnBill, $correctedReturnBill['version'],
-    'refund', '10.00', 'Returned excess counter payment.', true);
+$returnRefundRequest = cashRequestBillException($pdo, $cashier['user_id'], $returnBill,
+    $correctedReturnBill['version'], 'REFUND', '10.00',
+    'Returned excess counter payment.', bin2hex(random_bytes(32)), true);
+codRefuse(fn() => cashRequestBillException($pdo, $cashier['user_id'], $returnBill,
+    $correctedReturnBill['version'], 'REFUND', '10.00',
+    'Duplicate refund from stale screen.', bin2hex(random_bytes(32)), true), 'already pending');
+cashDecideBillException($pdo, $independentManager['user_id'], $returnRefundRequest, true, '');
 $refundedReturnBill = cashBillDetails($pdo, $cashier, $returnBill);
-codRefuse(fn() => cashRecordBillChange($pdo, $cashier['user_id'], $returnBill,
-    $correctedReturnBill['version'], 'refund', '10.00',
-    'Duplicate refund from stale screen.', true), 'bill changed');
-codRefuse(fn() => cashRecordBillChange($pdo, $cashier['user_id'], $returnBill,
-    $refundedReturnBill['version'], 'refund', '0.01',
-    'Refund beyond remaining due.', true), 'refund due');
+codRefuse(fn() => cashRequestBillException($pdo, $cashier['user_id'], $returnBill,
+    $refundedReturnBill['version'], 'REFUND', '0.01',
+    'Refund beyond remaining due.', bin2hex(random_bytes(32)), true), 'exceeds the currently refundable balance');
 codAssert($refundedReturnBill['refund_due_cents'] === 0 &&
     count($refundedReturnBill['payments']) === 1 &&
     $refundedReturnBill['payments'][0]['amount'] === '50.00',
@@ -344,7 +521,7 @@ deliveryReviewRemittance($pdo, $manager['user_id'], $overRun,
 codRefuse(fn() => deliveryResolveRemittance($pdo, $manager['user_id'], $overRun,
     'REPAYMENT_CONFIRMED', 'No shortage exists.'), 'only valid for a cash shortage');
 codRefuse(fn() => deliveryResolveRemittance($pdo, $cashier['user_id'], $overRun,
-    'VARIANCE_ACCEPTED', 'Cashier cannot approve own cash count.'), 'only an administrator or manager');
+    'VARIANCE_ACCEPTED', 'Cashier cannot approve own cash count.'), 'only a branch manager');
 deliveryResolveRemittance($pdo, $manager['user_id'], $overRun,
     'VARIANCE_ACCEPTED', 'Manager physically verified the PHP 1.00 overage.');
 $overResolution = $pdo->query('SELECT decision, decision_note FROM delivery_remittance_resolutions

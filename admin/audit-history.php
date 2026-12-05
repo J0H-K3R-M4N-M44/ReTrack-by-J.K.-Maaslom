@@ -8,8 +8,9 @@ startAppSession();
 $user = requireAccount();
 header('Cache-Control: private, no-store');
 
-if ($user['role'] !== 'ADMIN') {
-    unavailablePage('Audit history is available to administrators only.', 403);
+if (!rtRoleHasCapability((string) $user['role'], 'platform.audit.view') &&
+    !rtRoleHasCapability((string) $user['role'], 'branch.audit.view')) {
+    unavailablePage('Audit history is unavailable to this account.', 403);
 }
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     header('Allow: GET');

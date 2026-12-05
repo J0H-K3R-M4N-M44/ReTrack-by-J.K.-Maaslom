@@ -5,12 +5,21 @@ require_once __DIR__ . '/repository.php';
 
 function activityGroups(string $role): array
 {
-    return match ($role) {
-        'ADMIN', 'MANAGER' => ['repairs', 'payments', 'pickups'],
-        'INTAKE_AGENT', 'CASHIER' => ['repairs', 'payments', 'pickups'],
-        'TECHNICIAN' => ['repairs'],
-        default => [],
-    };
+    $groups = [];
+    if (rtRoleHasCapability($role, 'repair.queue.manage') ||
+        rtRoleHasCapability($role, 'repair.assigned.view') ||
+        rtRoleHasCapability($role, 'branch.readonly.view')) {
+        $groups[] = 'repairs';
+    }
+    if (rtRoleHasCapability($role, 'finance.exception.approve') ||
+        rtRoleHasCapability($role, 'billing.payment.record')) {
+        $groups[] = 'payments';
+    }
+    if (rtRoleHasCapability($role, 'billing.pickup.complete') ||
+        rtRoleHasCapability($role, 'repair.queue.manage')) {
+        $groups[] = 'pickups';
+    }
+    return $groups;
 }
 
 // Both the read action and the list use this query so their access rules stay together.
@@ -26,9 +35,9 @@ function activitySource(array $user, string $group): array
             d.item_code AS reference, e.to_status AS detail $devices
             JOIN ticket_status_events e ON e.ticket_device_id = d.ticket_device_id
             WHERE $scope AND (e.from_status IS NULL OR e.from_status <> e.to_status)";
-        if ($user['role'] !== 'ADMIN') {
-            $sql .= " AND e.actor_type <> 'CUSTOMER'";
-        }
+        // Customer-originated events belong to the customer conversation view,
+        // not the staff operational activity feed. No role gets an implicit bypass.
+        $sql .= " AND e.actor_type <> 'CUSTOMER'";
     } elseif ($group === 'pickups') {
         $sql = "SELECT d.ticket_device_id AS event_id, d.return_handover_at AS event_at,
             t.ticket_code, d.item_code AS reference, 'Handed over' AS detail $devices

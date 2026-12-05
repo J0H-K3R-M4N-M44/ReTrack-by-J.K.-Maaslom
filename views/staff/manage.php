@@ -10,7 +10,7 @@ $currentSection = 'staff';
 require __DIR__ . '/../workspace/navigation.php';
 ?>
 <main id="rt-main" class="staff-page rt-content" tabindex="-1">
-<header class="staff-heading rt-page-head"><div><div class="eyebrow">Administration · People and access</div><h1>Staff management</h1><p>Add people, choose their role and assign the branches they work in.</p></div><a class="secondary-btn" href="dashboard.php">Back to dashboard</a></header>
+<header class="staff-heading rt-page-head"><div><div class="eyebrow">People and access</div><h1>Staff accounts</h1><p>Add people, assign an approved role and manage access within your authorized branch scope.</p></div><a class="secondary-btn" href="<?= h($staffBackUrl) ?>">Back to workspace</a></header>
 <?php if ($notice): ?><p class="staff-notice" role="status"><?= h($notice) ?></p><?php endif; ?>
 <?php if (
     $invitation
@@ -38,7 +38,7 @@ require __DIR__ . '/../workspace/navigation.php';
 ) ?></dd></div><div><dt>Email</dt><dd><?= h(
     $values['email'],
 ) ?></dd></div><div><dt>Role</dt><dd><?= h(
-    staffRoles()[$values['role']],
+    $allowedRoles[$values['role']],
 ) ?></dd></div><div><dt>Branches</dt><dd><?php foreach ($branches as $branch) {
     if (in_array((int) $branch['branch_id'], $values['branches'], true)) {
         echo '<p>' .
@@ -72,7 +72,7 @@ require __DIR__ . '/../workspace/navigation.php';
         : 'Add staff member' ?></h2><?php if (
     $editingId
 ): ?><a href="staff.php">Add someone else</a><?php endif; ?></div>
-    <p>Staff roles do not grant administrator access. Each staff member has a separate sign-in and a console limited to their role and assigned branches.</p>
+    <p>Super Admin access cannot be granted here. Each staff member has a separate sign-in and a console limited to their role and assigned branches.</p>
     <?php if (
         !$branches
     ): ?><p role="alert">You need an assigned active branch before adding staff.</p><?php else: ?>
@@ -99,7 +99,7 @@ require __DIR__ . '/../workspace/navigation.php';
         <label for="role">Staff role<select id="role" name="role" required<?= isset($errors['role'])
             ? ' aria-invalid="true" aria-describedby="role-error"'
             : '' ?>><option value="">Choose a role</option><?php foreach (
-    staffRoles()
+    $allowedRoles
     as $role => $label
 ): ?><option value="<?= h($role) ?>"<?= $values['role'] === $role ? ' selected' : '' ?>><?= h(
     $label,
@@ -150,11 +150,13 @@ require __DIR__ . '/../workspace/navigation.php';
     : 'Generate activation link' ?></button></form><?php endif; ?>
 <?php endif; ?>
 </section>
-<section class="dashboard-card staff-directory"><h2>Staff directory</h2><p>Only non-admin accounts whose branches you fully manage appear here. Shared accounts spanning other administrators’ branches need an administrator assigned to all of those branches.</p>
+<section class="dashboard-card staff-directory"><h2>Staff directory</h2><p><?= $canOverseePlatform
+    ? 'Super Admin can manage staff across all active branches. Super Admin accounts themselves are not editable here.'
+    : 'Branch Managers can manage non-manager staff assigned exclusively to their own active branch. Shared or cross-branch accounts are not editable here.' ?></p>
 <form class="staff-filters" method="get" action="staff.php"><label for="staff-search">Search name or email<input id="staff-search" name="q" maxlength="190" value="<?= h(
     requestText($_GET, 'q'),
 ) ?>"></label><label for="filter-role">Role<select id="filter-role" name="role"><option value="">All staff roles</option><?php foreach (
-    staffRoles()
+    $allowedRoles
     as $role => $label
 ): ?><option value="<?= h($role) ?>"<?= requestText($_GET, 'role') === $role
     ? ' selected'
@@ -176,7 +178,7 @@ require __DIR__ . '/../workspace/navigation.php';
  foreach ($list['rows'] as $row): ?><tr><td><strong><?= h(
     $row['full_name'],
 ) ?></strong><br><span><?= h($row['email']) ?></span></td><td><?= h(
-    staffRoles()[$row['role']] ?? $row['role'],
+    staffRoles()[rtCanonicalRole((string) $row['role']) ?? $row['role']] ?? 'Unrecognized role',
 ) ?></td><td><?= h($row['branch_codes']) ?></td><td><?= $row['is_active']
     ? 'Active'
     : ($row['has_pending_link']

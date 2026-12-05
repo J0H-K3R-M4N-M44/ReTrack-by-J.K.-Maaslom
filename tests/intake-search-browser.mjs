@@ -30,7 +30,7 @@ try {
     );
     await page.goto(base + '/admin/login.php');
     const account = javaScriptEnabled
-      ? { email: 'admin@example.test', password: 'DemoRepair2026!', home: '**/dashboard.php' }
+      ? { email: 'canonical.issuer@example.test', password: 'CanonicalIssuer2026!', home: '**/staff_home.php' }
       : { email: 'demo.user2@example.test', password: 'DemoRepair2026!', home: '**/staff_home.php' };
     await page.locator('#email').fill(account.email);
     await page.locator('#password').fill(account.password);

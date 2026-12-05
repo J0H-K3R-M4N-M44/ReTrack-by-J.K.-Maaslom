@@ -51,14 +51,14 @@ async function formData(page) {
 try {
   const page = await setup();
   await login(page);
-  await page.getByRole('link', { name: 'Repair workbench' }).click();
+  await page.getByRole('link', { name: 'Workbench' }).click();
   assert(new URL(page.url()).searchParams.get('tab') === 'workbench');
   assert(!(await page.locator('.analytics-grid').isVisible()), 'Overview hidden on workbench');
   await page.reload();
   assert(!(await page.locator('.analytics-grid').isVisible()));
-  await page.getByRole('link', { name: 'Customer roster' }).click();
+  await page.getByRole('link', { name: 'Customers' }).click();
   await page.getByRole('link', { name: 'Next', exact: true }).click();
-  assert((await page.locator('.list-pager').last().textContent()).includes('13–24'));
+  assert((await page.locator('.list-pager').last().textContent()).includes('11–20'));
   await page.locator('[name=q]').fill('%notfound_');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   assert((await page.locator('.list-pager').last().textContent()).includes('0–0'));
@@ -114,7 +114,7 @@ try {
 
   const noJS = await setup({ javaScriptEnabled: false });
   await login(noJS);
-  await noJS.getByRole('link', { name: 'Repair workbench' }).click();
+  await noJS.getByRole('link', { name: 'Workbench' }).click();
   assert(!(await noJS.locator('.analytics-grid').isVisible()));
   await noJS.goto(url + '/admin/intake_create.php');
   await fillCustomer(noJS, 'No JavaScript Customer');
@@ -154,13 +154,13 @@ try {
   assert((await page.locator('[role=alert]').textContent()).includes('could not process'));
   // Capture recovery mail locally; never contact an external mail provider.
   try {
-    fs.writeFileSync(
-      configPath,
-      config.replace(
-        "'password'=>''",
-        "'password'=>'','app_url'=>'" + url + "','mail_from'=>'repairtrack@example.test'"
-      )
+    const mailConfig = config.replace(
+      /\]\s*;\s*$/,
+      "    'app_url' => " + JSON.stringify(url) +
+        ",\n    'mail_from' => 'repairtrack@example.test',\n];\n"
     );
+    assert.notEqual(mailConfig, config, 'Recovery configuration can be extended safely');
+    fs.writeFileSync(configPath, mailConfig);
     await page.goto(url + '/admin/forgot_password.php');
     await page.locator('[name=email]').fill('admin@example.test');
     await page.locator('button[type=submit]').click();
@@ -181,6 +181,23 @@ try {
   } finally {
     fs.writeFileSync(configPath, config);
   }
+  // Public recovery must be rate-limited by both IP and submitted email,
+  // including unknown addresses, without revealing whether an account exists.
+  await page.goto(url + '/admin/forgot_password.php');
+  const resetCsrf = await page.locator('[name=csrf_token]').inputValue();
+  const throttleEmail = 'reset-throttle-' + Date.now() + '@example.test';
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const response = await page.request.post(url + '/admin/forgot_password.php', {
+      form: { csrf_token: resetCsrf, email: throttleEmail },
+    });
+    assert.notEqual(response.status(), 429, 'Requests within the email limit are accepted');
+  }
+  const throttledReset = await page.request.post(url + '/admin/forgot_password.php', {
+    form: { csrf_token: resetCsrf, email: throttleEmail },
+  });
+  assert.equal(throttledReset.status(), 429, 'Sixth reset request for one address is throttled');
+  assert.equal(throttledReset.headers()['retry-after'], '900');
+
   const csrfFailure = await page.request.post(url + '/admin/login.php', {
     form: { csrf_token: 'bad', email: 'admin@example.test', password: 'DemoRepair2026!' },
   });

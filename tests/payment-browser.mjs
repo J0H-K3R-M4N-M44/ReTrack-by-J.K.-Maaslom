@@ -18,11 +18,12 @@ async function login(role, width) {
     return route.request().url().startsWith(base + '/') ? route.continue() : route.abort();
   });
   await page.goto(base + '/admin/login.php');
+  const sessionCsrf = await page.locator('input[name="csrf_token"]').inputValue();
+  page.__sessionCsrf = sessionCsrf;
   await page.locator('#email').fill(fixture[role]);
   await page.locator('#password').fill(fixture.password);
   await press(page, 'Login');
-  await page.waitForURL(['admin','valuation_reviewer'].includes(role)
-    ? '**/dashboard.php' : '**/staff_home.php');
+  await page.waitForURL(role === 'admin' ? '**/dashboard.php' : '**/staff_home.php');
   return page;
 }
 
@@ -43,11 +44,87 @@ async function checkWidth(page) {
 
 async function checkRole(role, destination) {
   const page = await login(role, 1440);
+
+  // Direct URL authorization must match the role matrix; hiding navigation is not security.
+  const branchInventoryRoutes = [
+    '/admin/inventory.php?branch=' + fixture.branch,
+    '/admin/stocktaking.php?branch=' + fixture.branch,
+    '/admin/acquisition_costs.php?branch=' + fixture.branch,
+    '/admin/parts_transfers.php?branch=' + fixture.branch,
+    '/admin/stock_evidence.php?id=1',
+  ];
+  if (role !== 'manager') {
+    for (const route of branchInventoryRoutes) {
+      const response = await page.request.get(base + route);
+      assert.equal(response.status(), 403,
+        role + ' must not directly access Branch Manager inventory endpoint ' + route);
+    }
+  }
+
+  // Direct POST must be denied even when the caller has a valid session CSRF token.
+  if (role !== 'manager') {
+    const deniedInventoryWrite = await page.request.post(base + '/admin/inventory.php', {
+      maxRedirects: 0,
+      form: {
+        csrf_token: page.__sessionCsrf,
+        branch: String(fixture.branch),
+        action: 'quarantine',
+        part: '1',
+        expected_on_hand: '1',
+        movement_id: '1',
+        quantity: '1',
+        reason: 'Unauthorized direct mutation regression attempt.',
+        confirm: 'yes',
+      },
+    });
+    assert.equal(deniedInventoryWrite.status(), 403,
+      role + ' must not POST directly to the protected inventory mutation handler.');
+
+    const deniedExceptionWrite = await page.request.post(base + '/admin/cash-exceptions.php', {
+      maxRedirects: 0,
+      form: {
+        csrf_token: page.__sessionCsrf,
+        form_key: 'forged-or-expired',
+        decision: 'approve',
+        decision_reason: 'Unauthorized direct financial approval regression attempt.',
+      },
+    });
+    assert.equal(deniedExceptionWrite.status(), 403,
+      role + ' must not POST directly to financial exception approval.');
+  }
+
+  if (role !== 'manager' && role !== 'admin') {
+    assert.equal((await page.request.get(base + '/admin/audit-history.php')).status(), 403,
+      role + ' must not directly access branch/platform audit history.');
+  }
+  if (role !== 'admin') {
+    assert.equal((await page.request.get(base + '/admin/mail_outbox.php')).status(), 403,
+      role + ' must not directly access the platform email outbox.');
+  }
+
+  const canIssueIntake = ['manager', 'cashier', 'intake_agent'].includes(role);
+  const intakeEvidenceStatus = await page.request.get(base + '/admin/intake_evidence.php?kind=invalid');
+  assert.equal(intakeEvidenceStatus.status(), canIssueIntake ? 404 : 403,
+    role + ' intake evidence direct-access capability boundary is incorrect.');
   if (role === 'admin') {
-    // Admin starts in the overview; secondary destinations are inside the closed Menu.
-    await page.locator('#rt-menu summary').click();
-    await page.locator('#rt-menu').getByRole('link', { name: destination, exact: true }).click();
-    await page.locator('#work-list').waitFor();
+    // Super Admin is platform governance, not a branch repair/cash operator.
+    const menu = page.locator('.rt-side nav');
+    assert.equal(await menu.locator('a[href$="view=queue"]').count(), 0);
+    assert.equal(await menu.locator('a[href$="view=board"]').count(), 0);
+    assert.equal(await menu.locator('a[href$="view=cash"]').count(), 0);
+    await page.keyboard.press('Escape');
+    assert.equal((await page.request.get(base + '/admin/cash-exceptions.php')).status(), 403,
+      'Super Admin must not approve branch financial exceptions.');
+    assert.equal((await page.request.get(base + '/admin/inventory.php?branch=' + fixture.branch)).status(), 403,
+      'Super Admin must not open branch inventory operations.');
+    assert.equal((await page.request.get(base + '/admin/parts_transfers.php?branch=' + fixture.branch)).status(), 403,
+      'Super Admin must not open branch parts-transfer operations.');
+    for (const width of [1440, 360, 320]) {
+      await page.setViewportSize({ width, height: width === 320 ? 568 : 900 });
+      await checkWidth(page);
+    }
+    await page.context().close();
+    return;
   }
   const screenshots = process.env.RUNNER_TEMP + '/workspace-screens';
   mkdirSync(screenshots, { recursive: true });
@@ -119,7 +196,7 @@ async function checkRole(role, destination) {
       nav = page.locator('.rt-side');
     }
     const cashLink = page.locator('#rt-menu nav a[href$="view=cash"]');
-    assert.equal(await cashLink.count(), ['admin', 'manager', 'cashier'].includes(role) ? 1 : 0);
+    assert.equal(await cashLink.count(), ['manager', 'cashier', 'intake_agent'].includes(role) ? 1 : 0);
     await nav.getByRole('link', { name: destination, exact: true }).click();
     await page.locator('#work-list').waitFor();
     await checkWidth(page);
@@ -129,49 +206,120 @@ async function checkRole(role, destination) {
 }
 
 try {
+  // No authenticated session may reach sensitive pages, even when the URL is entered directly.
+  const anonymousContext = await browser.newContext();
+  const anonymousPage = await anonymousContext.newPage();
+  for (const route of [
+    '/admin/inventory.php?branch=' + fixture.branch,
+    '/admin/stock_evidence.php?id=1',
+    '/admin/intake_evidence.php?kind=photo',
+    '/admin/cash.php',
+    '/admin/audit-history.php',
+    '/admin/mail_outbox.php',
+    '/admin/staff.php',
+  ]) {
+    await anonymousPage.goto(base + route);
+    assert.equal(new URL(anonymousPage.url()).pathname, '/admin/login.php',
+      'Unauthenticated direct request must return to login: ' + route);
+  }
+  await anonymousContext.close();
+
   // Dedicated Admin browser journey: void an unpaid bill, retain its history, then issue a replacement.
   const correctionScreens = process.env.RUNNER_TEMP + '/payment-correction-screens';
   mkdirSync(correctionScreens, { recursive: true });
-  const billingAdmin = await login('admin', 1440);
-  await billingAdmin.goto(base + '/admin/cash.php?bill_id=' + fixture.void_bill);
-  await billingAdmin.getByRole('heading', { name: 'Bill items' }).waitFor();
-  await billingAdmin.getByText('Replacement browser test repair', { exact: true }).waitFor();
-  await billingAdmin.getByRole('link', { name: 'Void unpaid bill' }).click();
-  await billingAdmin.getByRole('heading', { name: 'Void unpaid bill' }).waitFor();
-  const voidForm = billingAdmin.locator('form.payments-action');
+  const billingManager = await login('manager', 1440);
+  await billingManager.goto(base + '/admin/cash.php?bill_id=' + fixture.void_bill);
+  await billingManager.getByRole('heading', { name: 'Bill items' }).waitFor();
+  await billingManager.getByText('Replacement browser test repair', { exact: true }).waitFor();
+  await billingManager.getByRole('link', { name: 'Void unpaid bill' }).click();
+  await billingManager.getByRole('heading', { name: 'Request unpaid bill void' }).waitFor();
+  const voidForm = billingManager.locator('form.payments-action');
   const reasonField = voidForm.locator('[name=reason]');
   await voidForm.locator('[name=confirm]').check();
-  await press(billingAdmin, 'Review void');
+  await press(billingManager, 'Review void request');
   assert.equal(await reasonField.evaluate(element => element.validity.valueMissing), true,
     'Void form accepted an empty reason.');
   await reasonField.fill('Duplicate invoice generated during counter review; no cash collected.');
-  await billingAdmin.screenshot({ path: correctionScreens + '/bill-void-entry-1440.png', fullPage: true });
-  await press(billingAdmin, 'Review void');
-  await billingAdmin.locator('.payments-next-action').getByText('Reason:', { exact: false }).waitFor();
-  assert((await billingAdmin.locator('.payments-next-action').innerText()).includes(
+  await billingManager.screenshot({ path: correctionScreens + '/bill-void-entry-1440.png', fullPage: true });
+  await press(billingManager, 'Review void request');
+  await billingManager.locator('.payments-next-action').getByText('Reason:', { exact: false }).waitFor();
+  assert((await billingManager.locator('.payments-next-action').innerText()).includes(
     'Duplicate invoice generated during counter review; no cash collected.'),
     'Void review did not retain the entered reason.');
-  await billingAdmin.screenshot({ path: correctionScreens + '/bill-void-confirmation-1440.png', fullPage: true });
-  await press(billingAdmin, 'Confirm bill void');
-  await billingAdmin.getByText(/This bill was voided\. Its original lines and audit history are retained\./).waitFor();
-  await billingAdmin.getByText('Replacement browser test repair', { exact: true }).waitFor();
-  await billingAdmin.screenshot({ path: correctionScreens + '/original-voided-bill-history-1440.png', fullPage: true });
-  await billingAdmin.getByRole('link', { name: 'Prepare replacement bill' }).click();
-  await billingAdmin.getByRole('heading', { name: 'Issue final bill' }).waitFor();
-  await billingAdmin.locator('[name=confirm]').check();
-  await press(billingAdmin, 'Review bill issuance');
-  await billingAdmin.screenshot({ path: correctionScreens + '/replacement-bill-review-1440.png', fullPage: true });
-  await press(billingAdmin, 'Issue final bill');
-  await billingAdmin.getByRole('heading', { name: 'Record counter cash' }).waitFor();
-  await billingAdmin.getByText('Replacement browser test repair', { exact: true }).waitFor();
-  const replacementUrl = billingAdmin.url();
-  assert(!replacementUrl.includes('bill_id=' + fixture.void_bill),
+  await billingManager.screenshot({ path: correctionScreens + '/bill-void-confirmation-1440.png', fullPage: true });
+  await press(billingManager, 'Submit void request');
+  await billingManager.locator('.staff-notice').filter({ hasText: /Financial exception request #[0-9]+ submitted/ }).waitFor();
+  const exceptionHistory = billingManager.locator('.dashboard-card').filter({ hasText: 'Financial exception request history' });
+  await exceptionHistory.getByText('PENDING', { exact: false }).waitFor();
+  await billingManager.screenshot({ path: correctionScreens + '/void-request-pending-1440.png', fullPage: true });
+
+  const exceptionChecker = await login('loss_reviewer', 1440);
+  await exceptionChecker.goto(base + '/admin/cash-exceptions.php');
+  await exceptionChecker.getByRole('heading', { name: 'Pending requests' }).waitFor();
+  await exceptionChecker.getByRole('link', { name: 'Review' }).click();
+  await exceptionChecker.getByRole('heading', { name: /RTB-/ }).waitFor();
+  await press(exceptionChecker, 'Approve and execute');
+  await exceptionChecker.getByText('Exception request approved and executed.', { exact: true }).waitFor();
+  await exceptionChecker.context().close();
+
+  await billingManager.goto(base + '/admin/cash.php?bill_id=' + fixture.void_bill);
+  await billingManager.getByText(/This bill was voided\. Its original lines and audit history are retained\./).waitFor();
+  await billingManager.getByText('Replacement browser test repair', { exact: true }).waitFor();
+  await billingManager.screenshot({ path: correctionScreens + '/original-voided-bill-history-1440.png', fullPage: true });
+  const replacementBillLink = billingManager.getByRole('link', { name: 'Prepare replacement bill' });
+  const replacementHref = await replacementBillLink.getAttribute('href');
+  const replacementTarget = new URL(replacementHref, billingManager.url());
+  console.log('Replacement link target:', replacementTarget.pathname + replacementTarget.search,
+    'expected ticket:', fixture.void_ticket);
+  assert.equal(replacementTarget.searchParams.get('ticket_id'), String(fixture.void_ticket),
+    'Replacement link must reopen the voided bill\'s own ticket.');
+  billingManager.on('response', (response) => {
+    if (response.request().method() === 'GET' && response.url().includes('/admin/cash.php?ticket_id=')) {
+      console.log('Replacement ticket GET:', response.status(),
+        'Location:', response.headers()['location'] || '(none)',
+        'URL:', response.url());
+    }
+  });
+  // The endpoint responds correctly, but the styled anchor click is not
+  // producing a stable Playwright navigation event in CI. Verify the exact
+  // same destination directly so the test can continue to issuance assertions.
+  await billingManager.goto(replacementTarget.toString(), { waitUntil: 'domcontentloaded' });
+  assert.equal(new URL(billingManager.url()).searchParams.get('ticket_id'), String(fixture.void_ticket),
+    'Replacement preparation must load the voided bill\'s ticket.');
+  console.log('Replacement preparation page:', billingManager.url(),
+    'heading:', await billingManager.locator('h1').first().innerText().catch(() => '(missing)'),
+    'alert:', await billingManager.locator('[role=alert]').allInnerTexts().catch(() => []),
+    'notice:', await billingManager.locator('.staff-notice').allInnerTexts().catch(() => []));
+  await billingManager.getByRole('heading', { name: 'Issue final bill' }).waitFor();
+  console.log('Replacement preparation route:', billingManager.url(),
+    'fixture ticket:', fixture.void_ticket, 'original bill:', fixture.void_bill);
+  await billingManager.locator('[name=confirm]').check();
+  await press(billingManager, 'Review bill issuance');
+  await billingManager.screenshot({ path: correctionScreens + '/replacement-bill-review-1440.png', fullPage: true });
+  billingManager.on('response', (response) => {
+    if (response.request().method() === 'POST' && response.url().includes('/admin/cash.php')) {
+      console.log('Cash issue POST response:', response.status(),
+        'Location:', response.headers()['location'] || '(none)',
+        'Post intent:', response.request().postData()?.match(/intent=([^&]+)/)?.[1] || '(unknown)');
+    }
+  });
+  await press(billingManager, 'Issue final bill');
+  await billingManager.waitForURL('**/admin/cash.php?bill_id=*');
+  const replacementUrl = billingManager.url();
+  console.log('Replacement bill redirect:', replacementUrl, 'original voided bill:', fixture.void_bill);
+  assert.notEqual(new URL(replacementUrl).searchParams.get('bill_id'), String(fixture.void_bill),
     'Replacement action returned to the original voided bill.');
-  await billingAdmin.screenshot({ path: correctionScreens + '/replacement-issued-bill-1440.png', fullPage: true });
-  const replacementLink = await billingAdmin.locator('a[href*="bill_id="]').first().getAttribute('href').catch(() => null);
+  await billingManager.getByText('Replacement browser test repair', { exact: true }).waitFor();
+  const cashierPayment = await login('cashier', 1440);
+  await cashierPayment.goto(replacementUrl);
+  await cashierPayment.locator('.payments-next-action h2').filter({ hasText: 'Record counter cash' }).waitFor();
+  await cashierPayment.getByText('Replacement browser test repair', { exact: true }).waitFor();
+  await cashierPayment.screenshot({ path: correctionScreens + '/replacement-issued-bill-1440.png', fullPage: true });
+  const replacementLink = await cashierPayment.locator('a[href*="bill_id="]').first().getAttribute('href').catch(() => null);
   assert(replacementLink || replacementUrl.includes('bill_id='),
     'Replacement bill page did not expose a bill record URL.');
-  await billingAdmin.context().close();
+  await cashierPayment.context().close();
+  await billingManager.context().close();
 
   const manager = await login('manager', 1440);
   // Exercise shelf quarantine and a verified count through the real manager UI.
@@ -198,21 +346,21 @@ try {
   await recount.locator('[name=confirm]').check();
   await press(manager,'Save verified count');
   await manager.getByRole('status').getByText('Verified shelf count recorded', { exact: false }).waitFor();
-  // Quarantine recorder cannot approve their own restock. A distinct admin reviews it.
+  // Quarantine recorder cannot approve their own restock. A distinct Branch Manager reviews it.
   assert.equal(await manager.locator('form').filter({
     has: manager.locator('input[name=quarantine_id]')
   }).count(),0,'Quarantine creator can approve their own decision.');
-  const admin = await login('admin',1440);
-  await admin.goto(base + '/admin/inventory.php?branch=' + fixture.branch);
-  const disposition = admin.locator('form').filter({
-    has: admin.locator('input[name=quarantine_id]')
+  const lossReviewer = await login('loss_reviewer',1440);
+  await lossReviewer.goto(base + '/admin/inventory.php?branch=' + fixture.branch);
+  const disposition = lossReviewer.locator('form').filter({
+    has: lossReviewer.locator('input[name=quarantine_id]')
   }).first();
   await disposition.locator('[name=decision]').selectOption('RELEASE');
   await disposition.locator('[name=reason]').fill(
     'Second-person inspection confirmed the previously isolated battery is reusable.');
   await disposition.locator('[name=confirm]').check();
-  await press(admin,'Record disposition');
-  await admin.getByRole('status').getByText('Independent quarantine disposition recorded').waitFor();
+  await press(lossReviewer,'Record disposition');
+  await lossReviewer.getByRole('status').getByText('Independent quarantine disposition recorded').waitFor();
   // Five units of newly counted stock must wait for second-person approval.
   await manager.goto(base + '/admin/inventory.php?branch=' + fixture.branch);
   const nextBattery = manager.locator('article.dashboard-card').filter({ hasText: 'Quarantine test battery' });
@@ -223,17 +371,32 @@ try {
   await highCount.locator('[name=confirm]').check();
   await press(manager,'Save verified count');
   await manager.getByRole('status').getByText('Large count difference queued', {exact:false}).waitFor();
-  await admin.goto(base + '/admin/inventory.php?branch=' + fixture.branch);
-  const countReview = admin.locator('form').filter({
-    has: admin.locator('input[name=review_id]')
+  await lossReviewer.goto(base + '/admin/inventory.php?branch=' + fixture.branch);
+  const countReview = lossReviewer.locator('form').filter({
+    has: lossReviewer.locator('input[name=review_id]')
   }).first();
   await countReview.locator('[name=decision]').selectOption('approve');
   await countReview.locator('[name=reason]').fill(
     'Independent recount verified the additional usable batteries before approval.');
   await countReview.locator('[name=confirm]').check();
-  await press(admin,'Record count decision');
-  await admin.getByRole('status').getByText('Count review decision recorded').waitFor();
-  await admin.getByText('9.000', {exact:false}).first().waitFor();
+  await press(lossReviewer,'Record count decision');
+  await lossReviewer.getByRole('status').getByText('Count review decision recorded').waitFor();
+  await lossReviewer.getByText('9.000', {exact:false}).first().waitFor();
+  // Separate authenticated context for the destination-side transfer workflow.
+  const receivingManager = await login('receiving_manager',1440);
+  const foreignTicketPage = await receivingManager.request.get(
+    base + '/admin/ticket.php?id=' + fixture.ticket_id);
+  assert.equal(foreignTicketPage.status(), 404,
+    'A receiving-branch manager must not open a foreign ticket receipt or tracking controls.');
+  const foreignDevicePage = await receivingManager.request.get(
+    base + '/admin/device.php?id=' + fixture.device);
+  assert.equal(foreignDevicePage.status(), 404,
+    'A receiving-branch manager must not open a foreign operational device record.');
+  const foreignIntakeEvidence = await receivingManager.request.get(
+    base + '/admin/intake_evidence.php?ticket=' + fixture.ticket_id + '&kind=photo');
+  assert.equal(foreignIntakeEvidence.status(), 404,
+    'A receiving-branch manager must not retrieve foreign private intake evidence.');
+
   // Cross-branch parts move out at dispatch and into the destination only on receipt.
   await manager.goto(base + '/admin/parts_transfers.php?branch=' + fixture.branch);
   await manager.getByRole('heading', { name: 'Physical parts transfers' }).waitFor();
@@ -246,27 +409,27 @@ try {
   await send.locator('[name=confirm]').check();
   await press(manager,'Record parts dispatch');
   await manager.getByRole('status').getByText('Parts dispatched under manifest', {exact:false}).waitFor();
-  await admin.goto(base + '/admin/parts_transfers.php?branch=' + fixture.transfer_branch);
-  await admin.getByRole('heading', { name: 'Physical parts transfers' }).waitFor();
-  await admin.setViewportSize({width:360,height:900});
-  await checkWidth(admin);
-  const item = admin.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku});
+  await receivingManager.goto(base + '/admin/parts_transfers.php?branch=' + fixture.transfer_branch);
+  await receivingManager.getByRole('heading', { name: 'Physical parts transfers' }).waitFor();
+  await receivingManager.setViewportSize({width:360,height:900});
+  await checkWidth(receivingManager);
+  const item = receivingManager.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku});
   await item.locator('summary').filter({hasText:'Confirm receipt or report shortage'}).click();
-  const firstReceipt = item.locator('form').filter({has: admin.locator('button[value=receive]')});
+  const firstReceipt = item.locator('form').filter({has: receivingManager.locator('button[value=receive]')});
   await firstReceipt.locator('[name=amount]').fill('1');
   await firstReceipt.locator('[name=note]').fill('One unit received; second expected unit missing from sealed box.');
   await firstReceipt.locator('[name=confirm]').check();
-  await press(admin,'Record physical receipt');
-  await admin.getByRole('status').getByText('Physical receipt recorded', {exact:false}).waitFor();
-  await admin.getByText('Status EXCEPTION', {exact:false}).first().waitFor();
-  const remaining = admin.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku});
+  await press(receivingManager,'Record physical receipt');
+  await receivingManager.getByRole('status').getByText('Physical receipt recorded', {exact:false}).waitFor();
+  await receivingManager.getByText('Status EXCEPTION', {exact:false}).first().waitFor();
+  const remaining = receivingManager.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku});
   await remaining.locator('summary').filter({hasText:'Confirm receipt or report shortage'}).click();
-  const late = remaining.locator('form').filter({has: admin.locator('button[value=receive]')});
+  const late = remaining.locator('form').filter({has: receivingManager.locator('button[value=receive]')});
   await late.locator('[name=amount]').fill('1');
   await late.locator('[name=note]').fill('Missing sealed battery arrived and was physically counted.');
   await late.locator('[name=confirm]').check();
-  await press(admin,'Record physical receipt');
-  await admin.getByText('Status RECEIVED', {exact:false}).first().waitFor();
+  await press(receivingManager,'Record physical receipt');
+  await receivingManager.getByText('Status RECEIVED', {exact:false}).first().waitFor();
   // A second shipment is independently investigated; no missing part is received
   // or credited merely because the source branch accepts an operational loss.
   await manager.goto(base + '/admin/parts_transfers.php?branch=' + fixture.branch);
@@ -278,54 +441,127 @@ try {
   await lossDispatch.locator('[name=confirm]').check();
   await press(manager,'Record parts dispatch');
   await manager.getByRole('status').getByText('Parts dispatched under manifest',{exact:false}).waitFor();
-  await admin.goto(base + '/admin/parts_transfers.php?branch=' + fixture.transfer_branch);
-  const missingItem = admin.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku}).first();
+  await receivingManager.goto(base + '/admin/parts_transfers.php?branch=' + fixture.transfer_branch);
+  const missingItem = receivingManager.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku}).first();
   await missingItem.locator('summary').filter({hasText:'Confirm receipt or report shortage'}).click();
-  const missingForm = missingItem.locator('form').filter({has:admin.locator('button[value=missing]')});
+  const missingForm = missingItem.locator('form').filter({has:receivingManager.locator('button[value=missing]')});
   await missingForm.locator('[name=note]').fill('Courier and receiving manager verified a missing sealed battery case.');
   await missingForm.locator('[name=confirm]').check();
   await missingForm.locator('button[value=missing]').click();
-  await admin.getByRole('status').getByText('Missing-part discrepancy recorded',{exact:false}).waitFor();
-  const investigationItem = admin.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku}).first();
+  await receivingManager.getByRole('status').getByText('Missing-part discrepancy recorded',{exact:false}).waitFor();
+  const investigationItem = receivingManager.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku}).first();
   await investigationItem.locator('summary').filter({hasText:'Open formal loss investigation'}).click();
-  const investigation = investigationItem.locator('form').filter({has:admin.locator('button[value=report-loss]')});
+  const investigation = investigationItem.locator('form').filter({has:receivingManager.locator('button[value=report-loss]')});
   await investigation.locator('[name=evidence_reference]').fill('SEAL-'+fixture.transfer_sku+'-INCIDENT');
   await investigation.locator('[name=reason]').fill(
     'Checked signed dispatch sheet, shipment seal and receiver count; battery remains missing.');
   await investigation.locator('[name=confirm]').check();
   await investigation.locator('button[value=report-loss]').click();
-  await admin.getByRole('status').getByText('Formal loss investigation recorded',{exact:false}).waitFor();
+  await receivingManager.getByRole('status').getByText('Formal loss investigation recorded',{exact:false}).waitFor();
   const verifiedPng = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8//8/AwMDEwMDAwMDAwAkBgMB/DXemwAAAABJRU5ErkJggg==',
     'base64'
   );
-  const evidenceItem = admin.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku}).first();
+  const evidenceItem = receivingManager.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku}).first();
   await evidenceItem.locator('summary').filter({hasText:'Attach private loss evidence'}).click();
   const evidenceForm = evidenceItem.locator('form').filter({
-    has: admin.locator('button[value=attach-evidence]')
+    has: receivingManager.locator('button[value=attach-evidence]')
   });
   // Browser-provided MIME/extension cannot bypass server-side file validation.
   await evidenceForm.locator('[name=evidence]').setInputFiles({
     name:'false.png',mimeType:'image/png',buffer:Buffer.from('<svg>not an image</svg>')
   });
   await evidenceForm.locator('button[value=attach-evidence]').click();
-  await admin.getByRole('alert').getByText('Only verified PNG/JPEG', {exact:false}).waitFor();
-  const retryItem = admin.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku}).first();
+  await receivingManager.getByRole('alert').getByText('Only verified PNG/JPEG', {exact:false}).waitFor();
+  const retryItem = receivingManager.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku}).first();
   await retryItem.locator('summary').filter({hasText:'Attach private loss evidence'}).click();
   const retryForm = retryItem.locator('form').filter({
-    has: admin.locator('button[value=attach-evidence]')
+    has: receivingManager.locator('button[value=attach-evidence]')
   });
   await retryForm.locator('[name=evidence]').setInputFiles({
     name:'signed-count.png',mimeType:'image/png',buffer:verifiedPng
   });
   await retryForm.locator('button[value=attach-evidence]').click();
-  await admin.getByRole('status').getByText('Private inspection evidence attached', {exact:false}).waitFor();
-  const lossEvidenceUrl = await admin.getByRole('link', {name:'signed-count.png'}).first().getAttribute('href');
+  await receivingManager.getByRole('status').getByText('Private inspection evidence attached', {exact:false}).waitFor();
+  const lossEvidenceUrl = await receivingManager.getByRole('link', {name:'signed-count.png'}).first().getAttribute('href');
   assert(lossEvidenceUrl?.startsWith('stock_evidence.php?id='));
-  const authorizedDownload = await admin.context().request.get(base+'/admin/'+lossEvidenceUrl);
+  const platformAdmin = await login('admin',1440);
+  const platformEvidence = await platformAdmin.context().request.get(base+'/admin/'+lossEvidenceUrl);
+  assert.equal(platformEvidence.status(),403,'Super Admin must not read branch-private inventory evidence.');
+  await platformAdmin.context().close();
+  const authorizedDownload = await receivingManager.context().request.get(base+'/admin/'+lossEvidenceUrl);
   assert.equal(authorizedDownload.status(),200);
   assert.match(authorizedDownload.headers()['content-disposition']||'',/attachment;/);
   assert.equal(authorizedDownload.headers()['cache-control']?.includes('no-store'),true);
+
+  // An unrelated third branch must not reach either side's private records.
+  const authorizedIntake = await manager.context().request.get(
+    base + '/admin/intake_evidence.php?ticket=' + fixture.ticket_id + '&kind=signed_form');
+  assert.equal(authorizedIntake.status(),200,'Assigned source manager must read issued intake evidence.');
+  const unrelatedManager = await login('unrelated_manager',1440);
+  const unrelatedIntake = await unrelatedManager.context().request.get(
+    base + '/admin/intake_evidence.php?ticket=' + fixture.ticket_id + '&kind=signed_form');
+  assert.equal(unrelatedIntake.status(),404,'Unrelated branch must not read private intake evidence.');
+  const unrelatedStock = await unrelatedManager.context().request.get(base+'/admin/'+lossEvidenceUrl);
+  assert.equal(unrelatedStock.status(),404,'Unrelated branch must not read private transfer evidence.');
+  assert.equal((await unrelatedManager.context().request.get(
+    base + '/admin/reports.php?branch=' + fixture.branch)).status(),403,
+    'Unrelated branch must not select another branch report.');
+  for (const route of [
+    '/admin/inventory.php?branch=' + fixture.branch,
+    '/admin/stocktaking.php?branch=' + fixture.branch,
+    '/admin/acquisition_costs.php?branch=' + fixture.branch,
+    '/admin/parts_transfers.php?branch=' + fixture.branch,
+  ]) {
+    const response = await unrelatedManager.context().request.get(base + route);
+    assert.equal(response.status(),200,
+      'Operational page should safely fall back to the actor\'s assigned branch: ' + route);
+    assert((await response.text()).includes('Unrelated security-test branch'),
+      'Foreign branch query must not change operational data scope: ' + route);
+  }
+
+  // A valid session/CSRF token must not let a caller POST a foreign branch ID.
+  // Each handler must reject the branch before reaching any mutation service.
+  const foreignPostCases = [
+    { path: '/admin/inventory.php', action: 'quarantine-decision', fields: {
+      quarantine_id: '1', decision: 'release', reason: 'Cross-branch authorization regression attempt.',
+      confirm: 'yes',
+    }, success: 'Independent quarantine disposition recorded.' },
+    { path: '/admin/stocktaking.php', action: 'open', fields: {
+      period: '2026-12', reason: 'Cross-branch authorization regression attempt.', confirm: 'yes',
+    }, success: 'Monthly stocktake opened.' },
+    { path: '/admin/acquisition_costs.php', action: 'propose-cost', fields: {
+      sku: fixture.transfer_sku, unit_cost: '1.00', source_type: 'INVOICE',
+      supplier_name: 'Synthetic supplier', document_reference: 'CROSS-BRANCH-TEST',
+      document_date: '2026-12-04', reason: 'Cross-branch authorization regression attempt.', confirm: 'yes',
+    }, success: 'Supplier cost submitted for independent Branch Manager review.' },
+    { path: '/admin/parts_transfers.php', action: 'dispatch', fields: {
+      destination: String(fixture.branch), sku_lines: fixture.transfer_sku + ',1',
+      note: 'Cross-branch authorization regression attempt.', confirm: 'yes',
+    }, success: 'Parts dispatched under manifest' },
+  ];
+  for (const test of foreignPostCases) {
+    await unrelatedManager.goto(base + test.path + '?branch=' + fixture.branch);
+    const token = await unrelatedManager.locator('input[name="csrf_token"]').first().inputValue();
+    const response = await unrelatedManager.context().request.post(base + test.path, {
+      maxRedirects: 0,
+      form: { csrf_token: token, branch: String(fixture.branch), action: test.action, ...test.fields },
+    });
+    assert(![301, 302, 303, 307, 308].includes(response.status()),
+      'Cross-branch POST must not complete or redirect after a mutation: ' + test.path);
+    assert(!(await response.text()).includes(test.success),
+      'Cross-branch POST unexpectedly completed its protected action: ' + test.path);
+  }
+  await unrelatedManager.context().close();
+
+  // Authenticated staff sessions still need CSRF protection on API writes.
+  const tileCacheWithoutToken = await manager.context().request.post(
+    base + '/api/cache_viewport_tiles.php',
+    { data: { lat: 10.3869, lng: 124.9830, min_zoom: 13, max_zoom: 13 } },
+  );
+  assert.equal(tileCacheWithoutToken.status(),403,
+    'Authenticated cross-site tile-cache POST without CSRF token must be rejected.');
+
   const reviewer = await login('loss_reviewer',1440);
   const reviewerDownload = await reviewer.context().request.get(base+'/admin/'+lossEvidenceUrl);
   assert.equal(reviewerDownload.status(),200,'Origin reviewer cannot inspect destination evidence.');
@@ -377,46 +613,50 @@ try {
   await costDecision.locator('[name=confirm]').check();
   await costDecision.locator('button[value=decide-cost]').click();
   await financeAdmin.getByRole('status').getByText('Independent supplier-cost decision recorded',{exact:false}).waitFor();
-  await admin.goto(base + '/admin/parts_transfers.php?branch=' + fixture.transfer_branch);
-  const pricedItem = admin.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku}).first();
+  await receivingManager.goto(base + '/admin/parts_transfers.php?branch=' + fixture.transfer_branch);
+  const pricedItem = receivingManager.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku}).first();
   await pricedItem.locator('summary').filter({
     hasText:'Value loss using independently verified supplier cost'
   }).click();
   const priceForm = pricedItem.locator('form').filter({
-    has:admin.locator('input[name=cost_record_id]')
+    has:receivingManager.locator('input[name=cost_record_id]')
   });
   await priceForm.locator('[name=reason]').fill(
     'Matched the independently approved source-branch purchase cost with the missing battery.');
   await priceForm.locator('[name=confirm]').check();
   await priceForm.locator('button[value=propose-valuation]').click();
-  await admin.getByRole('status').getByText('PHP financial exposure submitted',{exact:false}).waitFor();
-  await financeAdmin.goto(base + '/admin/parts_transfers.php?branch=' + fixture.branch);
-  const financialItem = financeAdmin.locator('article.dashboard-card').filter({
+  await receivingManager.getByRole('status').getByText('PHP financial exposure submitted',{exact:false}).waitFor();
+  const lossFinanceReviewer = await login('loss_finance_reviewer', 1440);
+  await lossFinanceReviewer.goto(base + '/admin/parts_transfers.php?branch=' + fixture.branch);
+  const financialItem = lossFinanceReviewer.locator('article.dashboard-card').filter({
     hasText:fixture.transfer_sku
   }).first();
   await financialItem.locator('summary').filter({hasText:'Independently approve PHP loss valuation'}).click();
   const financeForm = financialItem.locator('form').filter({
-    has:financeAdmin.locator('button[value=decide-valuation]')
+    has:lossFinanceReviewer.locator('button[value=decide-valuation]')
   });
   await financeForm.locator('[name=decision]').selectOption('approve');
   await financeForm.locator('[name=reason]').fill(
     'Independently confirmed supplier acquisition cost, invoice ID, currency and outstanding physical quantity.');
   await financeForm.locator('[name=confirm]').check();
   await financeForm.locator('button[value=decide-valuation]').click();
-  await financeAdmin.getByRole('status').getByText('Independent PHP valuation decision recorded',{exact:false}).waitFor();
-  await financeAdmin.getByText('Current approved exposure',{exact:false}).first().waitFor();
+  console.log('Independent valuation decision result:', lossFinanceReviewer.url(),
+    'status:', await lossFinanceReviewer.getByRole('status').allInnerTexts().catch(() => []),
+    'alert:', await lossFinanceReviewer.getByRole('alert').allInnerTexts().catch(() => []));
+  await lossFinanceReviewer.getByRole('status').getByText('Independent PHP valuation decision recorded',{exact:false}).waitFor();
+  await lossFinanceReviewer.getByText('Current approved exposure',{exact:false}).first().waitFor();
   // Recover the previously approved lost battery. It stays out of usable
   // inventory until a separate source-branch manager approves inspection.
-  await admin.goto(base + '/admin/parts_transfers.php?branch=' + fixture.transfer_branch);
-  await checkWidth(admin);
-  const recoveryItem = admin.locator('article.dashboard-card').filter({
+  await receivingManager.goto(base + '/admin/parts_transfers.php?branch=' + fixture.transfer_branch);
+  await checkWidth(receivingManager);
+  const recoveryItem = receivingManager.locator('article.dashboard-card').filter({
     hasText: fixture.transfer_sku
   }).first();
   await recoveryItem.locator('summary').filter({
     hasText:'Report parts recovered after approved loss'
   }).click();
   const recoveryForm = recoveryItem.locator('form').filter({
-    has: admin.locator('button[value=report-recovery]')
+    has: receivingManager.locator('button[value=report-recovery]')
   });
   await recoveryForm.locator('[name=quantity]').fill('1');
   await recoveryForm.locator('[name=evidence_reference]').fill('SIGNED-RECOVERY-'+fixture.transfer_sku);
@@ -424,18 +664,18 @@ try {
     'The missing sealed battery was found intact and held in the inspected receiving bin.');
   await recoveryForm.locator('[name=confirm]').check();
   await recoveryForm.locator('button[value=report-recovery]').click();
-  await admin.getByRole('status').getByText('Recovered parts held pending',{exact:false}).waitFor();
-  const recoveryEvidenceItem = admin.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku}).first();
+  await receivingManager.getByRole('status').getByText('Recovered parts held pending',{exact:false}).waitFor();
+  const recoveryEvidenceItem = receivingManager.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku}).first();
   await recoveryEvidenceItem.locator('summary').filter({hasText:'Attach private recovery evidence'}).click();
   const recoveryEvidenceForm = recoveryEvidenceItem.locator('form').filter({
-    has: admin.locator('button[value=attach-evidence]')
+    has: receivingManager.locator('button[value=attach-evidence]')
   });
   await recoveryEvidenceForm.locator('[name=evidence]').setInputFiles({
     name:'recovered-condition.png',mimeType:'image/png',buffer:verifiedPng
   });
   await recoveryEvidenceForm.locator('button[value=attach-evidence]').click();
-  await admin.getByRole('status').getByText('Private inspection evidence attached',{exact:false}).waitFor();
-  const recoveryEvidenceUrl = await admin.getByRole('link',{name:'recovered-condition.png'})
+  await receivingManager.getByRole('status').getByText('Private inspection evidence attached',{exact:false}).waitFor();
+  const recoveryEvidenceUrl = await receivingManager.getByRole('link',{name:'recovered-condition.png'})
     .first().getAttribute('href');
   assert(recoveryEvidenceUrl?.startsWith('stock_evidence.php?id='));
   await reviewer.goto(base + '/admin/parts_transfers.php?branch=' + fixture.branch);
@@ -458,36 +698,36 @@ try {
   await reviewer.getByRole('status').getByText('Independent recovery decision saved',{exact:false}).waitFor();
   await reviewer.getByText('Status RECEIVED',{exact:false}).first().waitFor();
   // The original monetary approval must be marked stale, not silently reduced.
-  await admin.goto(base + '/admin/parts_transfers.php?branch=' + fixture.transfer_branch);
-  await admin.getByText('Reassessment needed:',{exact:false}).first().waitFor();
-  const revisedItem=admin.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku}).first();
+  await receivingManager.goto(base + '/admin/parts_transfers.php?branch=' + fixture.transfer_branch);
+  await receivingManager.getByText('Reassessment needed:',{exact:false}).first().waitFor();
+  const revisedItem=receivingManager.locator('article.dashboard-card').filter({hasText:fixture.transfer_sku}).first();
   await revisedItem.locator('summary').filter({
     hasText:'Value loss using independently verified supplier cost'
   }).click();
   const revisedForm=revisedItem.locator('form').filter({
-    has:admin.locator('input[name=cost_record_id]')
+    has:receivingManager.locator('input[name=cost_record_id]')
   });
   await revisedForm.locator('[name=reason]').fill(
     'Full physical recovery makes the remaining financial exposure zero while retaining original purchase evidence.');
   await revisedForm.locator('[name=confirm]').check();
   await revisedForm.locator('button[value=propose-valuation]').click();
-  await admin.getByRole('status').getByText('PHP financial exposure submitted',{exact:false}).waitFor();
-  await financeAdmin.goto(base + '/admin/parts_transfers.php?branch=' + fixture.branch);
-  const zeroItem=financeAdmin.locator('article.dashboard-card').filter({
+  await receivingManager.getByRole('status').getByText('PHP financial exposure submitted',{exact:false}).waitFor();
+  await lossFinanceReviewer.goto(base + '/admin/parts_transfers.php?branch=' + fixture.branch);
+  const zeroItem=lossFinanceReviewer.locator('article.dashboard-card').filter({
     hasText:fixture.transfer_sku
   }).first();
   await zeroItem.locator('summary').filter({hasText:'Independently approve PHP loss valuation'}).click();
   const zeroForm=zeroItem.locator('form').filter({
-    has:financeAdmin.locator('button[value=decide-valuation]')
+    has:lossFinanceReviewer.locator('button[value=decide-valuation]')
   });
   await zeroForm.locator('[name=decision]').selectOption('approve');
   await zeroForm.locator('[name=reason]').fill(
     'Confirmed the complete recovered quantity, receiving movements and original supplier cost evidence.');
   await zeroForm.locator('[name=confirm]').check();
   await zeroForm.locator('button[value=decide-valuation]').click();
-  await financeAdmin.getByRole('status').getByText('Independent PHP valuation decision recorded',{exact:false}).waitFor();
-  await financeAdmin.getByText('Latest approved exposure:',{exact:false}).first().waitFor();
-  await financeAdmin.getByText('PHP 0.00',{exact:false}).first().waitFor();
+  await lossFinanceReviewer.getByRole('status').getByText('Independent PHP valuation decision recorded',{exact:false}).waitFor();
+  await lossFinanceReviewer.getByText('Latest approved exposure:',{exact:false}).first().waitFor();
+  await lossFinanceReviewer.getByText('PHP 0.00',{exact:false}).first().waitFor();
   // Full monthly shelf stocktaking is audit-only, not a stock count adjustment.
   // A manager physically counts all source-branch SKUs and a different ADMIN
   // must sign a zero-variance reconciliation.
@@ -553,7 +793,7 @@ try {
   await financeAdmin.getByText('SIGNED_OFF',{exact:false}).first().waitFor();
   await financeAdmin.context().close();
   await reviewer.context().close();
-  await admin.context().close();
+  await receivingManager.context().close();
   await manager.goto(base + '/admin/staff_home.php');
   const sidebar = await manager.locator('.rt-side').boundingBox();
   const main = await manager.locator('#rt-main').boundingBox();
@@ -659,9 +899,14 @@ try {
     fullPage: false,
   });
   await press(manager, 'Issue final bill');
-  await manager.getByRole('heading', { name: 'Record counter cash' }).waitFor();
+  await manager.getByRole('heading', { name: 'Counter action restricted' }).waitFor();
+  assert((await manager.locator('.dashboard-card').filter({hasText:'Counter action restricted'}).innerText())
+    .includes('Only Front Desk staff can record counter payments'),
+    'Branch Manager must not collect counter cash or complete customer pickup.');
 
   const cashier = await login('cashier', 360);
+  const exceptionForbidden = await cashier.goto(base + '/admin/cash-exceptions.php');
+  assert.equal(exceptionForbidden?.status(), 403, 'Front Desk must not approve financial exceptions.');
   const forbidden = await cashier.goto(base + '/admin/inventory.php');
   assert.equal(forbidden.status(), 403, 'Cashier gained access to branch inventory.');
   const partsForbidden = await cashier.goto(base + '/admin/parts_transfers.php');

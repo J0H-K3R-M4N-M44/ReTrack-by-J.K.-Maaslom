@@ -50,6 +50,16 @@ function migrationPending(PDO $pdo): array
         )
         ->fetchColumn();
     $missing = $missing || !str_contains((string) $role, "'CASHIER'");
+    $canonicalRolesMissing = false;
+    foreach (['SUPER_ADMIN', 'BRANCH_MANAGER', 'FRONT_DESK'] as $canonicalRole) {
+        if (!str_contains((string) $role, "'" . $canonicalRole . "'")) {
+            $canonicalRolesMissing = true;
+            break;
+        }
+    }
+    if ($canonicalRolesMissing) {
+        $pending[] = 'role_model_compatibility.sql';
+    }
     $unique = $pdo
         ->query(
             "SELECT COUNT(*) FROM (SELECT INDEX_NAME FROM information_schema.STATISTICS
@@ -76,11 +86,23 @@ function migrationPending(PDO $pdo): array
     if (!migrationHasTable($pdo, 'staff_activity_reads')) {
         $pending[] = 'staff_activity.sql';
     }
+    $auditGuards = $pdo->prepare(
+        'SELECT COUNT(*) FROM information_schema.TRIGGERS
+         WHERE TRIGGER_SCHEMA = DATABASE()
+           AND TRIGGER_NAME IN (?, ?)',
+    );
+    $auditGuards->execute(['trg_audit_events_no_update', 'trg_audit_events_no_delete']);
+    if ((int) $auditGuards->fetchColumn() !== 2) {
+        $pending[] = 'audit_events_append_only.sql';
+    }
     if (!migrationHasTable($pdo, 'repair_qa_reviews')) {
         $pending[] = 'repair_qa.sql';
     }
     if (!migrationHasTable($pdo, 'repair_bill_changes')) {
         $pending[] = 'bill_corrections.sql';
+    }
+    if (!migrationHasTable($pdo, 'repair_bill_exception_requests')) {
+        $pending[] = 'financial_exception_approvals.sql';
     }
     if (!migrationHasTable($pdo, 'stock_reservations') ||
         !migrationHasColumn($pdo, 'repair_quote_items', 'tracks_branch_stock')) {
@@ -155,7 +177,7 @@ function migrationPending(PDO $pdo): array
 function migrationPrintStatus(array $pending): void
 {
     foreach (
-        ['password_reset.sql', 'staff_workspace.sql', 'payment_handover.sql', 'staff_activity.sql', 'repair_qa.sql', 'bill_corrections.sql', 'stock_reservations.sql', 'stock_quarantine.sql', 'stock_approvals.sql', 'stock_transfer_losses.sql', 'stock_transfer_recoveries.sql', 'stock_transfer_evidence.sql', 'stock_transfer_loss_valuations.sql', 'part_acquisition_cost_records.sql', 'inventory_stocktaking.sql', 'repair_part_requests.sql', 'customer_interactions.sql', 'cod_delivery.sql', 'branch_coordinates.sql', 'courier_locations.sql']
+        ['role_model_compatibility.sql', 'password_reset.sql', 'staff_workspace.sql', 'payment_handover.sql', 'staff_activity.sql', 'audit_events_append_only.sql', 'repair_qa.sql', 'bill_corrections.sql', 'stock_reservations.sql', 'stock_quarantine.sql', 'stock_approvals.sql', 'stock_transfer_losses.sql', 'stock_transfer_recoveries.sql', 'stock_transfer_evidence.sql', 'stock_transfer_loss_valuations.sql', 'part_acquisition_cost_records.sql', 'inventory_stocktaking.sql', 'repair_part_requests.sql', 'customer_interactions.sql', 'customer_request_categories.sql', 'cod_delivery.sql', 'branch_coordinates.sql', 'courier_locations.sql']
         as $filename
     ) {
         echo (in_array($filename, $pending, true) ? '[pending] ' : '[ready]   ') . $filename . "\n";

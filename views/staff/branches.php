@@ -91,7 +91,7 @@ require __DIR__ . '/../workspace/navigation.php';
     <section class="dashboard-card staff-directory" aria-labelledby="branch-list-heading">
         <h2 id="branch-list-heading">Branches</h2>
         <p>Branch records are retained for historical tickets and audit records. Deactivation is blocked while open tickets or active staff assignments remain.</p>
-        <div class="staff-table-wrap">
+        <div class="staff-table-wrap" tabindex="0" aria-label="Branch directory, scroll horizontally on small screens" style="max-width:100%; overflow-x:auto; overflow-y:hidden">
             <table class="staff-table">
                 <thead><tr><th scope="col">Branch</th><th scope="col">Contact</th><th scope="col">Active staff</th><th scope="col">Open tickets</th><th scope="col">State</th><th scope="col">Actions</th></tr></thead>
                 <tbody>
@@ -132,10 +132,10 @@ require __DIR__ . '/../workspace/navigation.php';
     ?>
     <section class="dashboard-card branch-map-section" aria-labelledby="branch-map-heading">
         <h2 id="branch-map-heading">Branch map</h2>
-        <p>All branches with verified coordinates appear together on Google Maps. Select a marker for branch details or open its directions in Google Maps.</p>
+        <p>All branches with verified coordinates appear together on an interactive map. Select a marker for branch details, or open directions in Google Maps.</p>
         <?php if ($mappedBranches): ?>
             <div id="branch-shared-map" class="branch-shared-map" role="region"
-                 aria-label="Google map of repair branches"
+                 aria-label="Interactive map of repair branches"
                  data-api-key="<?= h($googleMapsApiKey) ?>"
                  data-branch-count="<?= count($mappedBranches) ?>">
                 <p class="branch-map-fallback" role="status">Google Maps is not configured. Use the branch links below to open locations and directions.</p>
@@ -177,7 +177,10 @@ require __DIR__ . '/../workspace/navigation.php';
                         icon: window.RepairTrackMap.createPin(branch.active ? 'branch' : 'inactive', branch.code),
                     })
                         .addTo(inst.map)
-                        .bindPopup(`<strong>${branch.name} (${branch.code})</strong><br>${branch.address || 'Address not provided'}<br>${branch.active ? 'Active branch' : 'Inactive branch'}`);
+                        .bindPopup(window.RepairTrackMap.createPopup(
+                            `${branch.name} (${branch.code})`,
+                            [branch.address || 'Address not provided', branch.active ? 'Active branch' : 'Inactive branch'],
+                        ));
                 });
 
                 if (branches.length > 1) {

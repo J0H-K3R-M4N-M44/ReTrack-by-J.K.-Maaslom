@@ -34,6 +34,8 @@ $fixture = json_decode(
     JSON_THROW_ON_ERROR,
 );
 $manager = $fixture['accounts']['MANAGER'];
+$pdo->prepare("UPDATE users SET role='BRANCH_MANAGER' WHERE user_id=?")->execute([$manager['user_id']]);
+$manager['role'] = 'BRANCH_MANAGER';
 $tech = $fixture['accounts']['TECHNICIAN'];
 $device = consoleDevice($pdo, $manager, $fixture['device']);
 $ticketId = (int) $device['ticket_id'];
@@ -738,4 +740,5 @@ file_put_contents(
         'device_count' => count($multiDeviceView['devices']) + 1, // Include the browser-only decision device seeded above.
     ]),
 );
-echo "PASS: public privacy, access revocation, estimate boundaries, multi-device grouping, long updates, role/branch boundaries and pagination.\n";
+$pdo->prepare("UPDATE users SET role='MANAGER' WHERE user_id=?")->execute([$manager['user_id']]);
+echo "PASS: public privacy, canonical Branch Manager tracking access, revocation, estimate boundaries, multi-device grouping, long updates, role/branch boundaries and pagination.\n";

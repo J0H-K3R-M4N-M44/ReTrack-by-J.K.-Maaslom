@@ -17,9 +17,8 @@ $rtRowsTitle = '';
 $rtRowsNote = '';
 $rtEmptyText = 'There are no matching records in your assigned scope.';
 
-switch ($role) {
-    case 'MANAGER':
-    case 'ADMIN':
+switch ($canonicalRole) {
+    case RT_ROLE_BRANCH_MANAGER:
         $rtCards = [
             [
                 'label' => 'Open repairs',
@@ -61,8 +60,7 @@ switch ($role) {
         $rtEmptyText = 'No active repairs are currently listed in your assigned branches.';
         break;
 
-    case 'INTAKE_AGENT':
-    case 'CASHIER':
+    case RT_ROLE_FRONT_DESK:
         $rtCards = [
             [
                 'label' => 'My saved intake drafts',
@@ -72,13 +70,6 @@ switch ($role) {
                 'icon' => 'drafts',
             ],
             [
-                'label' => 'Open repairs',
-                'value' => $rtActiveTotal,
-                'note' => 'Issued devices in assigned branches',
-                'tip' => 'Counts open issued devices in the branches assigned to your account.',
-                'icon' => 'repairs',
-            ],
-            [
                 'label' => 'Non-draft bill records',
                 'value' => $rtCashTotal,
                 'note' => 'Issued bills in your branch scope',
@@ -86,18 +77,17 @@ switch ($role) {
                 'icon' => 'cash',
             ],
             [
-                'label' => 'Ready for pickup',
-                'value' => $rtStatusTotal('READY_FOR_PICKUP'),
-                'note' => 'Repair marked ready',
-                'tip' => 'Ready for pickup devices awaiting counter settlement and handover.',
-                'icon' => 'ready',
+                'label' => 'Assigned counter branches',
+                'value' => count($branches),
+                'note' => 'Your authorized branch scope',
+                'tip' => 'Front Desk permissions are limited to the active branch assignments shown here.',
+                'icon' => 'branch',
             ],
         ];
         $rtActions = [
             ['New intake', 'Start a new customer check-in and save a draft.', 'intake_create.php', 'intake'],
             ['Saved drafts', 'Reopen an incomplete intake record.', 'staff_home.php?view=drafts', 'drafts'],
             ['Cash desk', 'Search issued bills and record counter cash.', 'staff_home.php?view=cash', 'cash'],
-            ['Repair queue', 'Check the current stage of issued devices.', 'staff_home.php?view=queue', 'queue'],
         ];
         $rtRows = $overviewDrafts['rows'] ?? [];
         $rtRowsType = 'draft';
@@ -106,7 +96,7 @@ switch ($role) {
         $rtEmptyText = 'No saved intake drafts are waiting for completion.';
         break;
 
-    case 'TECHNICIAN':
+    case RT_ROLE_TECHNICIAN:
         $rtCapacity = technicianActiveLimit();
         $rtRemaining = max(0, $rtCapacity - (int) $activeLoad);
         $rtCards = [
@@ -150,7 +140,7 @@ switch ($role) {
         $rtEmptyText = 'No open devices are currently assigned to you.';
         break;
 
-    case 'COURIER':
+    case RT_ROLE_COURIER:
         $rtOpenTransfers = (int) ($overviewTransfers['total'] ?? 0);
         $rtHistoryTransfers = (int) ($overviewTransferHistory['total'] ?? 0);
         $rtCards = [
@@ -181,7 +171,7 @@ switch ($role) {
         $rtEmptyText = 'No open handovers are currently listed for your assigned branches.';
         break;
 
-    case 'VIEWER':
+    case RT_ROLE_VIEWER:
     default:
         $rtCards = [
             [
@@ -236,6 +226,7 @@ $rtSymbols = [
     'transfers' => 'M4 7h15l-3-3 M20 17H5l3 3',
     'history' => 'M3 12a9 9 0 1 0 3-6.7L3 8 M3 3v5h5 M12 7v5l4 2',
     'cash' => 'M2 5h20v14H2z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0 M5 8h2 M17 16h2',
+    'branch' => 'M3 21h18 M5 21V7l7-4 7 4v14 M9 21v-6h6v6 M8 9h.01 M16 9h.01',
     'queue' => 'M4 5h16 M4 12h16 M4 19h10',
     'board' => 'M3 4h18v16H3z M9 4v16 M15 4v16',
     'handovers' => 'M3 7h18v13H3z M8 7V4h8v3 M8 13h8 M12 10v6',
@@ -286,7 +277,7 @@ $rtSymbols = [
                     </a>
                 <?php endforeach; ?>
             </div>
-            <?php if (in_array($role, ['CASHIER', 'INTAKE_AGENT'], true)): ?>
+            <?php if ($canonicalRole === RT_ROLE_FRONT_DESK): ?>
                 <form class="rt-overview-search" method="get" action="staff_home.php">
                     <input type="hidden" name="view" value="cash">
                     <label for="overview-bill-search">Ticket code, tracking code or bill number
@@ -305,7 +296,7 @@ $rtSymbols = [
                         <h2 id="rt-overview-records"><?= h($rtRowsTitle) ?></h2>
                         <?php if ($rtRowsNote !== ''): ?><p><?= h($rtRowsNote) ?></p><?php endif; ?>
                     </div>
-                    <?php if ($role === 'INTAKE_AGENT'): ?>
+                    <?php if ($canonicalRole === RT_ROLE_FRONT_DESK): ?>
                         <a href="staff_home.php?view=drafts">All drafts</a>
                     <?php elseif ($role === 'COURIER'): ?>
                         <a href="staff_home.php?view=queue">Open manifest</a>
@@ -348,7 +339,7 @@ $rtSymbols = [
             </section>
         <?php endif; ?>
     </div>
-    <?php if (in_array($role, ['ADMIN', 'MANAGER'], true)): ?>
+    <?php if ($canonicalRole === RT_ROLE_BRANCH_MANAGER): ?>
     <section class="rt-overview-section rt-map-panel" aria-labelledby="overview-live-map-heading">
         <div class="rt-map-toolbar">
             <div>
@@ -404,7 +395,7 @@ $rtSymbols = [
             if (!branchMarkers.has(key)) {
               const m = L.marker(pos, { icon: window.RepairTrackMap.createPin('branch', 'B') })
                 .addTo(inst.map)
-                .bindPopup(`<strong>${b.branch_name}</strong><br>${b.branch_code}`);
+                .bindPopup(window.RepairTrackMap.createPopup(b.branch_name, [b.branch_code]));
               branchMarkers.set(key, m);
             }
           });
@@ -418,13 +409,16 @@ $rtSymbols = [
             activeKeys.add(key);
             const pos = [Number(d.latitude), Number(d.longitude)];
             bounds.extend(pos);
-            const html = `<strong>${d.ticket_code}</strong> (${d.run_code})<br>Courier: ${d.courier_name}<br>Updated: ${d.recorded_at_ph || d.recorded_at}`;
+            const popupContent = window.RepairTrackMap.createPopup(`${d.ticket_code} (${d.run_code})`, [
+              `Courier: ${d.courier_name}`,
+              `Updated: ${d.recorded_at_ph || d.recorded_at}`,
+            ]);
             if (markers.has(key)) {
-              markers.get(key).setLatLng(pos).setPopupContent(html);
+              markers.get(key).setLatLng(pos).setPopupContent(popupContent);
             } else {
               const m = L.marker(pos, { icon: window.RepairTrackMap.createPin('courier', 'C') })
                 .addTo(inst.map)
-                .bindPopup(html);
+                .bindPopup(popupContent);
               markers.set(key, m);
             }
           });

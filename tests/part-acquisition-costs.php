@@ -11,13 +11,17 @@ $destination=insertFixture($pdo,'INSERT INTO branches (branch_code,branch_name) 
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
     [$receivingManager['user_id'],$destination]);
 $costAdmin=insertFixture($pdo,"INSERT INTO users (full_name,email,password_hash,role)
-    VALUES (?,?,?,'ADMIN')",['Document review administrator',$run.'-cost-audit@example.test','unused']);
+    VALUES (?,?,?,'MANAGER')",['Document review Branch Manager',$run.'-cost-audit@example.test','unused']);
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
     [$costAdmin,$branch]);
 $financeAdmin=insertFixture($pdo,"INSERT INTO users (full_name,email,password_hash,role)
-    VALUES (?,?,?,'ADMIN')",['Monetary review administrator',$run.'-money-audit@example.test','unused']);
+    VALUES (?,?,?,'MANAGER')",['Monetary review Branch Manager',$run.'-money-audit@example.test','unused']);
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
     [$financeAdmin,$branch]);
+$valuationManager=insertFixture($pdo,"INSERT INTO users (full_name,email,password_hash,role)
+    VALUES (?,?,?,'MANAGER')",['Independent valuation branch manager',$run.'-valuation-manager@example.test','unused']);
+stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
+    [$valuationManager,$branch]);
 $unrelatedBranch=insertFixture($pdo,'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
     [$run.'-COTHER','Unassigned acquisition branch']);
 $outsider=insertFixture($pdo,"INSERT INTO users (full_name,email,password_hash,role)
@@ -67,14 +71,14 @@ expectRefusal(fn()=>partCostPropose($pdo,$sender['user_id'],$branch,$part,
 expectRefusal(fn()=>partCostDecide($pdo,$cashier['user_id'],$first,'approve',$review,true),
     'branch manager');
 expectRefusal(fn()=>partCostDecide($pdo,$receivingManager['user_id'],$first,
-    'approve',$review,true),'administrator');
+    'approve',$review,true),'not assigned');
 expectRefusal(fn()=>partCostDecide($pdo,$sender['user_id'],$first,'approve',$review,true),
-    'administrator');
+    'different Branch Manager');
 expectRefusal(fn()=>partCostDecide($pdo,$outsider,$first,'approve',$review,true),
     'not assigned');
 expectRefusal(fn()=>partCostDecide($pdo,$costAdmin,$first,'approve',$review,false),
     'Confirm');
-// Self-approval by a branch ADMIN is also blocked.
+// Self-approval by the proposing Branch Manager is also blocked.
 partCostDecide($pdo,$costAdmin,$first,'reject',
     'Supplier document is missing the signed receiving confirmation.',true);
 expectRefusal(fn()=>partCostDecide($pdo,$costAdmin,$first,'approve',$review,true),
@@ -82,7 +86,7 @@ expectRefusal(fn()=>partCostDecide($pdo,$costAdmin,$first,'approve',$review,true
 $byAdmin=partCostPropose($pdo,$costAdmin,$branch,$part,
     $costAtFirst,$source,$supplier,'ADMIN-COST-'.$run,$date,$explanation,true);
 expectRefusal(fn()=>partCostDecide($pdo,$costAdmin,$byAdmin,'approve',$review,true),
-    'different administrator');
+    'different Branch Manager');
 partCostDecide($pdo,$financeAdmin,$byAdmin,'approve',$review,true);
 expectResult(stockRun($pdo,'SELECT status FROM part_acquisition_cost_records
     WHERE cost_record_id=?',[$byAdmin])->fetchColumn()==='APPROVED',
@@ -97,9 +101,9 @@ expectRefusal(fn()=>partCostApproved($pdo,$byAdmin,$branch,$otherPart),'Only an 
 expectRefusal(fn()=>partCostApproved($pdo,$first,$branch,$part),'Only an approved');
 expectResult(partCostDesk($pdo,$sender['user_id'],$branch,$sku,1)['total']===2,
     'Per-branch cost history is incomplete.');
-expectRefusal(fn()=>partCostDesk($pdo,$outsider,$branch,'',1),'outside your assigned');
+expectRefusal(fn()=>partCostDesk($pdo,$outsider,$branch,'',1),'unavailable');
 expectRefusal(fn()=>partCostDesk($pdo,$cashier['user_id'],$branch,'',1),
-    'outside your assigned');
+    'unavailable');
 
 // This same approved record must be used by loss valuation, never caller-supplied
 // unit cost, cost basis, or document reference.
@@ -135,8 +139,10 @@ expectResult((int)$v['part_acquisition_cost_id']===$byAdmin &&
     'Loss valuation trusted unverified form values or lost its exact supplier provenance.');
 expectRefusal(fn()=>partsValuationDecide($pdo,$costAdmin,$valuation,'approve',
     'Independent valuation reviewer checked source records, quantity and cost.',true),
-    'different administrator');
-partsValuationDecide($pdo,$financeAdmin,$valuation,'approve',
+    'Branch Manager');
+expectRefusal(fn()=>partsValuationDecide($pdo,$financeAdmin,$valuation,'approve',
+    'Super Admin must not approve branch inventory loss valuations.',true),'Branch Manager');
+partsValuationDecide($pdo,$valuationManager,$valuation,'approve',
     'Independent valuation reviewer verified signed supplier cost and unrecovered quantity.',true);
 expectResult(stockRun($pdo,'SELECT status FROM stock_transfer_loss_valuations
     WHERE valuation_id=?',[$valuation])->fetchColumn()==='APPROVED',
@@ -163,7 +169,7 @@ expectResult($revisedValue['unit_cost_php']==='1300.00' &&
     $revisedValue['exposure_php']==='2600.00' &&
     (int)$revisedValue['part_acquisition_cost_id']===$next,
     'New purchase cost revision did not use exact independent approved record.');
-partsValuationDecide($pdo,$financeAdmin,$revised,'approve',
+partsValuationDecide($pdo,$valuationManager,$revised,'approve',
     'Independently verified revised supplier cost source and still-missing quantity.',true);
 expectRefusal(fn()=>partsValuationPropose($pdo,$receivingManager['user_id'],$loss,
     '2.000','0.01','SUPPLIER_INVOICE','DIFFERENT-'.$run,$explanation,true,$next),

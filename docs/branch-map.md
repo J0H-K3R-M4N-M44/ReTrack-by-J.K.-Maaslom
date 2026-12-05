@@ -1,46 +1,27 @@
-# RepairTrack branch map
+# RepairTrack branch history (historical)
 
-Current release: 2026-11-15. The tested application through Database-Migrations is integrated into main. See [release notes](main-release.md). The branch descriptions below retain the earlier consolidation history; references to main being unchanged describe that earlier milestone.
+This file records the earlier feature-branch consolidation plan. It is **not** the current development workflow or a statement that the listed branches are active release targets.
 
-`Simplified-System` is the integration branch. The category branches below start from the same tested, consolidated application. They are work areas for future changes, not separate applications or completed backend implementations. Existing features depend on shared authentication, database and UI files, so those files remain available in every branch.
+## Current source of truth
 
-| Branch | Feature ownership | Existing sources consolidated | Main files |
-| --- | --- | --- | --- |
-| `Code-Readability-Cleanup` | Shared formatting, comments and code guide | `feature/code-readability-cleanup`, `feature/beginner-readable-code` | `.editorconfig`, `.prettierrc.json`, `docs/code-style.md` |
-| `Access-Accounts` | Login, logout, password recovery, staff access | Access portion of `feature/simple-access-activity` | `app/auth.php`, `app/password_reset.php`, auth pages in `admin/`, `js/login.js`, `js/trans.js` |
-| `Home-Content` | Public homepage content, preparation guidance and FAQs | Current public landing page | `index.php`, `css/landing.css`, `js/landing.js` |
-| `Intake-Tracking` | Customers, intake drafts, device tracking | `feature/simple-intake-tracking` | `app/intake/`, `admin/intake_create.php`, `views/intake/`, `js/intake-wizard.js` |
-| `Repair-Operations` | Diagnostics, assignments, repair stages, parts requests, testing | Repair portion of `feature/simple-repair-custody` | Workflow functions in `Demo-System: demo-prototype/app.js`; PHP implementation remains planned |
-| `Branches-Logistics` | Branch locations, transfers, pickup, delivery and custody | `feature/sogod-branch-maps`; custody portion of `feature/simple-repair-custody` | `Demo-System: demo-prototype/branch-maps.js`, logistics and transfer functions in `Demo-System: demo-prototype/app.js` |
-| `Payments-Inventory` | Quotes, bills, cash, refunds, COD and stock | `feature/simple-quotes-cash` | Finance, quote and stock functions in `Demo-System: demo-prototype/app.js` |
-| `Notifications-History` | Alerts, conversation visibility and activity history | `feature/repair-alert-delivery`; activity portion of `feature/simple-access-activity` | `Demo-System: demo-prototype/ticket-alerts.js`, `Demo-System: demo-prototype/demo-email.php`, history and message functions in `Demo-System: demo-prototype/app.js` |
-| `Dashboards-Reports` | Staff overview, summaries and reporting | `feature/simple-reports` | `app/dashboard_data.php`, `admin/dashboard.php`, demo report functions |
-| `Simplified-System` | Integrates tested category work and shared foundation | All above plus `feature/simple-foundation` and the prior `System-Consolidation` baseline | Whole application; `docs/current-vs-simplified.md` |
+The current integrity-review work is on the existing branch:
 
-## What the audit found
+- Branch: integrity-review-2026-12-04
+- Project status: [current system status](current-system-status.md)
+- Approved roles: [role permissions and workflows](role-permissions-and-workflows.md)
+- Security limitations: [security controls and limitations](security-limitations.md)
+- CI/release controls: [CI integrity and release acceptance](ci-integrity-and-release-acceptance.md)
 
-The five `feature/simple-*` branches other than foundation had the same commit as `Simplified-System` and `System-Consolidation`. They contained no separate feature implementation to extract. The maps commit was already an ancestor of alerts, and alerts was already an ancestor of the latest readability cleanup. Re-merging those ancestors would not add any code.
+Do not use the historical category-branch instructions below to create or switch branches for current work. Continue on the existing authorized working branch unless the project owner explicitly changes that instruction.
 
-The earlier readability branch diverged by one formatting commit. Its 24 changed PHP/JavaScript files were checked against their common ancestor and had equivalent parsed logic. Where its formatting conflicts with the newer cleanup, the newer cleanup wins. The separate foundation branch contributes the current-versus-planned-system document. The consolidation commit preserves both divergent branches in its parent history.
+## Historical consolidation context
 
-The original `feature/` branches are legacy references, retained until they can be removed using an authenticated branch-management interface. Use the names in the table for new work. `System-Consolidation` remains a historical baseline. `main` remains unchanged.
+Earlier project work used category names such as Access-Accounts, Intake-Tracking, Repair-Operations, Branches-Logistics, Payments-Inventory, Notifications-History and Dashboards-Reports. Those names describe the former planning layout, not independent production applications or guaranteed feature-complete backends.
 
-## Working rules
+The standalone Demo-System and prototype material were separated from the PHP application during earlier consolidation. Old references to main being unchanged, Simplified-System being the integration branch, or feature branches being the required next work area are historical and must not be interpreted as current branch guidance.
 
-1. Choose the category for the behavior being changed. Shared files may serve more than one category.
-2. Use the settings from `Code-Readability-Cleanup`: four spaces in PHP; two in JavaScript, CSS and HTML; expanded function bodies and useful comments.
-3. Test the changed workflow and format the affected files before merging into `Simplified-System`.
-4. Bring tested shared changes back into category branches as needed. Avoid maintaining different copies of authentication or the schema.
-5. Review database changes separately. This consolidation does not change tables, columns or stored data.
+Legacy branches and prototype history may remain in GitHub. This document does not authorize deleting, renaming, merging or rewriting any branch. Branch cleanup requires explicit repository authorization and a verified preservation review.
 
-The current PHP backend supports shared staff authentication, branch-scoped administrator staff management, dashboard queries, one-device draft intake and ticket issuance. The fuller repair, cash and logistics workflows remain demonstrations. A category name does not mean its production backend is finished.
+## Current rule
 
-
-
-## Staff consoles and quick intake update
-
-The shared tested update belongs to Dashboards-Reports (staff consoles/admin summaries), Repair-Operations (assignments/progress) and Intake-Tracking (menu-driven intake and intake-role permissions). These category branches share this integration point because the permissions and console links depend on the same code. Main remains unchanged. See [staff consoles](staff-consoles.md).
-
-## Demo separation and legacy cleanup
-
-Demo-System preserves the standalone prototype and expanded console seeder. The demo-prototype directory has been removed from Simplified-System; existing small SQL fixtures remain for regression tests. Main is unchanged. The requested System-Consolidation and feature/* reference deletion remains pending authenticated GitHub write access. Their heads are already ancestors of Simplified-System. See [cleanup commands](branch-cleanup.md).
+Make changes only on the existing integrity-review-2026-12-04 branch for this work. Do not create additional branches. Do not merge or deploy.

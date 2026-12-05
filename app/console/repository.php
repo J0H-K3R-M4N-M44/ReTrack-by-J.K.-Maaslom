@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../dashboard_data.php';
+require_once __DIR__ . '/../authorization/policy.php';
 require_once __DIR__ . '/workspace.php';
 require_once __DIR__ . '/../intake/repository.php';
 
@@ -9,6 +10,14 @@ require_once __DIR__ . '/../inventory/reservations.php';
 
 function consoleScope(array $user): array
 {
+    $role = (string) ($user['role'] ?? '');
+    if (!rtRoleHasCapability($role, 'branch.operations.view') &&
+        !rtRoleHasCapability($role, 'branch.readonly.view') &&
+        !rtRoleHasCapability($role, 'repair.queue.manage') &&
+        !rtRoleHasCapability($role, 'repair.assigned.view') &&
+        !rtRoleHasCapability($role, 'delivery.assigned.view')) {
+        throw new DomainException('Your role cannot access branch operational records.');
+    }
     $sql = "t.record_stage = 'ISSUED' AND EXISTS (
         SELECT 1 FROM user_branch_assignments a JOIN branches b ON b.branch_id = a.branch_id
         WHERE a.user_id = ? AND b.is_active = 1 AND a.branch_id = t.accountable_branch_id)";
@@ -16,12 +25,28 @@ function consoleScope(array $user): array
     if ($user['role'] === 'TECHNICIAN') {
         $sql .= ' AND d.assigned_technician_id = ?';
         $params[] = (int) $user['user_id'];
+    } elseif (rtRoleHasCapability((string) $user['role'], 'delivery.assigned.view')) {
+        // Courier workspace rows are limited to tickets with a run currently assigned to this courier.
+        $sql .= " AND EXISTS (
+            SELECT 1 FROM delivery_runs courier_run
+            WHERE courier_run.ticket_id = t.ticket_id
+                AND courier_run.courier_user_id = ?
+                AND courier_run.run_status IN ('ASSIGNED','DISPATCHED','IN_PROGRESS','COMPLETED','RETURNED')
+        )";
+        $params[] = (int) $user['user_id'];
     }
     return [$sql, $params];
 }
 
 function consoleDevices(PDO $pdo, array $user, array $input): array
 {
+    $role = (string) ($user['role'] ?? '');
+    if (!rtRoleHasCapability($role, 'repair.queue.manage') &&
+        !rtRoleHasCapability($role, 'repair.assigned.view') &&
+        !rtRoleHasCapability($role, 'branch.readonly.view') &&
+        !rtRoleHasCapability($role, 'delivery.assigned.view')) {
+        throw new DomainException('Your role cannot view the repair queue.');
+    }
     [$scope, $params] = consoleScope($user);
     $scope .=
         consoleView($user, $input) === 'history'
@@ -63,7 +88,9 @@ function consoleDevices(PDO $pdo, array $user, array $input): array
 function consoleDevice(PDO $pdo, array $user, int $id, bool $lock = false): array
 {
     if (
-        !in_array($user['role'], ['ADMIN', 'MANAGER', 'TECHNICIAN', 'INTAKE_AGENT', 'CASHIER', 'VIEWER'], true)
+        !rtRoleHasCapability((string) $user['role'], 'repair.queue.manage') &&
+        !rtRoleHasCapability((string) $user['role'], 'repair.assigned.view') &&
+        !rtRoleHasCapability((string) $user['role'], 'branch.readonly.view')
     ) {
         throw new DomainException('This role cannot open repair details.');
     }
@@ -89,6 +116,11 @@ function consoleDevice(PDO $pdo, array $user, int $id, bool $lock = false): arra
 function consoleVersion(array $device): string
 {
     return hash('sha256', json_encode($device, JSON_THROW_ON_ERROR));
+}
+
+function consoleCanAssignTechnicians(array $user): bool
+{
+    return rtRoleHasCapability((string) ($user['role'] ?? ''), 'repair.assign');
 }
 
 function consoleTechnicians(PDO $pdo, int $branchId): array
@@ -141,7 +173,7 @@ function consoleSave(PDO $pdo, int $actorId, int $id, string $version, array $in
             throw new DomainException('This repair is closed.');
         }
         $action = requestText($input, 'action');
-        if ($action === 'assign' && in_array($user['role'], ['ADMIN', 'MANAGER'], true)) {
+        if ($action === 'assign' && rtRoleHasCapability((string) $user['role'], 'repair.assign')) {
             $raw = requestText($input, 'technician');
             if (!ctype_digit($raw)) {
                 throw new DomainException('Choose a technician.');
@@ -164,7 +196,7 @@ function consoleSave(PDO $pdo, int $actorId, int $id, string $version, array $in
                 'UPDATE ticket_devices SET assigned_technician_id = ? WHERE ticket_device_id = ?',
             )->execute([(int) $raw, $id]);
             $details = ['assigned_technician_id' => (int) $raw];
-        } elseif ($action === 'progress' && $user['role'] === 'TECHNICIAN') {
+        } elseif ($action === 'progress' && rtRoleHasCapability((string) $user['role'], 'repair.progress.update')) {
             $status = requestText($input, 'status');
             $note = trim(requestText($input, 'note'));
             $publicMessage = trim(requestText($input, 'public_message'));
@@ -237,7 +269,7 @@ function consoleSave(PDO $pdo, int $actorId, int $id, string $version, array $in
                 )->execute([$publicMessage, $id]);
             }
             $details = ['repair_status' => $status];
-        } elseif ($action === 'qa_review' && in_array($user['role'], ['ADMIN', 'MANAGER'], true)) {
+        } elseif ($action === 'qa_review' && rtRoleHasCapability((string) $user['role'], 'repair.qa.review')) {
             if ($device['repair_status'] !== 'TESTING') {
                 throw new DomainException('Only devices in Testing can receive a QA decision.');
             }
@@ -312,6 +344,11 @@ function consoleSave(PDO $pdo, int $actorId, int $id, string $version, array $in
 
 function consoleTransfers(PDO $pdo, array $user, array $input): array
 {
+    // Couriers handle destination-side custody only; Branch Managers retain either-branch visibility.
+    $isCustodyReceiver = rtRoleHasCapability((string) ($user['role'] ?? ''), 'device.transfer.receive');
+    $branchScope = $isCustodyReceiver
+        ? 'a.branch_id = t.to_branch_id'
+        : 'a.branch_id IN (t.from_branch_id, t.to_branch_id)';
     $sql = "SELECT x.device_transfer_item_id, x.item_status, x.sent_condition_note,
         x.receipt_condition_note, t.device_transfer_id, t.transfer_code, t.dispatched_at,
         t.from_branch_id, t.to_branch_id, d.ticket_id, rt.accountable_branch_id,
@@ -322,7 +359,7 @@ function consoleTransfers(PDO $pdo, array $user, array $input): array
         JOIN repair_tickets rt ON rt.ticket_id = d.ticket_id
         JOIN storage_locations l ON l.location_id = x.to_location_id
         WHERE EXISTS (SELECT 1 FROM user_branch_assignments a JOIN branches active ON active.branch_id = a.branch_id
-            WHERE a.user_id = ? AND active.is_active = 1 AND a.branch_id IN (t.from_branch_id, t.to_branch_id))
+            WHERE a.user_id = ? AND active.is_active = 1 AND $branchScope)
         AND t.transfer_code LIKE ? ESCAPE '!'";
     $sql .=
         consoleView($user, $input) === 'history'

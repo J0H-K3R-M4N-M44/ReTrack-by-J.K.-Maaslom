@@ -1,6 +1,18 @@
 (() => {
   if (!window.RepairTrackMap || !window.L) return;
 
+  function popupText(title, detail = '') {
+    const content = document.createElement('div');
+    const heading = document.createElement('strong');
+    heading.textContent = title;
+    content.appendChild(heading);
+    if (detail !== '') {
+      content.appendChild(document.createElement('br'));
+      content.appendChild(document.createTextNode(detail));
+    }
+    return content;
+  }
+
   // 1. Recorded branch location maps
   document.querySelectorAll('.public-location-map[data-map-latitude]').forEach((element) => {
     const lat = Number(element.dataset.mapLatitude);
@@ -19,7 +31,7 @@
       icon: window.RepairTrackMap.createPin('branch', 'B'),
     })
       .addTo(instance.map)
-      .bindPopup(`<strong>${name}</strong><br>${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+      .bindPopup(popupText(name, `${lat.toFixed(5)}, ${lng.toFixed(5)}`));
   });
 
   // 2. Live courier tracking maps
@@ -56,7 +68,7 @@
       icon: window.RepairTrackMap.createPin('branch', 'B'),
     })
       .addTo(map)
-      .bindPopup(`<strong>${branchName}</strong>`);
+      .bindPopup(popupText(branchName));
 
     let courierMarker = null;
     let routeLine = null;
@@ -99,9 +111,10 @@
         } else {
           courierMarker.setLatLng([lat, lng]);
         }
-        courierMarker.bindPopup(
-          `<strong>Courier</strong><br>Updated: ${data.recorded_at_ph || data.recorded_at || 'just now'}`,
-        );
+        courierMarker.bindPopup(popupText(
+          'Courier',
+          `Updated: ${data.recorded_at_ph || data.recorded_at || 'just now'}`,
+        ));
 
         const distKm = window.RepairTrackMap.haversineKm(
           { lat, lng },

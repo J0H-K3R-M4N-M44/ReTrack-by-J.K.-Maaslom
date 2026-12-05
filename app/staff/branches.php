@@ -1,6 +1,19 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../web.php';
+require_once __DIR__ . '/../authorization/policy.php';
+
+function branchRequireGovernance(PDO $pdo, int $actorId, bool $lock = false): void
+{
+    $query = $pdo->prepare(
+        'SELECT role FROM users WHERE user_id=? AND is_active=1' . ($lock ? ' FOR UPDATE' : ''),
+    );
+    $query->execute([$actorId]);
+    $role = (string) ($query->fetchColumn() ?: '');
+    if (!rtRoleHasCapability($role, 'platform.branches.manage')) {
+        throw new DomainException('An active Super Admin is required for global branch governance.');
+    }
+}
 
 function branchReadValues(array $input): array
 {
@@ -63,8 +76,9 @@ function branchValidate(PDO $pdo, array $values, int $editingId = 0): array
     return $errors;
 }
 
-function branchList(PDO $pdo): array
+function branchList(PDO $pdo, int $actorId): array
 {
+    branchRequireGovernance($pdo, $actorId);
     return $pdo->query(
         'SELECT b.branch_id,b.branch_code,b.branch_name,b.address,b.phone,b.email,b.latitude,b.longitude,b.is_active,b.updated_at,
          (SELECT COUNT(*) FROM user_branch_assignments a JOIN users u ON u.user_id=a.user_id
@@ -75,8 +89,9 @@ function branchList(PDO $pdo): array
     )->fetchAll();
 }
 
-function branchLoad(PDO $pdo, int $branchId): array
+function branchLoad(PDO $pdo, int $branchId, int $actorId): array
 {
+    branchRequireGovernance($pdo, $actorId);
     $query = $pdo->prepare('SELECT branch_id,branch_code,branch_name,address,phone,email,latitude,longitude,is_active,updated_at FROM branches WHERE branch_id=?');
     $query->execute([$branchId]);
     $branch = $query->fetch();
@@ -104,11 +119,7 @@ function branchSave(PDO $pdo, int $adminId, int $branchId, string $version, arra
 {
     $pdo->beginTransaction();
     try {
-        $admin = $pdo->prepare("SELECT user_id FROM users WHERE user_id=? AND role='ADMIN' AND is_active=1 FOR UPDATE");
-        $admin->execute([$adminId]);
-        if (!$admin->fetchColumn()) {
-            throw new DomainException('An active administrator is required.');
-        }
+        branchRequireGovernance($pdo, $adminId, true);
         $errors = branchValidate($pdo, $values, $branchId);
         if ($errors) {
             throw new DomainException(implode(' ', $errors));
@@ -127,10 +138,6 @@ function branchSave(PDO $pdo, int $adminId, int $branchId, string $version, arra
             $save = $pdo->prepare('INSERT INTO branches (branch_code,branch_name,address,phone,email,latitude,longitude) VALUES (?,?,?,?,?,?,?)');
             $save->execute([$values['branch_code'],$values['branch_name'],$values['address'] ?: null,$values['phone'] ?: null,$values['email'] ?: null,$values['latitude'] !== '' ? $values['latitude'] : null,$values['longitude'] !== '' ? $values['longitude'] : null]);
             $branchId = (int) $pdo->lastInsertId();
-            $pdo->prepare(
-                "INSERT IGNORE INTO user_branch_assignments (user_id, branch_id, is_default)
-                 SELECT user_id, ?, 0 FROM users WHERE role = 'ADMIN' AND is_active = 1"
-            )->execute([$branchId]);
             $action = 'BRANCH_CREATED';
         }
         $audit = $pdo->prepare(
@@ -154,11 +161,7 @@ function branchSetActive(PDO $pdo, int $adminId, int $branchId, string $version,
 {
     $pdo->beginTransaction();
     try {
-        $admin = $pdo->prepare("SELECT user_id FROM users WHERE user_id=? AND role='ADMIN' AND is_active=1 FOR UPDATE");
-        $admin->execute([$adminId]);
-        if (!$admin->fetchColumn()) {
-            throw new DomainException('An active administrator is required.');
-        }
+        branchRequireGovernance($pdo, $adminId, true);
         $lock = $pdo->prepare('SELECT branch_code,branch_name,address,phone,email,latitude,longitude,is_active,updated_at FROM branches WHERE branch_id=? FOR UPDATE');
         $lock->execute([$branchId]);
         $current = $lock->fetch();
@@ -174,7 +177,7 @@ function branchSetActive(PDO $pdo, int $adminId, int $branchId, string $version,
             $staff = $pdo->prepare(
                 "SELECT COUNT(*) FROM user_branch_assignments a
                  JOIN users u ON u.user_id=a.user_id
-                 WHERE a.branch_id=? AND u.is_active=1 AND u.role <> 'ADMIN'",
+                 WHERE a.branch_id=? AND u.is_active=1 AND u.role NOT IN ('ADMIN','SUPER_ADMIN')",
             );
             $staff->execute([$branchId]);
             if ((int)$staff->fetchColumn() > 0) {

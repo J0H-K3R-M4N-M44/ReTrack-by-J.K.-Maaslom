@@ -9,12 +9,7 @@ require_once __DIR__ . '/stock_ops.php';
  */
 function stocktakeAccess(PDO $pdo, int $actor, int $branch): void
 {
-    $allowed=stockRun($pdo,"SELECT 1 FROM users u
-        JOIN user_branch_assignments a ON a.user_id=u.user_id
-        JOIN branches b ON b.branch_id=a.branch_id
-        WHERE u.user_id=? AND u.is_active=1 AND u.role IN ('ADMIN','MANAGER')
-          AND a.branch_id=? AND b.is_active=1 LIMIT 1",[$actor,$branch])->fetchColumn();
-    if (!$allowed) throw new DomainException('Stocktaking is unavailable outside your active assigned branch.');
+    stockRequireBranchCapability($pdo, $actor, $branch, 'inventory.view');
 }
 
 function stocktakeReason(string $reason): string
@@ -224,21 +219,21 @@ function stocktakeSubmit(PDO $pdo,int $actor,int $id,string $reason,bool $confir
     }
 }
 
-/** Independent ADMIN may either return it for recount or sign off ZERO variance. */
+/** An independent Branch Manager may return the count for recount or sign off zero variance. */
 function stocktakeDecide(PDO $pdo,int $actor,int $id,
     string $decision,string $reason,bool $confirmed): void
 {
     $reason=stocktakeReason($reason);
     if (!$confirmed || !in_array($decision,['signoff','return'],true)) {
-        throw new DomainException('Confirm a separate administrator sign-off or recount return.');
+        throw new DomainException('Confirm a separate Branch Manager sign-off or recount return.');
     }
     $branch=(int)stocktakeLocator($pdo,$id)['branch_id'];
     $pdo->beginTransaction();
     try {
         stockAuthorizeManager($pdo,$actor,$branch);
-        $role=stockRun($pdo,'SELECT role FROM users WHERE user_id=?',[$actor])->fetchColumn();
-        if ($role!=='ADMIN') {
-            throw new DomainException('Only a separate branch administrator may sign off a stocktake.');
+        $role=(string)stockRun($pdo,'SELECT role FROM users WHERE user_id=? AND is_active=1',[$actor])->fetchColumn();
+        if (!rtRoleHasCapability($role,'inventory.exception.approve')) {
+            throw new DomainException('Only a separate Branch Manager with inventory exception approval may sign off a stocktake.');
         }
         $states=$decision==='signoff'?stocktakeLockShelves($pdo,$branch):[];
         $session=stockRun($pdo,'SELECT * FROM inventory_stocktakes
@@ -317,7 +312,11 @@ function stocktakeCancel(PDO $pdo,int $actor,int $id,string $reason,bool $confir
 /** Read-only records; 10 rows/page and last five cycles. Never expose other branches. */
 function stocktakeDesk(PDO $pdo,int $actor,int $branch,int $page=1,int $requestedId=0): array
 {
-    stocktakeAccess($pdo,$actor,$branch);
+    try {
+        stocktakeAccess($pdo,$actor,$branch);
+    } catch (DomainException $error) {
+        throw new DomainException('Stocktaking workspace is unavailable.');
+    }
     $recent=stockRun($pdo,'SELECT stocktake_id,period_ym,status,opened_at,submitted_at,
         signed_at,opened_by_user_id,signed_by_user_id,decision_note
         FROM inventory_stocktakes WHERE branch_id=?

@@ -1,23 +1,51 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../console/repository.php';
+require_once __DIR__ . '/../authorization/policy.php';
 
 require_once __DIR__ . '/../inventory/reservations.php';
 
 function quoteCanPrepare(array $user): bool
 {
-    return in_array($user['role'], ['ADMIN', 'MANAGER', 'TECHNICIAN'], true);
+    $role = (string) ($user['role'] ?? '');
+    return rtRoleHasCapability($role, 'quote.technical.prepare') ||
+        rtRoleHasCapability($role, 'quote.review');
 }
 function quoteCanRecord(array $user): bool
 {
-    return in_array($user['role'], ['ADMIN', 'MANAGER', 'INTAKE_AGENT', 'CASHIER'], true);
+    return rtRoleHasCapability((string) ($user['role'] ?? ''), 'quote.customer_communicate');
 }
 function quoteDevice(PDO $pdo, array $user, int $id, bool $lock = false): array
 {
-    if (!quoteCanPrepare($user) && !quoteCanRecord($user)) {
+    if (quoteCanPrepare($user)) {
+        return consoleDevice($pdo, $user, $id, $lock);
+    }
+    if (!quoteCanRecord($user)) {
         throw new DomainException('Your role cannot access repair quotes.');
     }
-    return consoleDevice($pdo, $user, $id, $lock);
+
+    // Front Desk may record a customer's quote decision, but must not receive
+    // technician-only repair notes, assignment data, custody detail or device internals.
+    $query = $pdo->prepare(
+        "SELECT d.ticket_device_id, d.ticket_id, d.item_code, d.repair_status,
+            d.repair_started_at, t.case_state, t.accountable_branch_id
+        FROM ticket_devices d
+        JOIN repair_tickets t ON t.ticket_id = d.ticket_id
+        JOIN branches b ON b.branch_id = t.accountable_branch_id
+        WHERE d.ticket_device_id = ? AND t.record_stage = 'ISSUED'
+        AND EXISTS (
+            SELECT 1 FROM user_branch_assignments a
+            JOIN branches active ON active.branch_id = a.branch_id
+            WHERE a.user_id = ? AND a.branch_id = t.accountable_branch_id
+                AND active.is_active = 1
+        )" . ($lock ? ' FOR UPDATE' : ''),
+    );
+    $query->execute([$id, (int) ($user['user_id'] ?? 0)]);
+    $device = $query->fetch();
+    if (!$device) {
+        throw new DomainException('Quote unavailable or outside your assigned branch.');
+    }
+    return $device;
 }
 function quoteLatest(PDO $pdo, int $id, bool $lock = false): ?array
 {

@@ -121,11 +121,9 @@ try {
 
   // Branch manager replies through the role-scoped staff workspace.
   await staffPage.goto(base + '/admin/device.php?id=' + fixture.device_id);
-  await staffPage.getByRole('link', { name: 'Open customer interactions' }).click();
-  await staffPage.waitForURL(url =>
-    url.pathname.endsWith('/admin/customer-interactions.php') &&
-    url.searchParams.get('id') === String(fixture.device_id)
-  );
+  const staffInteractionsLink = staffPage.getByRole('link', { name: 'Open customer interactions' });
+  const staffInteractionsTarget = new URL(await staffInteractionsLink.getAttribute('href'), staffPage.url());
+  await staffPage.goto(staffInteractionsTarget.toString());
   await staffPage.getByRole('heading', { name: 'Customer conversations and requests' }).waitFor();
   const staffCancellation = staffPage.locator('.customer-thread-card').filter({
     hasText: 'Please explain the cancellation process'
@@ -142,8 +140,10 @@ try {
     path: site + '/customer-interaction-staff-review.png',
     fullPage: false
   });
-  await staffCancellation.getByRole('button', { name: 'Send reply and save status' }).click();
-  await staffPage.waitForURL(/saved=1/);
+  await Promise.all([
+    staffPage.waitForURL(/saved=1/),
+    staffCancellation.getByRole('button', { name: 'Send reply and save status' }).click(),
+  ]);
   const savedCancellation = staffPage.locator('.customer-thread-card').filter({
     hasText: 'Please explain the cancellation process'
   });
@@ -162,7 +162,9 @@ try {
   technicianPage.on('pageerror', error => browserErrors.push(error.message));
   await login(technicianPage, 'technician');
   await technicianPage.goto(base + '/admin/device.php?id=' + fixture.device_id);
-  await technicianPage.getByRole('link', { name: 'Open customer interactions' }).click();
+  const technicianInteractionsLink = technicianPage.getByRole('link', { name: 'Open customer interactions' });
+  const technicianInteractionsTarget = new URL(await technicianInteractionsLink.getAttribute('href'), technicianPage.url());
+  await technicianPage.goto(technicianInteractionsTarget.toString());
   await technicianPage.getByRole('heading', { name: 'Customer conversations and requests' }).waitFor();
   const technicianConversation = technicianPage.locator('.customer-thread-card').filter({
     hasText: customerMessage
@@ -172,8 +174,10 @@ try {
     'I have checked the device and will update you after the diagnostic test.'
   );
   await technicianConversation.locator('select[name=status]').selectOption('OPEN');
-  await technicianConversation.getByRole('button', { name: 'Send reply and save status' }).click();
-  await technicianPage.waitForURL(/saved=1/);
+  await Promise.all([
+    technicianPage.waitForURL(/saved=1/),
+    technicianConversation.getByRole('button', { name: 'Send reply and save status' }).click(),
+  ]);
   const technicianReplyInStaffView = technicianConversation.getByText(
     'I have checked the device and will update you after the diagnostic test.',
     { exact: true }
@@ -229,6 +233,37 @@ try {
     path: site + '/customer-interaction-customer-reply.png',
     fullPage: false
   });
+
+  // Five customer writes per tracking token are allowed in the 15-minute window.
+  const portalCsrf = await customerPage.locator('input[name=csrf_token]').first().inputValue();
+  const fifthWrite = await customerContext.request.post(base + '/track.php', {
+    maxRedirects: 0,
+    form: {
+      csrf_token: portalCsrf,
+      action: 'create_interaction',
+      device_id: String(fixture.device_id),
+      interaction_type: 'CONVERSATION',
+      subject: '',
+      message: 'Fifth customer message within the test window.',
+      request_category: '',
+    },
+  });
+  assert.equal(fifthWrite.status(), 303, 'Fifth customer write should still be allowed');
+  const sixthWrite = await customerContext.request.post(base + '/track.php', {
+    maxRedirects: 0,
+    form: {
+      csrf_token: portalCsrf,
+      action: 'create_interaction',
+      device_id: String(fixture.device_id),
+      interaction_type: 'CONVERSATION',
+      subject: '',
+      message: 'Sixth customer message should be throttled.',
+      request_category: '',
+    },
+  });
+  assert.equal(sixthWrite.status(), 429, 'Sixth customer write for one tracking token must be throttled');
+  assert.equal(sixthWrite.headers()['retry-after'], '900');
+  assert((await sixthWrite.text()).includes('Too many messages or service requests'));
 
   assert.deepEqual(browserErrors, []);
   console.log(

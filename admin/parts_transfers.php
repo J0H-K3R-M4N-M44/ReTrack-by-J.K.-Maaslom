@@ -5,7 +5,10 @@ require_once __DIR__ . '/../app/intake/repository.php';
 require_once __DIR__ . '/../app/inventory/evidence.php';
 require_once __DIR__ . '/../app/inventory/valuation.php';
 startAppSession();
-$user = requireRoles(['ADMIN','MANAGER']);
+$user = requireAccount();
+if (!rtRoleHasCapability((string) $user['role'], 'inventory.transfer.manage')) {
+    unavailablePage('Parts transfers are available only to an assigned Branch Manager.', 403);
+}
 header('Cache-Control: no-store, private');
 $pdo = getPDO();
 $error = '';
@@ -83,7 +86,7 @@ try {
                 requestText($_POST,'confirm')==='yes',
                 (int)requestText($_POST,'cost_record_id'));
             $_SESSION['parts_transfer_notice'] =
-                'PHP financial exposure submitted for independent source-branch administrator review. No cash or stock changed.';
+                'PHP financial exposure submitted for independent source-branch Branch Manager review. No cash or stock changed.';
         } elseif ($action==='decide-valuation') {
             partsValuationDecide($pdo,(int)$user['user_id'],
                 (int)requestText($_POST,'valuation_id'),requestText($_POST,'decision'),
@@ -189,14 +192,14 @@ $canReceive=$isRecipient && !in_array($item['item_status'],['RECEIVED','CANCELLE
 $canReportLoss=$isRecipient && $item['item_status']==='EXCEPTION' &&
     (int)$item['missing_reported']===1 && !in_array($lossStatus,['PENDING','APPROVED'],true) &&
     (int)$item['initiated_by_user_id']!==(int)$user['user_id'];
-$canDecideLoss=$isOrigin && $lossStatus==='PENDING' &&
+$canDecideLoss=$isOrigin && rtRoleHasCapability((string)$user['role'],'inventory.exception.approve') && $lossStatus==='PENDING' &&
     (int)$item['reported_by_user_id']!==(int)$user['user_id'] &&
     (int)$item['initiated_by_user_id']!==(int)$user['user_id'];
 $recoveryStatus=(string)($item['recovery_status'] ?? '');
 $canReportRecovery=$isRecipient && $lossStatus==='APPROVED' &&
     $item['item_status']==='LOSS_CLOSED' && $recoveryStatus!=='PENDING' &&
     (int)$item['initiated_by_user_id']!==(int)$user['user_id'];
-$canDecideRecovery=$isOrigin && $recoveryStatus==='PENDING' &&
+$canDecideRecovery=$isOrigin && rtRoleHasCapability((string)$user['role'],'inventory.exception.approve') && $recoveryStatus==='PENDING' &&
     (int)$item['initiated_by_user_id']!==(int)$user['user_id'] &&
     (int)$item['reported_by_user_id']!==(int)$user['user_id'] &&
     (int)$item['recovery_reported_by']!==(int)$user['user_id'];
@@ -211,7 +214,7 @@ $hasPendingRecovery=$recoveryStatus==='PENDING';
 $canProposeValuation=$isRecipient && $lossStatus==='APPROVED' &&
     $valuationStatus!=='PENDING' && !$hasPendingRecovery &&
     (int)$item['initiated_by_user_id']!==(int)$user['user_id'];
-$canDecideValuation=$isOrigin && $user['role']==='ADMIN' &&
+$canDecideValuation=$isOrigin && rtRoleHasCapability((string)$user['role'],'inventory.exception.approve') &&
     $valuationStatus==='PENDING' &&
     !in_array((int)$user['user_id'],[
         (int)$item['initiated_by_user_id'],
@@ -337,7 +340,7 @@ purchase-cost register</a> before preparing an attested financial estimate.</p>
 <details><summary>Propose a PHP purchase-cost valuation (manual evidence fallback)</summary>
 <p>Use the verified supplier acquisition cost, not the customer-facing quote price.
 For recovered parts, enter a new revision for the <strong>current</strong> unreceived quantity.
-Only an independent origin-branch ADMIN can approve it. A zero outstanding quantity
+Only an independent origin-branch Branch Manager with inventory exception approval can approve it. A zero outstanding quantity
 can be valued at PHP 0.00 using a documented unit cost.</p>
 <form method="post">
 <input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
@@ -365,7 +368,7 @@ I verified the acquisition-cost source, and this is not a financial posting.</la
 <button name="action" value="propose-valuation" class="secondary-btn">Submit monetary valuation</button>
 </form></details>
 <?php elseif ($valuationStatus==='PENDING' && $isRecipient): ?>
-<p>A monetary valuation is pending independent source-branch administrator review.</p>
+<p>A monetary valuation is pending independent source-branch Branch Manager review.</p>
 <?php elseif ($hasPendingRecovery && $isRecipient): ?>
 <p>Resolve physically held recovery stock before preparing or revising the monetary valuation.</p>
 <?php endif; ?>
@@ -386,11 +389,11 @@ Approval only certifies this monetary estimate; it does not debit cash or post a
 minlength="20" maxlength="500" required
 placeholder="Record invoice or source review, physical count, exclusions and decision."></textarea></label>
 <label><input type="checkbox" name="confirm" value="yes" required>
-I am an independent source-branch administrator and checked the cost and physical-loss evidence.</label>
+I am an independent source-branch Branch Manager and checked the cost and physical-loss evidence.</label>
 <button name="action" value="decide-valuation">Record financial review</button>
 </form></details>
 <?php elseif ($isOrigin && $valuationStatus==='PENDING'): ?>
-<p>Awaiting a separate eligible source-branch administrator for financial review.</p>
+<p>Awaiting a separate eligible source-branch Branch Manager for financial review.</p>
 <?php endif; ?>
 </section>
 <?php endif; ?>

@@ -40,8 +40,13 @@ try {
   const recordedMap = recordedLocation.locator('.public-location-map');
   assert.equal(await recordedMap.getAttribute('data-map-latitude'), '10');
   assert.equal(await recordedMap.getAttribute('data-map-longitude'), '124');
-  assert(await recordedMap.getByRole('status').innerText().then(text => text.includes('Interactive map is unavailable')),
-    'Map fallback must remain readable when no Google Maps key is configured');
+  const mapInitialized = await recordedMap.evaluate(element => element.classList.contains('leaflet-container'));
+  if (mapInitialized) {
+    assert(await recordedMap.isVisible(), 'Recorded branch map should render with the local Leaflet map engine.');
+  } else {
+    assert(await recordedMap.getByRole('status').innerText().then(text => text.includes('Interactive map is unavailable')),
+      'If the local map engine cannot initialize, its readable fallback must remain visible.');
+  }
   assert(await recordedLocation.getByRole('link', { name: 'Get directions to this branch' }).getAttribute('href')
     .then(href => href.includes('google.com/maps/dir/?api=1&destination=')),
     'Recorded branch directions link is missing');
@@ -154,6 +159,11 @@ try {
   await page.screenshot({ path: site + '/public-tracking-timeline-mobile.png', fullPage: false });
   await page.getByRole('button', { name: 'Close tracking' }).click();
   assert(await page.locator('#tracking-code').isVisible());
+  const anonymousTileCache = await context.request.post(url + '/api/cache_viewport_tiles.php', {
+    data: { lat: 10, lng: 124, csrf_token: '' },
+  });
+  assert.equal(anonymousTileCache.status(), 403,
+    'Anonymous customer sessions must not create persistent map tile caches');
   const nojs = await browser.newContext({
     javaScriptEnabled: false,
     viewport: { width: 390, height: 844 },
@@ -170,7 +180,32 @@ try {
   await page.locator('[name=password]').fill(['ConsoleDemo', '2026!'].join(''));
   await page.getByRole('button', { name: 'Login', exact: true }).click();
   await page.waitForURL('**/staff_home.php');
-  await page.getByRole('link', { name: 'Repair queue', exact: true }).click();
+  await page.goto(url + '/admin/deliveries.php');
+  const cacheMap = page.locator('#manager-deliveries-map');
+  assert.equal(await cacheMap.count(), 1, 'Delivery manager map should expose the tile-cache control');
+  const tileCsrf = await cacheMap.getAttribute('data-csrf-token');
+  assert(tileCsrf && tileCsrf.length >= 32, 'Tile-cache request is missing its session CSRF token');
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const response = await context.request.post(url + '/api/cache_viewport_tiles.php', {
+      data: { csrf_token: tileCsrf, lat: 90, lng: 124 },
+    });
+    assert.equal(response.status(), 400, 'Authorized cache requests reach coordinate validation');
+  }
+  const rateLimitedCache = await context.request.post(url + '/api/cache_viewport_tiles.php', {
+    data: { csrf_token: tileCsrf, lat: 90, lng: 124 },
+  });
+  assert.equal(rateLimitedCache.status(), 429, 'Persistent tile-cache requests must be globally rate limited');
+  assert.equal(rateLimitedCache.headers()['retry-after'], '900');
+  await page.goto(url + '/admin/staff_home.php');
+  console.log('Manager workspace role:', await page.locator('.rt-side-user small').innerText());
+  const primaryNavigation = page.locator('.rt-side nav').first();
+  console.log('Manager primary navigation:', await primaryNavigation.innerText());
+  // Use the accessible workspace menu as the deterministic navigation path;
+  // the fixed sidebar may be visually hidden at the runner's effective width.
+  await page.locator('#rt-menu summary').click();
+  const repairQueueLink = page.locator('#rt-menu nav a[href$="view=queue"]');
+  await repairQueueLink.waitFor({ state: 'visible' });
+  await repairQueueLink.click();
   await page.locator('#queue-status').selectOption('DIAGNOSING');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   assert.equal(new URL(page.url()).searchParams.get('status'), 'DIAGNOSING');
@@ -232,7 +267,7 @@ try {
 
   // Verify that actual staff form controls follow the selected theme, not legacy defaults.
   await page.locator('#rt-menu summary').click();
-  await page.locator('[data-rt-setting="theme"]').selectOption('linen');
+  await page.locator('#rt-menu [data-rt-setting="theme"]').selectOption('linen');
   await page.locator('#rt-menu summary').click();
   const themedSearch = await page.locator('#queue-search').evaluate(element => ({
     background: getComputedStyle(element).backgroundColor,
@@ -240,16 +275,16 @@ try {
     border: getComputedStyle(element).borderTopColor,
   }));
   assert.deepEqual(themedSearch, {
-    background: 'rgb(255, 253, 245)',
+    background: 'rgb(255, 251, 235)',
     color: 'rgb(28, 13, 2)',
-    border: 'rgb(120, 53, 15)',
+    border: 'rgb(183, 121, 31)',
   }, 'Staff queue search field does not follow the shared warm design tokens');
   const themedFilter = await page.locator('#queue-status').evaluate(element => ({
     background: getComputedStyle(element).backgroundColor,
     color: getComputedStyle(element).color,
   }));
   assert.deepEqual(themedFilter, {
-    background: 'rgb(255, 253, 245)',
+    background: 'rgb(255, 251, 235)',
     color: 'rgb(28, 13, 2)',
   }, 'Staff queue filter does not follow Linen theme tokens');
 

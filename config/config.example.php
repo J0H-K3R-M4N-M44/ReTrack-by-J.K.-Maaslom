@@ -8,8 +8,18 @@ return [
     'host' => 'localhost',
     'port' => 3306,
     'database' => 'repairtrack',
-    'username' => 'root',
-    'password' => '', // Enter your local MySQL password here.
+    // Web application account: table-level DML only; audit_events must be SELECT/INSERT only.
+    'username' => 'repairtrack_app',
+    'password' => '', // Set a unique password; never use root for web requests.
+
+    // CLI-only schema upgrade account; never use this credential from PHP web routes.
+    'migration_username' => 'repairtrack_migrator',
+    'migration_password' => '',
+
+    // One-time schema bootstrap account used only by tools/setup_db.php.
+    // It needs database-creation rights; keep it separate from both accounts above.
+    'setup_username' => 'repairtrack_setup',
+    'setup_password' => '',
 
     // Use the full site URL including the project folder, with no trailing slash.
     'app_url' => 'http://localhost/ReTrack-by-J.K.-Maaslom',
@@ -26,6 +36,7 @@ return [
     // Private stock investigation attachments (JPEG, PNG, PDF) - outside project/web root.
     // Example on Windows: C:/repairtrack-private/inventory-evidence
     'inventory_evidence_path' => '',
+    'clamav_binary' => 'clamscan', // Required for PDF evidence uploads; install ClamAV on the host.
     // Generate once: php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
     // Keep the generated key unchanged and private; it protects duplicate fingerprints.
     'intake_hmac_key' => '',

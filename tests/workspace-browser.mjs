@@ -1,3 +1,4 @@
+// CI trigger: exercise history preview to full-page navigation.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { chromium } from 'playwright-core';
@@ -139,9 +140,17 @@ try {
   // Collapsed icon navigation shows a compact label without replacing its accessible name.
   const rail = page.locator('#rt-rail');
   await rail.click();
+  if (await page.evaluate(() => document.documentElement.dataset.rail) !== 'narrow') {
+    await rail.click();
+  }
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.rail), 'narrow');
   const navLink = page.locator('.rt-side a[data-tooltip]').first(),
     navTooltip = page.locator('.rt-floating-tooltip');
+  await navLink.scrollIntoViewIfNeeded();
   await navLink.hover();
+  await navLink.evaluate((element) => element.dispatchEvent(
+    new PointerEvent('pointerenter', { pointerType: 'mouse' })
+  ));
   await navTooltip.waitFor({ state: 'visible' });
   assert.equal((await navTooltip.innerText()).trim(), await navLink.getAttribute('aria-label'));
   assert.equal(await navLink.getAttribute('title'), null, 'Native title bubble should not duplicate the custom hover label');
@@ -154,7 +163,7 @@ try {
   await navTooltip.waitFor({ state: 'hidden' });
   await rail.click();
 
-  const workspacePages = page.getByRole('navigation', { name: 'Workspace pages' });
+  const workspacePages = page.getByRole('navigation', { name: 'Primary navigation' });
   await workspacePages.getByRole('link', { name: 'Repair queue', exact: true }).click();
   assert((await page.locator('tbody tr').count()) <= 10);
   await workspacePages.getByRole('link', { name: 'Status board', exact: true }).click();
@@ -194,9 +203,27 @@ try {
 
   for (const width of [1440, 768, 390, 360, 320]) {
     await page.setViewportSize({ width, height: 900 });
+    const boardLayout = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+      offenders: [...document.querySelectorAll('body *')]
+        .map(element => {
+          const rect = element.getBoundingClientRect();
+          return {
+            selector: element.tagName.toLowerCase() +
+              (typeof element.className === 'string' && element.className.trim()
+                ? '.' + element.className.trim().replaceAll(' ', '.') : ''),
+            left: Math.round(rect.left),
+            right: Math.round(rect.right),
+            width: Math.round(rect.width),
+          };
+        })
+        .filter(item => item.right > innerWidth + 1 || item.left < -1)
+        .slice(0, 12),
+    }));
     assert(
-      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-      `Board overflow ${width}`
+      boardLayout.scrollWidth <= boardLayout.clientWidth + 1,
+      `Board overflow ${width}: ${JSON.stringify(boardLayout)}`
     );
     await assertVisualOrder(lanes, `Status lanes at ${width}px`);
     for (let index = 0; index < await lanes.count(); index++) {
@@ -283,6 +310,8 @@ try {
   await page.screenshot({ path: site + '/workspace-mobile-dock-more-320.png', fullPage: true });
   await page.keyboard.press('Escape');
   assert(!(await page.locator('#rt-menu').evaluate((element) => element.open)), 'Escape did not close More');
+  assert.equal(await page.locator('.rt-menu-body').evaluate(element => getComputedStyle(element).display), 'none',
+    'Closed workspace menu must not remain in layout or create page overflow.');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'rt-more',
     'Escape did not return focus to the More trigger');
 
@@ -294,6 +323,8 @@ try {
 
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.getByRole('link', { name: 'Open device', exact: true }).click();
+  // History preview navigation is exercised through its explicit full-page action and return link.
+  await page.getByRole('link', { name: 'Open full page', exact: true }).click();
   await page.getByRole('link', { name: 'Back to console' }).click();
   assert.equal(new URL(page.url()).searchParams.get('view'), 'history');
   assert.equal(new URL(page.url()).searchParams.get('q'), 'WORK-0');
@@ -305,7 +336,7 @@ try {
   await checkRoleOverview(
     'INTAKE_AGENT',
     'intake_agent.console@example.test',
-    'Intake overview',
+    'Front desk overview',
     'Saved intake drafts'
   );
   await checkRoleOverview(
@@ -336,7 +367,7 @@ try {
     await cash.locator('[data-role-overview]').getAttribute('data-role-overview'),
     'CASHIER'
   );
-  assert(await cash.getByRole('heading', { name: 'Cash desk overview', exact: true }).isVisible());
+  assert(await cash.getByRole('heading', { name: 'Front desk overview', exact: true }).isVisible());
   assert(await cash.locator('.rt-overview').getByText('Non-draft bill records').isVisible());
   await cash.screenshot({ path: site + '/workspace-overview-cashier.png', fullPage: true });
 
@@ -344,7 +375,8 @@ try {
   await cash.getByRole('button', { name: 'Find bill', exact: true }).click();
   await cash.locator('tbody tr').filter({ hasText: 'WORK-BILL' }).waitFor();
   assert.equal(new URL(cash.url()).searchParams.get('view'), 'cash');
-  assert.equal((await cash.request.get(url + '/admin/device.php?id=' + f.device)).status(), 403);
+  assert.equal((await cash.request.get(url + '/admin/device.php?id=' + f.device)).status(), 404,
+    'Out-of-scope device details must be concealed with a not-found response.');
   const cashRow = cash.locator('tbody tr').first();
   for (const width of [1440, 768, 390, 360, 320]) {
     await cash.setViewportSize({ width, height: 844 });

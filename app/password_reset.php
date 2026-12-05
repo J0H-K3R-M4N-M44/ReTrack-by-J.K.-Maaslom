@@ -34,38 +34,42 @@ function requestAdminPasswordReset(string $email): void
     }
 
     $pdo = getPDO();
-    $findUser = $pdo->prepare(
-        "SELECT user_id FROM users
-         WHERE email = ? AND is_active = 1
-         LIMIT 1",
-    );
-    $findUser->execute([$email]);
-    $user = $findUser->fetch();
-
-    if (!$user) {
-        return;
-    }
-
-    $userId = (int) $user['user_id'];
-    $recentRequest = $pdo->prepare(
-        'SELECT reset_token_id
-         FROM password_reset_tokens
-         WHERE user_id = ? AND created_at > UTC_TIMESTAMP() - INTERVAL 1 MINUTE
-         LIMIT 1',
-    );
-    $recentRequest->execute([$userId]);
-
-    if ($recentRequest->fetch()) {
-        return;
-    }
-
-    $token = bin2hex(random_bytes(32));
-    $tokenHash = hash('sha256', $token);
-    $now = gmdate('Y-m-d H:i:s');
-    $expiresAt = gmdate('Y-m-d H:i:s', time() + 1800);
-
     $pdo->beginTransaction();
     try {
+        // Serialize requests for one account so concurrent requests cannot invalidate
+        // the link that was just emailed by another request.
+        $findUser = $pdo->prepare(
+            "SELECT user_id FROM users
+             WHERE email = ? AND is_active = 1
+             LIMIT 1 FOR UPDATE",
+        );
+        $findUser->execute([$email]);
+        $user = $findUser->fetch();
+
+        if (!$user) {
+            $pdo->commit();
+            return;
+        }
+
+        $userId = (int) $user['user_id'];
+        $recentRequest = $pdo->prepare(
+            'SELECT reset_token_id
+             FROM password_reset_tokens
+             WHERE user_id = ? AND created_at > UTC_TIMESTAMP() - INTERVAL 1 MINUTE
+             LIMIT 1',
+        );
+        $recentRequest->execute([$userId]);
+
+        if ($recentRequest->fetch()) {
+            $pdo->commit();
+            return;
+        }
+
+        $token = bin2hex(random_bytes(32));
+        $tokenHash = hash('sha256', $token);
+        $now = gmdate('Y-m-d H:i:s');
+        $expiresAt = gmdate('Y-m-d H:i:s', time() + 1800);
+
         $deleteOldTokens = $pdo->prepare(
             'DELETE FROM password_reset_tokens WHERE user_id = ? AND used_at IS NULL',
         );

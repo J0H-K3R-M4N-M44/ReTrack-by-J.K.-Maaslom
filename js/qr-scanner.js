@@ -11,16 +11,34 @@
       btn.addEventListener('click', async () => {
         const modal = document.createElement('div');
         modal.className = 'rt-qr-modal';
-        modal.innerHTML = `
-          <div class="rt-qr-box" role="dialog" aria-modal="true" aria-label="Scan QR code">
-            <div class="rt-qr-head">
-              <strong>Scan tracking QR code</strong>
-              <button type="button" class="secondary-btn" data-qr-close>Close</button>
-            </div>
-            <video playsinline muted autoplay class="rt-qr-video"></video>
-            <p class="rt-qr-status">Point your camera at the RepairTrack QR code...</p>
-          </div>
-        `;
+        const box = document.createElement('div');
+        box.className = 'rt-qr-box';
+        box.setAttribute('role', 'dialog');
+        box.setAttribute('aria-modal', 'true');
+        box.setAttribute('aria-label', 'Scan QR code');
+
+        const header = document.createElement('div');
+        header.className = 'rt-qr-head';
+        const heading = document.createElement('strong');
+        heading.textContent = 'Scan tracking QR code';
+        const closeButton = document.createElement('button');
+        closeButton.type = 'button';
+        closeButton.className = 'secondary-btn';
+        closeButton.dataset.qrClose = '';
+        closeButton.textContent = 'Close';
+        header.append(heading, closeButton);
+
+        const videoElement = document.createElement('video');
+        videoElement.playsInline = true;
+        videoElement.muted = true;
+        videoElement.autoplay = true;
+        videoElement.className = 'rt-qr-video';
+
+        const status = document.createElement('p');
+        status.className = 'rt-qr-status';
+        status.textContent = 'Point your camera at the RepairTrack QR code...';
+        box.append(header, videoElement, status);
+        modal.appendChild(box);
         document.body.appendChild(modal);
 
         const video = modal.querySelector('video');

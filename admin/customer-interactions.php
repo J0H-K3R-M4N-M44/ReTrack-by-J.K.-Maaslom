@@ -6,7 +6,11 @@ require_once __DIR__ . '/../app/console/repository.php';
 require_once __DIR__ . '/../app/customer/interactions.php';
 
 startAppSession();
-$user = requireRoles(['ADMIN', 'MANAGER', 'TECHNICIAN']);
+$user = requireAccount();
+if (!rtRoleHasCapability((string) $user['role'], 'repair.queue.manage') &&
+    !rtRoleHasCapability((string) $user['role'], 'repair.assigned.view')) {
+    unavailablePage('Your role cannot manage customer conversations and requests.', 403);
+}
 header('Cache-Control: no-store, private');
 header('Referrer-Policy: no-referrer');
 

@@ -1,81 +1,57 @@
-# RepairTrack — Windows/XAMPP acceptance and recovery handoff
+# RepairTrack — cross-platform setup and storage notes
 
-**Prepared:** 22 November 2026. **Updated:** 30 November 2026. **Status:** INSTRUCTIONS ONLY — no Windows/XAMPP test or human UAT sign-off has been performed. This document complements the disposable Linux SQL/evidence restore and the [34-case manual UAT checklist](mvp-uat-checklist.md).
+**Updated:** 4 December 2026  
+**Purpose:** Implementation guidance only. This file retains its historical filename so existing links do not break. It is not a Windows/XAMPP acceptance plan, UAT requirement or release gate.
 
-**Exact application build to test:** branch `MVP-Cross-Role-Browser-Evidence-2026-11-29`, application source commit `01e0068c36a89a935ba8a4a9573f9f9a42221984`. Latest full dashboard/public/branch/full-journey CI passed in [run 46350089072](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350089072), and payment/pickup/COD CI passed in [run 46350089086](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46350089086), both at workflow checkpoint `b77f0e0764f4aaabb3f4dcc148a71b55419e2010`. These commits after application source `01e0068c36a89a935ba8a4a9573f9f9a42221984` modify workflow/documentation files only; no PHP, SQL, CSS, JS or browser-test source changed. Test the exact application source commit below. If application code changes, stop and record/review the new SHA before testing.
+## Current source baseline
 
-**Scope for this manual pass:** execute all 34 cases in the UAT checklist across customer intake/portal, technician repair and QA, estimate decisions, cashier/pickup, COD delivery/remittance, role and branch isolation, history/status board, mobile navigation and accessibility. Include role-specific overviews for Manager, Intake Agent, Technician, Courier, Cashier and Viewer; confirm Admin remains on its operations overview. Keep the shell as the reviewed screenshot baseline. Do not add layout redesign requests unless an actual defect blocks a task.
+The current integrity candidate is maintained on `integrity-review-2026-12-04`. Use the current branch head when reviewing source; do not check out the historical November branch or SHA referenced by older versions of this document.
 
-## 1. Prepare an isolated fictional installation
+The latest completed full recovery checkpoint is `22dea07e8ae3512766b27f400cf623a8381d798d`, with a 56-table SQL/private-evidence restore and matching evidence hashes in disposable Linux CI. See [automated recovery evidence](mvp-recovery-rehearsal.md).
 
-Use only a specifically authorized, disposable XAMPP setup. Use fictional device, contact, staff and receipt records only. Record PHP and MySQL versions, Windows version, browser, operator and test start time.
+## Runtime portability
 
-1. Create a **new** folder under `C:\xampp\htdocs\RepairTrack-UAT`, separate from every working project. In Git Bash:
-   ```bash
-   git clone --branch MVP-Cross-Role-Browser-Evidence-2026-11-29 https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom.git /c/xampp/htdocs/RepairTrack-UAT
-   cd /c/xampp/htdocs/RepairTrack-UAT
-   git checkout --detach 01e0068c36a89a935ba8a4a9573f9f9a42221984
-   git rev-parse HEAD
-   ```
-   The last command **must** print `01e0068c36a89a935ba8a4a9573f9f9a42221984`. This is the tested application-source checkpoint; later CI-only/documentation commits are deliberately not included in the local application checkout. Do not test a moving branch head or reuse a real shop database.
-2. Create private folders outside `htdocs`, for example `C:\repairtrack-private-test\intake` and `C:\repairtrack-private-test\inventory`. Give the PHP/Apache account write access. Do not put uploads or backups inside the project or web root.
-3. In MySQL Workbench, create a new empty schema named `repairtrack_test_xampp` and a test-only database user with privileges limited to that schema. Never point this process at an existing `repairtrack` or `repairtrack_test_operator` database.
-4. Open a **temporary copy** of `database/schema.sql` in Workbench. In that copy only, change the initial `CREATE DATABASE IF NOT EXISTS repairtrack` and `USE repairtrack` statements to `repairtrack_test_xampp`; execute the edited copy against the new schema. Do not commit the edited schema. Do not use `tools/setup-db.php` or `tools/setup-db.sh` here: they intentionally require the database name `repairtrack`. Do not run `tools/seed.php`: it also refuses any database other than `repairtrack`.
-5. Copy `config/config.example.php` to ignored `config/config.php`. Set `database` to `repairtrack_test_xampp`, the test-only username/password, `app_url` to `http://localhost/RepairTrack-UAT`, and both private storage paths. Generate a fresh private key:
-   ```bash
-   /c/xampp/php/php.exe -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
-   ```
-   Put the 64-character result in `intake_hmac_key`. Keep it private and stable. Never commit, paste or screenshot it.
-6. In Workbench, add one fictional active branch and three storage locations:
-   ```sql
-   INSERT INTO branches (branch_code, branch_name, address, phone)
-   VALUES ('UAT-SOGOD', 'Sogod UAT Workshop', 'Fictional test address', '09000000000');
-   SET @uat_branch = LAST_INSERT_ID();
-   INSERT INTO storage_locations
-     (branch_id, location_code, location_name, location_type)
-   VALUES
-     (@uat_branch, 'INTAKE', 'Receiving', 'BRANCH_BIN'),
-     (@uat_branch, 'BENCH', 'Repair bench', 'WORKBENCH'),
-     (@uat_branch, 'PICKUP', 'Pickup counter', 'BRANCH_BIN');
-   ```
-   Run this only once on the new empty schema.
-7. In Git Bash, create the first administrator interactively:
-   ```bash
-   cd /c/xampp/htdocs/RepairTrack-UAT
-   /c/xampp/php/php.exe tools/create_admin.php
-   ```
-   Use a fictional email and a unique password of at least 12 characters. The administrator is assigned to active branches already in the schema, which is why the branch is created first.
-8. Start Apache and MySQL in XAMPP. Open `http://localhost/RepairTrack-UAT/admin/login.php`. Sign in, create fictional staff accounts through Staff management, then create fictional intake records through the application. Use the private folders for test uploads. Record errors without passwords, portal PINs, tokens or private images.
+The PHP application uses PHP filesystem and PDO APIs for normal runtime work. Private evidence storage is configured through:
 
-## 2. Human acceptance and accessibility
+- `intake_storage_path`
+- `inventory_evidence_path`
 
-Execute [UAT-01 through UAT-34](mvp-uat-checklist.md). All 34 cases are in scope. UAT-27 through UAT-34 cover the fixed mobile dock, responsive cashier/history records, status-board reading order, role landings, role/branch metric semantics, collapsed icon labels, metric help and theme consistency. Use appropriate role-based accounts and a separate anonymous customer session. For each scenario, record role, test machine/browser, actual result, status (Not run / Pass / Fail / Blocked), redacted screenshot/issue ID, tester and retest result. A CI green check does not count as a human sign-off.
+The sample configuration includes Windows paths such as `C:/repairtrack-private/intake` and `C:/repairtrack-private/inventory-evidence`. PHP accepts forward slashes in Windows paths; the application joins filenames using `DIRECTORY_SEPARATOR` after resolving the configured directory with `realpath()`.
 
-Test touch screens at 320/360/390/768/1440 CSS pixels, keyboard-only Tab/Shift-Tab/Enter/Escape, no-JavaScript where supported, and at least one real screen reader (NVDA on Windows or VoiceOver on mobile). For this phase, verify that collapsed navigation labels do not become the only way to identify a link: the accessible name must remain available to the screen reader even when the visual label is hidden. Include staff mobile More menu, no-JavaScript fallback, customer code/PIN, signed issuance, protected quote/cash forms, and sign-out/back-button behavior.
+The runtime checks that evidence directories exist, are writable, and resolve outside both the project and the document root. Upload handling verifies that the source is a genuine PHP upload, inspects actual MIME/content, limits file size and image dimensions, generates random stored names, and verifies hashes before authorized reads.
 
-**Block acceptance** if identity/branch checks can be bypassed, customer notes leak, issuance bypasses signed evidence, money/stock ledgers disagree, unpaid pickup succeeds, private evidence becomes public, or keyboard access prevents a critical task.
+## Windows-specific permission semantics
 
-## 3. Recovery rehearsal — only with a new destination
+Unix permission modes passed to `chmod()` and `mkdir()` are not equivalent to Windows NTFS ACLs. On Windows, configure the private directories so that:
 
-Before backing up, stop fictional shop activity for a maintenance window: a MySQL consistent snapshot alone does **not** synchronize uploads to independent private evidence folders while uploads continue.
+- The Apache/PHP service identity can read/write only the directories needed by the application.
+- Ordinary local users and unrelated services cannot browse or modify private evidence.
+- Backup operators have only the access required for controlled backups.
+- Neither private directory is under `htdocs` or any other document root.
 
-- Create a new access-controlled backup folder outside the web root. Use a reviewed, version-appropriate `mysqldump` command with `--single-transaction --quick --routines --triggers --events --hex-blob` and an interactive test-only account. Avoid putting database passwords on command lines or in scripts. Validate nonempty output and encoding.
-- Copy both private evidence folders separately; record SHA-256 hashes of each file with a PowerShell command such as `Get-FileHash -Algorithm SHA256 <file>`. Preserve filenames. Keep backups private and encrypted. Back up the original secret HMAC key separately under authorized secret-handling procedures.
-- Confirm that the proposed restore database **does not exist** before attempting anything destructive. Create a uniquely named *new* restore schema, inspect the dump for embedded `CREATE DATABASE` or `USE` statements and rewrite them to that schema before import. **Never restore on top of the source**.
-- Restore the private files to **new** directories outside `htdocs`, and configure a separate copy of the application to use the restored database and folders. Protect the copy of the HMAC key rather than publishing it.
-- Compare source and restored table names/counts, issued and closed tickets, paid bill totals, ticket status events and custody, referenced signature/condition-photo paths, inventory evidence references and SHA-256 hashes. Test HTTP denial of direct private file access.
-- Re-run a customer tracking code/PIN check and role-isolated staff access against only the restored environment, then record the actual elapsed time, errors and approved recovery objectives.
+The application cannot provision or verify NTFS ACLs from repository code. This is an operating-system configuration responsibility, not a reason to block the student project on a separate XAMPP rehearsal.
 
-The latest current-branch disposable CI rehearsal [run 46349738402](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/46349738402), at checkpoint `05af44346f16a7b20b7429874e5841f4bec77013`, restored **56 tables** with matching names/counts, the closed ticket, PHP 3,025 ledger, returned custody, database-linked intake evidence and exact private-file hashes. This is a disposable Linux CI result; it does not prove that an arbitrary Windows machine or an actively used production database can be restored.
+## PHP and database prerequisites
 
-## 4. Human decision register
+Use a supported PHP runtime with the extensions required by the source:
 
-| Gate | Evidence to collect | Current status |
-| --- | --- | --- |
-| UAT sign-off | Actual UAT-01..34 results, named testers and retested blockers | **Not run** |
-| Staff/screen-reader accessibility | Keyboard and screen-reader test notes and screenshots | **Not run** |
-| Windows/XAMPP recovery | Operator log without secrets, SHA-256 comparison, SQL/finance/custody reconciliation, restore duration | **Not run** |
-| Integrate a release candidate | Independent review, all 34 UAT cases dispositioned, Windows/XAMPP smoke + restore sign-off, real screen-reader review, current CI and explicit owner approval | **Pending — do not merge** |
-| Production deployment | Privacy/security, restore policy and maintenance approval | **Not approved** |
+- `pdo_mysql` for MySQL/MariaDB connections.
+- `fileinfo` for evidence MIME inspection.
+- `mbstring` for Unicode validation and string handling.
+- A writable PHP temporary directory for the single-host file-backed attempt limiter.
 
-See [MVP test report](mvp-test-report.md), [accessibility review](mvp-accessibility-review.md), [recovery evidence](mvp-recovery-rehearsal.md), [role-overview and tooltip phase](role-overviews-and-tooltip-interactions.md), and [draft PR #62](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/pull/62). The optional partial-device transfer [PR #55](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/pull/55) remains deferred.
+Use MySQL/MariaDB compatible with the schema and migration SQL. The migration runner requires its separate CLI credential; normal web requests use only the runtime credential. The one-time setup credential is separate again. Never put setup or migration credentials in web-facing configuration served as a static file; keep `config/config.php` ignored and outside public access.
+
+## Single-host throttle boundary
+
+`app/login_throttle.php` stores hashed attempt identities in `sys_get_temp_dir()` and uses `flock()` to serialize updates. This is a single-host limiter. It is not suitable as a distributed rate limiter across multiple web nodes. The code now applies the same limiter to login, staff activation, customer tracking and public password-reset requests. Multi-node hosting would require a shared atomic limiter.
+
+## Not part of this document
+
+- No manual UAT cases are being assigned here.
+- No Windows/XAMPP restore rehearsal is required for project completion.
+- No production host, real customer data, production database or external mail provider was accessed.
+- The Linux CI backup/restore script is a disposable test harness, not a native Windows backup tool.
+- Actual host ACLs, HTTPS termination, mail transport and monitoring are not certified by source review.
+
+For the current verification status, see [automated recovery evidence](mvp-recovery-rehearsal.md) and [application security register](mvp-deployment-security-register.md).

@@ -17,6 +17,10 @@ async function checkInbox(width, paymentsBefore) {
   await page.locator('#password').fill(password);
   await page.getByRole('button', { name: 'Login', exact: true }).click();
   await page.waitForURL('**/staff_home.php');
+  assert.equal(await page.getByRole('link', { name: 'Repair queue', exact: true }).count(), 0,
+    'Front Desk must not be offered a repair queue action.');
+  assert.equal(await page.getByText('Open repairs', { exact: true }).count(), 0,
+    'Front Desk overview must not expose repair queue counts.');
   const activityLink = page.locator('header .rt-unread');
   assert.equal((await activityLink.innerText()).trim(), 'Staff activity');
   await activityLink.click();
