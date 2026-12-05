@@ -91,7 +91,13 @@ try {
     await page.setViewportSize({ width, height: 900 });
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       'Mail outbox overflow at ' + width);
+    if (width === 320) {
+      await page.screenshot({ path: site + '/staff-mail-outbox-mobile.png', fullPage: true });
+    }
   }
+  console.log('PHASE3_MAIL_OUTBOX ' + JSON.stringify({
+    count: outboxCount, empty: outboxCount === 0, disclosureFocused: outboxCount > 0,
+  }));
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.screenshot({ path: site + '/staff-mail-outbox-desktop.png', fullPage: true });
   await page.goto(url + '/admin/dashboard.php');
