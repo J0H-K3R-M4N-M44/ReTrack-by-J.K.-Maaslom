@@ -17,6 +17,7 @@ RepairTrack is a PHP/MySQL student EDP project for managing computer repairs acr
 - [Database privileges, backups and retention](docs/database-privileges-and-retention.md) — least-privilege account baseline and unapproved retention proposal.
 - [Project milestone roadmap](docs/project-milestone-roadmap.md) — outstanding work and sequencing.
 - [EDP scope reconciliation](docs/edp-scope-reconciliation.md) — disposition of optional feature proposals; no feature expansion without an approved requirement.
+- [GUI audit and redesign plan](docs/gui-audit-and-redesign-plan.md) — complete screen inventory, audit method, safeguards and provisional redesign priorities; no interface changes until audit approval.
 
 ## Requirements
 
