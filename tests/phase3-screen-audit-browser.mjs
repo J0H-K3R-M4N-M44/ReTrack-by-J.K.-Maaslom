@@ -95,8 +95,30 @@ try {
     }
     results.push(entry);
   }
+  const authenticatedState = await context.storageState();
+  const plainContext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    javaScriptEnabled: false,
+    storageState: authenticatedState,
+  });
+  await plainContext.route('**/*', route => route.request().url().startsWith(base)
+    ? route.continue() : route.abort());
+  const plainPage = await plainContext.newPage();
+  for (const [name, path] of routes) {
+    const response = await plainPage.goto(base + path);
+    const entry = results.find(item => item.screen === name);
+    if (entry) {
+      entry.noJavaScript = {
+        status: response?.status() ?? null,
+        mainVisible: await plainPage.locator('main').count() > 0,
+        forms: await plainPage.locator('main form').count(),
+        controls: await plainPage.locator('main input, main select, main textarea, main button, main a').count(),
+      };
+    }
+  }
+  await plainContext.close();
   console.log('PHASE3_RESPONSIVE_AUDIT ' + JSON.stringify(results));
-  console.log('PASS: Phase 3 screen walkthrough diagnostics completed; responsive measurements and screenshots captured.');
+  console.log('PASS: Phase 3 screen walkthrough diagnostics completed; responsive, no-JavaScript measurements and screenshots captured.');
   await context.close();
 } finally {
   await browser.close();
