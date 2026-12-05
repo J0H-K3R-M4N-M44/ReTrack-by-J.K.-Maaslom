@@ -157,7 +157,15 @@
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ lat, lng, min_zoom: 13, max_zoom: 15, csrf_token: csrfToken }),
     });
-    return res.json();
+    if (!res.ok) {
+      throw new Error('Map tile cache request failed with HTTP ' + res.status + '.');
+    }
+    const payload = await res.json();
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload) || payload.ok !== true ||
+        !Number.isFinite(Number(payload.total_available)) || !Number.isFinite(Number(payload.downloaded))) {
+      throw new Error('Map tile cache response was invalid.');
+    }
+    return payload;
   }
 
   window.RepairTrackMap = {
