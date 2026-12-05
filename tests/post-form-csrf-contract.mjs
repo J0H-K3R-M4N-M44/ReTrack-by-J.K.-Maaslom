@@ -42,7 +42,7 @@ for (const file of files) {
   for (const match of forms) {
     const form = match[0];
     const openingTag = form.slice(0, form.indexOf('>') + 1);
-    if (!/\bmethod\s*=\s*(?:"post"|'post'|post)\b/i.test(openingTag)) continue;
+    if (!/\bmethod\s*=\s*(?:"post"|'post'|post)(?=\s|>)/i.test(openingTag)) continue;
     postFormCount++;
 
     const hasExplicitTokenField = /name\s*=\s*["']csrf_token["']/i.test(form);
