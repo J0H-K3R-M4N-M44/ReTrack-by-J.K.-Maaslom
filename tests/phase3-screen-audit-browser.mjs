@@ -185,14 +185,24 @@ try {
     }
   }
   results.push({ screen: 'mail-outbox-super-admin', path: '/admin/mail_outbox.php', ...mailOutbox });
-  // Keep the Super Admin session open for the private evidence download check.
+  await adminContext.close();
 
   // Private stock evidence is a download endpoint, not an HTML detail page.
-  // Verify authorized bytes/headers and same-ID cross-branch not-found behavior.
+  // Use its authorized Branch Manager fixture; the existing manager session
+  // belongs to another branch and supplies the cross-branch negative case.
   const evidenceFixture = JSON.parse(fs.readFileSync(
     process.env.RUNNER_TEMP + '/stock-evidence-fixture.json', 'utf8'));
+  const evidenceContext = await browser.newContext();
+  await evidenceContext.route('**/*', route => route.request().url().startsWith(base)
+    ? route.continue() : route.abort());
+  const evidencePage = await evidenceContext.newPage();
+  await evidencePage.goto(base + '/admin/login.php');
+  await evidencePage.locator('#email').fill(evidenceFixture.approver_email);
+  await evidencePage.locator('#password').fill(evidenceFixture.password);
+  await evidencePage.getByRole('button', { name: 'Login', exact: true }).click();
+  await evidencePage.waitForURL('**/staff_home.php');
   const evidenceUrl = base + '/admin/stock_evidence.php?id=' + evidenceFixture.evidence_id;
-  const evidenceResponse = await adminPage.request.get(evidenceUrl);
+  const evidenceResponse = await evidencePage.request.get(evidenceUrl);
   const evidenceHeaders = evidenceResponse.headers();
   assert.equal(evidenceResponse.status(), 200);
   assert.match(evidenceHeaders['content-type'] || '', /^image\/png/);
@@ -200,9 +210,8 @@ try {
   const evidenceBytes = await evidenceResponse.body();
   assert.deepEqual([...evidenceBytes.subarray(0, 8)], [137,80,78,71,13,10,26,10],
     'Authorized evidence download must be the verified PNG.');
+  await evidenceContext.close();
 
-  // The existing Branch Manager session belongs to another branch and must
-  // receive the same not-found response for the known private evidence ID.
   const foreignEvidence = await page.request.get(evidenceUrl);
   assert.equal(foreignEvidence.status(), 404,
     'Foreign-branch direct-ID evidence access must be indistinguishable from not found.');
