@@ -22,7 +22,7 @@
 | # | Phase 1 route | Intended role(s) / boundary | Browser walkthrough evidence | Other evidence / status |
 |---:|---|---|---|---|
 | 1 | `admin/acquisition_costs.php` | BM; SA governance as policy permits | Phase 3 20-route screen sweep (BM): populated screen, screenshots at 390/1440 and six-width measurement | `tests/part-acquisition-costs.php` covers service/data rules. **Rendered screen covered; interaction/role-specific journey partial** |
-| 2 | `admin/activate.php` | TOKEN | `tests/staff-browser.mjs` creates a synthetic staff account, opens its one-time activation URL, submits password confirmation, verifies activation status and logs in as the new account | **Positive token-driven browser flow covered; expired/replayed-token screen states partial** |
+| 2 | `admin/activate.php` | TOKEN | `tests/staff-browser.mjs` creates a synthetic staff account, activates it, logs in, then resubmits the consumed token through the rendered form and captures the invalid/expired/already-used alert | **Success and replay-error browser states covered** |
 | 3 | `admin/activity.php` | Staff activity inbox; CASH specifically exercised | `tests/activity-browser.mjs` at desktop and 360 px | `tests/staff-activity.php`; **CASH browser coverage** |
 | 4 | `admin/audit-history.php` | SA; VIEW denied | `tests/admin-audit-history-browser.mjs` | Search/filter/mobile and Viewer denial; **browser covered** |
 | 5 | `admin/branches.php` | SA; BM denied/limited | `tests/branch-management-browser.mjs` | Invalid coordinates, create/review/map marker and role boundaries; **browser covered** |
@@ -104,7 +104,7 @@ The 35-route reconciliation is complete as a coverage inventory, not as 35 fully
 
 ### Remaining state-specific gaps
 
-1. Activation has a positive one-time-token browser flow, but expired/replayed-token error rendering still needs a dedicated state walkthrough. Acquisition costs, inventory, parts transfers and stocktaking have responsive screen-sweep evidence but still need interaction/dialog walkthroughs for their primary mutations.
+1. Acquisition costs, inventory, parts transfers and stocktaking have responsive screen-sweep evidence but still need interaction/dialog walkthroughs for their primary mutations.
 2. Activation-token flow and account activation expiry/error rendering need a dedicated browser fixture; password reset flow is covered separately.
 3. Cash-exception page needs a positive pending and resolved browser walkthrough rather than relying only on the related payment/COD journeys.
 4. Empty/populated states are representative, not exhaustive for all 35 routes.
