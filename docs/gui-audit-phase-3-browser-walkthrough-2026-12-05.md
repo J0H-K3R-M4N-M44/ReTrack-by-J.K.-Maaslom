@@ -205,7 +205,7 @@ The full Phase 1 inventory of 35 navigable PHP page candidates is now reconciled
 
 - [Phase 3 35-route role coverage matrix](gui-audit-phase-3-route-role-coverage-2026-12-05.md)
 
-The matrix distinguishes full browser journey evidence, Phase 3 responsive screen-sweep evidence, partial coverage, denial-only boundary checks, and routes with service/source tests but no rendered browser walkthrough. It does not inflate a PHP unit test into a visual screen pass. Activation is the only route without a positive browser walkthrough; the stock-evidence route is a binary download endpoint (not an HTML screen) and now has a positive authorized-download plus foreign-branch denial test. The mail outbox has a positive Super Admin screen pass. Additional routes have a screen sweep but still need interaction/dialog journeys.
+The matrix distinguishes full browser journey evidence, Phase 3 responsive screen-sweep evidence, partial coverage, denial-only boundary checks, and routes with service/source tests but no rendered browser walkthrough. It does not inflate a PHP unit test into a visual screen pass. The activation route has a positive token-driven browser flow in tests/staff-browser.mjs; its expired/replayed-token error states remain partial. The stock-evidence route is a binary download endpoint (not an HTML screen) and has a positive authorized-download plus foreign-branch denial test. The mail outbox has a positive Super Admin screen pass. Additional routes have a screen sweep but still need interaction/dialog journeys.
 
 To eliminate the prior missing-resource-ID gap, `tests/staff-consoles.php` now exports the disposable fixture's actual ticket ID and saved intake draft ID alongside its ticket-device ID. New `tests/phase3-resource-screen-audit-browser.mjs` opens the intake issue form, quote detail and ticket receipt with valid synthetic IDs, checks blank required-field validation and no-JavaScript form rendering, measures responsive widths, creates a ticket print PDF, and verifies missing/unknown resource boundaries. The test is wired into the public browser job and its artifact upload.
 
@@ -227,7 +227,7 @@ A proper manual review remains required with at least one desktop screen reader/
 
 ## 13. Current Phase 3 decision
 
-**Phase 3 remains open.** The 35-route coverage reconciliation is complete as an inventory, and valid-ID resource/keyboard browser diagnostics are implemented. Their latest CI rerun must pass before the new checks can be counted as verified. Positive authorized-role interaction/dialog walkthroughs remain open for acquisition costs, cash exceptions, inventory, parts transfers and stocktaking; positive rendered/token walkthrough remains open for activation. Stock evidence is covered as a private download endpoint, not a rendered page. Human visual review of screenshots/PDFs and manual assistive-technology testing also remain outstanding.
+**Phase 3 remains open.** The 35-route coverage reconciliation is complete as an inventory, and valid-ID resource/keyboard browser diagnostics are implemented. Their latest CI rerun must pass before the new checks can be counted as verified. Positive authorized-role interaction/dialog walkthroughs remain open for acquisition costs, cash exceptions, inventory, parts transfers and stocktaking; activation-token success is covered; expired/replayed-token error rendering remains open. Stock evidence is covered as a private download endpoint, not a rendered page. Human visual review of screenshots/PDFs and manual assistive-technology testing also remain outstanding.
 
 No visual redesign, framework/dependency migration, business workflow change, merge or deployment was performed. Phase 7 approval remains mandatory before GUI redesign implementation.
 
@@ -345,7 +345,7 @@ The Phase 3 browser screen job now seeds a private stock-evidence file in the di
 
 The fixture stores only its evidence ID and temporary authorized test credentials under the runner's temporary directory; it is not uploaded as an artifact. The browser test uses existing authenticated sessions for the foreign-branch denial and does not expose production evidence.
 
-The 35-route matrix now marks stock evidence as a covered private-download route (not an HTML page). The activation-token page is the only route still lacking a positive token-driven browser walkthrough.
+The 35-route matrix now marks stock evidence as a covered private-download route (not an HTML page) and activation as covered by the existing positive token-driven browser flow. Expired/replayed activation-token states remain a state-coverage gap.
 
 
 ## 19. Latest full Phase 3 diagnostic checkpoint — 2026-12-05
@@ -370,4 +370,4 @@ The latest public browser job confirms:
 Latest screenshot/print artifact:
 https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47515337694/artifacts/15930941020
 
-The latest code checkpoint is green across required integrity, MVP, PHP shop, staff and demand workflows. Documentation follow-up commits do not change the tested code. Phase 3 remains open for the activation-token positive flow, remaining interaction/dialog and state walkthroughs, and manual assistive-technology review.
+The latest code checkpoint is green across required integrity, MVP, PHP shop, staff and demand workflows. Documentation follow-up commits do not change the tested code. Phase 3 remains open for expired/replayed activation-token states, remaining interaction/dialog and state walkthroughs, and manual assistive-technology review.
