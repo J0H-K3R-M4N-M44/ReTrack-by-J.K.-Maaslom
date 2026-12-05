@@ -1,0 +1,181 @@
+# GUI Audit Phase 2 — Source and Interaction-Path Audit
+
+**Audit branch:** `integrity-review-2026-12-04`  
+**Source checkpoint:** `6b8fe11f2490a1353465f0f9db5e17ca0b7f149e`  
+**Audit date:** 2026-12-05  
+**Status:** Source inspection pass recorded; dynamic negative-case and full rendered-screen verification remain open.  
+**Scope:** Route guards, mutation entry points, service/repository enforcement, branch/resource scope, form contracts, client-side behavior, and existing test evidence. No application behavior was changed by this audit.
+
+## 1. Executive result
+
+The inspected implementation consistently uses a layered security model: route-level account/capability checks, CSRF checks on state-changing routes, and service/repository checks that reload the active actor and/or lock the target resource while verifying branch assignment, ownership, state, or expected version.
+
+The strongest controls observed are:
+- Fresh active-account and role checks at sensitive mutation boundaries.
+- Resource-scoped SQL predicates for repair tickets, bills, delivery runs, transfers, inventory records, and private evidence.
+- Explicit branch assignment checks rather than trusting a submitted branch ID.
+- Transactions and locking reads around high-impact mutations.
+- Optimistic version/snapshot checks on repair drafts, quotes, staff records, branch records, stock counts, and payment records.
+- Maker-checker restrictions for financial exceptions, inventory exceptions, remittance review, and stocktake sign-off.
+- A static route inventory contract and a JavaScript/template output-sink contract.
+
+**No confirmed cross-branch authorization bypass was established in this source inspection.** This is not equivalent to proving that every route/action is safe: the current automated route contract is mostly structural, and complete negative tests for every direct-ID mutation and every individual form are not present as a single exhaustive suite.
+
+## 2. Route and mutation boundary
+
+The Phase 1 inventory identified 32 admin routes, five API endpoints, and three root/public entry points. The existing `tests/route-security-inventory.mjs` independently enumerates the same route sets and asserts that the route inventory has not silently drifted.
+
+The static route contract also:
+- Requires an explicit server-side account/session gate on protected admin routes.
+- Requires CSRF validation to be present in every inventoried state-changing admin route.
+- Requires authenticated account validation and CSRF on the two mutating delivery APIs.
+- Requires staff account reloads on courier-location read APIs.
+- Detects POST/upload handlers and compares them to an explicit mutation inventory.
+- Requires CSRF on public tracking POST actions and keeps map tiles read-only.
+- Checks intake evidence and stock evidence route/service boundaries.
+
+**Limitation:** these are source-presence assertions. They do not parse every HTML form and prove that each submit button reaches the expected handler, nor do they execute every route with missing/invalid CSRF, wrong role, inactive account, stale version, or foreign-branch resource IDs. The route contract is a useful drift detector, not a complete dynamic authorization test.
+
+## 3. State-changing action trace
+
+### 3.1 Authentication, staff, branch and location administration
+
+| Action family | Service boundary and observed control | Remaining verification |
+|---|---|---|
+| Staff create/update/deactivate/invite | `app/staff/repository.php`: actor is reloaded and locked; role/capability and active branch set are checked; Branch Manager scope is constrained; target user is loaded through scoped query; update uses version check; assignment changes are validated; audit event is written in transaction. | Negative tests should attempt cross-branch target IDs, role escalation, changing a user's branch set beyond the manager's own branch, and stale update replay for each action. |
+| Branch create/update/activate/deactivate | `app/staff/branches.php`: active Super Admin governance capability is checked at mutation; record is locked; version hash prevents stale save; deactivation is blocked by open tickets or active staff assignments; audit event is transactional. | Dynamic tests should prove a non-Super-Admin cannot call service methods directly and stale branch forms fail without mutation. |
+| Storage location create | `app/staff/locations.php`: actor is reloaded/locked, `locations.manage` is required, selected branch must be active and assigned, duplicate location code is checked under lock, audit event is transactional. | Add direct service tests for a forged branch ID, inactive branch and duplicate-code race. |
+| Activity mark-read | `app/console/activity.php`: route requires an account and CSRF; activity source is selected by allowed group and user context. | Verify direct activity IDs cannot mark another user's activity read; add negative actor/foreign-ID tests if not already covered. |
+
+### 3.2 Intake, repair lifecycle, quotes and customer interactions
+
+| Action family | Service boundary and observed control | Remaining verification |
+|---|---|---|
+| Intake draft create | `app/intake/repository.php`: active actor and `intake.register` capability are rechecked; selected branch must be among active assigned branches; draft and audit are transactional. | Confirm cross-branch customer/device identifiers cannot be attached to an unauthorized draft. |
+| Intake draft edit | `app/intake/drafts.php`: draft lookup joins active branch and actor assignment; mutation locks draft, checks a derived version, prevents changing original branch, validates entries, and writes audit in transaction. | Test stale version, changed branch assignment during edit, and direct ticket ID from another branch. |
+| Intake issue | `app/intake/issuance.php`: active actor and `intake.issue` are checked in transaction; draft version and validation are repeated; selected location is locked and must belong to the draft branch; duplicate fingerprint is checked; evidence is re-verified; ticket, device, acknowledgment, gate, status and audit records are committed together. | Add failure-injection tests for audit insert/evidence race and direct issue against a foreign branch draft. |
+| Repair device update / assignment / status / QA | `app/console/repository.php`: device lookup is branch-scoped; actor is reloaded/locked; expected version is checked; technician must be active and assigned to accountable branch; state transitions and quote/QA prerequisites are checked; self-QA is rejected; audit/status events are part of the transaction. | Expand negative tests for forged device IDs, foreign technician IDs, self-QA and stale transition replay across every action. |
+| Quote save/review/communication | `app/quotes/repository.php`: device is loaded through active branch assignment; actor is locked/rechecked; quote version is checked; quote changes are restricted by role and repair state; stock parts are resolved against the device's accountable branch; audit event is transactional. | Ensure each quote action has negative direct-ID and stale-version coverage, including branch reassignment between display and submit. |
+| Internal part request create/review/resolve | `app/parts/requests.php`: device lookup is role/branch scoped; actor is reloaded/locked; open repair state is required; request branch must match device accountable branch; request version and workflow state are checked; audit is transactional. | Verify request IDs and device IDs cannot be mixed across branches/tickets, including foreign request IDs on review. |
+| Customer portal conversations/requests | `app/customer/interactions.php`: private tracking token/PIN is validated against ticket; device must belong to the ticket; create/reply/withdraw actions lock conversation/thread and enforce open/pending state; staff response reloads active actor and checks role and resource scope. | Execute wrong-ticket thread IDs, wrong device IDs, expired portal session, replayed withdraw and staff foreign-branch response tests. |
+
+### 3.3 Payments, delivery and remittance
+
+| Action family | Service boundary and observed control | Remaining verification |
+|---|---|---|
+| Final bill issuance | `app/payments/repository.php`: ticket is reloaded through assigned active branch; actor is locked and capability rechecked; ticket/bill/quote/device records are locked; device location must match accountable branch; bill revision and repair prerequisites are validated. | Exercise all foreign ticket IDs and concurrent bill issuance in disposable DB tests. |
+| Counter payment | Same service: bill is reloaded and branch-scoped; actor is locked; request key is bound to bill/amount/actor context; exact retries are idempotent and mismatched reuse is rejected; bill version/balance/active delivery state are checked. | Verify simultaneous exact retries and audit-failure rollback on latest commit; static source alone cannot prove concurrency behavior. |
+| Counter handover | Same service: bill and ticket are reloaded/locked and branch-scoped; paid/open state and handover blockers are checked; active delivery blocks counter pickup. | Add direct foreign bill/ticket and stale handover negative cases. |
+| Financial exception request/decision | Same service: request nonce and bill state are checked; request branch must match accountable branch; pending duplicate is blocked; decision requires assigned Branch Manager, different requester, locked request/bill, current eligibility and audit. | Negative tests needed for foreign request ID, same-user approval, changed bill branch/state and stale concurrent decisions. |
+| Delivery assign/reassign/dispatch/attempt/return/cancel | `app/delivery/repository.php`: ticket/run/bill/device data is locked; manager and courier branch assignments are checked; courier must be active and assigned to ticket branch; only assigned courier can dispatch/record attempts; run/bill/ticket relationships and device completeness/location are rechecked; cancel/return enforce physical custody and state. | Add a table-driven direct-ID matrix for every delivery mutation, wrong-branch manager, wrong courier, inactive branch, stale run state, and ticket/run mismatch. |
+| Courier coordinates | `api/courier_location.php` plus `deliveryLocationAccess()`: POST-only; active staff account; courier capabilities; CSRF; valid coordinates; ticket/run/courier/branch match; run must be dispatched/in progress; response is private/no-store. | Browser/API tests should exercise foreign ticket, foreign run, reassigned courier, inactive branch, malformed JSON and invalid CSRF. |
+| Delivery location reads | `api/get_location.php` and `api/all_courier_locations.php`: GET-only, private/no-store; public lookup requires unexpired tracking session token+PIN; staff lookup requires manager assigned branch or courier's own assigned run; query limits courier view to the authorized run. | Confirm all-courier endpoint cannot be accessed by a courier and cannot leak unassigned branch pins under direct query manipulation. |
+| COD remittance receive/review/resolve | `app/delivery/repository.php`: receiving staff must be assigned Front Desk; remittance is tied to completed run and branch; courier cannot receive own remittance; manager reviewer must be separately assigned and independent; discrepancy reason and physical repayment conditions are enforced. | Add negative tests for wrong branch, courier self-receipt, same cashier/manager review, foreign remittance ID and duplicate resolution. |
+
+### 3.4 Inventory and physical custody
+
+| Action family | Service boundary and observed control | Remaining verification |
+|---|---|---|
+| Stock reserve/install/return/quarantine/release | `app/inventory/reservations.php`: actor active/role checked; stock actions constrained by capability; device accountable branch determines stock branch; manager must have exactly one active assigned branch; technician action is restricted to installation; quote item, bill state, holds, installation and original movement are locked/validated; audit and inventory movements are transactional. | The technician branch/assignment path deserves explicit negative tests for a technician assigned to another branch or not assigned to the device. Confirm direct service invocation cannot bypass device assignment constraints. |
+| Shelf adjustment/quarantine/count decision | `app/inventory/stock_ops.php`: active assigned manager and branch capability checked; expected on-hand and movement snapshot compared; reserved quantities cannot be consumed; count adjustments require independent approval; pending requests and duplicate adjustments are blocked; audit/movement changes are transactional. | Test foreign branch/part IDs, stale movement snapshots, same-user approval, concurrent count/adjustment and audit rollback. |
+| Physical stocktake | `app/inventory/stocktaking.php`: branch scope is checked; open session locks inventory; count uses expected on-hand/reserved/movement snapshot; submission requires opener; approval requires separate assigned manager who did not count; full SKU set and balances are revalidated; cancellation is limited to opener/open session. | Table-driven tests needed for foreign stocktake IDs, branch switching, opener/reviewer/counter conflicts, missing SKU and stale counts. |
+| Parts transfer dispatch/receive | `app/inventory/transfers.php`: origin branch capability and source stock are checked; destination must be active; inventory balances/movements and audit are transactional; receive reloads manifest/item under lock, rejects dispatcher self-receipt, checks expected receipt and outstanding quantity, and blocks unresolved formal loss. | Add direct foreign transfer/item IDs, wrong receiving branch, same-user receipt and concurrent partial receipt cases. |
+| Loss/recovery report and decision | `app/inventory/losses.php`, `recoveries.php`: manifest and line are locked; manager branch and independence are checked; missing/recovery quantities are reconciled; only approved loss can be recovered; stale physical receipt and duplicate pending cases are rejected; stock and audit updates are transactional. | Test cross-branch case IDs, dispatcher self-approval, stale quantities, duplicate recovery, and audit failure rollback. |
+| Parts transfer investigation evidence | `app/inventory/evidence.php`: evidence case is resolved from transfer/exception resource; actor must hold capability at one of the involved branches; case and item state are locked; file is privately staged and verified; evidence count limit enforced; reads re-check authorization, private path and integrity hash. | Add explicit foreign case/file ID and branch-only-one-side tests for every evidence action. |
+| Device custody transfer | `app/console/transfers.php`: actor assignment at origin/destination is checked and locked; dispatch requires source device physically at origin; transfer item and custody event are transactional; receiving staff must be assigned to destination; expected item status/custody/location are rechecked; repair responsibility changes only after all ticket devices are received, no bill is issued, source parts/holds are reconciled, and destination manager is authorized. | Add negative tests for foreign manifest/item IDs, wrong receiving branch, incomplete ticket device set, stale origin and responsibility acceptance without complete physical receipt. |
+
+## 4. POST forms, CSRF, validation and stale-state handling
+
+The route contract confirms CSRF checks are present in the inventoried mutation routes, and inspected view fragments show hidden CSRF fields on payment actions, workspace logout, and delivery forms. Public tracking and API mutations also check CSRF at their entry points.
+
+Observed server-side validation patterns include:
+- Explicit request method checks and 303 post/redirect/get on many admin actions.
+- Request parsing through shared text helpers or typed validation before service calls.
+- Domain-level validation repeated inside service/repository functions rather than trusting HTML constraints.
+- Optimistic version checks for drafts, quotes, staff, branches, bills, stock snapshots and workflow records.
+- Transaction rollback on domain/database errors.
+- User-facing notices/errors rendered through escaped text and status/alert roles on key payment and interaction views.
+
+**Gap:** the current static route test only checks that a route source contains `csrfIsValid`; it does not prove every POST form contains a token, that each form's action maps to the intended handler, or that every action has a useful field-level error state. The form audit should be upgraded to enumerate rendered forms and submit each one with missing/invalid CSRF, invalid input, stale version and foreign resource IDs. Do not rely on `required`, input types, or client validation as security controls.
+
+## 5. Branch filters and direct-ID access
+
+Observed positive source controls:
+- Operational repair device queries use a shared scope predicate based on accountable branch and active assignment.
+- Cash ticket/bill lookups bind the ticket/bill to accountable branch and active assignment.
+- Quote and part-request lookups use the device's accountable branch.
+- Inventory desks validate selected branch against active assignments; mutation services independently recheck branch access.
+- Delivery manager/courier reads and writes use assigned branch and/or courier ownership.
+- Transfer services distinguish physical custody branch from accountable repair branch; receiving custody alone does not grant repair access.
+- Private evidence reads use service-level case/resource authorization and integrity checks.
+- Branch report filters are checked against the user's branch list; reports use role-scoped SQL predicates.
+
+**Direct-ID negative-case gap:** the audit did not execute the complete matrix of Branch A user + Branch B IDs against every GET detail, POST mutation, evidence download, report filter, delivery run, stocktake, transfer, quote, payment and customer conversation endpoint. Existing service tests cover many business workflows, but the static route inventory does not prove this matrix. This is a required pre-close test activity, not a claim of a known vulnerability.
+
+## 6. Tables, charts, dialogs, navigation and page states
+
+Source-level UI evidence observed:
+- Reports use labeled filter forms, summary sections, semantic table markup, a horizontally scrollable daily table region, and pagination navigation.
+- Report charts are server-rendered HTML/CSS bars with text/summary descriptions, not dependent on a charting JavaScript runtime.
+- Payment desk renders explicit status/alert feedback and multiple separate action forms with CSRF fields.
+- Workspace navigation uses semantic navigation landmarks, current-page state, labeled icon links, logout POST forms, and a no-JavaScript page-navigation list.
+- Workspace drawer creates a dialog-like side panel with `aria-modal`, title association, close controls, loading text, toast live region, and fallback to full-page navigation on fetch failure.
+- Delivery map and courier controls are loaded only on the delivery screen and use the local Leaflet asset plus local map integration.
+
+**Remaining UI-state work:** source inspection does not establish that all tables have correct captions/sort semantics, all dialogs trap/restore focus correctly, all empty/error/loading states are reachable and understandable, all pagination retains filters, or that every screen is usable at narrow widths and with assistive technology. Those are reserved for the Phase 3 browser/responsive walkthrough and accessibility evidence.
+
+## 7. JavaScript dependencies and failure behavior
+
+Observed local dependency posture:
+- The map uses locally tracked Leaflet JS/CSS; no runtime dependency on a remote CDN was observed for that map.
+- The delivery map integration handles missing Leaflet/container by not initializing the map, and map requests use a POST endpoint with CSRF for tile caching.
+- The workspace drawer restricts navigation to same-origin URLs, provides a full-page link, and falls back to full-page navigation when fetch/fragment processing fails.
+- Drawer inline script execution is restricted to the delivery page; fetched markup is not treated as a general-purpose arbitrary script execution source.
+- The public tracking page has a separate script path and the output-sink contract checks unsafe JavaScript interpolation and known HTML parsing/dynamic-code sinks.
+- The security output-sink test scans production JavaScript and PHP templates for selected unsafe sinks, and checks contextual escaping in selected templates.
+
+**Known limitations:**
+- The sink test is marker-based and cannot prove the absence of all DOM XSS or unsafe URL construction.
+- Failure handling for every fetch call has not been exercised under offline, timeout, malformed JSON, 401/403/404/429/500, or partial response conditions.
+- No-JavaScript behavior is explicitly supported by workspace navigation; no equivalent proof has yet been collected for every interactive workflow.
+- Leaflet is local but its version/update provenance and third-party license/asset review should remain part of dependency maintenance.
+- The source audit did not establish a complete inventory of all runtime script imports and dead/unused assets.
+
+## 8. Existing automated test reconciliation
+
+The repository has targeted PHP/service and browser tests aligned to several of the audited domains:
+
+| Domain | Existing tests observed | Coverage interpretation |
+|---|---|---|
+| Authorization/session | `authorization-policy.php`, `auth-role-compatibility.php`, `session-cookie-security.php`, `route-security-inventory.mjs` | Policy and route drift contracts; not a complete endpoint/action negative matrix. |
+| Intake/evidence | `admin-intake.php`, `ticket-issuance.php`, `intake-cross-role-fixture.php`, `intake-receipt-browser.mjs`, `intake-issued-public-browser.mjs`, `intake-cross-role-browser.mjs` | Meaningful workflow and role coverage; add direct foreign-ticket/evidence and failure-injection cases. |
+| Repair/quote/parts | `quotes.php`, `repair-part-requests.php`, `device-handovers.php`, corresponding browser tests | Core workflow coverage; not every route action or cross-branch ID permutation. |
+| Payments/delivery | `payment-pickup.php`, `checkout-concurrency.php`, `cod-delivery.php`, payment/COD browser tests | Covers payment and delivery scenarios; re-run and verify concurrency/idempotency and maker-checker failure rollback against this source checkpoint. |
+| Inventory/custody | `parts-transfer.php`, `parts-loss.php`, `parts-recovery.php`, `stocktaking.php`, `stock-pilot.php`, `stock-quarantine.php`, `stock-valuation.php`, `storage-locations.php`, `device-handovers.php` and browser tests | Stronger domain-level coverage exists; expand negative direct-ID/branch assignment cases and audit-failure rollback. |
+| Reporting/audit | `staff-reports.php`, `admin-audit-history.php`, reports/audit browser tests | Report role/branch behavior and UI landmarks are covered in part; complete date/filter/branch direct-request negatives and pagination error states. |
+| Output/UI safety | `security-output-sinks.mjs`, `public-location-map-xss.mjs`, MVP accessibility/browser tests, workspace browser test | Selected sinks and accessible landmarks are guarded; no claim of human WCAG conformance or exhaustive screen reader testing. |
+
+The route and sink tests are contracts that run in CI, but a green static contract is not a substitute for executing the domain tests and browser suites. CI evidence for this audit report's new commit must be checked after the documentation commit.
+
+## 9. Prioritized follow-up work before Phase 2 closure
+
+| Priority | Work item | Required evidence |
+|---|---|---|
+| P0 | Add a reusable direct-ID cross-branch negative test matrix for all sensitive detail/download/mutation routes. | Branch A actor receives denied/not-found result for Branch B resource; no row, audit event, file, or balance mutation occurs. |
+| P0 | Upgrade form contract from route-level CSRF presence to rendered form/action coverage. | Every POST form has CSRF; missing/invalid CSRF is rejected; each action has server-side validation and deterministic error response. |
+| P0 | Re-run payment idempotency, maker-checker, audit-failure rollback and COD/remittance reconciliation tests. | CI results and database assertions at the audited commit. |
+| P1 | Add direct-ID negative cases for delivery runs, stocktakes, inventory transfers/loss/recovery/evidence and staff administration. | Wrong branch, wrong actor, inactive account, stale state and same-actor approval all fail closed. |
+| P1 | Exercise JavaScript network failures and no-JS fallbacks for drawer, delivery map, tracking, intake and report filters. | Browser tests for timeout/offline/malformed/error responses and keyboard/full-page fallback. |
+| P1 | Complete UI behavior review of tables, dialogs, charts, filters and pagination. | Phase 3 per-screen evidence including 320–1440px responsive coverage and keyboard/focus states. |
+| P2 | Finish runtime dependency and asset-use inventory. | Script/CSS references mapped to routes; unused assets identified only with repository-wide reference evidence. |
+
+## 10. Audit boundaries and decision
+
+This report records source evidence and concrete test gaps. It does not claim:
+- Every POST form was dynamically submitted.
+- Every route was tested with foreign branch IDs.
+- Every UI state was browser-rendered or human-reviewed.
+- Production DB grants, storage ACLs, HTTPS/proxy behavior, PDF malware scanning, or deployment configuration were verified.
+- The application is production-ready or WCAG 2.2 AA compliant.
+
+**Phase 2 remains in progress.** The next closure gate is automated negative-case coverage and execution evidence for the gaps above. No GUI redesign, framework migration, dependency addition, feature expansion, merge, or deployment is authorized by this audit.
