@@ -230,3 +230,30 @@ A proper manual review remains required with at least one desktop screen reader/
 **Phase 3 remains open.** The 35-route coverage reconciliation is complete as an inventory, and valid-ID resource/keyboard browser diagnostics are implemented. Their latest CI rerun must pass before the new checks can be counted as verified. Positive authorized-role screen walkthroughs remain open for acquisition costs, activation, cash exceptions, inventory, mail outbox, parts transfers, stock evidence and stocktaking. Human visual review of screenshots/PDFs and manual assistive-technology testing also remain outstanding.
 
 No visual redesign, framework/dependency migration, business workflow change, merge or deployment was performed. Phase 7 approval remains mandatory before GUI redesign implementation.
+
+
+## 14. Human screenshot and report-print review — 2026-12-05
+
+I downloaded and visually inspected the PNG artifact from MVP browser run `47502618817`, including the 390 px and 1440 px route sweep images, and the report screenshot/print artifact from Demand analytics run `47512909000`.
+
+### Screenshot review
+
+- Storage locations at 390 px confirms the mobile card values appear without visible field labels after the table header is hidden. This visually confirms F3-RWD-001.
+- Part requests at 390 px displays a readable empty state and pagination summary. The populated six-column variant is separately covered by `tests/repair-part-requests-browser.mjs`, which asserts the labelled scroll region and keyboard access to the rightmost action.
+- Deliveries at 390 and 1440 px shows the map container rendered with its offline grid and readable “No active deliveries” state. No document-level horizontal overflow was measured. The 390 px full-page screenshot shows the fixed mobile dock overlaying the viewport content at the dock's fixed position; treat this as a scroll/focus usability check, not a confirmed data-loss or clipping defect until focus-scroll behavior is manually verified.
+- Inventory and reports at 390 px retain their filters, status/summary cards, demand details and list/table content without page-level horizontal overflow. The fixed mobile dock also overlays the current viewport at its fixed position in full-page captures; keyboard focus scrolling and actual device behavior should be confirmed.
+- Reports and deliveries at 1440 px have coherent primary hierarchy, controls and content width. The map renders at desktop width.
+- The Phase 3 route sweep's no-JavaScript screenshots were not all separately rendered into images; its status/main/form/control assertions are retained as automated evidence.
+
+### Confirmed print finding
+
+**F3-PRT-001 — Reports print output includes application chrome and breaks across three pages inefficiently.**
+- **Classification:** Confirmed print usability defect; medium priority.
+- **Evidence:** The report browser generated and I inspected `staff-report-print.pdf` from run `47512909000`. It is a three-page A4 PDF for a seven-day report. The fixed left navigation and workspace header are printed; the skip link is visible in the output; the report content is squeezed to the right of the printed sidebar; the status section continues across a page boundary; and page three contains only the remaining daily table rows followed by a large blank area.
+- **Additional computed-style evidence:** no print stylesheet was detected; `.rt-side` remained `display:flex; position:fixed`, `.rt-top` remained sticky, and report filters/pagination remained visible in print media.
+- **Recommendation:** In a future approved GUI batch, add deliberate print rules to hide workspace navigation, skip link, filter controls and pagination; reset fixed/sticky positioning and print colors; keep headings with their content; and avoid splitting the daily table across pages where possible.
+- **No implementation made in Phase 3.**
+
+### Print evidence boundary
+
+The report PDF was visually inspected. Ticket receipt print generation and structural assertions are now included in the new valid-ID Phase 3 resource test, but its updated artifact is still awaiting the current CI rerun. Do not treat ticket print as visually reviewed until that artifact is available and inspected.
