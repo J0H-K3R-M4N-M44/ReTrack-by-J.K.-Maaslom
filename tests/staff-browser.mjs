@@ -139,6 +139,44 @@ try {
   assert((await staff.locator('[role=status]').textContent()).includes('account is active'));
   await login(staff, 'browser.staff@example.test', 'BrowserStaff2026!');
   await staff.waitForURL('**/staff_home.php');
+
+  // Trigger one synthetic password-reset email after confirming the empty
+  // outbox state above. Keep the email body collapsed so its one-time token is
+  // never exposed in screenshots or logs.
+  const resetPage = await page.context().newPage();
+  await resetPage.goto(url + '/admin/forgot_password.php');
+  const resetCsrf = await resetPage.locator('[name=csrf_token]').inputValue();
+  const resetResponse = await resetPage.request.post(url + '/admin/forgot_password.php', {
+    form: { csrf_token: resetCsrf, email: 'browser.staff@example.test' },
+  });
+  assert.equal(resetResponse.status(), 200);
+  assert((await resetResponse.text()).includes('has been requested'));
+  await resetPage.close();
+
+  await page.goto(url + '/admin/mail_outbox.php');
+  await page.getByRole('heading', { name: 'Email outbox' }).waitFor();
+  const populatedOutbox = page.locator('article.console-event');
+  assert(await populatedOutbox.count() >= 1,
+    'A synthetic password reset must populate the Super Admin outbox.');
+  assert((await populatedOutbox.first().innerText()).includes('browser.staff@example.test'),
+    'Populated outbox must show the synthetic recipient.');
+  const populatedDisclosure = populatedOutbox.first().locator('summary');
+  await populatedDisclosure.focus();
+  assert.equal(await populatedDisclosure.evaluate(el => document.activeElement === el), true);
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'Populated mail outbox overflow at ' + width);
+    if (width === 320) {
+      await page.screenshot({ path: site + '/staff-mail-outbox-populated-mobile.png', fullPage: true });
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.screenshot({ path: site + '/staff-mail-outbox-populated-desktop.png', fullPage: true });
+  console.log('PHASE3_MAIL_OUTBOX_POPULATED ' + JSON.stringify({
+    count: await populatedOutbox.count(), recipientVisible: true, disclosureFocused: true,
+  }));
+
   const technicianDeniedRoutes = [
     'acquisition_costs.php','audit-history.php','branches.php','cash-exceptions.php','cash.php',
     'dashboard.php','deliveries.php','intake_create.php',
