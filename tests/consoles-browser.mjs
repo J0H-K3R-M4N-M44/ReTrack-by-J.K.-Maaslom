@@ -31,7 +31,7 @@ try {
   assert(await manager.getByRole('heading', { name: 'Branch overview' }).isVisible());
   const staffResponse = await manager.request.get(url + '/admin/staff.php');
   assert.equal(staffResponse.status(), 200);
-  assert.match(await staffResponse.text(), /<h1>Staff accounts<\\/h1>/);
+  assert((await staffResponse.text()).includes('<h1>Staff accounts</h1>'));
   assert.equal(
     (await manager.request.get(url + '/admin/device.php?id=' + fixture.outside)).status(),
     404
