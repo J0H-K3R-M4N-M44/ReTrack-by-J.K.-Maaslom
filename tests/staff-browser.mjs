@@ -159,19 +159,16 @@ try {
   // Revisit the public token form and submit the same valid-shaped token.
   const activationReplayPage = await pageFor();
   await activationReplayPage.goto(activationURL);
-  const activationReplayCsrf = await activationReplayPage.locator('[name=csrf_token]').inputValue();
   const activationToken = new URL(activationURL).searchParams.get('token');
   assert(activationToken, 'Created activation URL must contain its one-time token.');
-  const activationReplay = await activationReplayPage.request.post(url + '/admin/activate.php', {
-    form: {
-      csrf_token: activationReplayCsrf,
-      token: activationToken,
-      password: 'BrowserStaff2026!',
-      confirm_password: 'BrowserStaff2026!',
-    },
-  });
+  const replayResponsePromise = activationReplayPage.waitForResponse(response =>
+    response.url().includes('/admin/activate.php') && response.request().method() === 'POST');
+  await activationReplayPage.locator('[name=password]').fill('BrowserStaff2026!');
+  await activationReplayPage.locator('[name=confirm_password]').fill('BrowserStaff2026!');
+  await activationReplayPage.getByRole('button', { name: 'Activate account' }).click();
+  const activationReplay = await replayResponsePromise;
   assert.equal(activationReplay.status(), 200);
-  assert((await activationReplay.text()).includes(
+  assert((await activationReplayPage.getByRole('alert').textContent()).includes(
     'This link is invalid, expired, or already used.'
   ), 'A replayed activation token must display its expired/used error state.');
   await activationReplayPage.close();
