@@ -1,7 +1,7 @@
 # GUI Audit Phase 2 — Source and Interaction-Path Audit
 
 **Audit branch:** `integrity-review-2026-12-04`  
-**Source checkpoint:** `8edafdc9580f9fd61bf9e6066227f03c6cc49339`  
+**Source checkpoint:** `b9928164a0e9f9ff464ed0e20629016d2a6b13af`  
 **Audit date:** 2026-12-05  
 **Status:** Source inspection pass recorded; dynamic negative-case and full rendered-screen verification remain open.  
 **Scope:** Route guards, mutation entry points, service/repository enforcement, branch/resource scope, form contracts, client-side behavior, and existing test evidence. No application behavior was changed by this audit.
@@ -207,3 +207,32 @@ The existing domain tests were also sampled against the Phase 2 gaps:
 These are meaningful targeted tests, but they do not constitute the complete cross-branch direct-ID matrix across every route family. Test-by-test coverage mapping, route-level invalid-CSRF execution, and browser/network failure-state coverage remain outstanding.
 
 **CI checkpoint:** Required Integrity CI run `47465994434` for commit `4a27624be563dee524f96ef28820fe88d705ffe7` was superseded/cancelled when the report update triggered a newer push. The first complete attempt on that sequence exposed a defect in the new test's quoted-method regex; this was corrected in commit `8edafdc9580f9fd61bf9e6066227f03c6cc49339`. Required Integrity CI run `47466159583` for that exact corrected commit completed successfully: all five jobs passed, including the static/security contract job that executes `tests/post-form-csrf-contract.mjs`, fresh schema/rollback, disposable auth/session/throttle, migration/idempotency/recovery, and synthetic backup/restore. This is a green CI result for the exact test/source checkpoint, not proof that the remaining dynamic Phase 2 gaps are closed.
+
+
+## 10. Dynamic authorization and mutation regression expansion — 2026-12-05
+
+The following focused negative tests were added to existing disposable-database suites. They exercise service boundaries with known foreign-branch IDs rather than relying only on route-source text.
+
+| Mutation family | Added dynamic case | Verification checkpoint |
+|---|---|---|
+| Stocktaking | A manager assigned only to another branch attempts direct-ID count, submit, review and cancel. Tests assert stocktake status and line attribution remain unchanged. | PHP shop workflow #1140, PHP regression step passed on commit `5d011e45a269b317a5012d866caeea04bdbf2ae6`. |
+| Stocktaking audit | Injected failure on `STOCKTAKE_SUBMITTED` audit insert; assert submission state and event both roll back before retrying normally. | Same PHP regression step passed. |
+| Delivery run | Foreign-branch manager attempts direct-ID run detail and reassignment. | Same PHP regression step passed. |
+| COD remittance | Foreign-branch Front Desk attempts receipt; foreign-branch manager attempts discrepancy resolution. | Same PHP regression step passed. |
+| COD delivery audit | Injected failure on `COD_DELIVERED` audit insert; assert run state, device custody, payment and successful attempt all roll back. | Same PHP regression step passed. |
+| Customer interactions | Branch Manager attempts staff mutation using a device ID from another branch while supplying a known thread ID. | MVP dashboard usability #1256 completed successfully; public/tracking regression path passed on commit `322e4af43c07870785b2eb1f5a6735db17a4066c`. |
+| Staff management | Foreign-branch Branch Manager attempts direct-ID read and update of another branch's staff member. | Staff activity isolation #1220 queued at time of update; this new test is not yet verified. |
+| Session CSRF | Empty, forged, and superseded session CSRF tokens are rejected; active token validates. | Required Integrity CI #234 completed successfully on current source commit `b9928164a0e9f9ff464ed0e20629016d2a6b13af`; authentication/session/throttle job passed. |
+
+The Required Integrity CI result for current branch HEAD is green. The PHP shop workflow #1140 has completed its PHP payment and pickup regression step successfully, including the stocktaking and COD tests above; its Chrome walkthrough step was still in progress at report time. The staff activity isolation #1220 workflow was queued, so the added foreign-branch staff mutation test remains pending verification.
+
+### Phase 2 closure blockers retained
+
+Phase 2 is **not closed**. The remaining evidence gaps are:
+1. Complete one consolidated route/action matrix linking every state-changing form and API action to its handler, service, authorization predicate and dynamic negative test.
+2. Execute route-level HTTP submissions for missing, invalid and stale CSRF tokens across representative public, staff, upload and API mutations. The current CSRF unit tests and static form inventory do not substitute for this.
+3. Complete direct-ID foreign-branch negative cases for remaining sensitive resource families not yet explicitly exercised in tests (including private evidence/downloads, activity mark-read, storage locations, intake issue/evidence, quote actions, payment exception decisions and remaining delivery API payload combinations).
+4. Add audit-failure rollback or concurrency evidence where a mutation family currently has only source-level transaction evidence.
+5. Verify every newly added dynamic test on its owning workflow and capture final workflow results before closure.
+
+Phase 3 remains a separate upcoming stage for browser walkthroughs, responsive behavior, keyboard/focus and accessibility review. No redesign implementation, dependency change, or business workflow change is authorized before the Phase 7 approval gate.
