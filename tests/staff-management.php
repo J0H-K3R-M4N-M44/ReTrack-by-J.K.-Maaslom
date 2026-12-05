@@ -122,6 +122,21 @@ ensure(
     'Canonical Front Desk role filter finds newly created account.',
 );
 $branchStaffBefore = staffLoad($pdo, $branchStaff['user_id'], $managerId);
+$foreignManagerEmail = 'foreign.branch.manager.' . bin2hex(random_bytes(3)) . '@example.test';
+$pdo->prepare("INSERT INTO users (full_name,email,password_hash,role) VALUES ('Foreign Branch Manager',?,?, 'BRANCH_MANAGER')")
+    ->execute([$foreignManagerEmail, password_hash('ForeignBranch2026!', PASSWORD_DEFAULT)]);
+$foreignManagerId = (int) $pdo->lastInsertId();
+$pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id,is_default) VALUES (?,?,1)')
+    ->execute([$foreignManagerId, $otherBranchId]);
+fails(
+    fn() => staffLoad($pdo, $branchStaff['user_id'], $foreignManagerId),
+    'A manager from another branch loaded a foreign staff record by direct ID.',
+);
+fails(
+    fn() => staffUpdate($pdo, $foreignManagerId, $branchStaff['user_id'],
+        staffVersion($branchStaffBefore), $branchStaffValues),
+    'A manager from another branch updated a foreign staff record by direct ID.',
+);
 $branchStaffUpdated = array_replace($branchStaffValues, ['full_name' => 'Updated Branch Front Desk']);
 staffUpdate(
     $pdo,
