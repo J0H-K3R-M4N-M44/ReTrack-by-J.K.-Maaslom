@@ -131,7 +131,7 @@ try {
   await page.getByRole('button', { name: 'Issue ticket', exact: true }).click();
   await page.waitForURL('**/ticket.php?id=' + id);
   assert.match(await page.locator('h1').textContent(), /^RT-[A-F0-9]{12}$/);
-  assert((await page.locator('body').textContent()).includes('RECEIVED'));
+  assert((await page.locator('body').textContent()).includes('Received'));
 
   const replay = await page.request.post(url + '/admin/intake_issue.php', {
     form: { ...body, intent: 'issue', confirm_issue: '1' },
