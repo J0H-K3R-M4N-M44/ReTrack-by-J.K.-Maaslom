@@ -68,8 +68,8 @@ try {
   await resetError.waitFor();
   assert((await resetError.innerText()).includes('invalid or has expired'),
     'Invalid reset token must be reported without changing the password.');
-  assert(await page.getByLabel('New password').isVisible());
-  assert(await page.getByLabel('Confirm new password').isVisible());
+  assert(await page.locator('#password').isVisible());
+  assert(await page.locator('#confirm-password').isVisible());
   console.log('PHASE3_RESET_INVALID_TOKEN ' + JSON.stringify({
     alert: (await resetError.innerText()).trim(),
     passwordFields: await page.locator('#password, #confirm-password').count(),
