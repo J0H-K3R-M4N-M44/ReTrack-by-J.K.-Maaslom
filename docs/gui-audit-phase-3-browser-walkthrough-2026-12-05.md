@@ -171,3 +171,29 @@ Still open:
 ## 8. Decision after rerun
 
 **Phase 3 remains in progress, with the first dedicated responsive/interaction browser checkpoint green.** Two actionable responsive findings are recorded above. The remaining 35-route/role reconciliation, fixture-backed detail views, visual screenshot review, print review and manual accessibility work remain open. No GUI redesign or dependency/framework migration was performed; Phase 7 approval remains mandatory.
+
+
+## 9. Enhanced responsive diagnostics rerun — 2026-12-05
+
+The responsive diagnostic was improved to record the actual `.staff-table-wrap` scroll viewport, generated mobile cell labels, and the delivery map container dimensions. This remained test-only work; no interface styling or markup was changed.
+
+The enhanced diagnostic checkpoint `d62aaa0e9ed4b0f48c4b5a44339dbec8f3c8773a` completed successfully:
+
+| Workflow | Run ID | Final result |
+|---|---:|---|
+| MVP dashboard usability, including enhanced Phase 3 diagnostics | `47502618817` | All 6 jobs successful |
+| Required Integrity CI | `47502618828` | All 5 jobs successful |
+| PHP shop workflow | `47502623418` | Successful |
+| Staff activity isolation | `47502623414` | All 4 jobs successful |
+| Demand analytics browser acceptance | `47502623386` | Successful |
+
+The 20-route responsive sweep produced 14 HTTP 200 rendered screens, 3 HTTP 400 resource-dependent direct entries, 2 HTTP 404 private-evidence no-ID boundaries, and 1 HTTP 403 role boundary. Every one of the 14 rendered screens had zero document-level horizontal overflow at all six tested widths. All 14 retained a visible main landmark with JavaScript disabled.
+
+The enhanced measurements confirm:
+- **Storage locations:** at 320, 360 and 390 px, each mobile table cell has no `data-label` and its generated `::before` content is an empty string. This confirms F3-RWD-001 rather than merely inferring it from source.
+- **Part requests:** the `.staff-table-wrap` is genuinely horizontally scrollable; measured content width is 452 px, with client widths 258, 298 and 328 px at 320, 360 and 390 px respectively. This supports classifying F3-RWD-002 as a discoverability/usability improvement, not page overflow.
+- **Deliveries map:** the map container itself measures 258×320, 298×320 and 328×320 px at 320, 360 and 390 px, with proportional widths at tablet/desktop. Its Leaflet internal pane has zero layout width and tile-layer scroll extents larger than the viewport; the document remains within the viewport. This is consistent with Leaflet's absolutely positioned tile layers and is not, by itself, a visible overflow defect. Visual inspection of the map screenshots remains required.
+
+The previous c5/204893 checkpoint results remain useful historical evidence; the d62 checkpoint supersedes them for the enhanced screen diagnostics and has green required, MVP, PHP shop, staff and demand workflows.
+
+**Decision remains unchanged:** Phase 3 is not closed. The enhanced measurements confirm two actionable responsive findings, but the complete 35-route/role matrix, fixture-backed intake/quote/ticket detail views, print-preview review, and manual assistive-technology checks remain open.
