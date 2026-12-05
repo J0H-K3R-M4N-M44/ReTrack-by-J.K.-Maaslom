@@ -87,3 +87,26 @@ The script checks blank-form required-field state, no-JavaScript rendering of th
 ## Decision
 
 The 35-route reconciliation is complete as a coverage inventory, not as 35 fully passed visual walkthroughs. New valid-resource detail diagnostics are implemented and awaiting the owning CI result. Phase 3 remains open.
+
+
+## State walkthrough reconciliation
+
+| State class | Existing browser evidence | Current assessment |
+|---|---|---|
+| Empty | Reports zero-activity branch; empty part-request list; no delivery runs/remittances; cash-exception pending-empty state; empty activity/search results | Covered across representative screens; not every page has a dedicated empty fixture |
+| Populated | Inventory stock cards, report KPIs/daily rows, populated storage locations, part requests, delivery/COD, cashier bills, activity, staff/branch records, public ticket and quote | Covered across workflow suites; no evidence that every page has both empty and populated fixtures |
+| Validation/error | Invalid branch coordinates, invalid quote values, invalid intake details/evidence, invalid CSRF, wrong tracking PIN, invalid delivery and payment inputs | Covered in workflow suites; newly added valid-ID intake blank-form test extends the Phase 3 screen sweep |
+| Permission denied | Viewer/foreign-branch device, staff, report and part-request access; mail outbox BM denial; private evidence denial; customer/private-data isolation | Covered for named boundaries; mail outbox still lacks a positive authorized-role screen walkthrough |
+| Pending/review | Quote review/share, intake review, part request manager decision, cash exception and COD remittance review, device transfer receipt | Covered by dedicated browser suites |
+| Success/complete | Ticket issuance/receipt, quote approval, repair start, payment/pickup, delivery completion, branch/location create, part request acknowledgement, customer tracking | Covered by dedicated browser suites |
+| Failure/network | Drawer abort/timeout/malformed/401/403/404/429/500; map cache equivalent failure cases; unavailable private evidence | Covered for those specific injected scenarios; not every API consumer or all browser engines |
+| Stale/replay | Quote form replay/expired quote; device optimistic version; intake issuance review expiry; payment idempotency/replay; COD/stocktake rollback and stale states | Covered across service/browser suites; not every mutation form has a visual stale-state presentation walkthrough |
+
+### Remaining state-specific gaps
+
+1. No positive authorized-role screen evidence for mail outbox and several inventory screens (acquisition costs, inventory, parts transfers, stock evidence, stocktaking).
+2. Activation-token flow and account activation expiry/error rendering need a dedicated browser fixture; password reset flow is covered separately.
+3. Cash-exception page needs a positive pending and resolved browser walkthrough rather than relying only on the related payment/COD journeys.
+4. Empty/populated states are representative, not exhaustive for all 35 routes.
+5. The resource-backed Phase 3 intake/quote/ticket screen script is awaiting its corrected CI run; do not count it as green until that job passes.
+6. Manual keyboard and assistive-technology testing remains outstanding; only automated keyboard simulation and accessible-name checks are available in CI.
