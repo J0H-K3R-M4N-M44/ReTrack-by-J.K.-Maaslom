@@ -1,7 +1,7 @@
 # GUI Audit Phase 2 — Source and Interaction-Path Audit
 
 **Audit branch:** `integrity-review-2026-12-04`  
-**Source checkpoint:** `6b8fe11f2490a1353465f0f9db5e17ca0b7f149e`  
+**Source checkpoint:** `4a27624be563dee524f96ef28820fe88d705ffe7`  
 **Audit date:** 2026-12-05  
 **Status:** Source inspection pass recorded; dynamic negative-case and full rendered-screen verification remain open.  
 **Scope:** Route guards, mutation entry points, service/repository enforcement, branch/resource scope, form contracts, client-side behavior, and existing test evidence. No application behavior was changed by this audit.
@@ -189,3 +189,21 @@ This report records source evidence and concrete test gaps. It does not claim:
 - The application is production-ready or WCAG 2.2 AA compliant.
 
 **Phase 2 remains in progress.** The next closure gate is automated negative-case coverage and execution evidence for the gaps above. No GUI redesign, framework migration, dependency addition, feature expansion, merge, or deployment is authorized by this audit.
+
+
+## 9. Rendered POST form CSRF inventory — added 2026-12-05
+
+A new static contract, `tests/post-form-csrf-contract.mjs`, inventories explicit `method="post"` forms across all PHP files under `admin/` and `views/`, plus the three public root entry points. It requires each form to include a `csrf_token` field directly or to call a specifically verified helper. The existing quote editor helper `quoteFormFields()` is checked at its definition to ensure it emits both the token field and `csrfToken()`; this avoids treating an arbitrary helper invocation as proof.
+
+The new contract is wired into the required Integrity CI static/security job after the route inventory contract. It is intended as a source-drift guard, not a runtime CSRF proof: it does not execute every form with missing, malformed, expired, or replayed tokens, nor does it prove that a dynamically generated form is covered. Those runtime cases remain open for the negative-test matrix.
+
+The existing domain tests were also sampled against the Phase 2 gaps:
+- `tests/repair-part-requests.php` includes a technician foreign-branch device denial, role-denial cases, stale request-version rejection, replay rejection, and an injected audit-write failure that verifies rollback.
+- `tests/parts-transfer.php` exercises unauthorized dispatch roles and invalid origin/destination or stock-reservation cases.
+- `tests/stocktaking.php` includes an outsider branch denial and stocktake state/sign-off controls.
+- `tests/device-handovers.php` covers destination/origin role and custody-transfer denials.
+- `tests/payment-pickup.php` and `tests/cod-delivery.php` cover financial role separation and financial/delivery workflow invariants.
+
+These are meaningful targeted tests, but they do not constitute the complete cross-branch direct-ID matrix across every route family. Test-by-test coverage mapping, route-level invalid-CSRF execution, and browser/network failure-state coverage remain outstanding.
+
+**CI checkpoint:** Required Integrity CI run `47465994434` was created for commit `4a27624be563dee524f96ef28820fe88d705ffe7`. At the time of this report update, two jobs had completed successfully (authentication/session/throttle security regression and synthetic database/private-evidence restore rehearsal); the remaining jobs had not yet completed. No overall green result is claimed.
