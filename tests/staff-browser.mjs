@@ -225,6 +225,7 @@ try {
     await rolePage.context().close();
   }
 
+  await page.goto(url + '/admin/staff.php');
   await page.locator('#staff-search').fill('browser.staff@example.test');
   await page.getByRole('button', { name: 'Filter staff' }).click();
   await page.getByRole('link', { name: 'Manage Browser Staff' }).click();
