@@ -55,9 +55,22 @@ try {
     });
     if (!inside) focusEscaped = true;
   }
+  let shiftTabEscaped = false;
+  for (let i = 0; i < 8; i++) {
+    await page.keyboard.press('Shift+Tab');
+    const inside = await page.evaluate(() => {
+      const dialog = document.querySelector('.rt-drawer[role="dialog"]');
+      return !!dialog && dialog.contains(document.activeElement);
+    });
+    if (!inside) shiftTabEscaped = true;
+  }
   await page.keyboard.press('Escape');
   const escapeRestoredFocus = await trigger.evaluate(el => document.activeElement === el);
-  results.push({ area: 'drawer-focus', initialFocusInside, focusEscaped, escapeRestoredFocus });
+  await openDevice(page);
+  await page.locator('#rt-drawer[role="dialog"], .rt-drawer[role="dialog"]').waitFor({ state: 'visible' });
+  await page.locator('#rt-drawer-close').click();
+  const closeButtonRestoredFocus = await trigger.evaluate(el => document.activeElement === el);
+  results.push({ area: 'drawer-focus', initialFocusInside, focusEscaped, shiftTabEscaped, escapeRestoredFocus, closeButtonRestoredFocus });
   await context.close();
 
   const scenarios = [
