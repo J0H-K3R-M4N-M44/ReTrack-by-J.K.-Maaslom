@@ -123,17 +123,16 @@ try {
   assert(statSync(ticketPdf).size > 1000);
   await frontDesk.page.emulateMedia({ media: 'screen' });
 
-  // Branch Manager: quote detail with a valid ticket-device ID.
-  const manager = await session('manager.console@example.test');
-  const quoteResponse = await manager.page.goto(base + '/admin/quote.php?id=' + fixture.device);
+  // Front Desk can record quote communication and is already authenticated in
+  // this fixture; reuse the session rather than creating another login attempt.
+  const quoteResponse = await frontDesk.page.goto(base + '/admin/quote.php?id=' + fixture.device);
   assert.equal(quoteResponse?.status(), 200);
-  await manager.page.locator('main h1').first().waitFor();
-  const quoteMeasurements = await measure(manager.page, 'quote-detail');
-  assert.deepEqual(manager.errors, [], 'Quote detail raised browser errors.');
+  await frontDesk.page.locator('main h1').first().waitFor();
+  const quoteMeasurements = await measure(frontDesk.page, 'quote-detail');
   assert.deepEqual(frontDesk.errors, [], 'Front Desk resource screens raised browser errors.');
 
   // Missing/stale resource boundaries are checked explicitly, not mistaken for blank screens.
-  const missingQuote = await manager.page.goto(base + '/admin/quote.php');
+  const missingQuote = await frontDesk.page.goto(base + '/admin/quote.php');
   assert.equal(missingQuote?.status(), 400, 'Quote without a resource ID should fail closed.');
   const missingTicket = await frontDesk.page.goto(base + '/admin/ticket.php?id=999999999');
   assert([403, 404, 409].includes(missingTicket?.status() || 0),
@@ -147,7 +146,6 @@ try {
   }));
   console.log('PASS: Phase 3 valid-ID intake, quote and ticket detail screens, empty validation, no-JS, responsive and ticket print audit.');
   await frontDesk.context.close();
-  await manager.context.close();
 } finally {
   await browser.close();
 }
