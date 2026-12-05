@@ -15,6 +15,20 @@ if (($params['httponly'] ?? false) !== true || ($params['samesite'] ?? '') !== '
     throw new RuntimeException('The session cookie lost HttpOnly or SameSite=Lax protections.');
 }
 
+$csrf = csrfToken();
+if (strlen($csrf) !== 64 || !csrfIsValid($csrf)) {
+    throw new RuntimeException('A newly issued CSRF token must validate against the active session.');
+}
+foreach (['', 'invalid-token', str_repeat('0', 64)] as $invalidToken) {
+    if (csrfIsValid($invalidToken)) {
+        throw new RuntimeException('An empty or forged CSRF token was accepted.');
+    }
+}
+$_SESSION['csrf_token'] = str_repeat('b', 64);
+if (csrfIsValid($csrf) || !csrfIsValid(str_repeat('b', 64))) {
+    throw new RuntimeException('A replaced session CSRF token did not revoke the prior token.');
+}
+
 logoutAdmin();
 putenv('REPAIRTRACK_FORCE_SECURE_COOKIES');
 echo "PASS: trusted TLS override enforces Secure while preserving HttpOnly and SameSite=Lax.\n";
