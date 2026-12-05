@@ -88,3 +88,50 @@ Status values: Not assessed, In review, Confirmed, Not a defect, Blocked, Accept
 **Partially complete.** The branch/commit baseline, relevant documents, synthetic-data constraints, and initial CI evidence are recorded. The required integrity gate passed on push, but two focused workflow runs contain failing jobs. The working-tree state is not remotely observable, and inventory completeness belongs to Phase 1.
 
 Phase 0 must not be described as fully closed until the CI failures have been triaged or explicitly accepted as known baseline failures, and the remaining reproducibility limitations are recorded. No GUI implementation work is authorized by this baseline.
+
+
+## 7. Follow-up verification of the Phase 0 CI baseline
+
+The selected branch now points to `5955034c7dca4772aa1bf067f76cd6567d124dc3`. This is a documentation-only commit adding this Phase 0 record; its parent is the audited source checkpoint `7e3c184386cef3b38933733b9a8a57e3e2acd859`. The CI run below therefore validates the parent application source, not the documentation commit itself.
+
+### Required integrity gate
+
+- Push run [#172](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47460527531): all five blocking jobs completed successfully.
+- PR #66 required-gate run [#173](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47460533312): all five jobs completed successfully.
+- The PR run exercised fresh schema constraints/rollback/audit triggers, disposable authentication/session/throttle tests, migration/idempotency/recovery, synthetic full-database/private-evidence restore, and static/security/workflow contracts.
+
+### Focused browser workflow failures — reproduced from job logs
+
+These are separate workflows; a green required Integrity CI gate does not make these failures disappear.
+
+1. [MVP dashboard usability regression #1221](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47460533203)
+   - The public quote/tracking browser job passed.
+   - The quote-specific job stopped before browser execution: `tests/quotes.php:44` reads missing `$users['ADMIN']`, passes null to `quoteCanPrepare(array $user)`, and raises a TypeError. This is a test-fixture/role-key mismatch at the failing point; no UI conclusion can be drawn from that job.
+   - The single-ticket journey, role-policy contract, and branch-management browser jobs passed.
+   - The dashboard browser job reached Chrome and failed at `tests/mvp-overview-browser.mjs:225`: actual value 1, expected 2. This is a real assertion mismatch but is not yet classified as an application defect or stale expectation. Reconcile the fixture, query, rendered metric and assertion before changing either.
+2. [Staff activity isolation #1180](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47460533189)
+   - Password-reset throttle, staff-governance and repair-QA jobs passed.
+   - The unread-counts job passed its earlier inbox, report and schema checks, then failed during ticket issuance at `tests/ticket-issuance-browser.mjs:134`: the page body did not contain `RECEIVED`. Determine the actual rendered state and whether the expected label is stale before changing UI or test behavior.
+
+No assertion was weakened, skipped, or silently reclassified. These three failing points remain open for source/fixture reconciliation in the appropriate later audit phases.
+
+### Repository controls and observability
+
+- GitHub branch metadata reports `protected: false` for the selected branch. The detailed branch-protection endpoint returned HTTP 403 to the connected repository integration, so the exact protection/ruleset configuration could not be independently read. Treat required-check enforcement as **not verified**; do not assume that a passing workflow is enforced by branch protection.
+- The GitHub repository interface used here exposes committed remote files and commits, not a local checkout's uncommitted working tree. Local working-tree cleanliness remains unobservable.
+- The branch metadata indicates this commit is unsigned (`verification.verified: false`, reason `unsigned`). No signed-commit policy has been established by this audit.
+
+## 8. Updated Phase 0 exit assessment
+
+**Partially complete; Phase 0 is not closed.**
+
+Completed: selected branch and source checkpoint recorded; project and data-safety controls recorded; required Integrity CI push and PR gate evidence inspected; focused workflow failures traced to exact failing jobs, test paths and assertions; repository observability limitations recorded.
+
+Carry-forward items:
+- Reconcile the quote fixture's legacy `ADMIN` key against the canonical role fixture.
+- Reconcile the dashboard's expected count of 2 against the actual rendered/query/fixture value of 1.
+- Inspect the ticket-issuance browser state and determine why `RECEIVED` is absent.
+- Obtain an authorized read of branch protection/rulesets if the owner needs enforcement status confirmed; the current integration cannot read the detailed endpoint.
+- Do not claim local working-tree cleanliness.
+
+Phase 0 may be closed after the three focused failures have a source-backed disposition (fixed with regression evidence, demonstrated stale expectation, or explicitly accepted as a known limitation) and repository-control limitations are accepted. Phase 1 inventory can proceed in parallel, but GUI implementation remains prohibited through Phases 0–7.
