@@ -14,13 +14,13 @@ $receiverId=insertFixture($pdo,"INSERT INTO users (full_name,email,password_hash
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
     [$receiverId,$dest]);
 $approver=insertFixture($pdo,"INSERT INTO users (full_name,email,password_hash,role)
-    VALUES (?,?,?,'MANAGER')",['Independent evidence approver',$run.'-proof@example.test','unused']);
+    VALUES (?,?,?,'MANAGER')",['Independent evidence approver',$run.'-proof@example.test',$browserFixture ? $hash : 'unused']);
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
     [$approver,$branch]);
 $outsideBranch=insertFixture($pdo,'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
     [$run.'-PRIVATE','Third unrelated branch']);
 $outsider=insertFixture($pdo,"INSERT INTO users (full_name,email,password_hash,role)
-    VALUES (?,?,?,'MANAGER')",['Unrelated manager',$run.'-other@example.test','unused']);
+    VALUES (?,?,?,'MANAGER')",['Unrelated manager',$run.'-other@example.test',$browserFixture ? $hash : 'unused']);
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
     [$outsider,$outsideBranch]);
 $part=insertFixture($pdo,'INSERT INTO parts (sku,part_name) VALUES (?,?)',
@@ -162,6 +162,15 @@ partsRecoveryDecide($pdo,$approver,$recovery,'approve',
     'Independently verified recovered SSD condition and signed physical inspection.',true);
 expectResult(stockEvidenceRead($pdo,$approver,$recoveryFile)['bytes']===strlen($png),
     'Recovery evidence became unavailable after case approval.');
+if ($browserFixture && ($fixturePath = getenv('PHASE3_STOCK_EVIDENCE_FIXTURE_PATH')) !== false) {
+    file_put_contents($fixturePath, json_encode([
+        'approver_email' => $run.'-proof@example.test',
+        'outsider_email' => $run.'-other@example.test',
+        'password' => $password,
+        'evidence_id' => $id,
+        'branch_id' => $branch,
+    ], JSON_THROW_ON_ERROR));
+}
 $after=evidenceFixturePath('png',$png);
 expectRefusal(fn()=>stockEvidenceSaveStaged($pdo,$receiverId,'RECOVERY',$recovery,
     $after,'after.png',stockEvidenceInspect($after)),'before the investigation');
