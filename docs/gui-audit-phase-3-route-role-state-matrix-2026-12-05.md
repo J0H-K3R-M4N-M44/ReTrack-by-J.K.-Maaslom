@@ -25,6 +25,8 @@ The dedicated Phase 3 browser audit still treats its no-ID intake issue, quote a
 
 The ticket print test recorded receipt `RT-A79B08AF4451`, three receipt cards, hidden `.no-print` controls, white print background and no unissued private tracking code. The part-request browser test recorded a populated 567px table content width inside 258px and 328px mobile scroll viewports, and keyboard focus moved the rightmost action into view.
 
+Follow-up checkpoint for the reset-token and Super Admin outbox states: Staff Activity run `47510474174` and Required Integrity CI run `47510474187` both passed on commit `646d55471ed535ed57237377e9c96737d3b5fad4`.
+
 ## 2. Route-by-route reconciliation
 
 “Full selected journey” means an owning browser test exercises the route and at least one meaningful state. It does not mean every possible role/state has been exhaustively reviewed. “Partial” identifies a route that is rendered or authorization-tested but still lacks a full role-specific visual/state walkthrough.
