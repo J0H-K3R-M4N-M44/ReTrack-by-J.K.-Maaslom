@@ -155,6 +155,27 @@ try {
   await login(staff, 'browser.staff@example.test', 'BrowserStaff2026!');
   await staff.waitForURL('**/staff_home.php');
 
+  // A consumed activation token must not activate the same account twice.
+  // Revisit the public token form and submit the same valid-shaped token.
+  const activationReplayPage = await pageFor();
+  await activationReplayPage.goto(activationURL);
+  const activationReplayCsrf = await activationReplayPage.locator('[name=csrf_token]').inputValue();
+  const activationToken = new URL(activationURL).searchParams.get('token');
+  assert(activationToken, 'Created activation URL must contain its one-time token.');
+  const activationReplay = await activationReplayPage.request.post(url + '/admin/activate.php', {
+    form: {
+      csrf_token: activationReplayCsrf,
+      token: activationToken,
+      password: 'BrowserStaff2026!',
+      confirm_password: 'BrowserStaff2026!',
+    },
+  });
+  assert.equal(activationReplay.status(), 200);
+  assert((await activationReplay.text()).includes(
+    'This link is invalid, expired, or already used.'
+  ), 'A replayed activation token must display its expired/used error state.');
+  await activationReplayPage.close();
+
   // Trigger one synthetic password-reset email after confirming the empty
   // outbox state above. Keep the email body collapsed so its one-time token is
   // never exposed in screenshots or logs.
