@@ -35,7 +35,7 @@ try {
     if (!extension_loaded('pdo_mysql')) {
         throw new RuntimeException('Enable pdo_mysql in the PHP used by this terminal.');
     }
-    $pdo = getPDO();
+    $pdo = getMigrationPDO();
     $database = (string) $pdo->query('SELECT DATABASE()')->fetchColumn();
     migrationPreflight($pdo);
     echo "Database: $database\nServer: " . $pdo->query('SELECT VERSION()')->fetchColumn() . "\n\n";
@@ -66,11 +66,21 @@ try {
             'Another migration runner is active. Try again after it finishes.',
         );
     }
-    // Recheck after acquiring the lock, since another runner may have completed.
-    foreach (migrationPending($pdo) as $filename) {
+    // Re-evaluate after every file. Some migrations create tables required by
+    // later migrations, so a single snapshot of the pending list is insufficient.
+    while ($pending = migrationPending($pdo)) {
+        $filename = $pending[0];
         echo "Applying $filename ... ";
         migrationRunFile($pdo, __DIR__ . '/../database/migrations/' . $filename);
         echo "done\n";
+
+        // Fail closed if the selected migration did not resolve its own condition.
+        $remaining = migrationPending($pdo);
+        if (in_array($filename, $remaining, true)) {
+            throw new RuntimeException(
+                "Migration $filename did not resolve its pending condition. Check the schema and rerun after correcting the issue.",
+            );
+        }
     }
     if (migrationPending($pdo)) {
         throw new RuntimeException(

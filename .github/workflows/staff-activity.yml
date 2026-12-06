@@ -1,17 +1,26 @@
 name: Staff activity isolation
+# Browser checks include maker/checker approval, branch-history navigation, map pins and the production JS output-sink scan.
 on:
   push:
-    branches: [Tracking-And-Activity-UX, Intake-Evidence-Checks, Intake-Customer-Search, Device-Handovers, Loss-Status-Schema-Hotfix, Inventory-Evidence-Attachments, Inventory-Loss-Valuation, Verified-Parts-Cost-Register, Periodic-Stocktaking-Signoff, main, MVP-Stabilization, MVP-UX-Polish-2026-11-25, MVP-Role-Overviews-2026-11-26, MVP-Cross-Role-Browser-Evidence-2026-11-29]
+    branches: [Tracking-And-Activity-UX, Intake-Evidence-Checks, Intake-Customer-Search, Device-Handovers, Loss-Status-Schema-Hotfix, Inventory-Evidence-Attachments, Inventory-Loss-Valuation, Verified-Parts-Cost-Register, Periodic-Stocktaking-Signoff, main, MVP-Stabilization, MVP-UX-Polish-2026-11-25, MVP-Role-Overviews-2026-11-26, MVP-Cross-Role-Browser-Evidence-2026-11-29, integrity-review-2026-12-04]
     paths:
       - '.github/workflows/staff-activity.yml'
       - 'tests/*.php'
+      - 'tests/password-reset-throttle-browser.mjs'
+      - 'tests/staff-browser.mjs'
       - 'tests/customer-interactions-browser.mjs'
       - 'tests/admin-audit-history-browser.mjs'
       - 'tests/public-browser.mjs'
+      - 'tests/public-location-map-xss.mjs'
+      - 'tests/security-output-sinks.mjs'
+      - 'tests/workspace-browser.mjs'
+      - 'tests/branch-management-browser.mjs'
+      - 'tests/payment-browser.mjs'
+      - 'tests/cod-delivery-browser.mjs'
       - 'tools/*.php'
       - 'admin/*.php'
-      - 'database/*.sql'
       - 'track.php'
+      - 'database/*.sql'
       - 'tests/activity-browser.mjs'
       - 'tests/mvp-staff-accessibility.mjs'
       - 'tests/intake-receipt-browser.mjs'
@@ -24,6 +33,8 @@ on:
       - 'css/**'
       - 'js/**'
       - 'app/**'
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -45,7 +56,8 @@ jobs:
           cat > config/config.php <<'PHP'
           <?php
           return ['host' => '127.0.0.1', 'database' => 'repairtrack_test_activity',
-              'username' => 'root', 'password' => getenv('MYSQL_PWD')];
+              'username' => 'root', 'migration_username' => 'root',
+            'migration_password' => 'root', 'password' => getenv('MYSQL_PWD')];
           PHP
           php tests/staff-activity.php
       - name: Verify signed-in desktop and mobile inboxes
@@ -91,7 +103,8 @@ jobs:
           cat > config/config.php <<'PHP'
           <?php
           return ['host' => '127.0.0.1', 'database' => 'repairtrack_test_intake',
-              'username' => 'root', 'password' => getenv('MYSQL_PWD'),
+              'username' => 'root', 'migration_username' => 'root',
+            'migration_password' => 'root', 'password' => getenv('MYSQL_PWD'),
               'intake_storage_path' => getenv('RUNNER_TEMP') . '/intake',
               'intake_hmac_key' => str_repeat('ab', 32),
               'app_url' => 'http://127.0.0.1:8742'];
@@ -169,7 +182,8 @@ jobs:
           return [
               'host' => '127.0.0.1',
               'database' => 'repairtrack_test_qa',
-              'username' => 'root',
+              'username' => 'root', 'migration_username' => 'root',
+            'migration_password' => 'root',
               'password' => getenv('MYSQL_PWD'),
           ];
           PHP
@@ -178,6 +192,9 @@ jobs:
           set -euo pipefail
           php -l app/console/repository.php
           php -l tests/staff-consoles.php
+          php -l app/staff/repository.php
+          php -l admin/staff.php
+          php -l views/staff/manage.php
           php -l tests/staff-workspace.php
           php tests/staff-consoles.php
           php tests/repair-part-requests.php
@@ -242,6 +259,7 @@ jobs:
           php tests/public-tracking.php
           php -l tests/customer-interactions.php
           php tests/customer-interactions.php
+          php tests/admin-audit-history.php
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -260,12 +278,22 @@ jobs:
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null "$REPAIRTRACK_TEST_URL/admin/login.php"
           node --check tests/customer-interactions-browser.mjs
-          node --check tests/public-browser.mjs
-          node tests/public-browser.mjs
-          node tests/customer-interactions-browser.mjs
-          node tests/repair-part-requests-browser.mjs
           node --check tests/admin-audit-history-browser.mjs
           node tests/admin-audit-history-browser.mjs || { cat "$RUNNER_TEMP/customer-interactions-server.log"; exit 1; }
+          node --check tests/public-browser.mjs
+          node --check tests/public-location-map-xss.mjs
+          node tests/public-browser.mjs
+          node tests/public-location-map-xss.mjs
+          node tests/customer-interactions-browser.mjs
+          node tests/repair-part-requests-browser.mjs
+      - name: Upload staff governance screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repairtrack-staff-governance-dialogues
+          path: ${{ github.workspace }}/staff-*.png
+          if-no-files-found: warn
+          retention-days: 7
       - name: Upload customer portal and cross-role browser screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -292,6 +320,68 @@ jobs:
           path: ${{ runner.temp }}/repairtrack-admin-audit-history/
           if-no-files-found: warn
           retention-days: 7
+
+  staff-governance-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      MYSQL_PWD: root
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare isolated staff governance database
+        run: |
+          set -euo pipefail
+          sudo systemctl start mysql
+          sed 's/^CREATE DATABASE IF NOT EXISTS repairtrack$/CREATE DATABASE IF NOT EXISTS repairtrack_test_staff_governance/;s/^USE repairtrack;$/USE repairtrack_test_staff_governance;/' database/schema.sql | mysql -h 127.0.0.1 -u root
+          sed 's/repairtrack_demo/repairtrack_test_staff_governance/g' tests/fixtures/demo/seed_demo.sql | mysql -h 127.0.0.1 -u root
+          cat > config/config.php <<'PHP'
+          <?php
+          return [
+              'host' => '127.0.0.1',
+              'database' => 'repairtrack_test_staff_governance',
+              'username' => 'root', 'migration_username' => 'root',
+            'migration_password' => 'root',
+              'password' => getenv('MYSQL_PWD'),
+              'app_url' => 'http://127.0.0.1:8743',
+              'mail_from' => 'repairtrack@example.test',
+          ];
+          PHP
+          php -l app/staff/repository.php
+          php -l admin/staff.php
+          php -l views/staff/manage.php
+          export STAFF_GOVERNANCE_FIXTURE="$RUNNER_TEMP/staff-governance-fixture.json"
+          echo "STAFF_GOVERNANCE_FIXTURE=$STAFF_GOVERNANCE_FIXTURE" >> "$GITHUB_ENV"
+          php -l tests/staff-management.php
+          php tests/staff-management.php
+      - name: Verify Super Admin and Branch Manager staff journeys
+        env:
+          REPAIRTRACK_TEST_URL: http://127.0.0.1:8743
+          REPAIRTRACK_TEST_SITE: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          npm install --no-save --package-lock=false playwright-core@1.56.1
+          export CHROME_PATH="$(command -v google-chrome)"
+          export REPAIRTRACK_SESSION_DIR="$RUNNER_TEMP/staff-governance-sessions"
+          mkdir -p "$REPAIRTRACK_SESSION_DIR"
+          chmod 700 "$REPAIRTRACK_SESSION_DIR"
+          php -d session.save_path="$REPAIRTRACK_SESSION_DIR" -S 127.0.0.1:8743 > "$RUNNER_TEMP/staff-governance-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null "$REPAIRTRACK_TEST_URL/admin/login.php"
+          node --check tests/staff-browser.mjs
+          node tests/staff-browser.mjs || { cat "$RUNNER_TEMP/staff-governance-server.log"; exit 1; }
+      - name: Upload staff governance screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repairtrack-staff-governance-dialogues
+          path: ${{ github.workspace }}/staff-*.png
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Upload customer interaction dialogue screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -300,3 +390,74 @@ jobs:
           path: ${{ github.workspace }}/customer-interaction-*.png
           if-no-files-found: warn
           retention-days: 7
+
+  admin-password-reset-throttle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      MYSQL_PWD: root
+      REPAIRTRACK_TEST_URL: http://127.0.0.1:8744
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare isolated password-reset fixture
+        run: |
+          set -euo pipefail
+          sudo systemctl start mysql
+          sed 's/^CREATE DATABASE IF NOT EXISTS repairtrack$/CREATE DATABASE IF NOT EXISTS repairtrack_test_admin/;s/^USE repairtrack;$/USE repairtrack_test_admin;/' database/schema.sql | mysql -h 127.0.0.1 -u root
+          sed 's/repairtrack_demo/repairtrack_test_admin/g' tests/fixtures/demo/seed_demo.sql | mysql -h 127.0.0.1 -u root
+          cat > config/config.php <<'PHP'
+          <?php
+          return [
+              'host' => '127.0.0.1',
+              'database' => 'repairtrack_test_admin',
+              'username' => 'root',
+              'password' => 'root',
+              'migration_username' => 'root',
+              'migration_password' => 'root',
+              'app_url' => 'http://127.0.0.1:8744',
+              'mail_from' => 'repairtrack@example.test',
+          ];
+          PHP
+          node --check tests/security-output-sinks.mjs
+          node tests/security-output-sinks.mjs
+          node --check js/qr-scanner.js
+          node --check js/tracking-qr.js
+          node --check js/leaflet-offline-map.js
+          node --check js/workspace-drawer.js
+          php -l admin/forgot_password.php
+          php -l app/password_reset.php
+          php -l tests/admin-intake.php
+          php tests/admin-intake.php
+          php -l tests/login-throttle-storage.php
+          php tests/login-throttle-storage.php
+          php -l tests/session-cookie-security.php
+          php tests/session-cookie-security.php
+          php -l tests/password-reset-browser-fixture.php
+          PHASE3_RESET_TOKEN_FIXTURE="$RUNNER_TEMP/reset-token-fixture.json"
+          php tests/password-reset-browser-fixture.php > "$PHASE3_RESET_TOKEN_FIXTURE"
+          test -s "$PHASE3_RESET_TOKEN_FIXTURE"
+          node --check tests/password-reset-throttle-browser.mjs
+      - name: Verify password-reset throttling in isolated browser
+        run: |
+          set -euo pipefail
+          npm install --no-save --package-lock=false playwright-core@1.56.1
+          export CHROME_PATH="$(command -v google-chrome)"
+          export PHASE3_RESET_TOKEN_FIXTURE="$RUNNER_TEMP/reset-token-fixture.json"
+          throttle_dir="$(php -r 'echo sys_get_temp_dir() . "/repairtrack-login-" . hash("sha256", realpath("app"));')"
+          rm -rf -- "$throttle_dir"
+          php -S 127.0.0.1:8744 > "$RUNNER_TEMP/password-reset-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null "$REPAIRTRACK_TEST_URL/admin/forgot_password.php"
+          node tests/password-reset-throttle-browser.mjs || { cat "$RUNNER_TEMP/password-reset-server.log"; exit 1; }
+      - name: Save password reset success and expired-state screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase3-password-reset-state-screens
+          path: ${{ runner.temp }}/phase3-password-reset-screens/
+          retention-days: 7
+          if-no-files-found: ignore

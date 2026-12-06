@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 
@@ -42,9 +42,9 @@ async function login(key, options) {
 
 async function openReports(page, key) {
   if (key === 'admin') {
-    await page.getByRole('link', { name: 'Reports and records' }).click();
+    await page.getByRole('navigation', { name: 'Quick actions' }).getByRole('link', { name: 'Platform reports' }).click();
   } else {
-    await page.getByRole('navigation', { name: 'Workspace pages' }).getByRole('link', { name: 'Reports' }).click();
+    await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Reports' }).click();
   }
   await page.waitForURL('**/admin/reports.php');
 }
@@ -82,6 +82,16 @@ try {
   assert.equal(await manager.locator('#daily tbody tr').count(), 7);
   assert.equal(await manager.locator('select[name="branch"] option').count(), 4);
   assert.equal(await manager.locator('.rt-side [aria-current="page"]').innerText(), 'Reports');
+  assert.equal(await manager.getByRole('main').count(), 1, 'Report exposes one main landmark');
+  assert.equal(await manager.getByRole('heading', { level: 1 }).count(), 1, 'Report has one primary heading');
+  assert(await manager.getByLabel('Reporting period').isVisible(), 'Reporting period has a programmatic label');
+  assert(await manager.getByRole('region', { name: 'Daily figures' }).isVisible(),
+    'Scrollable daily table has a named region');
+  assert(await manager.locator('#daily table caption').count() === 1, 'Daily table has a caption');
+  assert.equal(await manager.locator('#daily thead th[scope="col"]').count(), 4,
+    'Daily table column headers declare scope');
+  assert(await manager.locator('.report-point summary[aria-label]').count() > 0,
+    'Chart controls expose descriptive accessible names');
 
   await apply(manager, 30, market);
   assert.equal(await manager.locator('#daily tbody tr').count(), 10);
@@ -114,6 +124,40 @@ try {
   for (const width of [1280, 1024, 768, 430, 390, 360, 320]) await checkWidth(manager, width);
   await manager.setViewportSize({ width: 1440, height: 1000 });
 
+  // Capture a real populated report in print media. The current report CSS has
+  // no @media print rules; record shell/control visibility for human review.
+  await manager.emulateMedia({ media: 'print' });
+  const printState = await manager.evaluate(() => {
+    const selectors = ['.rt-side', '.rt-top', '.rt-dock', '.report-filters', '.report-pager'];
+    return {
+      heading: document.querySelector('h1')?.innerText.trim() || '',
+      dailyRows: document.querySelectorAll('#daily tbody tr').length,
+      chartPoints: document.querySelectorAll('.report-point').length,
+      surfaces: Object.fromEntries(selectors.map(selector => {
+        const element = document.querySelector(selector);
+        if (!element) return [selector, null];
+        const style = getComputedStyle(element);
+        const rect = element.getBoundingClientRect();
+        return [selector, {
+          display: style.display, position: style.position,
+          width: Math.round(rect.width), height: Math.round(rect.height),
+        }];
+      })),
+      hasPrintStylesheet: [...document.styleSheets].some(sheet => {
+        try { return [...sheet.cssRules].some(rule => rule.conditionText?.includes('print')); }
+        catch { return false; }
+      }),
+    };
+  });
+  assert(printState.heading.length > 0 && printState.dailyRows > 0,
+    'Print preview must retain populated report data.');
+  const reportPdf = join(pictures, 'staff-report-print.pdf');
+  await manager.pdf({ path: reportPdf, format: 'A4', printBackground: true });
+  assert(statSync(reportPdf).size > 1000,
+    'Report print PDF is unexpectedly empty.');
+  console.log('PHASE3_REPORT_PRINT_AUDIT ' + JSON.stringify(printState));
+  await manager.emulateMedia({ media: 'screen' });
+
   await apply(manager, 7, quiet);
   assert(await manager.getByText('No recorded activity in this period.').isVisible());
   assert.deepEqual(await totals(manager), ['0', '0', '0']);
@@ -127,15 +171,15 @@ try {
     await manager.getByRole('link', { name: 'View my assigned branches' }).click();
     assert.equal(await manager.getByLabel('Reporting period').inputValue(), '30');
   }
-  const alias = base + '/admin/staff_home.php?view=reports&days=90&branch=' + market + '&page=9';
-  await manager.goto(alias);
-  assert(new URL(manager.url()).pathname.endsWith('/reports.php'));
-  assert(await manager.getByText('Page 9 of 9').isVisible());
-  assert.equal(await manager.request.post(base + '/admin/reports.php').then((r) => r.status()), 405);
-
   const admin = await login('admin');
   await openReports(admin, 'admin');
-  assert.deepEqual(await totals(admin), ['4', '4', '2']);
+  assert.deepEqual(await totals(admin), ['5', '5', '3'],
+    'Super Admin aggregates every active branch, including the active unassigned fixture branch.');
+  const alias = base + '/admin/dashboard.php?tab=reports&days=90&branch=' + market + '&page=9';
+  await admin.goto(alias);
+  assert(new URL(admin.url()).pathname.endsWith('/reports.php'));
+  assert(await admin.getByText('Page 9 of 9').isVisible());
+  assert.equal(await admin.request.post(base + '/admin/reports.php').then((r) => r.status()), 405);
   await admin.goto(base + '/admin/dashboard.php?tab=reports&days=30&branch=' + market + '&page=2');
   assert(await admin.getByText('Page 2 of 3').isVisible());
   await admin.context().close();
@@ -163,10 +207,18 @@ try {
   const mobile = await login('cash', {
     viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true, colorScheme: 'light',
   });
-  await mobile.getByRole('navigation', { name: 'Mobile shortcuts' }).getByRole('link', { name: 'Reports' }).tap();
+  await mobile.getByRole('navigation', { name: 'Mobile shortcuts' }).getByRole('link', { name: 'More' }).tap();
+  await mobile.getByRole('navigation', { name: 'All destinations' }).getByRole('link', { name: 'Reports' }).tap();
   await apply(mobile, 7, market);
-  assert.deepEqual(await totals(mobile), ['₱1,000.20', '3', '2']);
-  assert.equal(await mobile.locator('.report-balance').innerText(), '₱90.00');
+  assert.deepEqual(await totals(mobile), ['₱1,060.20', '4', '2']);
+  assert(await mobile.locator('.report-kpis dt').getByText('Gross counter receipts', { exact: true }).isVisible());
+  assert.equal(await mobile.getByText('Cash collected', { exact: true }).count(), 0,
+    'Financial KPI must not imply a signed cash drawer close or net cash figure');
+  assert.equal(await mobile.locator('.report-balance').innerText(), '₱120.00');
+  await mobile.getByLabel('Reporting period').focus();
+  await mobile.keyboard.press('Tab');
+  assert.notEqual(await mobile.evaluate(() => getComputedStyle(document.activeElement).outlineStyle), 'none',
+    'Keyboard focus indicator is visible on report filters');
   const point = mobile.locator('.report-point').first();
   await point.locator('summary').tap();
   assert(await point.evaluate((el) => el.open));
@@ -195,7 +247,13 @@ try {
   assert.equal(await detached.locator('.report-kpis').count(), 0);
   await detached.context().close();
 
-  for (const key of ['viewer', 'courier', 'intake']) {
+  const legacyIntake = await login('intake');
+  await openReports(legacyIntake, 'intake');
+  assert.deepEqual(await totals(legacyIntake), ['₱1,070.19', '5', '2'],
+    'Legacy Intake Agent alias retains Front Desk report access.');
+  await legacyIntake.context().close();
+
+  for (const key of ['viewer', 'courier']) {
     const page = await login(key);
     assert.equal(await page.locator('.rt-side a[href="reports.php"]').count(), 0);
     const denied = await page.goto(base + '/admin/reports.php');

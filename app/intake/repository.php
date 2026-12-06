@@ -1,13 +1,18 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../web.php';
+require_once __DIR__ . '/../authorization/policy.php';
 
 // SQL lives here. Change table mappings here when the data model changes.
 function intakeBranches(PDO $pdo, int $userId): array
 {
-    $roleQuery = $pdo->prepare('SELECT role FROM users WHERE user_id = ? LIMIT 1');
+    $roleQuery = $pdo->prepare('SELECT role, is_active FROM users WHERE user_id = ? LIMIT 1');
     $roleQuery->execute([$userId]);
-    if ($roleQuery->fetchColumn() === 'ADMIN') {
+    $actor = $roleQuery->fetch();
+    if (!$actor || !(int) $actor['is_active']) {
+        throw new DomainException('An active account is required to access intake branches.');
+    }
+    if (rtRoleHasCapability((string) $actor['role'], 'platform.branches.manage')) {
         return $pdo->query(
             'SELECT branch_id, branch_code, branch_name, 1 AS is_default
              FROM branches
@@ -160,11 +165,12 @@ function intakeFindOrCreateCustomer(PDO $pdo, array $values): int
 function intakeLockActor(PDO $pdo, int $userId): void
 {
     $query = $pdo->prepare(
-        "SELECT user_id FROM users WHERE user_id = ? AND is_active = 1 AND role IN ('ADMIN', 'MANAGER', 'INTAKE_AGENT', 'CASHIER') FOR UPDATE",
+        'SELECT role FROM users WHERE user_id = ? AND is_active = 1 FOR UPDATE',
     );
     $query->execute([$userId]);
-    if (!$query->fetchColumn()) {
-        throw new DomainException('An active intake staff member must save this draft.');
+    $role = $query->fetchColumn();
+    if (!$role || !rtRoleHasCapability((string) $role, 'intake.register')) {
+        throw new DomainException('An active, authorized intake staff member must save this draft.');
     }
 }
 

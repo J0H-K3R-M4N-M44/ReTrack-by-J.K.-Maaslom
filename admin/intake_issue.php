@@ -3,7 +3,10 @@ declare(strict_types=1);
 require_once __DIR__ . '/../app/auth.php';
 require_once __DIR__ . '/../app/intake/issuance.php';
 startAppSession();
-$admin = requireRoles(['ADMIN', 'MANAGER', 'INTAKE_AGENT', 'CASHIER']);
+$admin = requireAccount();
+if (!rtRoleHasCapability((string) $admin['role'], 'intake.issue')) {
+    unavailablePage('Your role cannot issue repair intake.', 403);
+}
 header('Cache-Control: no-store, private');
 $userId = (int) $admin['user_id'];
 $errors = [];

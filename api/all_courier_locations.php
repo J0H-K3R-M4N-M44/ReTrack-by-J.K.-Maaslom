@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../app/auth.php';
+require_once __DIR__ . '/../app/delivery/repository.php';
 startAppSession();
 header('Content-Type: application/json; charset=UTF-8');
 header('Cache-Control: no-store, private');
@@ -13,7 +14,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
 }
 
 $user = currentAccount();
-if (!$user || !in_array($user['role'], ['ADMIN', 'MANAGER'], true)) {
+if (!$user || !deliveryCanManage($user)) {
     http_response_code(403);
     echo json_encode(['ok' => false, 'error' => 'Admin or manager access required']);
     exit();

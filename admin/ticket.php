@@ -3,8 +3,12 @@ declare(strict_types=1);
 require_once __DIR__ . '/../app/auth.php';
 require_once __DIR__ . '/../app/public/tracking.php';
 require_once __DIR__ . '/../app/intake/evidence.php';
+require_once __DIR__ . '/../app/status_labels.php';
 startAppSession();
-$admin = requireRoles(['ADMIN', 'MANAGER', 'INTAKE_AGENT', 'CASHIER']);
+$admin = requireAccount();
+if (!rtRoleHasCapability((string) $admin['role'], 'customer.tracking.manage')) {
+    unavailablePage('Your role cannot manage customer tracking access.', 403);
+}
 header('Cache-Control: no-store, private');
 header('Referrer-Policy: no-referrer');
 $trackingCode = '';
@@ -19,6 +23,8 @@ try {
         ->prepare("SELECT t.ticket_id, t.ticket_code, t.tracking_token_hash, t.intake_date, t.terms_version, t.terms_signature_path, t.issued_at, c.full_name,
         b.branch_name, d.child_sequence, d.item_code, d.device_type_snapshot, d.make_snapshot, d.model_snapshot, d.serial_number_snapshot,
         d.alternative_identifiers, d.reported_symptoms, d.condition_notes, d.repair_status, l.location_name,
+        (SELECT COUNT(*) FROM ticket_device_photos p WHERE p.ticket_device_id = d.ticket_device_id
+         AND p.photo_category = 'OVERALL_CONDITION') AS condition_photo_records,
         (SELECT p.stored_path FROM ticket_device_photos p WHERE p.ticket_device_id = d.ticket_device_id
          AND p.photo_category = 'OVERALL_CONDITION' ORDER BY p.photo_id LIMIT 1) AS condition_photo
         FROM repair_tickets t JOIN customers c ON c.customer_id = t.customer_id
@@ -152,12 +158,18 @@ try {
     ]
     as $key => $label
 ): ?><div><dt><?= h($label) ?></dt><dd><?= h(
-    $device[$key] ?: 'Not recorded',
+    $key === 'repair_status'
+        ? repairStatusLabel((string) $device[$key])
+        : ($device[$key] ?: 'Not recorded'),
 ) ?></dd></div><?php endforeach; ?>
 </dl><div class="issuance-actions no-print">
-<?php if (intakeEvidenceAvailable($device['condition_photo'])): ?>
+<?php if ((int) $device['condition_photo_records'] === 0): ?>
+<p>No condition photo was recorded for this device.</p>
+<?php elseif (intakeEvidenceAvailable($device['condition_photo'])): ?>
 <a class="secondary-btn" href="intake_evidence.php?ticket=<?= (int) $id ?>&amp;kind=photo_<?= (int) $device['child_sequence'] ?>">View condition photo</a>
-<?php else: ?><p>Condition photo unavailable for this device.</p><?php endif; ?>
+<?php else: ?>
+<p role="status">A condition photo record exists, but its private file is unavailable. Check the evidence storage and record before relying on the intake reference.</p>
+<?php endif; ?>
 </div></section><?php endforeach; ?>
 <section class="dashboard-card ticket-receipt"><h2>Accessories at intake</h2><ul><?php foreach (
     $accessories
@@ -172,9 +184,13 @@ try {
          : '') ?></li><?php endforeach; ?></ul><p>Signed terms version: <?= h(
     $ticket['terms_version'],
 ) ?></p><div class="issuance-actions no-print">
-<?php if (intakeEvidenceAvailable($ticket['terms_signature_path'])): ?>
+<?php if (empty($ticket['terms_signature_path'])): ?>
+<p>No signed intake form file is recorded for this ticket.</p>
+<?php elseif (intakeEvidenceAvailable($ticket['terms_signature_path'])): ?>
 <a class="secondary-btn" href="intake_evidence.php?ticket=<?= (int) $id ?>&amp;kind=signed_form">View signed intake form</a>
-<?php else: ?><p>Signed intake form unavailable for this ticket.</p><?php endif; ?>
+<?php else: ?>
+<p role="status">A signed intake form is recorded, but its private file is unavailable. Check the evidence storage and record before relying on the intake reference.</p>
+<?php endif; ?>
 </div></section>
 </main>
 <?php if ($trackingCode && $trackingUrl): ?>

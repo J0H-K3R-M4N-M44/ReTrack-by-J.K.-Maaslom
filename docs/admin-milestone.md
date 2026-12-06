@@ -1,13 +1,13 @@
 # Administrator intake milestone
 
-This milestone completes the administrator draft-intake workflow. It does not complete the whole repair-management system. No tables, columns, or live configuration files change.
+This document records the original draft-intake milestone; its old Admin-only wording is superseded by the canonical role policy. Intake registration is a FRONT_DESK capability (including legacy Intake Agent/Cashier aliases). SUPER_ADMIN is platform governance, not ordinary branch intake; BRANCH_MANAGER remains scoped to assigned branches. This milestone does not complete the whole repair-management system.
 
 ## Workflow
 
-1. An active administrator signs in. The server checks the password immediately. The browser only displays “Signing in…” during the request.
-2. Open Repair workbench and search issued records or pending drafts. Lists display their totals and offer Previous/Next links in pages of 12. Dashboard summaries cover the whole system; they are not branch-filtered.
+1. An active FRONT_DESK user signs in. The server checks the password immediately. The browser only displays “Signing in…” during the request.
+2. Open the Front Desk workspace and use its intake/saved-draft workflow. Customer lists display totals and use 10-row pagination. Repair, cash and report access follows the user's capabilities and assigned-branch scope.
 3. Start intake. Search for an existing customer first, or enter a name and one phone/email contact. Search displays up to 10 matches. Searching again preserves the current selection and device entries. Only the reviewed save action writes the draft.
-4. Enter device type, brand/model, reported problem and visible condition. Serial number is optional. Only active branches assigned to the administrator can accept a draft.
+4. Enter device type, brand/model, reported problem and visible condition. Serial number is optional. Only active branches assigned to the signed-in Front Desk user can accept a draft.
 5. Select Review details. PHP validates the fields and renders the review. Confirm the review, then save. Enter on the first JavaScript step advances to device details; it cannot save. Without JavaScript, both entry sections are visible and the same server review is required.
 6. Open the draft link from the workbench to edit it. Existing customer contact details are not overwritten. Saved drafts stay at their original branch. Drafts can contain up to five devices. You can remove a device added on the current form before saving. Previously saved devices can be edited in place. Issued records are closed to draft edits.
 
@@ -50,12 +50,14 @@ Executed on an isolated PHP 8.3.6 / MariaDB 10.11.14 runtime with a disposable d
 - Injected device-write failure rolls back the customer and ticket transaction.
 - Unicode password limits, password reset and token reuse rejection.
 - Account attempt limit and administrator creation CLI.
+- Public password-reset throttling by client IP and normalized email; the sixth same-address request and twenty-first same-IP request are rejected with HTTP 429 and a 15-minute Retry-After.
+- Concurrent reset issuance is serialized on the staff user row so simultaneous requests cannot invalidate the link just sent by another request.
 - Real browser login without an artificial delay; tab links and reload state; pagination.
 - Enter navigation, server review, tampered review rejection, duplicate submission rejection, editing and mobile width.
 - POST logout, CSRF failures, idle-session expiry, JavaScript-disabled login/intake/navigation.
 - Injected dashboard query failure, missing recovery configuration, recovery email captured by a local sink, and reset through the browser.
 
-Mail tests use a local sink and never contact an external provider. MySQL 8 and the user's Windows/XAMPP installation have not been exercised in this environment.
+Mail tests use a local sink and never contact an external provider. A focused password-reset throttle browser regression is integrated into `.github/workflows/staff-activity.yml` under `admin-password-reset-throttle`; it verifies the per-address and per-IP 429 limits against a disposable database. The older `tests/admin-browser.mjs` is a legacy UI script and is not part of the current CI contract; its Admin-only intake assumptions were superseded by the canonical role model. Current intake and cross-role browser checks run in their dedicated suites. CI verifies the code on its Linux PHP/MariaDB runner. MySQL 8 is not separately certified by this milestone. A Windows/XAMPP-specific rehearsal is not a project requirement.
 
 ### Repeating tests
 
@@ -63,7 +65,7 @@ Use a disposable copy of the site and a fresh database named `repairtrack_test_a
 
 Run `php tests/admin-intake.php` once against the fresh fixture. It deliberately inserts and edits records. Run `node tests/login-regression.cjs` from the site root for the small JavaScript regression check.
 
-For `tests/admin-browser.mjs`, install `playwright-core`, provide `CHROME_PATH`, and serve the disposable PHP copy locally. Set `REPAIRTRACK_TEST_URL`, `REPAIRTRACK_TEST_SITE`, `REPAIRTRACK_SESSION_DIR` and `REPAIRTRACK_MAIL_LOG`. Configure PHP `session.save_path` to that disposable session directory and `sendmail_path` to a local mail-capture script. Create `cli-admin@example.test` with `php tools/create_admin.php` before the browser suite. Use the fixture password `DemoRepair2026!`. The browser suite temporarily modifies the disposable configuration and dashboard query file to test failures, restores those files in `finally` blocks, ages its test session, and writes a mobile screenshot. Recreate the disposable database before a full rerun.
+For a focused password-reset browser repeat, run `node tests/password-reset-throttle-browser.mjs` against a disposable local PHP/MySQL installation after preparing `config/config.php`, a disposable schema and a local URL. The CI workflow prepares this fixture automatically. Do not point it at live data.
 
 ## Remaining work
 

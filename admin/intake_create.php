@@ -6,7 +6,10 @@ require_once __DIR__ . '/../app/intake/repository.php';
 require_once __DIR__ . '/../app/intake/drafts.php';
 
 startAppSession();
-$admin = requireRoles(['ADMIN', 'MANAGER', 'INTAKE_AGENT', 'CASHIER']);
+$admin = requireAccount();
+if (!rtRoleHasCapability((string) $admin['role'], 'intake.register')) {
+    unavailablePage('Your role cannot register repair intake.', 403);
+}
 header('Cache-Control: no-store, private');
 $userId = (int) $admin['user_id'];
 $errors = [];

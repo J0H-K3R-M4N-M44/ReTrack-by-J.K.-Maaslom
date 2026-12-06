@@ -11,10 +11,10 @@ try {
     route.request().url().startsWith(base + '/') ? route.continue() : route.abort()
   );
   await page.goto(base + '/admin/login.php');
-  await page.locator('#email').fill('admin@example.test');
-  await page.locator('#password').fill('DemoRepair2026!');
+  await page.locator('#email').fill('canonical.issuer@example.test');
+  await page.locator('#password').fill('CanonicalIssuer2026!');
   await page.getByRole('button', { name: 'Login', exact: true }).click();
-  await page.waitForURL('**/dashboard.php');
+  await page.waitForURL('**/staff_home.php');
   await page.goto(base + '/admin/ticket.php?id=' + fixture.id);
   const card = suffix => page.locator('section').filter({
     has: page.getByRole('heading', { name: fixture.code + suffix, exact: true })
@@ -37,9 +37,9 @@ try {
     await page.reload();
     assert(await photo(card('-01')).isVisible());
     assert.equal(await photo(card('-02')).count(), 0);
-    assert(await card('-02').getByText('Condition photo unavailable for this device.').isVisible());
+    assert(await card('-02').getByText('A condition photo record exists, but its private file is unavailable.').isVisible());
     assert.equal(await signed.count(), 0);
-    assert(await page.getByText('Signed intake form unavailable for this ticket.').isVisible());
+    assert(await page.getByText('A signed intake form is recorded, but its private file is unavailable.').isVisible());
   } finally {
     for (const file of moved) renameSync(file + '.held', file);
   }

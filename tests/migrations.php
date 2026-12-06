@@ -35,12 +35,21 @@ function runMigrationTest(array $args, string $input = ''): array
 }
 $users = $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
 $tickets = $pdo->query('SELECT COUNT(*) FROM repair_tickets')->fetchColumn();
+$roleRowsBefore = $pdo->query('SELECT user_id, role FROM users ORDER BY user_id')->fetchAll(PDO::FETCH_ASSOC);
+$assignmentsBefore = $pdo->query(
+    'SELECT user_id, branch_id, is_default FROM user_branch_assignments ORDER BY user_id, branch_id',
+)->fetchAll(PDO::FETCH_ASSOC);
+// Recreate the previous enum inside this disposable fixture to exercise the additive upgrade.
+$pdo->exec("ALTER TABLE users MODIFY COLUMN role ENUM('ADMIN','MANAGER','INTAKE_AGENT','TECHNICIAN','COURIER','VIEWER','CASHIER') NOT NULL");
 // Simulate the pre-workspace schema only inside the disposable fixture database.
 $pdo->exec('DROP TABLE IF EXISTS repair_qa_reviews');
 if (migrationHasColumn($pdo, 'customer_interaction_threads', 'request_category')) {
     $pdo->exec('ALTER TABLE customer_interaction_threads DROP COLUMN request_category');
 }
 $pdo->exec('DROP TABLE IF EXISTS password_reset_tokens');
+$pdo->exec('DROP TABLE IF EXISTS repair_bill_exception_requests');
+$pdo->exec('DROP TRIGGER IF EXISTS trg_audit_events_no_update');
+$pdo->exec('DROP TRIGGER IF EXISTS trg_audit_events_no_delete');
 $pdo->exec('DROP TABLE IF EXISTS repair_bill_payments');
 $pdo->exec('ALTER TABLE branches DROP COLUMN latitude, DROP COLUMN longitude');
 $pdo->exec(
@@ -72,9 +81,53 @@ migrationAssert(
     'Upgrade failed: ' . $output,
 );
 migrationAssert(migrationPending($pdo) === [], 'Upgrade still pending');
+$roleType = (string) $pdo->query("SELECT COLUMN_TYPE FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'role'")->fetchColumn();
+foreach (['SUPER_ADMIN', 'BRANCH_MANAGER', 'FRONT_DESK'] as $canonicalRole) {
+    migrationAssert(str_contains($roleType, "'" . $canonicalRole . "'"), 'Canonical role enum value missing: ' . $canonicalRole);
+}
+migrationAssert(
+    $pdo->query('SELECT user_id, role FROM users ORDER BY user_id')->fetchAll(PDO::FETCH_ASSOC) === $roleRowsBefore,
+    'Role compatibility migration changed existing user identities or role values',
+);
+migrationAssert(
+    $pdo->query('SELECT user_id, branch_id, is_default FROM user_branch_assignments ORDER BY user_id, branch_id')->fetchAll(PDO::FETCH_ASSOC) === $assignmentsBefore,
+    'Role compatibility migration changed branch assignments',
+);
 migrationAssert(migrationHasColumn($pdo, 'customer_interaction_threads', 'request_category'),
     'Customer request category column missing after upgrade');
 migrationAssert(migrationHasTable($pdo, 'repair_qa_reviews'), 'Independent QA review table missing');
+migrationAssert(migrationHasTable($pdo, 'repair_bill_exception_requests'), 'Financial exception request table missing after upgrade');
+$auditTriggers = $pdo->query("SELECT TRIGGER_NAME FROM information_schema.TRIGGERS
+    WHERE TRIGGER_SCHEMA = DATABASE()
+      AND TRIGGER_NAME IN ('trg_audit_events_no_update','trg_audit_events_no_delete')")
+    ->fetchAll(PDO::FETCH_COLUMN);
+sort($auditTriggers);
+migrationAssert($auditTriggers === ['trg_audit_events_no_delete','trg_audit_events_no_update'],
+    'Audit append-only triggers missing after upgrade');
+$pdo->prepare("INSERT INTO audit_events
+    (actor_type, actor_user_id, entity_type, entity_id, action, created_at)
+    VALUES ('SYSTEM', NULL, 'migration_test', 1, 'AUDIT_IMMUTABILITY_TEST', UTC_TIMESTAMP())")->execute();
+$auditTestId = (int) $pdo->lastInsertId();
+$updateBlocked = false;
+try {
+    $pdo->prepare('UPDATE audit_events SET action = ? WHERE audit_event_id = ?')
+        ->execute(['ALTERED', $auditTestId]);
+} catch (PDOException $error) {
+    $updateBlocked = (string) ($error->errorInfo[0] ?? $error->getCode()) === '45000';
+}
+migrationAssert($updateBlocked, 'Audit UPDATE was not rejected by the database trigger');
+$deleteBlocked = false;
+try {
+    $pdo->prepare('DELETE FROM audit_events WHERE audit_event_id = ?')->execute([$auditTestId]);
+} catch (PDOException $error) {
+    $deleteBlocked = (string) ($error->errorInfo[0] ?? $error->getCode()) === '45000';
+}
+migrationAssert($deleteBlocked, 'Audit DELETE was not rejected by the database trigger');
+$preservedAudit = $pdo->prepare('SELECT action FROM audit_events WHERE audit_event_id = ?');
+$preservedAudit->execute([$auditTestId]);
+migrationAssert($preservedAudit->fetchColumn() === 'AUDIT_IMMUTABILITY_TEST',
+    'Audit event changed despite append-only guards');
 migrationAssert(migrationHasTable($pdo, 'delivery_runs'), 'COD delivery runs missing');
 migrationAssert(migrationHasTable($pdo, 'delivery_run_items'), 'COD delivery items missing');
 migrationAssert(migrationHasTable($pdo, 'delivery_attempts'), 'COD delivery attempts missing');
@@ -110,6 +163,43 @@ migrationAssert(
     $pdo->query('SELECT COUNT(*) FROM repair_tickets')->fetchColumn() === $tickets,
     'Tickets changed',
 );
+// Representative legacy profile B: a partially rolled-out release missing
+// independent QA and maker/checker schema additions. This is a second upgrade
+// path, not merely a rerun of the fully upgraded schema.
+$pdo->prepare("INSERT INTO audit_events
+    (actor_type, actor_user_id, entity_type, entity_id, action, created_at)
+    VALUES ('SYSTEM', NULL, 'migration_test', 2, 'LEGACY_PROFILE_B_SENTINEL', UTC_TIMESTAMP())")->execute();
+$legacyAuditCount = (int) $pdo->query('SELECT COUNT(*) FROM audit_events')->fetchColumn();
+$pdo->exec('DROP TABLE repair_qa_reviews');
+$pdo->exec('DROP TABLE repair_bill_exception_requests');
+$pdo->exec('DROP TRIGGER trg_audit_events_no_update');
+$pdo->exec('DROP TRIGGER trg_audit_events_no_delete');
+$profileBPending = migrationPending($pdo);
+migrationAssert(
+    in_array('repair_qa.sql', $profileBPending, true) &&
+    in_array('financial_exception_approvals.sql', $profileBPending, true) &&
+    in_array('audit_events_append_only.sql', $profileBPending, true),
+    'Second legacy profile was not detected completely',
+);
+[$code, $output] = runMigrationTest(['--apply', '--yes']);
+migrationAssert(
+    $code === 0 && migrationPending($pdo) === [],
+    'Second legacy profile upgrade failed: ' . $output,
+);
+migrationAssert(
+    (int) $pdo->query('SELECT COUNT(*) FROM audit_events')->fetchColumn() === $legacyAuditCount,
+    'Second legacy profile upgrade changed historical audit row count',
+);
+$legacySentinel = $pdo->query("SELECT COUNT(*) FROM audit_events WHERE action='LEGACY_PROFILE_B_SENTINEL'")->fetchColumn();
+migrationAssert((int) $legacySentinel === 1, 'Second legacy profile lost its historical audit sentinel');
+$profileBTriggers = $pdo->query("SELECT COUNT(*) FROM information_schema.TRIGGERS
+    WHERE TRIGGER_SCHEMA = DATABASE()
+      AND TRIGGER_NAME IN ('trg_audit_events_no_update','trg_audit_events_no_delete')")->fetchColumn();
+migrationAssert((int) $profileBTriggers === 2, 'Second legacy profile did not restore both audit triggers');
+[$code, $output] = runMigrationTest(['--apply', '--yes']);
+migrationAssert($code === 0 && str_contains($output, 'No changes needed'),
+    'Second legacy profile rerun is not idempotent');
+
 [$code] = runMigrationTest(['--apply', '--status']);
 migrationAssert($code === 1, 'Conflicting CLI flags accepted');
 echo "PASS: migration status, cancellation, lock, upgrade, rerun, partial-index recovery and account/ticket preservation.\n";

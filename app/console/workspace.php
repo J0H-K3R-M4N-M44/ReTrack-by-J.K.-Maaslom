@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/../authorization/policy.php';
+
 function technicianActiveLimit(): int
 {
     $file = __DIR__ . '/../../config/config.php';
@@ -14,7 +16,11 @@ function consoleActiveSql(): string
 
 function consoleCanViewReports(array $user): bool
 {
-    return in_array($user['role'] ?? '', ['ADMIN', 'MANAGER', 'TECHNICIAN', 'CASHIER', 'INTAKE_AGENT'], true);
+    $role = (string) ($user['role'] ?? '');
+    return rtRoleHasCapability($role, 'platform.reports.view') ||
+        rtRoleHasCapability($role, 'branch.reports.view') ||
+        rtRoleHasCapability($role, 'cash.report.view') ||
+        rtRoleHasCapability($role, 'repair.own_reports.view');
 }
 
 // Old bookmarks and console view links open the same report with the same filters.
@@ -28,12 +34,26 @@ function redirectToStaffReport(array $input): never
 
 function consoleView(array $user, array $input): string
 {
-    $allowed = match ($user['role']) {
-        'COURIER' => ['overview', 'queue', 'history'],
-        default => ['overview', 'queue', 'board', 'history'],
-    };
-    if (in_array($user['role'], ['ADMIN', 'MANAGER', 'INTAKE_AGENT', 'CASHIER'], true)) {
+    $role = (string) ($user['role'] ?? '');
+    $allowed = ['overview'];
+    if (rtRoleHasCapability($role, 'repair.queue.manage') ||
+        rtRoleHasCapability($role, 'repair.assigned.view') ||
+        rtRoleHasCapability($role, 'branch.readonly.view') ||
+        rtRoleHasCapability($role, 'delivery.assigned.view')) {
+        $allowed[] = 'queue';
+        $allowed[] = 'history';
+    }
+    if (rtRoleHasCapability($role, 'repair.queue.manage') ||
+        rtRoleHasCapability($role, 'repair.assigned.view') ||
+        rtRoleHasCapability($role, 'branch.readonly.view')) {
+        $allowed[] = 'board';
+    }
+    if (rtRoleHasCapability($role, 'intake.register')) {
         $allowed[] = 'drafts';
+    }
+    if (rtRoleHasCapability($role, 'billing.issue') ||
+        rtRoleHasCapability($role, 'billing.payment.record') ||
+        rtRoleHasCapability($role, 'billing.pickup.complete')) {
         $allowed[] = 'cash';
     }
     $view = requestText($input, 'view');
@@ -93,7 +113,9 @@ function consoleStartTrend(PDO $pdo, array $user): array
 }
 function consoleCashDesk(PDO $pdo, array $user, array $input): array
 {
-    if (!in_array($user['role'], ['ADMIN', 'MANAGER', 'CASHIER', 'INTAKE_AGENT'], true)) {
+    if (!rtRoleHasCapability((string) ($user['role'] ?? ''), 'billing.issue') &&
+        !rtRoleHasCapability((string) ($user['role'] ?? ''), 'billing.payment.record') &&
+        !rtRoleHasCapability((string) ($user['role'] ?? ''), 'billing.pickup.complete')) {
         throw new DomainException('This role cannot open the cash desk.');
     }
     $term = likePattern(mb_substr(trim(requestText($input, 'q')), 0, 100));

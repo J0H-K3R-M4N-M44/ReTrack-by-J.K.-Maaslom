@@ -25,10 +25,18 @@ function branchReject(callable $action, string $message): void
     }
     throw new RuntimeException($message);
 }
-$adminId = (int)$pdo->query("SELECT user_id FROM users WHERE role='ADMIN' AND is_active=1 ORDER BY user_id LIMIT 1")->fetchColumn();
-if (!$adminId) {
-    throw new RuntimeException('Seed an active administrator before this test.');
+$legacyAdminId = (int) $pdo->query(
+    "SELECT user_id FROM users WHERE role='ADMIN' AND is_active=1 ORDER BY user_id LIMIT 1",
+)->fetchColumn();
+if (!$legacyAdminId) {
+    throw new RuntimeException('Seed an active legacy administrator before this test.');
 }
+$pdo->prepare(
+    "INSERT INTO users (full_name,email,password_hash,role,is_active)
+     VALUES ('Canonical Super Admin Test',?,?, 'SUPER_ADMIN',1)",
+)->execute(['super.admin.' . bin2hex(random_bytes(4)) . '@example.test',
+    password_hash('SuperAdminTest2026!', PASSWORD_DEFAULT)]);
+$adminId = (int) $pdo->lastInsertId();
 $code = 'QA-' . strtoupper(bin2hex(random_bytes(4)));
 $values = branchReadValues([
     'branch_code' => strtolower($code),
@@ -64,13 +72,25 @@ foreach ([
 branchSave($pdo, $adminId, 0, '', $values);
 $branchId = (int)$pdo->query("SELECT branch_id FROM branches WHERE branch_code=" . $pdo->quote($code))->fetchColumn();
 branchCheck($branchId > 0, 'Branch was not created.');
-$created = branchLoad($pdo, $branchId);
+$superAdminAssignments = $pdo->prepare(
+    "SELECT COUNT(*) FROM user_branch_assignments a JOIN users u ON u.user_id=a.user_id
+     WHERE a.branch_id=? AND u.role IN ('ADMIN','SUPER_ADMIN')",
+);
+$superAdminAssignments->execute([$branchId]);
+branchCheck((int) $superAdminAssignments->fetchColumn() === 0,
+    'Global Super Admin accounts must not receive implicit operational branch assignments.');
+$created = branchLoad($pdo, $branchId, $adminId);
+branchCheck(
+    count(branchList($pdo, $legacyAdminId)) > 0 &&
+        (int) branchLoad($pdo, $branchId, $legacyAdminId)['branch_id'] === $branchId,
+    'Legacy ADMIN alias must retain Super Admin global branch governance.',
+);
 branchCheck($created['branch_name'] === $values['branch_name'], 'Created branch values differ.');
 branchCheck((string)$created['latitude'] === '10.0000000' && (string)$created['longitude'] === '124.0000000', 'Branch coordinates were not stored.');
 $version = branchVersion($created);
 $updated = array_replace($values, ['branch_name' => 'Updated Acceptance Branch']);
 branchSave($pdo, $adminId, $branchId, $version, $updated);
-$after = branchLoad($pdo, $branchId);
+$after = branchLoad($pdo, $branchId, $adminId);
 branchCheck($after['branch_name'] === 'Updated Acceptance Branch', 'Branch update failed.');
 branchCheck((string)$after['latitude'] === '10.0000000' && (string)$after['longitude'] === '124.0000000', 'Branch coordinates were lost during update.');
 branchReject(
@@ -85,22 +105,38 @@ $assignedStaffId = (int)$pdo->lastInsertId();
 $pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id,is_default) VALUES (?,?,1)')
     ->execute([$assignedStaffId, $branchId]);
 branchReject(
+    fn() => branchSave($pdo, $assignedStaffId, $branchId, $version, $values),
+    'Branch Manager must not create or edit global branch records.',
+);
+branchReject(
+    fn() => branchSetActive($pdo, $assignedStaffId, $branchId, $version, false),
+    'Branch Manager must not activate or deactivate global branches.',
+);
+branchReject(
+    fn() => branchLoad($pdo, $branchId, $assignedStaffId),
+    'Branch Manager must not load global branch records through the service layer.',
+);
+branchReject(
+    fn() => branchList($pdo, $assignedStaffId),
+    'Branch Manager must not list global branches through the service layer.',
+);
+branchReject(
     fn() => branchSetActive($pdo, $adminId, $branchId, $version, false),
     'Branch with active staff assignment was deactivated.',
 );
 $pdo->prepare('DELETE FROM user_branch_assignments WHERE user_id=?')->execute([$assignedStaffId]);
 $pdo->prepare('DELETE FROM users WHERE user_id=?')->execute([$assignedStaffId]);
 branchSetActive($pdo, $adminId, $branchId, $version, false);
-$inactive = branchLoad($pdo, $branchId);
+$inactive = branchLoad($pdo, $branchId, $adminId);
 branchCheck((int)$inactive['is_active'] === 0, 'Branch deactivation failed.');
 branchSetActive($pdo, $adminId, $branchId, branchVersion($inactive), true);
-$active = branchLoad($pdo, $branchId);
+$active = branchLoad($pdo, $branchId, $adminId);
 branchCheck((int)$active['is_active'] === 1, 'Branch reactivation failed.');
 $duplicate = array_replace($values, ['branch_code' => $code]);
 branchReject(fn() => branchSave($pdo, $adminId, 0, '', $duplicate), 'Duplicate branch code accepted.');
 $audit = $pdo->prepare("SELECT COUNT(*) FROM audit_events WHERE entity_type='branch' AND entity_id=? AND actor_user_id=?");
 $audit->execute([$branchId, $adminId]);
 branchCheck((int)$audit->fetchColumn() >= 4, 'Branch create/update/active audit history missing.');
-$listed = branchList($pdo);
+$listed = branchList($pdo, $adminId);
 branchCheck(in_array($branchId, array_map('intval', array_column($listed, 'branch_id')), true), 'Branch missing from directory.');
 echo "PASS: branch profile and coordinate validation, create/update, stale-write rejection, deactivate/reactivate and audit history.\n";

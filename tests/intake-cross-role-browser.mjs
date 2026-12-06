@@ -22,12 +22,17 @@ async function press(page, name) {
   await page.getByRole('button', { name, exact: true }).click();
 }
 async function captureReview(page, fileName) {
-  const reviewForm = page.locator('form').filter({
-    has: page.locator('button[name="intent"][value="save"]'),
-  });
-  assert.equal(await reviewForm.count(), 1, 'Expected one active review dialogue: ' + fileName);
-  const dialogue = reviewForm.locator('xpath=ancestor::section[1]');
-  assert.equal(await dialogue.count(), 1, 'Review dialogue panel not found: ' + fileName);
+  const confirm = page.locator('form button[name="intent"][value="save"]');
+  const reviewCount = await confirm.count();
+  if (reviewCount !== 1) {
+    await page.screenshot({ path: shot('debug-' + fileName), fullPage: true });
+  }
+  assert.equal(reviewCount, 1,
+    'Expected one active review dialogue: ' + fileName + ' — ' +
+    (await page.locator('body').innerText()).slice(-1800));
+  const dialogue = confirm.locator('xpath=ancestor::*[contains(concat(" ",normalize-space(@class)," ")," payments-review ") or contains(concat(" ",normalize-space(@class)," ")," dashboard-card ")][1]');
+  assert.equal(await dialogue.count(), 1,
+    'Review confirmation must be inside exactly one review card: ' + fileName);
   await dialogue.scrollIntoViewIfNeeded();
   await dialogue.screenshot({ path: shot(fileName) });
 }
@@ -185,12 +190,22 @@ try {
 
   // Manager issues the final bill only after the same device passes QA.
   await manager.goto(deviceUrl);
-  await manager.getByRole('link', { name: 'Open billing and handover' }).click();
+  const billingLink = manager.getByRole('link', { name: 'Open billing and handover' });
+  const billingTarget = new URL(await billingLink.getAttribute('href'), manager.url());
+  console.log('Cross-role billing route:', billingTarget.pathname + billingTarget.search);
+  await manager.goto(billingTarget.toString());
+  console.log('Cross-role billing page:', manager.url(),
+    'heading:', await manager.locator('h1').first().innerText().catch(() => '(missing)'),
+    'alert:', await manager.locator('[role=alert]').allInnerTexts().catch(() => []));
+  await manager.getByRole('heading', { name: 'Issue final bill' }).waitFor();
   await manager.locator('[name=confirm]').check();
   await press(manager, 'Review bill issuance');
   await captureReview(manager, 'cross-role-manager-final-bill-review.png');
   await press(manager, 'Issue final bill');
-  await manager.getByRole('heading', { name: 'Record counter cash' }).waitFor();
+  await manager.getByRole('heading', { name: 'Counter action restricted' }).waitFor();
+  assert((await manager.locator('.dashboard-card').filter({hasText:'Counter action restricted'}).innerText())
+    .includes('Only Front Desk staff can record counter payments'),
+    'Branch Manager must not collect counter cash or complete customer pickup.');
 
   // Cashier searches by the issued ticket code, records physical cash and closes pickup.
   const cashier = await login('cashier', 360);
@@ -204,7 +219,12 @@ try {
   await cashier.getByRole('link', { name: 'Open cash record' }).waitFor();
   await checkWidth(cashier);
   await cashier.screenshot({ path: shot('cross-role-cashier-ticket-search-360.png') });
-  await cashier.getByRole('link', { name: 'Open cash record' }).click();
+  const openCashLink = cashier.getByRole('link', { name: 'Open cash record' });
+  const cashRecordTarget = new URL(await openCashLink.getAttribute('href'), cashier.url());
+  await cashier.goto(cashRecordTarget.toString());
+  console.log('Cross-role cashier cash record:', cashier.url(),
+    'heading:', await cashier.locator('h1').first().innerText().catch(() => '(missing)'),
+    'alert:', await cashier.locator('[role=alert]').allInnerTexts().catch(() => []));
   await cashier.getByRole('heading', { name: 'Record counter cash' }).waitFor();
   assert.equal(await cashier.locator('#cash-amount').inputValue(), '375.00');
   await cashier.locator('[name=confirm]').check();

@@ -179,7 +179,7 @@
   .staff-page { padding: 20px 12px; }
   .staff-form, .branch-options, .staff-filters, .staff-review { grid-template-columns: 1fr; }
   .staff-heading { align-items: flex-start; }
-  .staff-directory .staff-table-wrap { overflow: visible; }
+  .staff-directory .staff-table-wrap { overflow-x: auto; overflow-y: visible; }
   .staff-directory .staff-table {
     display: block; width: 100%; min-width: 0; border-collapse: separate;
   }
@@ -247,4 +247,21 @@
 @media (max-width: 600px) {
   .branch-shared-map { min-height: 300px; }
   .branch-map-list li { align-items: flex-start; }
+}
+
+
+/* Keep the branch directory's card/table content inside the phone viewport. */
+@media (max-width: 600px) {
+  .staff-directory .staff-table-wrap {
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    max-width: 100%;
+  }
+}
+
+
+/* Part-request table headings use a measured, high-contrast light header surface. */
+.staff-page .staff-table thead th {
+  color: #1c0d02;
+  background: #fef3c7;
 }

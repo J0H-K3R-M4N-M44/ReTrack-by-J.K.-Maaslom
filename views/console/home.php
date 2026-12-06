@@ -20,7 +20,7 @@ require __DIR__ . '/../workspace/navigation.php';
 ?>
 <main id="rt-main" class="staff-page workspace rt-content" tabindex="-1">
     <header class="staff-heading rt-page-head">
-        <div><p class="eyebrow">RepairTrack · <?= h(staffRoles()[$role] ?? 'Administrator') ?></p>
+        <div><p class="eyebrow">RepairTrack · <?= h($roleLabel) ?></p>
             <h1><?= h($title) ?></h1><p><?= h($description) ?></p></div>
         <?php if ($canIntake): ?><a class="primary-btn" href="intake_create.php">New intake</a><?php endif; ?>
     </header>
@@ -36,11 +36,11 @@ require __DIR__ . '/../workspace/navigation.php';
             $activeLoad !== null
         ): ?><p><strong><?= $activeLoad ?> / <?= technicianActiveLimit() ?></strong> active assigned devices. Waiting and ready-for-pickup devices count until the repair is closed.</p><?php endif; ?>
         <?php if (
-            $role === 'VIEWER'
+            $canonicalRole === RT_ROLE_VIEWER
         ): ?><p>Read-only access. Customer contacts and private notes are hidden.</p><?php endif; ?>
         <?php if (
             $isCourier
-        ): ?><p><a href="transfers.php">Open device handovers</a> to dispatch devices or confirm receipt.</p><?php endif; ?>
+        ): ?><p><a href="transfers.php">Open device handovers</a> to confirm receipt or report discrepancies.</p><?php endif; ?>
     </div>
     <?php if ($view === 'overview'): ?>
         <?php require __DIR__ . '/overview.php'; ?>
@@ -202,7 +202,7 @@ require __DIR__ . '/../workspace/navigation.php';
      (float) $row['amount_paid'],
      2,
  ) ?></td><td role="cell" class="numeric" data-label="Balance"><?php $difference = (float) $row['total_amount'] - (float) $row['amount_paid']; ?>
-    <?= $difference < 0 ? 'Refund due · ' : '' ?><?= h($row['currency']) ?> <?= number_format(abs($difference), 2) ?></td><td role="cell" data-label="Action"><a href="cash.php?bill_id=<?= (int) $row['bill_id'] ?>">Open cash record</a></td>
+    <?= $difference < 0 ? 'Refund due · ' : '' ?><?= h($row['currency']) ?> <?= number_format(abs($difference), 2) ?></td><td role="cell" data-label="Action"><a href="cash.php?bill_id=<?= (int) $row['bill_id'] ?>" data-rt-full-page>Open cash record</a></td>
                     <?php elseif ($view === 'drafts'): ?>
                         <td role="cell" data-label="Draft">#<?= (int) $row['ticket_id'] ?></td><td role="cell" data-label="Customer"><?= h(
     $row['customer_name'] ?? 'Not recorded',

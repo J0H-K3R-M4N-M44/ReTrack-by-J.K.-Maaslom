@@ -15,6 +15,11 @@
 - [Focused accessibility review](mvp-accessibility-review.md): verified public keyboard/mobile checks, with remaining screen-reader/contrast work
 - [Database and private evidence recovery rehearsal](mvp-recovery-rehearsal.md): verified isolated restore and operational stop conditions
 
+## Integrity review — 4 December 2026
+
+- [Authorization capability matrix and endpoint inventory](authorization-capability-matrix-2026-12-04.md): role boundaries, sensitive routes and direct-access coverage
+- [End-to-end repair lifecycle integrity](end-to-end-repair-lifecycle-integrity-2026-12-04.md): verified lifecycle paths, exception coverage and remaining scope gaps
+
 ## Functional modules and existing guides
 
 - [Staff consoles](staff-consoles.md), [staff workspace](staff-workspace.md), [ticket issuance](ticket-issuance.md)

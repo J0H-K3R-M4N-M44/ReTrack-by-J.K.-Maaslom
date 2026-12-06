@@ -36,6 +36,8 @@ body.rt-layout { min-height:100vh; color:var(--rt-text); background:linear-gradi
 #rt-menu summary { min-height:44px; min-width:100px; display:flex; align-items:center; justify-content:center; gap:12px; padding:8px 14px; border:1px solid var(--rt-line); border-radius:10px; list-style:none; cursor:pointer; }
 #rt-menu summary::-webkit-details-marker { display:none; }
 .rt-menu-body { position:absolute; top:calc(100% + 8px); right:0; width:min(360px,calc(100vw - 24px)); max-height:calc(100dvh - 90px); overflow:auto; padding:18px; display:grid; gap:14px; background:var(--rt-panel); border:1px solid var(--rt-line); border-radius:16px; box-shadow:0 16px 48px #0005; }
+/* Author display:grid overrides the browser's closed-details hiding rule. */
+#rt-menu:not([open]) > .rt-menu-body { display:none; }
 .rt-menu-body label { display:grid; gap:6px; }
 .rt-menu-body fieldset { display:grid; gap:10px; border:1px solid var(--rt-line); border-radius:12px; padding:12px; }
 .rt-menu-body input,.rt-menu-body select,.rt-menu-body button { min-height:44px; width:100%; padding:8px 10px; color:var(--rt-text); background:var(--rt-panel); border:1px solid var(--rt-line); border-radius:9px; }
@@ -66,6 +68,7 @@ body.rt-layout { min-height:100vh; color:var(--rt-text); background:linear-gradi
 @media (max-width:1279px) and (min-width:768px) { :root[data-rail="auto"] { --rt-sidebar:76px; } :root[data-rail="auto"] .rt-brand span,:root[data-rail="auto"] .rt-side nav a span,:root[data-rail="auto"] #rt-rail span { display:none; } :root[data-rail="auto"] .rt-side nav a { justify-content:center; } }
 @media (max-width:767px) {
   .rt-side { display:none; } .rt-top { margin-left:0; min-height:58px; padding:6px 12px; }
+  #rt-menu { margin-inline-end:3px; right:3px; }
   .rt-content { padding:18px 12px calc(104px + env(safe-area-inset-bottom)); }
   .rt-page-head { align-items:flex-start; padding:18px; }
   .rt-dock { position:fixed; z-index:8; inset:auto 0 0; min-height:68px; padding:8px 8px calc(8px + env(safe-area-inset-bottom)); display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; border-top:1px solid var(--rt-line); background:var(--rt-panel); }
@@ -926,4 +929,39 @@ body.rt-drawer-open { overflow: hidden; }
   .rt-layout .delivery-remittance-table .console-form :is(input, select, textarea, button) {
     max-width: 100%;
   }
+}
+
+
+/* Quote editor controls retain accessible touch size on narrow screens. */
+.rt-layout .quote-editor .quote-form :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  select,
+  textarea
+) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+}
+
+
+/* Approved GUI remediation: narrow workspace header sizing and clear keyboard focus. */
+@media (max-width: 767px) {
+  .rt-top > span {
+    flex: 1 1 120px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  #rt-menu {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  #rt-menu summary {
+    min-width: 0;
+    max-width: 100%;
+    padding-inline: 10px;
+  }
+}
+.rt-drawer :focus-visible {
+  outline: 3px solid var(--rt-accent);
+  outline-offset: 3px;
 }

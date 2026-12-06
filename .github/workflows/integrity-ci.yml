@@ -1,0 +1,198 @@
+name: RepairTrack required CI integrity gate
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repairtrack-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-security:
+    name: Static, security and workflow contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Lint all tracked PHP, JavaScript and shell sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          find app admin api views tools tests -type f -name '*.php' -print0 |
+            xargs -0 -r -n1 php -l
+          find js tests -type f \( -name '*.js' -o -name '*.mjs' \) -print0 |
+            xargs -0 -r -n1 node --check
+          find tests tools -type f -name '*.sh' -print0 |
+            xargs -0 -r -n1 bash -n
+      - name: Enforce security output-sink and route-inventory checks
+        run: |
+          set -euo pipefail
+          node tests/security-output-sinks.mjs
+          node tests/route-security-inventory.mjs
+          node tests/post-form-csrf-contract.mjs
+      - name: Enforce workflow failure and synthetic-fixture contracts
+        run: |
+          set -euo pipefail
+          node tests/ci-workflow-contract.mjs
+      - name: Verify role and authorization contracts
+        run: |
+          set -euo pipefail
+          php tests/authorization-policy.php
+          php tests/auth-role-compatibility.php
+          php tests/role-migration-contract.php
+          php tests/ticket-receipt-presentation.php
+
+  fresh-schema-regression:
+    name: Fresh schema, constraints, rollback and audit triggers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      MYSQL_PWD: root
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the complete schema into a new disposable database
+        run: |
+          set -euo pipefail
+          sudo systemctl start mysql
+          sed 's/^CREATE DATABASE IF NOT EXISTS repairtrack$/CREATE DATABASE IF NOT EXISTS repairtrack_test_ci_fresh/;s/^USE repairtrack;$/USE repairtrack_test_ci_fresh;/' database/schema.sql |
+            mysql -h 127.0.0.1 -u root
+          cat > config/config.php <<'PHP'
+          <?php
+          return [
+              'host' => '127.0.0.1',
+              'database' => 'repairtrack_test_ci_fresh',
+              'username' => 'root',
+              'password' => getenv('MYSQL_PWD'),
+              'migration_username' => 'root',
+              'migration_password' => getenv('MYSQL_PWD'),
+          ];
+          PHP
+      - name: Verify fresh install constraints, rollback and audit immutability
+        run: |
+          set -euo pipefail
+          php tests/database-integrity.php
+
+  security-regression:
+    name: Disposable authentication, session and throttle security tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      MYSQL_PWD: root
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare isolated synthetic security fixture
+        run: |
+          set -euo pipefail
+          sudo systemctl start mysql
+          sed 's/^CREATE DATABASE IF NOT EXISTS repairtrack$/CREATE DATABASE IF NOT EXISTS repairtrack_test_ci_security/;s/^USE repairtrack;$/USE repairtrack_test_ci_security;/' database/schema.sql |
+            mysql -h 127.0.0.1 -u root
+          sed 's/repairtrack_demo/repairtrack_test_ci_security/g' tests/fixtures/demo/seed_demo.sql |
+            mysql -h 127.0.0.1 -u root
+          cat > config/config.php <<'PHP'
+          <?php
+          return [
+              'host' => '127.0.0.1',
+              'database' => 'repairtrack_test_ci_security',
+              'username' => 'root',
+              'password' => getenv('MYSQL_PWD'),
+              'migration_username' => 'root',
+              'migration_password' => getenv('MYSQL_PWD'),
+              'mail_from' => 'repairtrack@example.test',
+              'intake_storage_path' => getenv('RUNNER_TEMP') . '/security-intake',
+              'inventory_evidence_path' => getenv('RUNNER_TEMP') . '/security-stock',
+              'intake_hmac_key' => str_repeat('ab', 32),
+          ];
+          PHP
+          mkdir -p "$RUNNER_TEMP/security-intake" "$RUNNER_TEMP/security-stock"
+          chmod 700 "$RUNNER_TEMP/security-intake" "$RUNNER_TEMP/security-stock"
+      - name: Run authentication, session and limiter security regressions
+        run: |
+          set -euo pipefail
+          php tests/admin-intake.php
+          php tests/login-throttle-storage.php
+          php tests/session-cookie-security.php
+
+  migration-regression:
+    name: Disposable migration, idempotency and recovery regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      MYSQL_PWD: root
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create isolated migration database
+        run: |
+          set -euo pipefail
+          sudo systemctl start mysql
+          sed -e 's/^CREATE DATABASE IF NOT EXISTS repairtrack$/CREATE DATABASE IF NOT EXISTS repairtrack_test_ci_migrations/' \
+              -e 's/^USE repairtrack;$/USE repairtrack_test_ci_migrations;/' database/schema.sql |
+            mysql -h 127.0.0.1 -u root
+          cat > config/config.php <<'PHP'
+          <?php
+          return [
+              'host' => '127.0.0.1',
+              'database' => 'repairtrack_test_ci_migrations',
+              'username' => 'root',
+              'password' => getenv('MYSQL_PWD'),
+              'migration_username' => 'root',
+              'migration_password' => getenv('MYSQL_PWD'),
+          ];
+          PHP
+      - name: Verify migration status, cancellation, locking, upgrade and recovery
+        run: |
+          set -euo pipefail
+          php tools/migrate.php --status
+          php tests/migrations.php
+          php tests/role-migration-contract.php
+
+  backup-restore-regression:
+    name: Synthetic full-database and private-evidence restore rehearsal
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      MYSQL_PWD: root
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create isolated repair lifecycle database and private storage
+        run: |
+          set -euo pipefail
+          sudo systemctl start mysql
+          sed -e 's/^CREATE DATABASE IF NOT EXISTS repairtrack$/CREATE DATABASE IF NOT EXISTS repairtrack_test_journey/' \
+              -e 's/^USE repairtrack;$/USE repairtrack_test_journey;/' database/schema.sql |
+            mysql -h 127.0.0.1 -u root
+          mkdir -p "$RUNNER_TEMP/journey-evidence" "$RUNNER_TEMP/journey-stock"
+          cat > config/config.php <<'PHP'
+          <?php
+          return [
+              'host' => '127.0.0.1',
+              'database' => 'repairtrack_test_journey',
+              'username' => 'root',
+              'password' => getenv('MYSQL_PWD'),
+              'migration_username' => 'root',
+              'migration_password' => getenv('MYSQL_PWD'),
+              'intake_storage_path' => getenv('RUNNER_TEMP') . '/journey-evidence',
+              'inventory_evidence_path' => getenv('RUNNER_TEMP') . '/journey-stock',
+              'intake_hmac_key' => str_repeat('ab', 32),
+          ];
+          PHP
+      - name: Build synthetic closed-ticket lifecycle
+        run: |
+          set -euo pipefail
+          JOURNEY_KEEP_EVIDENCE=1 php tests/mvp-single-ticket-journey.php
+          mysql -N -h 127.0.0.1 -u root repairtrack_test_journey \
+            -e "SELECT COUNT(*) FROM repair_tickets WHERE record_stage='ISSUED' AND case_state='OPEN'" |
+            grep -Fxq 0
+      - name: Restore SQL and private evidence into a separate disposable database
+        env:
+          REPAIRTRACK_DISPOSABLE_RESTORE: I_CONFIRM_DISPOSABLE_CI
+        run: |
+          set -euo pipefail
+          bash tests/mvp-backup-restore.sh

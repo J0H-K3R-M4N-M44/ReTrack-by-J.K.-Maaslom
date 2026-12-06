@@ -80,6 +80,66 @@ function stockEvidenceInspect(string $path): array
     ];
 }
 
+/**
+ * Require a successful ClamAV scan before an uploaded PDF can be persisted.
+ * The command is passed as an argument array (never through a shell), and
+ * missing/unavailable scanners fail closed. This does not sanitize/rewrite PDFs.
+ */
+function stockEvidenceScanPdf(string $path, ?string $scannerBinary = null): void
+{
+    if (!is_file($path) || is_link($path) || !is_readable($path)) {
+        throw new DomainException('The PDF evidence file is unavailable for scanning.');
+    }
+
+    if ($scannerBinary === null) {
+        $configured = getenv('REPAIRTRACK_CLAMSCAN_BINARY');
+        if (is_string($configured) && trim($configured) !== '') {
+            $scannerBinary = trim($configured);
+        } else {
+            $config = require __DIR__ . '/../../config/config.php';
+            $scannerBinary = is_string($config['clamav_binary'] ?? null)
+                ? trim($config['clamav_binary'])
+                : '';
+        }
+    }
+    if ($scannerBinary === '') {
+        throw new RuntimeException('PDF uploads are disabled until a ClamAV scanner is configured.');
+    }
+    if (!function_exists('proc_open')) {
+        throw new RuntimeException('PDF uploads are disabled because PHP process execution is unavailable.');
+    }
+
+    $pipes = [];
+    $process = @proc_open(
+        [$scannerBinary, '--no-summary', '--infected', '--max-filesize=5M', '--max-scansize=10M', '--max-recursion=8', '--max-files=1000', '--max-scantime=15000', '--', $path],
+        [
+            0 => ['pipe', 'r'],
+            1 => ['pipe', 'w'],
+            2 => ['pipe', 'w'],
+        ],
+        $pipes,
+        null,
+        null,
+        ['bypass_shell' => true],
+    );
+    if (!is_resource($process)) {
+        throw new RuntimeException('The configured ClamAV scanner could not be started.');
+    }
+
+    fclose($pipes[0]);
+    $stdout = stream_get_contents($pipes[1]);
+    $stderr = stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    $exitCode = proc_close($process);
+
+    if ($exitCode !== 0) {
+        // Do not return scanner output to the browser; it may contain local paths.
+        error_log('RepairTrack PDF malware scan rejected or failed; exit code ' . $exitCode);
+        throw new DomainException('The PDF did not pass malware scanning. Upload was rejected.');
+    }
+}
+
 function stockEvidenceCase(PDO $pdo, string $type, int $id): array
 {
     if ($id <= 0 || !in_array($type, ['LOSS', 'RECOVERY'], true)) {
@@ -115,15 +175,12 @@ function stockEvidenceCase(PDO $pdo, string $type, int $id): array
 /** Both branches can inspect evidence; cashiers, technicians and other branches cannot. */
 function stockEvidenceAuthorize(PDO $pdo, int $actor, array $case): void
 {
-    $branch=stockRun($pdo,"SELECT a.branch_id FROM user_branch_assignments a
-        JOIN branches b ON b.branch_id=a.branch_id AND b.is_active=1
-        JOIN users u ON u.user_id=a.user_id AND u.is_active=1
-        WHERE a.user_id=? AND a.branch_id IN (?,?)
-        AND u.role IN ('ADMIN','MANAGER') LIMIT 1",
-        [$actor,(int)$case['from_branch_id'],(int)$case['to_branch_id']])->fetchColumn();
-    if (!$branch) {
-        throw new DomainException('The investigation evidence is unavailable to your account.');
-    }
+    stockRequireAnyBranchCapability(
+        $pdo,
+        $actor,
+        [(int) $case['from_branch_id'], (int) $case['to_branch_id']],
+        'inventory.view',
+    );
 }
 
 /**
@@ -174,11 +231,19 @@ function stockEvidenceSaveStaged(PDO $pdo, int $actor, string $type, int $caseId
         if ($status!=='PENDING') {
             throw new DomainException('Attach evidence before the investigation is independently decided.');
         }
-        stockEvidenceAuthorize($pdo,$actor,$case);
-        $assigned=stockRun($pdo,'SELECT branch_id FROM user_branch_assignments
-            WHERE user_id=? AND branch_id IN (?,?) LIMIT 1',
-            [$actor,(int)$case['from_branch_id'],(int)$case['to_branch_id']])->fetchColumn();
-        stockAuthorizeManager($pdo,$actor,(int)$assigned);
+        try {
+            stockEvidenceAuthorize($pdo,$actor,$case);
+            $assigned=stockRun($pdo,'SELECT branch_id FROM user_branch_assignments
+                WHERE user_id=? AND branch_id IN (?,?) LIMIT 1',
+                [$actor,(int)$case['from_branch_id'],(int)$case['to_branch_id']])->fetchColumn();
+            if (!$assigned) {
+                throw new DomainException('Evidence unavailable.');
+            }
+            stockAuthorizeManager($pdo,$actor,(int)$assigned);
+        } catch (DomainException) {
+            // Do not disclose whether a private investigation exists to an unauthorized role or branch.
+            throw new DomainException('Evidence unavailable.');
+        }
         $column=$type==='LOSS'?'loss_case_id':'recovery_id';
         $count=(int)stockRun($pdo,"SELECT COUNT(*) FROM stock_transfer_evidence
             WHERE $column=?",[$caseId])->fetchColumn();
@@ -224,6 +289,9 @@ function stockEvidenceUpload(PDO $pdo, int $actor, string $type, int $caseId, ar
     }
     @chmod($path,0600);
     try {
+        if ($details['mime'] === 'application/pdf') {
+            stockEvidenceScanPdf($path);
+        }
         return stockEvidenceSaveStaged($pdo,$actor,$type,$caseId,$path,$name,$details);
     } catch (Throwable $error) {
         if (is_file($path) && !is_link($path)) @unlink($path);
@@ -233,8 +301,12 @@ function stockEvidenceUpload(PDO $pdo, int $actor, string $type, int $caseId, ar
 
 function stockEvidenceList(PDO $pdo, int $actor, string $type, int $caseId): array
 {
-    $case=stockEvidenceCase($pdo,$type,$caseId);
-    stockEvidenceAuthorize($pdo,$actor,$case);
+    try {
+        $case=stockEvidenceCase($pdo,$type,$caseId);
+        stockEvidenceAuthorize($pdo,$actor,$case);
+    } catch (DomainException) {
+        throw new DomainException('This evidence file is unavailable.');
+    }
     $column=$type==='LOSS'?'loss_case_id':'recovery_id';
     return stockRun($pdo,"SELECT evidence_id,original_filename,mime_type,file_bytes,uploaded_at
         FROM stock_transfer_evidence WHERE $column=?
@@ -249,7 +321,11 @@ function stockEvidenceRead(PDO $pdo, int $actor, int $id): array
     if (!$record) throw new DomainException('This evidence file is unavailable.');
     $type=$record['loss_case_id']===null?'RECOVERY':'LOSS';
     $caseId=(int)($record['loss_case_id'] ?? $record['recovery_id']);
-    stockEvidenceAuthorize($pdo,$actor,stockEvidenceCase($pdo,$type,$caseId));
+    try {
+        stockEvidenceAuthorize($pdo,$actor,stockEvidenceCase($pdo,$type,$caseId));
+    } catch (DomainException) {
+        throw new DomainException('This evidence file is unavailable.');
+    }
     $path=stockEvidencePath((string)$record['stored_name']);
     if (is_link($path) || !is_file($path) || !is_readable($path)) {
         throw new DomainException('This evidence file is unavailable.');

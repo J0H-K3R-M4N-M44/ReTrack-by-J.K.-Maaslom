@@ -29,7 +29,8 @@ function mustReject(callable $action, string $message): void
 }
 function newIssueDraft(PDO $pdo, string $serial, array $extra = [], int $customerId = 1): int
 {
-    $values = array_replace(intakeDefaults(intakeBranches($pdo, 1)), [
+    global $issuerId;
+    $values = array_replace(intakeDefaults(intakeBranches($pdo, $issuerId)), [
         'customer_id' => (string) $customerId,
         'device_type' => 'Laptop',
         'make' => 'Demo',
@@ -39,7 +40,7 @@ function newIssueDraft(PDO $pdo, string $serial, array $extra = [], int $custome
         'condition_notes' => 'No visible damage',
     ]);
     $values['extra_devices'] = $extra;
-    return intakeSaveDraft($pdo, $values, 1);
+    return intakeSaveDraft($pdo, $values, $issuerId);
 }
 function testEvidence(): array
 {
@@ -56,8 +57,14 @@ function testEvidence(): array
     }
     return $files;
 }
+$issuerBranch = (int) $pdo->query('SELECT MIN(branch_id) FROM branches WHERE is_active = 1')->fetchColumn();
+$pdo->prepare("INSERT INTO users (full_name,email,password_hash,role) VALUES ('Canonical Issuer',?,?, 'FRONT_DESK')")
+    ->execute(['canonical.issuer@example.test', password_hash('CanonicalIssuer2026!', PASSWORD_DEFAULT)]);
+$issuerId = (int) $pdo->lastInsertId();
+$pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id,is_default) VALUES (?,?,1)')
+    ->execute([$issuerId, $issuerBranch]);
 $id = newIssueDraft($pdo, 'ISSUE-TEST-001');
-$draft = intakeIssueDraft($pdo, $id, 1);
+$draft = intakeIssueDraft($pdo, $id, $issuerId);
 $version = intakeDraftVersion($draft);
 $locations = intakeLocations($pdo, (int) $draft['intake_branch_id']);
 $values = intakeIssueValues([
@@ -69,7 +76,7 @@ $values = intakeIssueValues([
     'charger' => '1',
 ]);
 $evidence = testEvidence();
-expect(intakeValidateIssue($pdo, $draft, $values, 1) === [], 'Valid issuance checks');
+expect(intakeValidateIssue($pdo, $draft, $values, $issuerId) === [], 'Valid issuance checks');
 foreach (
     [
         'location_id' => '9999',
@@ -97,11 +104,11 @@ mustReject(
     'Non-intake role accepted',
 );
 mustReject(
-    fn() => intakeIssueTicket($pdo, $id, 1, 'stale', $values, $evidence),
+    fn() => intakeIssueTicket($pdo, $id, $issuerId, 'stale', $values, $evidence),
     'Stale review accepted',
 );
 mustReject(
-    fn() => intakeIssueTicket($pdo, $id, 1, $version, $values, []),
+    fn() => intakeIssueTicket($pdo, $id, $issuerId, $version, $values, []),
     'Missing evidence accepted',
 );
 mustReject(fn() => intakeEvidencePath('../config.php'), 'Traversal accepted');
@@ -115,13 +122,13 @@ $pdo->exec(
 );
 try {
     mustReject(
-        fn() => intakeIssueTicket($pdo, $id, 1, $version, $values, $evidence),
+        fn() => intakeIssueTicket($pdo, $id, $issuerId, $version, $values, $evidence),
         'Injected failure accepted',
     );
 } finally {
     $pdo->exec('DROP TRIGGER test_reject_issue');
 }
-expect(intakeDraftVersion(intakeIssueDraft($pdo, $id, 1)) === $version, 'Ticket/device rollback');
+expect(intakeDraftVersion(intakeIssueDraft($pdo, $id, $issuerId)) === $version, 'Ticket/device rollback');
 foreach (
     [
         'ticket_accessory_items',
@@ -135,7 +142,7 @@ foreach (
     $query->execute([$draft['ticket_device_id']]);
     expect((int) $query->fetchColumn() === 0, 'Child records rolled back: ' . $table);
 }
-$code = intakeIssueTicket($pdo, $id, 1, $version, $values, $evidence);
+$code = intakeIssueTicket($pdo, $id, $issuerId, $version, $values, $evidence);
 expect((bool) preg_match('/^RT-[A-F0-9]{12}$/', $code), 'Ticket reference created');
 $query = $pdo->prepare(
     'SELECT record_stage, accountable_branch_id, tracking_token_hash FROM repair_tickets WHERE ticket_id = ?',
@@ -161,11 +168,11 @@ $query = $pdo->prepare('SELECT COUNT(*) FROM ticket_intake_gate_events WHERE tic
 $query->execute([$id]);
 expect((int) $query->fetchColumn() === 9, 'Nine gate records');
 mustReject(
-    fn() => intakeIssueTicket($pdo, $id, 1, $version, $values, $evidence),
+    fn() => intakeIssueTicket($pdo, $id, $issuerId, $version, $values, $evidence),
     'Repeat issue accepted',
 );
 $duplicateId = newIssueDraft($pdo, 'issue test 001');
-$duplicate = intakeIssueDraft($pdo, $duplicateId, 1);
+$duplicate = intakeIssueDraft($pdo, $duplicateId, $issuerId);
 mustReject(
     fn() => intakeIssueTicket(
         $pdo,
@@ -178,9 +185,9 @@ mustReject(
     'Normalized same-day duplicate accepted',
 );
 $noSerialId = newIssueDraft($pdo, '');
-$noSerial = intakeIssueDraft($pdo, $noSerialId, 1);
+$noSerial = intakeIssueDraft($pdo, $noSerialId, $issuerId);
 expect(
-    intakeValidateIssue($pdo, $noSerial, $values, 1) !== [],
+    intakeValidateIssue($pdo, $noSerial, $values, $issuerId) !== [],
     'Missing alternate identity rejected',
 );
 // The second device must pass its own evidence gates before either device is issued.
@@ -189,19 +196,19 @@ $multiId = newIssueDraft($pdo, 'MULTI-INTAKE-01', [intakeDeviceFields([
     'serial_number' => 'MULTI-INTAKE-02', 'reported_symptoms' => 'No display',
     'condition_notes' => 'Case scratched',
 ])]);
-$multiDraft = intakeIssueDraft($pdo, $multiId, 1);
+$multiDraft = intakeIssueDraft($pdo, $multiId, $issuerId);
 expect(count($multiDraft['devices']) === 2, 'Draft retains both devices');
 $multiVersion = intakeDraftVersion($multiDraft);
 $multiValues = $values + ['extra_devices' => [$values]];
 $multiEvidence = testEvidence();
-mustReject(fn() => intakeIssueTicket($pdo, $multiId, 1, $multiVersion, $multiValues, $multiEvidence),
+mustReject(fn() => intakeIssueTicket($pdo, $multiId, $issuerId, $multiVersion, $multiValues, $multiEvidence),
     'Issuance accepted without the second photo');
-expect(intakeDraftVersion(intakeIssueDraft($pdo, $multiId, 1)) === $multiVersion,
+expect(intakeDraftVersion(intakeIssueDraft($pdo, $multiId, $issuerId)) === $multiVersion,
     'Missing second photo must roll back the entire ticket');
 $extraEvidence = testEvidence();
 $multiEvidence['photo_2'] = $extraEvidence['photo'];
 intakeDiscardEvidence(['unused' => $extraEvidence['signed_form']]);
-$multiCode = intakeIssueTicket($pdo, $multiId, 1, $multiVersion, $multiValues, $multiEvidence);
+$multiCode = intakeIssueTicket($pdo, $multiId, $issuerId, $multiVersion, $multiValues, $multiEvidence);
 $items = $pdo->prepare('SELECT item_code FROM ticket_devices WHERE ticket_id = ? ORDER BY child_sequence');
 $items->execute([$multiId]);
 expect($items->fetchAll(PDO::FETCH_COLUMN) === [$multiCode . '-01', $multiCode . '-02'],

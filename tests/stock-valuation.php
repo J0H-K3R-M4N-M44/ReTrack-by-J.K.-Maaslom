@@ -11,21 +11,24 @@ $cashCountBefore=(int)stockRun($pdo,'SELECT COUNT(*) FROM repair_bill_payments',
 
 $destination=insertFixture($pdo,'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
     [$run.'-VAL-DEST','Financial loss valuation receiving branch']);
+$receiverId=insertFixture($pdo,"INSERT INTO users
+    (full_name,email,password_hash,role) VALUES (?,?,?,'BRANCH_MANAGER')",
+    ['Receiving valuation branch manager',$run.'-valuation-receiver@example.test','unused']);
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
-    [$receiver['user_id'],$destination]);
+    [$receiverId,$destination]);
 $operationalReviewer=insertFixture($pdo,"INSERT INTO users
     (full_name,email,password_hash,role) VALUES (?,?,?,'MANAGER')",
     ['Independent physical loss manager',$run.'-stockreview@example.test','unused']);
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
     [$operationalReviewer,$branch]);
 $financeAdmin=insertFixture($pdo,"INSERT INTO users
-    (full_name,email,password_hash,role) VALUES (?,?,?,'ADMIN')",
-    ['Independent finance administrator',$run.'-financial@example.test','unused']);
+    (full_name,email,password_hash,role) VALUES (?,?,?,'MANAGER')",
+    ['Independent finance branch manager',$run.'-financial@example.test','unused']);
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
     [$financeAdmin,$branch]);
 $unrelated=insertFixture($pdo,"INSERT INTO users
-    (full_name,email,password_hash,role) VALUES (?,?,?,'ADMIN')",
-    ['Unrelated finance administrator',$run.'-unrelated@example.test','unused']);
+    (full_name,email,password_hash,role) VALUES (?,?,?,'MANAGER')",
+    ['Unrelated Branch Manager',$run.'-unrelated@example.test','unused']);
 $unrelatedBranch=insertFixture($pdo,'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
     [$run.'-VAL-OTHER','Unrelated workshop']);
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
@@ -44,7 +47,7 @@ $opDecision='Independent origin manager verified signed dispatch and missing rec
 $reason='Verified per-unit purchase cost against supplier invoice and original part SKU.';
 $source='SUPPLIER_INVOICE';
 $costRef='SUPPLIER-INVOICE-'.$run.'-001';
-$financeReason='Source-branch administrator verified supplier invoice, cost, physical quantity and all recoveries.';
+$financeReason='Independent source-branch manager verified supplier invoice, cost, physical quantity and all recoveries.';
 
 $code=partsTransferDispatch($pdo,$sender['user_id'],$branch,$destination,
     $sku.',3',$dispatchNote,true);
@@ -52,13 +55,13 @@ $itemId=(int)stockRun($pdo,'SELECT x.inventory_transfer_item_id
     FROM inventory_transfer_items x JOIN inventory_transfers t
     ON t.inventory_transfer_id=x.inventory_transfer_id
     WHERE t.transfer_code=?',[$code])->fetchColumn();
-partsTransferReceive($pdo,$receiver['user_id'],$itemId,'0.000',
+partsTransferReceive($pdo,$receiverId,$itemId,'0.000',
     'receive','1.000',$receiptNote,true);
-partsTransferReceive($pdo,$receiver['user_id'],$itemId,'1.000',
+partsTransferReceive($pdo,$receiverId,$itemId,'1.000',
     'missing','0.000',$missingNote,true);
-$lossId=partsLossReport($pdo,$receiver['user_id'],$itemId,'1.000',
+$lossId=partsLossReport($pdo,$receiverId,$itemId,'1.000',
     'SIGNED-MISSING-'.$run,$reportNote,true);
-expectRefusal(fn()=>partsValuationPropose($pdo,$receiver['user_id'],$lossId,'2.000',
+expectRefusal(fn()=>partsValuationPropose($pdo,$receiverId,$lossId,'2.000',
     '1250.25',$source,$costRef,$reason,true),'Only independently approved operational losses');
 partsLossDecide($pdo,$operationalReviewer,$lossId,'approve',$opDecision,true);
 
@@ -75,20 +78,20 @@ expectRefusal(fn()=>lossValuationUnitCents('-20.00'),'at most two decimals');
 expectRefusal(fn()=>lossValuationUnitCents('1000000.01'),'PHP 0.01');
 expectRefusal(fn()=>lossValuationUnitCents('0.00'),'PHP 0.01');
 expectRefusal(fn()=>lossValuationAmount(1000000001,100),'pilot quantity');
-expectRefusal(fn()=>partsValuationPropose($pdo,$receiver['user_id'],$lossId,'2.000',
+expectRefusal(fn()=>partsValuationPropose($pdo,$receiverId,$lossId,'2.000',
     '1250.25','UNKNOWN',$costRef,$reason,true),'verified purchase-cost basis');
 expectRefusal(fn()=>partsValuationPropose($pdo,$cashier['user_id'],$lossId,'2.000',
     '1250.25',$source,$costRef,$reason,true),'branch manager');
 expectRefusal(fn()=>partsValuationPropose($pdo,$unrelated,$lossId,'2.000',
     '1250.25',$source,$costRef,$reason,true),'not assigned');
-expectRefusal(fn()=>partsValuationPropose($pdo,$receiver['user_id'],$lossId,'1.000',
+expectRefusal(fn()=>partsValuationPropose($pdo,$receiverId,$lossId,'1.000',
     '1250.25',$source,$costRef,$reason,true),'remaining loss quantity changed');
-expectRefusal(fn()=>partsValuationPropose($pdo,$receiver['user_id'],$lossId,'2.000',
+expectRefusal(fn()=>partsValuationPropose($pdo,$receiverId,$lossId,'2.000',
     '1250.25',$source,'short',$reason,true),'source reference');
-expectRefusal(fn()=>partsValuationPropose($pdo,$receiver['user_id'],$lossId,'2.000',
+expectRefusal(fn()=>partsValuationPropose($pdo,$receiverId,$lossId,'2.000',
     '1250.25',$source,$costRef,$reason,false),'Confirm');
 
-$first=partsValuationPropose($pdo,$receiver['user_id'],$lossId,'2.000',
+$first=partsValuationPropose($pdo,$receiverId,$lossId,'2.000',
     '1250.25',$source,$costRef,$reason,true);
 expectResult($first>0,'First valuation was not recorded.');
 $row=stockRun($pdo,'SELECT * FROM stock_transfer_loss_valuations
@@ -97,14 +100,16 @@ expectResult($row['status']==='PENDING' && $row['revision_no']==1 &&
     $row['remaining_quantity']==='2.000' &&
     $row['unit_cost_php']==='1250.25' && $row['exposure_php']==='2500.50' &&
     $row['currency']==='PHP','Valuation quantity, cost and currency snapshot are incorrect.');
-expectRefusal(fn()=>partsValuationPropose($pdo,$receiver['user_id'],$lossId,'2.000',
+expectRefusal(fn()=>partsValuationPropose($pdo,$receiverId,$lossId,'2.000',
     '1250.25',$source,$costRef,$reason,true),'existing financial valuation');
 expectRefusal(fn()=>partsValuationDecide($pdo,$cashier['user_id'],$first,
     'approve',$financeReason,true),'branch manager');
-expectRefusal(fn()=>partsValuationDecide($pdo,$receiver['user_id'],$first,
-    'approve',$financeReason,true),'administrator');
+// The receiving manager is assigned only to the destination branch; source-branch
+// authorization denies this decision before the distinct-actor rule is evaluated.
+expectRefusal(fn()=>partsValuationDecide($pdo,$receiverId,$first,
+    'approve',$financeReason,true),'not assigned to this active branch');
 expectRefusal(fn()=>partsValuationDecide($pdo,$operationalReviewer,$first,
-    'approve',$financeReason,true),'administrator');
+    'approve',$financeReason,true),'different independent Branch Manager');
 expectRefusal(fn()=>partsValuationDecide($pdo,$unrelated,$first,
     'approve',$financeReason,true),'not assigned');
 expectRefusal(fn()=>partsValuationDecide($pdo,$financeAdmin,$first,
@@ -119,7 +124,7 @@ expectResult(stockRun($pdo,'SELECT status FROM stock_transfer_loss_valuations
 expectRefusal(fn()=>partsValuationDecide($pdo,$financeAdmin,$first,
     'approve',$financeReason,true),'no longer awaiting');
 
-$second=partsValuationPropose($pdo,$receiver['user_id'],$lossId,'2.000',
+$second=partsValuationPropose($pdo,$receiverId,$lossId,'2.000',
     '1250.25',$source,'SUPPLIER-INVOICE-'.$run.'-VERIFIED',$reason,true);
 partsValuationDecide($pdo,$financeAdmin,$second,'approve',$financeReason,true);
 expectResult(stockRun($pdo,'SELECT status FROM stock_transfer_loss_valuations
@@ -127,20 +132,20 @@ expectResult(stockRun($pdo,'SELECT status FROM stock_transfer_loss_valuations
     'Independently approved valuation was not recorded.');
 expectRefusal(fn()=>partsValuationDecide($pdo,$financeAdmin,$second,
     'approve',$financeReason,true),'no longer awaiting');
-expectRefusal(fn()=>partsValuationPropose($pdo,$receiver['user_id'],$lossId,'2.000',
+expectRefusal(fn()=>partsValuationPropose($pdo,$receiverId,$lossId,'2.000',
     '1250.25',$source,$costRef,$reason,true),'already have an approved valuation');
 
 // A later recovery must make any older monetary estimate HISTORICAL, not rewrite it.
 // Pending physical recovery blocks all valuation approvals until independently resolved.
 $physicalReport='One originally missing SSD was found intact and held in the secured review bin.';
 $recoveryRef='RECOVERED-'.$run.'-001';
-$third=partsValuationPropose($pdo,$receiver['user_id'],$lossId,'2.000',
+$third=partsValuationPropose($pdo,$receiverId,$lossId,'2.000',
     '1249.25','OTHER_VERIFIED','STOCK-COST-CORRECTION-'.$run,$reason,true);
-$recovery=partsRecoveryReport($pdo,$receiver['user_id'],$lossId,'1.000',
+$recovery=partsRecoveryReport($pdo,$receiverId,$lossId,'1.000',
     '1.000',$recoveryRef,$physicalReport,true);
 expectRefusal(fn()=>partsValuationDecide($pdo,$financeAdmin,$third,
     'approve',$financeReason,true),'Resolve physically recovered parts');
-expectRefusal(fn()=>partsValuationPropose($pdo,$receiver['user_id'],$lossId,'2.000',
+expectRefusal(fn()=>partsValuationPropose($pdo,$receiverId,$lossId,'2.000',
     '1249.25',$source,$costRef,$reason,true),'Resolve physically recovered parts');
 partsRecoveryDecide($pdo,$operationalReviewer,$recovery,'approve',
     'Independent source-branch manager verified the recovered SSD was usable.',true);
@@ -154,7 +159,7 @@ expectResult(stockRun($pdo,'SELECT exposure_php FROM stock_transfer_loss_valuati
     WHERE valuation_id=?',[$second])->fetchColumn()==='2500.50',
     'Original approved monetary valuation must never be silently overwritten.');
 
-$fourth=partsValuationPropose($pdo,$receiver['user_id'],$lossId,'1.000',
+$fourth=partsValuationPropose($pdo,$receiverId,$lossId,'1.000',
     '1250.25',$source,$costRef,$reason,true);
 partsValuationDecide($pdo,$financeAdmin,$fourth,'approve',$financeReason,true);
 expectResult(stockRun($pdo,'SELECT exposure_php FROM stock_transfer_loss_valuations
@@ -162,19 +167,19 @@ expectResult(stockRun($pdo,'SELECT exposure_php FROM stock_transfer_loss_valuati
     'Updated physical exposure must reflect just one still-missing part.');
 
 // Complete physical recovery: a new zero-exposure assessment is permitted.
-$finalRecovery=partsRecoveryReport($pdo,$receiver['user_id'],$lossId,'2.000',
+$finalRecovery=partsRecoveryReport($pdo,$receiverId,$lossId,'2.000',
     '1.000','SIGNED-FOUND-'.$run.'-002',
     'Final sealed SSD located, counted and isolated for approved usable release.',true);
 partsRecoveryDecide($pdo,$operationalReviewer,$finalRecovery,'approve',
     'Independent origin manager verified the last SSD is fit for usable inventory.',true);
-$zero=partsValuationPropose($pdo,$receiver['user_id'],$lossId,'0.000',
+$zero=partsValuationPropose($pdo,$receiverId,$lossId,'0.000',
     '1250.25',$source,$costRef,
     'Physical recovery fully accounts for all originally lost stock; net current exposure is zero.',true);
 partsValuationDecide($pdo,$financeAdmin,$zero,'approve',$financeReason,true);
 expectResult(stockRun($pdo,'SELECT exposure_php FROM stock_transfer_loss_valuations
     WHERE valuation_id=?',[$zero])->fetchColumn()==='0.00',
     'Fully recovered inventory should have zero current approved loss exposure.');
-expectRefusal(fn()=>partsValuationPropose($pdo,$receiver['user_id'],$lossId,'0.000',
+expectRefusal(fn()=>partsValuationPropose($pdo,$receiverId,$lossId,'0.000',
     '1250.25',$source,$costRef,$reason,true),'already have an approved valuation');
 expectResult(stockRun($pdo,'SELECT status FROM stock_transfer_loss_cases
     WHERE loss_case_id=?',[$lossId])->fetchColumn()==='APPROVED',

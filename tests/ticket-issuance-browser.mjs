@@ -40,10 +40,10 @@ try {
     if (message.type() === 'error') consoleErrors.push(message.text());
   });
   await page.goto(url + '/admin/login.php');
-  await page.locator('[name=email]').fill('admin@example.test');
-  await page.locator('[name=password]').fill('DemoRepair2026!');
+  await page.locator('[name=email]').fill('canonical.issuer@example.test');
+  await page.locator('[name=password]').fill('CanonicalIssuer2026!');
   await page.getByRole('button', { name: 'Login', exact: true }).click();
-  await page.waitForURL('**/dashboard.php');
+  await page.waitForURL('**/staff_home.php');
   await page.goto(url + '/admin/intake_create.php?id=' + id);
   await page.getByRole('link', { name: 'Complete checks and issue ticket' }).click();
   assert(await page.getByRole('heading', { name: 'Complete intake checks' }).isVisible());
@@ -131,7 +131,7 @@ try {
   await page.getByRole('button', { name: 'Issue ticket', exact: true }).click();
   await page.waitForURL('**/ticket.php?id=' + id);
   assert.match(await page.locator('h1').textContent(), /^RT-[A-F0-9]{12}$/);
-  assert((await page.locator('body').textContent()).includes('RECEIVED'));
+  assert((await page.locator('body').textContent()).includes('Received'));
 
   const replay = await page.request.post(url + '/admin/intake_issue.php', {
     form: { ...body, intent: 'issue', confirm_issue: '1' },
@@ -148,12 +148,33 @@ try {
     404
   );
   assert.equal((await page.request.get(url + '/admin/intake_create.php?id=' + id)).status(), 409);
-  await page.goto(url + '/admin/dashboard.php?tab=workbench');
-  assert(
-    await page
-      .locator('[data-dashboard-panel="workbench"] a[href="ticket.php?id=' + id + '"]')
-      .isVisible()
-  );
+  // Front Desk must revisit the issued receipt through its own permitted route;
+  // it must not be sent into the Branch Manager repair workbench.
+  await page.goto(url + '/admin/ticket.php?id=' + id);
+  assert.match(await page.locator('h1').textContent(), /^RT-[A-F0-9]{12}$/);
+
+  // Print-media/PDF inspection of the real synthetic ticket receipt. The
+  // receipt intentionally retains its record content while hiding controls.
+  await page.emulateMedia({ media: 'print' });
+  const printState = await page.evaluate(() => ({
+    title: document.querySelector('h1')?.innerText.trim() || '',
+    receiptCards: document.querySelectorAll('.ticket-receipt').length,
+    hiddenControls: [...document.querySelectorAll('.no-print')].every(element =>
+      getComputedStyle(element).display === 'none'),
+    visiblePrivateCode: [...document.querySelectorAll('#private-code')].some(element =>
+      getComputedStyle(element).display !== 'none' && element.value.trim() !== ''),
+    background: getComputedStyle(document.body).backgroundColor,
+  }));
+  assert.match(printState.title, /^RT-[A-F0-9]{12}$/);
+  assert(printState.receiptCards >= 2, 'Print view must retain the ticket/device receipt sections.');
+  assert(printState.hiddenControls, 'Print view must suppress controls marked no-print.');
+  assert.equal(printState.visiblePrivateCode, false,
+    'This fixture must not print a private tracking code that was never issued.');
+  const printPath = screenshots + '/ticket-receipt-print.pdf';
+  await page.pdf({ path: printPath, format: 'A4', printBackground: true });
+  assert(fs.statSync(printPath).size > 1000, 'Ticket print PDF is unexpectedly empty.');
+  console.log('PHASE3_TICKET_PRINT_AUDIT ' + JSON.stringify(printState));
+  await page.emulateMedia({ media: 'screen' });
 
   const otherContext = await browser.newContext();
   const other = await otherContext.newPage();
@@ -162,8 +183,8 @@ try {
   await other.locator('[name=password]').fill('DemoRepair2026!');
   await other.getByRole('button', { name: 'Login', exact: true }).click();
   await other.waitForURL('**/dashboard.php');
-  assert.equal((await other.request.get(url + '/admin/ticket.php?id=' + id)).status(), 404);
-  assert.equal((await other.request.get(url + '/admin/' + evidenceLink)).status(), 404);
+  assert.equal((await other.request.get(url + '/admin/ticket.php?id=' + id)).status(), 403);
+  assert.equal((await other.request.get(url + '/admin/' + evidenceLink)).status(), 403);
   await otherContext.close();
   console.log(
     'PASS: real HTTP uploads, invalid-image cleanup, private previews, no-JS review/issue, mobile, receipt, replay rejection and issued draft protection.'

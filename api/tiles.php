@@ -80,13 +80,8 @@ if (!$offlineOnly && ini_get('allow_url_fopen')) {
     ]);
     $bytes = @file_get_contents($remoteUrl, false, $ctx);
     if (is_string($bytes) && strlen($bytes) > 64 && str_starts_with($bytes, "\x89PNG\r\n\x1a\n")) {
-        $dir = dirname($tilePath);
-        if (is_dir($dir) || @mkdir($dir, 0755, true)) {
-            $tmp = $tilePath . '.' . bin2hex(random_bytes(4)) . '.tmp';
-            if (@file_put_contents($tmp, $bytes) !== false) {
-                @rename($tmp, $tilePath);
-            }
-        }
+        // Do not persist arbitrary public tile requests. Persistent tile caching is
+        // available only through the authenticated, rate-limited cache endpoint.
         $servePng($bytes, 'osm-live');
     }
 }

@@ -3,10 +3,111 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../payments/repository.php';
 require_once __DIR__ . '/../console/transfers.php';
+require_once __DIR__ . '/../authorization/policy.php';
 
 function deliveryCanManage(array $user): bool
 {
-    return in_array($user['role'] ?? '', ['ADMIN', 'MANAGER'], true);
+    return rtRoleHasCapability((string) ($user['role'] ?? ''), 'delivery.manage');
+}
+
+/** Delivery actions use the Courier's assigned run plus an active branch assignment. */
+function deliveryRequireAssignedBranch(PDO $pdo, int $actorId, int $branchId): void
+{
+    $query = $pdo->prepare("SELECT a.user_id FROM user_branch_assignments a
+        JOIN users u ON u.user_id=a.user_id
+        JOIN branches b ON b.branch_id=a.branch_id
+        WHERE a.user_id=? AND a.branch_id=? AND u.is_active=1 AND b.is_active=1 FOR UPDATE");
+    $query->execute([$actorId, $branchId]);
+    if (!$query->fetchColumn()) {
+        throw new DomainException('Your account is not assigned to this active delivery branch.');
+    }
+}
+
+/**
+ * Resolve staff access to a delivery location without allowing branch membership
+ * to substitute for courier ownership.
+ *
+ * Branch Managers may view runs for their assigned branches. Couriers may view
+ * only their own assigned run, and only an assigned Courier may post a live pin.
+ */
+function deliveryLocationAccess(
+    PDO $pdo,
+    array $user,
+    int $ticketId,
+    ?int $runId = null,
+    bool $forWrite = false,
+): array {
+    $actorId = (int) ($user['user_id'] ?? 0);
+    $role = (string) ($user['role'] ?? '');
+    if ($actorId < 1 || $ticketId < 1) {
+        throw new DomainException('A signed-in staff account and valid ticket are required.');
+    }
+
+    if ($forWrite) {
+        if (!rtRoleHasCapability($role, 'delivery.assigned.view') ||
+            !rtRoleHasCapability($role, 'delivery.run.execute')) {
+            throw new DomainException('Only the assigned Courier may submit delivery location.');
+        }
+        if ($runId === null || $runId < 1) {
+            throw new DomainException('An assigned delivery run ID is required.');
+        }
+        $query = $pdo->prepare(
+            "SELECT r.delivery_run_id, r.run_status
+             FROM delivery_runs r
+             JOIN repair_tickets t ON t.ticket_id = r.ticket_id
+             JOIN user_branch_assignments a
+               ON a.user_id = ? AND a.branch_id = t.accountable_branch_id
+             JOIN branches b ON b.branch_id = a.branch_id AND b.is_active = 1
+             WHERE r.delivery_run_id = ? AND r.ticket_id = ? AND r.courier_user_id = ?
+               AND r.run_status IN ('DISPATCHED','IN_PROGRESS')
+               AND t.record_stage = 'ISSUED'
+             LIMIT 1",
+        );
+        $query->execute([$actorId, $runId, $ticketId, $actorId]);
+        $run = $query->fetch();
+        if (!$run) {
+            throw new DomainException('This delivery run is not assigned to your active Courier account.');
+        }
+        return $run;
+    }
+
+    if (deliveryCanManage($user)) {
+        $query = $pdo->prepare(
+            "SELECT t.ticket_id
+             FROM repair_tickets t
+             JOIN user_branch_assignments a
+               ON a.branch_id = t.accountable_branch_id AND a.user_id = ?
+             JOIN branches b ON b.branch_id = a.branch_id AND b.is_active = 1
+             WHERE t.ticket_id = ? AND t.record_stage = 'ISSUED'
+             LIMIT 1",
+        );
+        $query->execute([$actorId, $ticketId]);
+        if (!$query->fetchColumn()) {
+            throw new DomainException('Ticket is unavailable or outside your assigned branches.');
+        }
+        return ['delivery_run_id' => null];
+    }
+
+    if (rtRoleHasCapability($role, 'delivery.assigned.view')) {
+        $query = $pdo->prepare(
+            "SELECT r.delivery_run_id
+             FROM delivery_runs r
+             JOIN repair_tickets t ON t.ticket_id = r.ticket_id
+             JOIN user_branch_assignments a
+               ON a.user_id = ? AND a.branch_id = t.accountable_branch_id
+             JOIN branches b ON b.branch_id = a.branch_id AND b.is_active = 1
+             WHERE r.ticket_id = ? AND r.courier_user_id = ? AND t.record_stage = 'ISSUED'
+             ORDER BY r.delivery_run_id DESC LIMIT 1",
+        );
+        $query->execute([$actorId, $ticketId, $actorId]);
+        $run = $query->fetch();
+        if (!$run) {
+            throw new DomainException('No delivery run for this ticket is assigned to your Courier account.');
+        }
+        return $run;
+    }
+
+    throw new DomainException('Your role cannot view courier location.');
 }
 
 function deliveryMoneyCents(string $value): int
@@ -16,8 +117,9 @@ function deliveryMoneyCents(string $value): int
 
 function deliveryRunList(PDO $pdo, array $user): array
 {
-    $role = $user['role'] ?? '';
-    if (!in_array($role, ['ADMIN', 'MANAGER', 'COURIER'], true)) {
+    $role = (string) ($user['role'] ?? '');
+    $isCourier = rtRoleHasCapability($role, 'delivery.assigned.view');
+    if (!deliveryCanManage($user) && !$isCourier) {
         throw new DomainException('Your role cannot view delivery runs.');
     }
     $query = $pdo->prepare(
@@ -31,10 +133,10 @@ function deliveryRunList(PDO $pdo, array $user): array
         JOIN users u ON u.user_id = r.courier_user_id
         JOIN user_branch_assignments a ON a.branch_id = r.branch_id AND a.user_id = ?
         JOIN branches active ON active.branch_id = a.branch_id AND active.is_active = 1
-        WHERE (? <> 'COURIER' OR r.courier_user_id = ?)
+        WHERE (? = 0 OR r.courier_user_id = ?)
         ORDER BY r.assigned_at DESC, r.delivery_run_id DESC LIMIT 100"
     );
-    $query->execute([(int) $user['user_id'], $role, (int) $user['user_id']]);
+    $query->execute([(int) $user['user_id'], $isCourier && !deliveryCanManage($user) ? 1 : 0, (int) $user['user_id']]);
     return $query->fetchAll();
 }
 
@@ -62,7 +164,7 @@ function deliveryAssignRun(
     try {
         $actor = cashLockActor($pdo, $actorId);
         if (!deliveryCanManage($actor)) {
-            throw new DomainException('Only an administrator or manager can assign customer delivery.');
+            throw new DomainException('Only a Branch Manager can assign customer delivery.');
         }
         $ticketQuery = $pdo->prepare(
             "SELECT t.ticket_id, t.ticket_code, t.case_state, t.accountable_branch_id
@@ -170,7 +272,7 @@ function deliveryReassignRun(PDO $pdo, int $actorId, int $runId, int $courierId)
     try {
         $actor = cashLockActor($pdo, $actorId);
         if (!deliveryCanManage($actor)) {
-            throw new DomainException('Only an administrator or manager can reassign customer delivery.');
+            throw new DomainException('Only a Branch Manager can reassign customer delivery.');
         }
         $runQuery = $pdo->prepare(
             "SELECT r.branch_id, r.courier_user_id, r.run_status
@@ -218,8 +320,9 @@ function deliveryReassignRun(PDO $pdo, int $actorId, int $runId, int $courierId)
 
 function deliveryRunDetails(PDO $pdo, array $user, int $runId): array
 {
-    $role = $user['role'] ?? '';
-    if (!in_array($role, ['ADMIN', 'MANAGER', 'COURIER'], true)) {
+    $role = (string) ($user['role'] ?? '');
+    $isCourier = rtRoleHasCapability($role, 'delivery.assigned.view');
+    if (!deliveryCanManage($user) && !$isCourier) {
         throw new DomainException('Your role cannot open delivery details.');
     }
     $query = $pdo->prepare(
@@ -234,9 +337,9 @@ function deliveryRunDetails(PDO $pdo, array $user, int $runId): array
         LEFT JOIN (
             SELECT bill_id, SUM(amount) AS amount_paid FROM repair_bill_payments GROUP BY bill_id
         ) paid ON paid.bill_id = b.bill_id
-        WHERE r.delivery_run_id = ? AND (? <> 'COURIER' OR r.courier_user_id = ?)"
+        WHERE r.delivery_run_id = ? AND (? = 0 OR r.courier_user_id = ?)"
     );
-    $query->execute([(int) $user['user_id'], $runId, $role, (int) $user['user_id']]);
+    $query->execute([(int) $user['user_id'], $runId, $isCourier && !deliveryCanManage($user) ? 1 : 0, (int) $user['user_id']]);
     $run = $query->fetch();
     if (!$run) {
         throw new DomainException('Delivery run unavailable or outside your assignment.');
@@ -322,11 +425,11 @@ function deliveryDispatchRun(PDO $pdo, int $actorId, int $runId): void
         $query = $pdo->prepare('SELECT * FROM delivery_runs WHERE delivery_run_id = ? FOR UPDATE');
         $query->execute([$runId]);
         $run = $query->fetch();
-        if (!$run || $actor['role'] !== 'COURIER' ||
+        if (!$run || !rtRoleHasCapability((string) $actor['role'], 'delivery.run.execute') ||
             (int) $run['courier_user_id'] !== $actorId || $run['run_status'] !== 'ASSIGNED') {
             throw new DomainException('Only the currently assigned courier can dispatch this run.');
         }
-        transferAuthorize($pdo, $actorId, (int) $run['branch_id']);
+        deliveryRequireAssignedBranch($pdo, $actorId, (int) $run['branch_id']);
         $transitQuery = $pdo->prepare(
             "SELECT location_id FROM storage_locations WHERE location_type = 'TRANSIT'
             AND is_active = 1 AND (branch_id = ? OR branch_id IS NULL)
@@ -383,7 +486,7 @@ function deliveryDispatchRun(PDO $pdo, int $actorId, int $runId): void
 
 function deliveryBillForUpdate(PDO $pdo, array $actor, int $billId): array
 {
-    if (!in_array($actor['role'] ?? '', ['ADMIN', 'MANAGER', 'COURIER'], true)) {
+    if (!rtRoleHasCapability((string) ($actor['role'] ?? ''), 'delivery.cod.collect')) {
         throw new DomainException('Your role cannot collect a delivery payment.');
     }
     $query = $pdo->prepare(
@@ -455,8 +558,8 @@ function deliveryRecordAttempt(
     $pdo->beginTransaction();
     try {
         $actor = cashLockActor($pdo, $actorId);
-        if ($actor['role'] !== 'COURIER') {
-            throw new DomainException('Only a courier can record a delivery attempt.');
+        if (!rtRoleHasCapability((string) $actor['role'], 'delivery.run.execute')) {
+            throw new DomainException('Only an assigned Courier can record a delivery attempt.');
         }
         $runQuery = $pdo->prepare('SELECT * FROM delivery_runs WHERE delivery_run_id = ? FOR UPDATE');
         $runQuery->execute([$runId]);
@@ -465,7 +568,20 @@ function deliveryRecordAttempt(
             !in_array($run['run_status'], ['DISPATCHED', 'IN_PROGRESS'], true)) {
             throw new DomainException('This run is not currently assigned to your active delivery queue.');
         }
-        transferAuthorize($pdo, $actorId, (int) $run['branch_id']);
+        deliveryRequireAssignedBranch($pdo, $actorId, (int) $run['branch_id']);
+
+        // A CUSTOMER confirmation must match the recipient verified at dispatch.
+        // A different person must be explicitly recorded as an authorized representative.
+        if ($successful && $relationship === 'CUSTOMER') {
+            $normalizeRecipient = static function (string $value): string {
+                $normalized = preg_replace('/\\s+/u', ' ', mb_strtolower(trim($value)));
+                return is_string($normalized) ? $normalized : '';
+            };
+            if ($normalizeRecipient($recipient) !==
+                $normalizeRecipient((string) ($run['recipient_name'] ?? ''))) {
+                throw new DomainException('The recipient does not match the named delivery recipient. Confirm an authorized representative instead.');
+            }
+        }
 
         $attemptCount = $pdo->prepare(
             'SELECT attempt_no FROM delivery_attempts WHERE delivery_run_id = ? ORDER BY attempt_no DESC LIMIT 1 FOR UPDATE'
@@ -636,8 +752,8 @@ function deliveryReceiveRemittance(
     $pdo->beginTransaction();
     try {
         $actor = cashLockActor($pdo, $actorId);
-        if (!in_array($actor['role'], ['CASHIER', 'MANAGER', 'ADMIN'], true)) {
-            throw new DomainException('Your role cannot receive courier remittances.');
+        if (!rtRoleHasCapability((string) $actor['role'], 'delivery.remittance.receive')) {
+            throw new DomainException('Only Front Desk can receive courier remittances.');
         }
         $query = $pdo->prepare(
             "SELECT r.*, b.branch_name FROM delivery_runs r
@@ -697,8 +813,8 @@ function deliveryReviewRemittance(
     $pdo->beginTransaction();
     try {
         $actor = cashLockActor($pdo, $actorId);
-        if (!deliveryCanManage($actor)) {
-            throw new DomainException('Only an administrator or manager can review a courier remittance.');
+        if (!rtRoleHasCapability((string) $actor['role'], 'delivery.remittance.review')) {
+            throw new DomainException('Only a Branch Manager can review a courier remittance.');
         }
         $query = $pdo->prepare(
             "SELECT r.remittance_id, r.courier_user_id, r.received_by_user_id,
@@ -745,8 +861,10 @@ function deliveryReviewRemittance(
 
 function deliveryRemittanceQueue(PDO $pdo, array $user): array
 {
-    if (!in_array($user['role'] ?? '', ['ADMIN', 'MANAGER', 'CASHIER'], true)) {
-        throw new DomainException('Your role cannot view courier cash remittances.');
+    $role = (string) ($user['role'] ?? '');
+    if (!rtRoleHasCapability($role, 'delivery.remittance.review') &&
+        !rtRoleHasCapability($role, 'delivery.remittance.receive')) {
+        throw new DomainException('Your role cannot access courier cash remittances.');
     }
     $query = $pdo->prepare(
         "SELECT r.remittance_id, r.delivery_run_id, r.expected_amount, r.counted_amount,
@@ -785,8 +903,8 @@ function deliveryResolveRemittance(
     $pdo->beginTransaction();
     try {
         $actor = cashLockActor($pdo, $actorId);
-        if (!deliveryCanManage($actor)) {
-            throw new DomainException('Only an administrator or manager can resolve a remittance discrepancy.');
+        if (!rtRoleHasCapability((string) $actor['role'], 'delivery.remittance.review')) {
+            throw new DomainException('Only a Branch Manager can resolve a remittance discrepancy.');
         }
         $query = $pdo->prepare(
             "SELECT r.remittance_id, r.courier_user_id, r.received_by_user_id,
@@ -861,7 +979,7 @@ function deliveryCancelAssignedRun(
     try {
         $actor = cashLockActor($pdo, $actorId);
         if (!deliveryCanManage($actor)) {
-            throw new DomainException('Only an administrator or manager can cancel an assigned delivery.');
+            throw new DomainException('Only a Branch Manager can cancel an assigned delivery.');
         }
         $query = $pdo->prepare(
             "SELECT r.* FROM delivery_runs r
@@ -926,7 +1044,7 @@ function deliveryReturnRun(
     try {
         $actor = cashLockActor($pdo, $actorId);
         if (!deliveryCanManage($actor)) {
-            throw new DomainException('Only an administrator or manager can confirm a returned delivery.');
+            throw new DomainException('Only a Branch Manager can confirm a returned delivery.');
         }
         $query = $pdo->prepare(
             "SELECT r.* FROM delivery_runs r

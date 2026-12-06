@@ -3,7 +3,10 @@ declare(strict_types=1);
 require_once __DIR__ . '/../app/auth.php';
 require_once __DIR__ . '/../app/intake/issuance.php';
 startAppSession();
-$admin = requireRoles(['ADMIN', 'MANAGER', 'INTAKE_AGENT', 'CASHIER']);
+$admin = requireAccount();
+if (!rtRoleHasCapability((string) $admin['role'], 'intake.issue')) {
+    unavailablePage('Your role cannot access intake evidence.', 403);
+}
 header('Cache-Control: no-store, private');
 header('X-Content-Type-Options: nosniff');
 header("Content-Security-Policy: default-src 'none'; sandbox");

@@ -1,11 +1,11 @@
 # Staff accounts
 
-Administrators open **Staff management** from the dashboard. Search, role and access filters help locate existing accounts; the directory shows 12 records per page and the full matching count.
+Super Admins open **Staff management** from the global dashboard; Branch Managers open it from their assigned-branch workspace. Search, canonical-role and access filters help locate accounts within the actor's permitted scope; the directory shows 10 records per page and the full matching count.
 
 ## Add a person
 
 1. Enter their name and email.
-2. Choose Manager, Intake agent, Technician, Courier, Cashier or Viewer.
+2. Choose Branch Manager, Front Desk, Technician, Courier or Viewer. Super Admins may create Branch Managers; Branch Managers cannot create or promote another Branch Manager.
 3. Select their assigned branches and one home branch.
 4. Review the details, then create the account.
 5. Privately share the activation link shown once. The staff member chooses their own password, activates the account and signs in through the normal login page.
@@ -22,11 +22,11 @@ Mobile: the form becomes one column. The directory scrolls horizontally inside i
 
 Use **Manage** to edit identity, role or branch assignments. Review before saving. Deactivate accounts instead of deleting them so repair and audit history remain intact. Deactivation invalidates existing sessions and outstanding links. An inactive account can receive a new activation link.
 
-Only active administrators can manage staff, and they must have access to every branch assigned to the target account. Partial overlap is insufficient. New assignments must be active branches assigned to that administrator. The page cannot create or modify administrators; use the existing administrator CLI setup.
+Only active Super Admins and Branch Managers can manage staff. Super Admins can manage non-platform staff across active branches but cannot create another Super Admin through this screen. Branch Managers can manage only non-manager staff whose complete assignment set is within their one active assigned branch; partial overlap is insufficient. Branch Managers cannot grant Branch Manager or platform-level access. The screen never merges Front Desk identities.
 
 ## What staff can use today
 
-Active staff sign in to their role-specific console. Managers and intake agents can prepare and issue intake; technicians can update assigned repairs and save private notes; couriers use assigned delivery/transfer workflows; cashiers search bills, record counter cash and handle collection/remittance workflows; viewers have read-only status access. The schema and staff-role selector both include CASHIER. See [staff consoles](staff-consoles.md) for exact permissions and remaining features.
+Active staff sign in to their role-specific console. Branch Managers oversee their assigned branch; Front Desk handles approved intake/customer communication, counter payment and pickup workflows; technicians update assigned repairs and save private notes; couriers use assigned delivery/transfer workflows; viewers have read-only status access. Legacy Intake Agent and Cashier accounts remain separate user identities while normalizing to the same Front Desk capability set. The schema retains legacy role values during compatibility migration and also accepts canonical `BRANCH_MANAGER` and `FRONT_DESK` values. New accounts created through this screen use canonical role values. See [staff consoles](staff-consoles.md) for exact permissions and remaining features.
 
 ## Database and implementation
 

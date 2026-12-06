@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../db.php';
 require_once __DIR__ . '/../web.php';
+require_once __DIR__ . '/../authorization/policy.php';
 
 /**
  * Validate the short code + PIN (or legacy token) and confirm the device belongs
@@ -340,7 +341,8 @@ function customerInteractionPortalData(PDO $pdo, int $deviceId): array
 /** Staff view is additionally scoped by consoleDevice() before any thread is returned. */
 function customerInteractionStaffData(PDO $pdo, array $user, int $deviceId): array
 {
-    if (!in_array($user['role'] ?? '', ['ADMIN', 'MANAGER', 'TECHNICIAN'], true)) {
+    if (!rtRoleHasCapability((string) ($user['role'] ?? ''), 'repair.queue.manage') &&
+        !rtRoleHasCapability((string) ($user['role'] ?? ''), 'repair.assigned.view')) {
         throw new DomainException('This role cannot manage customer conversations and requests.');
     }
     if (!function_exists('consoleDevice')) {
@@ -363,7 +365,8 @@ function customerInteractionStaffSave(
     string $status,
 ): void {
     $message = customerInteractionValidateMessage($message);
-    if (!in_array($user['role'] ?? '', ['ADMIN', 'MANAGER', 'TECHNICIAN'], true)) {
+    if (!rtRoleHasCapability((string) ($user['role'] ?? ''), 'repair.queue.manage') &&
+        !rtRoleHasCapability((string) ($user['role'] ?? ''), 'repair.assigned.view')) {
         throw new DomainException('This role cannot respond to customer interactions.');
     }
     if (!in_array($status, ['OPEN', 'IN_REVIEW', 'APPROVED', 'DECLINED', 'RESOLVED'], true)) {
@@ -381,12 +384,13 @@ function customerInteractionStaffSave(
         $account->execute([(int) $user['user_id']]);
         $freshUser = $account->fetch();
         if (!$freshUser || !(int) $freshUser['is_active'] ||
-            !in_array($freshUser['role'], ['ADMIN', 'MANAGER', 'TECHNICIAN'], true)) {
+            !rtRoleHasCapability((string) $freshUser['role'], 'repair.queue.manage') &&
+            !rtRoleHasCapability((string) $freshUser['role'], 'repair.assigned.view')) {
             throw new DomainException('Your staff account cannot respond to customer interactions.');
         }
         if (
             in_array($status, ['APPROVED', 'DECLINED'], true) &&
-            !in_array($freshUser['role'], ['ADMIN', 'MANAGER'], true)
+            !rtRoleHasCapability((string) $freshUser['role'], 'repair.queue.manage')
         ) {
             throw new DomainException('Only an administrator or manager can decide a customer service request.');
         }
@@ -408,7 +412,7 @@ function customerInteractionStaffSave(
         if (
             $thread['thread_type'] !== 'CONVERSATION' &&
             $status === 'RESOLVED' &&
-            !in_array($freshUser['role'], ['ADMIN', 'MANAGER'], true)
+            !rtRoleHasCapability((string) $freshUser['role'], 'repair.queue.manage')
         ) {
             throw new DomainException('Only an administrator or manager can close a service request.');
         }

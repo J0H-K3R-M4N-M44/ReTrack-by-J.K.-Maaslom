@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/valuation.php';
 
-/** Purchasing documents are manually checked by a different branch administrator. */
+/** Purchasing documents are manually checked by a different Branch Manager with inventory exception approval. */
 function partCostDetails(string $source, string $supplier, string $reference,
     string $date, string $reason): array
 {
@@ -84,7 +84,7 @@ function partCostPropose(PDO $pdo, int $actor, int $branch, int $part, string $u
     }
 }
 
-/** Only a different assigned ADMIN can attest to checking the supplier evidence. */
+/** Only a different assigned Branch Manager with exception approval can verify supplier evidence. */
 function partCostDecide(PDO $pdo,int $actor,int $recordId,
     string $decision,string $reason,bool $confirmed): void
 {
@@ -101,9 +101,9 @@ function partCostDecide(PDO $pdo,int $actor,int $recordId,
     try {
         $branch=(int)$locator['branch_id'];
         stockAuthorizeManager($pdo,$actor,$branch);
-        $role=stockRun($pdo,'SELECT role FROM users WHERE user_id=?',[$actor])->fetchColumn();
-        if ($role!=='ADMIN') {
-            throw new DomainException('Only an independent branch administrator may approve purchase costs.');
+        $role=(string)stockRun($pdo,'SELECT role FROM users WHERE user_id=? AND is_active=1',[$actor])->fetchColumn();
+        if (!rtRoleHasCapability($role,'inventory.exception.approve')) {
+            throw new DomainException('Only an independent Branch Manager with inventory exception approval may approve purchase costs.');
         }
         $part=(int)$locator['part_id'];
         // Same ordering as proposals: actor, catalog/stock row, cost records.
@@ -116,7 +116,7 @@ function partCostDecide(PDO $pdo,int $actor,int $recordId,
             throw new DomainException('This acquisition cost is no longer awaiting review.');
         }
         if ($actor===(int)$record['prepared_by_user_id']) {
-            throw new DomainException('A different administrator must independently verify this supplier document.');
+            throw new DomainException('A different Branch Manager must independently verify this supplier document.');
         }
         stockRun($pdo,"UPDATE part_acquisition_cost_records
             SET status=?,reviewed_by_user_id=?,reviewed_at=UTC_TIMESTAMP(),review_reason=?
@@ -142,13 +142,11 @@ function partCostDecide(PDO $pdo,int $actor,int $recordId,
 /** Only assigned branches can browse the cost evidence register. */
 function partCostDesk(PDO $pdo,int $actor,int $branch,string $search,int $requestedPage): array
 {
-    $assigned=stockRun($pdo,"SELECT 1 FROM users u
-        JOIN user_branch_assignments a ON a.user_id=u.user_id
-        JOIN branches b ON b.branch_id=a.branch_id
-        WHERE u.user_id=? AND a.branch_id=? AND u.is_active=1 AND b.is_active=1
-          AND u.role IN ('ADMIN','MANAGER') LIMIT 1",[$actor,$branch])->fetchColumn();
-    if (!$assigned) {
-        throw new DomainException('Purchase costs are unavailable outside your assigned branch.');
+    try {
+        stockRequireBranchCapability($pdo, $actor, $branch, 'inventory.view');
+    } catch (DomainException $error) {
+        // Keep private branch supplier-cost history indistinguishable from a missing record.
+        throw new DomainException('Supplier acquisition cost history is unavailable.');
     }
     $pattern=likePattern(mb_substr(trim($search),0,60));
     $where=" FROM part_acquisition_cost_records c

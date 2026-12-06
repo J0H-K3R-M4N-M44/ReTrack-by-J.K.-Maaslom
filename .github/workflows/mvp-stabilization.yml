@@ -2,7 +2,7 @@ name: MVP dashboard usability regression
 
 on:
   push:
-    branches: [MVP-Stabilization, MVP-UX-Polish-2026-11-25, MVP-Role-Overviews-2026-11-26, MVP-Cross-Role-Browser-Evidence-2026-11-29]
+    branches: [MVP-Stabilization, MVP-UX-Polish-2026-11-25, MVP-Role-Overviews-2026-11-26, MVP-Cross-Role-Browser-Evidence-2026-11-29, integrity-review-2026-12-04]
     paths:
       - 'admin/dashboard.php'
       - 'index.php'
@@ -59,16 +59,32 @@ on:
       - 'admin/staff_home.php'
       - 'app/console/workspace.php'
       - 'js/workspace.js'
+      - 'js/workspace-drawer.js'
       - 'js/workspace-design.js'
       - 'tests/workspace-browser.mjs'
+      - 'tests/phase3-interaction-audit-browser.mjs'
+      - 'tests/phase3-screen-audit-browser.mjs'
+      - 'tests/phase3-resource-screen-audit-browser.mjs'
+      - 'tests/phase3-keyboard-semantics-browser.mjs'
+      - 'tests/stock-evidence.php'
+      - 'tests/payment-pickup.php'
       - 'tests/consoles-browser.mjs'
       - 'tests/staff-workspace.php'
       - 'tests/staff-consoles.php'
       - '.github/workflows/mvp-stabilization.yml'
+      - 'app/authorization/**'
+      - 'app/auth.php'
+      - 'tests/auth-role-compatibility.php'
+      - 'database/migrations/role_model_compatibility.sql'
+      - 'tests/authorization-policy.php'
+      - 'tests/route-security-inventory.mjs'
+      - 'docs/security-route-inventory.md'
+      - 'tests/role-migration-contract.php'
       - 'app/dashboard_data.php'
       - 'database/schema.sql'
       - 'database/migrations/repair_qa.sql'
       - 'tools/migration_support.php'
+      - 'tools/migrate.php'
       - 'tests/migrations.php'
   pull_request:
     branches: [main]
@@ -78,6 +94,25 @@ permissions:
   contents: read
 
 jobs:
+  role-policy-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify canonical role policy and additive migration contracts
+        run: |
+          set -euo pipefail
+          php -l app/authorization/policy.php
+          php -l tests/authorization-policy.php
+          php tests/authorization-policy.php
+          node --check tests/route-security-inventory.mjs
+          node tests/route-security-inventory.mjs
+          php -l app/auth.php
+          php -l tests/auth-role-compatibility.php
+          php tests/auth-role-compatibility.php
+          php -l tests/role-migration-contract.php
+          php tests/role-migration-contract.php
+
   dashboard:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
@@ -101,7 +136,8 @@ jobs:
           return [
               'host' => '127.0.0.1',
               'database' => 'repairtrack_test_pickup',
-              'username' => 'root',
+              'username' => 'root', 'migration_username' => 'root',
+            'migration_password' => 'root',
               'password' => getenv('MYSQL_PWD'),
               'intake_storage_path' => getenv('RUNNER_TEMP') . '/repairtrack-evidence',
               'inventory_evidence_path' => getenv('RUNNER_TEMP') . '/repairtrack-inventory-evidence',
@@ -150,7 +186,8 @@ jobs:
           return [
               'host' => '127.0.0.1',
               'database' => 'repairtrack_test_journey',
-              'username' => 'root',
+              'username' => 'root', 'migration_username' => 'root',
+            'migration_password' => 'root',
               'password' => getenv('MYSQL_PWD'),
               'intake_storage_path' => getenv('RUNNER_TEMP') . '/journey-evidence',
               'inventory_evidence_path' => getenv('RUNNER_TEMP') . '/journey-stock',
@@ -192,7 +229,8 @@ jobs:
           return [
               'host' => '127.0.0.1',
               'database' => 'repairtrack_test_branches',
-              'username' => 'root',
+              'username' => 'root', 'migration_username' => 'root',
+            'migration_password' => 'root',
               'password' => getenv('MYSQL_PWD'),
               'intake_storage_path' => getenv('RUNNER_TEMP') . '/branch-evidence',
               'inventory_evidence_path' => getenv('RUNNER_TEMP') . '/branch-stock',
@@ -255,7 +293,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [public]
+        suite: [quotes, public]
     env:
       MYSQL_PWD: root
       REPAIRTRACK_TEST_URL: http://127.0.0.1:8742
@@ -276,7 +314,8 @@ jobs:
           return [
               'host' => '127.0.0.1',
               'database' => 'repairtrack_test_portal',
-              'username' => 'root',
+              'username' => 'root', 'migration_username' => 'root',
+            'migration_password' => 'root',
               'password' => getenv('MYSQL_PWD'),
               'intake_storage_path' => getenv('RUNNER_TEMP') . '/portal-evidence',
               'inventory_evidence_path' => getenv('RUNNER_TEMP') . '/portal-stock',
@@ -315,7 +354,12 @@ jobs:
           php -l tests/repair-part-requests.php
           case "${{ matrix.suite }}" in
             quotes) php tests/quotes.php ;;
-            public) : ;; # Public tracking mutates its fixture; run it after the workspace overview check.
+            public)
+              export PHASE3_STOCK_EVIDENCE_FIXTURE_PATH="$RUNNER_TEMP/stock-evidence-fixture.json"
+              php tests/payment-pickup.php --stock-evidence --browser-fixture
+              test -s "$PHASE3_STOCK_EVIDENCE_FIXTURE_PATH"
+              ;;
+            # Public tracking mutates its fixture; run it after the workspace overview check.
             *) exit 2 ;;
           esac
       - name: Exercise real quote or tracking HTTP views in Chrome
@@ -332,7 +376,7 @@ jobs:
           node tests/workspace-browser.mjs
           case "${{ matrix.suite }}" in
             quotes) node tests/quotes-browser.mjs && node tests/storage-locations-browser.mjs && node tests/consoles-browser.mjs ;;
-            public) php tests/public-tracking.php && php tests/customer-interactions.php && node tests/mvp-accessibility-browser.mjs && node tests/public-browser.mjs && node tests/customer-interactions-browser.mjs && node tests/home-browser.mjs ;;
+            public) php tests/public-tracking.php && php tests/customer-interactions.php && node tests/mvp-accessibility-browser.mjs && node tests/public-browser.mjs && node tests/customer-interactions-browser.mjs && node tests/home-browser.mjs && node tests/phase3-interaction-audit-browser.mjs && node tests/phase3-screen-audit-browser.mjs && node tests/phase3-resource-screen-audit-browser.mjs && node tests/phase3-keyboard-semantics-browser.mjs ;;
             *) exit 2 ;;
           esac
       - name: Upload fictional quote/customer tracking screenshots
@@ -342,11 +386,13 @@ jobs:
           name: mvp-${{ matrix.suite }}-browser-screens
           path: |
             quote-*.png
+            phase3-populated-location-screens/*.png
             branch-*.png
             public-tracking-mobile.png
             public-estimate-decision-mobile.png
             public-estimate-approved-mobile.png
             home-mobile.png
+            learn-public-mobile.png
             home-desktop.png
             public-tracking-timeline-mobile.png
             customer-interactions-mobile.png
@@ -372,5 +418,7 @@ jobs:
             technician-mobile.png
             courier-console.png
             quick-intake-mobile.png
+            ${{ runner.temp }}/repairtrack-phase3-screen-audit/*.png
+            ${{ runner.temp }}/repairtrack-phase3-resource-screens/*
           retention-days: 7
           if-no-files-found: ignore

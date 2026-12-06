@@ -34,13 +34,32 @@
     };
     const c = colors[type] || colors.branch;
     const short = (label || (type === 'courier' ? 'C' : 'B')).slice(0, 2).toUpperCase();
+    const pin = document.createElement('span');
+    pin.className = 'rt-map-pin';
+    pin.style.backgroundColor = c.bg;
+    pin.style.borderColor = c.border;
+    pin.style.color = c.text;
+    pin.textContent = short;
     return L.divIcon({
       className: 'rt-map-pin-wrap',
-      html: `<span class="rt-map-pin" style="background:${c.bg};border-color:${c.border};color:${c.text}">${short}</span>`,
+      html: pin,
       iconSize: [30, 30],
       iconAnchor: [15, 15],
       popupAnchor: [0, -14],
     });
+  }
+
+  // Build Leaflet popup content with text nodes, never HTML interpolation.
+  function createPopup(title, details = []) {
+    const content = document.createElement('div');
+    const heading = document.createElement('strong');
+    heading.textContent = String(title ?? '');
+    content.appendChild(heading);
+    for (const detail of details) {
+      content.appendChild(document.createElement('br'));
+      content.appendChild(document.createTextNode(String(detail ?? '')));
+    }
+    return content;
   }
 
   function createOfflineGridLayer() {
@@ -93,11 +112,14 @@
 
   function createMap(container, options = {}) {
     if (!window.L || !container) return null;
+    // A page may mount the same workspace map more than once during navigation.
+    // Leaflet rejects a second L.map() call on the same DOM element.
+    if (container._leaflet_id) return null;
     const center = options.center || [10.3869, 124.983];
     const zoom = options.zoom || 14;
     const tilesEndpoint = options.tilesEndpoint || 'api/tiles.php';
 
-    container.innerHTML = '';
+    container.replaceChildren();
     const map = L.map(container, {
       center,
       zoom,
@@ -126,13 +148,24 @@
     };
   }
 
-  async function cacheArea(endpoint, lat, lng) {
+  async function cacheArea(endpoint, lat, lng, csrfToken) {
+    if (typeof csrfToken !== 'string' || csrfToken.length < 32) {
+      throw new Error('A valid session token is required to cache map tiles.');
+    }
     const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ lat, lng, min_zoom: 13, max_zoom: 15 }),
+      body: JSON.stringify({ lat, lng, min_zoom: 13, max_zoom: 15, csrf_token: csrfToken }),
     });
-    return res.json();
+    if (!res.ok) {
+      throw new Error('Map tile cache request failed with HTTP ' + res.status + '.');
+    }
+    const payload = await res.json();
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload) || payload.ok !== true ||
+        !Number.isFinite(Number(payload.total_available)) || !Number.isFinite(Number(payload.downloaded))) {
+      throw new Error('Map tile cache response was invalid.');
+    }
+    return payload;
   }
 
   window.RepairTrackMap = {
@@ -140,6 +173,7 @@
     setMapMode,
     haversineKm,
     createPin,
+    createPopup,
     createMap,
     cacheArea,
   };

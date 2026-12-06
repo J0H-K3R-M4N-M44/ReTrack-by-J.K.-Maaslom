@@ -2,7 +2,7 @@
 
 ## Scope
 
-The administrator branch directory provides the first real branch-profile workflow. It is separate from storage-location setup: a branch is an organization/workshop location; a bin or workbench is a physical custody point inside a branch.
+The Super Admin global branch directory provides the branch-profile governance workflow. Branch Managers cannot create, edit, activate, deactivate or globally list branches. It is separate from storage-location setup: a branch is an organization/workshop location; a bin or workbench is a physical custody point inside a branch.
 
 The current implementation supports:
 
@@ -13,7 +13,8 @@ The current implementation supports:
 - Store optional verified latitude/longitude values and show all geocoded branches together on a Google Maps JavaScript API map, with a Google Maps directions link for each branch.
 - Audit create, update, deactivate and reactivate actions.
 - Reject stale profile submissions using a fingerprint of the stored branch values.
-- Keep the page administrator-only and reject invalid CSRF or expired/replayed forms.
+- Keep both the page and direct branch service reads/writes Super-Admin-only, and reject invalid CSRF or expired/replayed forms.
+- Do not automatically assign Super Admin accounts to branches. Global governance does not imply operational branch membership; operational access requires an explicit, separately managed assignment.
 - Block deactivation while the branch has open repair tickets or active staff assignments.
 
 ## Coordinate migration rollback
@@ -43,7 +44,7 @@ After an application-only rollback, verify that the previous application can loa
 
 ## Acceptance
 
-The disposable-database regression checks profile and coordinate validation, create/update, coordinate persistence, stale-write rejection, active-staff deactivation denial, deactivate/reactivate and audit history. The migration runner adds nullable coordinate columns to existing databases. The Playwright scenario exercises the administrator page, review/save flow, edit, deactivation/reactivation, invalid and missing coordinates, multiple markers on one shared map, CSRF rejection and 390px/320px overflow checks. The browser suite uses a controlled Google Maps API stub because external requests are blocked in CI; this verifies map initialization, marker count, popup content and fallback behavior, not live Google map delivery. CI evidence is required before marking the milestone accepted.
+The disposable-database regression checks profile and coordinate validation, create/update, coordinate persistence, stale-write rejection, active-staff deactivation denial, deactivate/reactivate and audit history. The migration runner adds nullable coordinate columns to existing databases. The Playwright scenario exercises the Super Admin page, review/save flow, edit, deactivation/reactivation, invalid and missing coordinates, multiple markers on one shared map, CSRF rejection and 390px/320px overflow checks. The browser suite uses a controlled Google Maps API stub because external requests are blocked in CI; this verifies map initialization, marker count, popup content and fallback behavior, not live Google map delivery. CI evidence is required before marking the milestone accepted.
 
 ## Remaining branch work
 

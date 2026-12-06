@@ -1,18 +1,30 @@
 name: PHP shop workflow checks
+# Financial exception regression includes request/approval concurrency, rollback and supplier-review separation (latest integration checkpoint).
 on:
   push:
-    branches: [Workspace-Design, Repair-Board-Preview, Intake-Customer-Search, PHP-Bill-Corrections-Integration, PHP-Stock-Cancellation-Integration, Stock-Transfer-Integrity, Stock-Returns-Integrity, Branch-Repair-Acceptance, Stock-Quarantine-Counts, Stock-Disposition-Approvals, Parts-Transfers-Reconciliation, Parts-Loss-Resolution, Loss-Status-Schema-Hotfix, Parts-Loss-Recovery, Inventory-Evidence-Attachments, Inventory-Loss-Valuation, Verified-Parts-Cost-Register, Periodic-Stocktaking-Signoff, main, MVP-Stabilization, MVP-UX-Polish-2026-11-25, MVP-Role-Overviews-2026-11-26, MVP-Cross-Role-Browser-Evidence-2026-11-29]
+    branches: [Workspace-Design, Repair-Board-Preview, Intake-Customer-Search, PHP-Bill-Corrections-Integration, PHP-Stock-Cancellation-Integration, Stock-Transfer-Integrity, Stock-Returns-Integrity, Branch-Repair-Acceptance, Stock-Quarantine-Counts, Stock-Disposition-Approvals, Parts-Transfers-Reconciliation, Parts-Loss-Resolution, Loss-Status-Schema-Hotfix, Parts-Loss-Recovery, Inventory-Evidence-Attachments, Inventory-Loss-Valuation, Verified-Parts-Cost-Register, Periodic-Stocktaking-Signoff, main, MVP-Stabilization, MVP-UX-Polish-2026-11-25, MVP-Role-Overviews-2026-11-26, MVP-Cross-Role-Browser-Evidence-2026-11-29, integrity-review-2026-12-04]
     paths:
       - '.github/workflows/payment-pickup.yml'
       - 'tests/payment-pickup.php'
+      - 'tests/stocktaking.php'
+      - 'tests/phase3-inventory-state-browser.mjs'
+      - 'tests/payment-browser.mjs'
+      - 'tests/cod-delivery-browser.mjs'
+      - 'tests/financial-exception-migration-contract.php'
+      - 'database/migrations/financial_exception_approvals.sql'
       - 'app/**'
       - 'database/schema.sql'
       - 'database/migrations/bill_corrections.sql'
       - 'database/migrations/cod_delivery.sql'
       - 'tests/migrations.php'
+      - 'app/authorization/**'
+      - 'database/migrations/role_model_compatibility.sql'
+      - 'tests/authorization-policy.php'
+      - 'tests/role-migration-contract.php'
       - 'tests/cod-delivery.php'
       - 'tests/cod-delivery-browser.mjs'
       - 'tools/migration_support.php'
+      - 'tools/migrate.php'
       - 'admin/**'
       - 'views/**'
       - 'css/**'
@@ -39,6 +51,8 @@ on:
       - 'app/inventory/**'
       - 'database/migrations/stock_reservations.sql'
       - 'docs/requirements-traceability.md'
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -54,11 +68,13 @@ jobs:
         env:
           MYSQL_PWD: root
         run: |
+          set -euo pipefail
           sudo systemctl start mysql
           sed -e 's/^CREATE DATABASE IF NOT EXISTS repairtrack$/CREATE DATABASE IF NOT EXISTS repairtrack_test_pickup/' \
               -e 's/^USE repairtrack;$/USE repairtrack_test_pickup;/' database/schema.sql | mysql -h 127.0.0.1 -u root
       - name: Run PHP payment and pickup check
         run: |
+          set -euo pipefail
           php -r 'foreach (["pdo_mysql","mbstring","fileinfo"] as $extension) { if (!extension_loaded($extension)) { exit(1); } }'
           mkdir -p "$RUNNER_TEMP/repairtrack-evidence" "$RUNNER_TEMP/repairtrack-inventory-evidence"
           cat > config/config.php <<PHP
@@ -66,7 +82,8 @@ jobs:
           return [
               'host' => '127.0.0.1',
               'database' => 'repairtrack_test_pickup',
-              'username' => 'root',
+              'username' => 'root', 'migration_username' => 'root',
+            'migration_password' => 'root',
               'password' => 'root',
               'intake_storage_path' => '$RUNNER_TEMP/repairtrack-evidence',
               'inventory_evidence_path' => '$RUNNER_TEMP/repairtrack-inventory-evidence',
@@ -81,6 +98,13 @@ jobs:
           php -l app/inventory/valuation.php
           php -l app/inventory/acquisition_costs.php
           php -l app/delivery/repository.php
+          php -l app/payments/repository.php
+          php -l admin/cash.php
+          php -l admin/cash-exceptions.php
+          php -l tests/payment-pickup.php
+          php -l tests/financial-exception-migration-contract.php
+          php -l tests/checkout-concurrency.php
+          php -l tests/migrations.php
           php -l admin/deliveries.php
           php -l tests/cod-delivery.php
           php -l app/inventory/stocktaking.php
@@ -121,8 +145,15 @@ jobs:
           php tools/migrate.php --apply --yes
           php tools/migrate.php --status
           php tests/migrations.php
+          php -l app/authorization/policy.php
+          php -l tests/authorization-policy.php
+          php tests/authorization-policy.php
+          php -l tests/role-migration-contract.php
+          php tests/role-migration-contract.php
           php tests/cod-delivery.php
+          php tests/financial-exception-migration-contract.php
           php tests/payment-pickup.php
+          php tests/payment-pickup.php --financial-exceptions
           php tests/payment-pickup.php --cancel
           php tests/payment-pickup.php --cancel-free
           php tests/payment-pickup.php --concurrency
@@ -156,13 +187,25 @@ jobs:
           test "$STOCKTAKES_BEFORE" = "$STOCKTAKES_AFTER"
       - name: Walk through billing and pickup in Chrome
         run: |
+          set -euo pipefail
           npm install --no-save --package-lock=false playwright-core@1.56.1
           export PICKUP_FIXTURE="$RUNNER_TEMP/pickup.json"
+          export REPAIRTRACK_TEST_URL="http://127.0.0.1:8742"
           php tests/payment-pickup.php --browser-fixture > "$PICKUP_FIXTURE"
           php -S 127.0.0.1:8742 > "$RUNNER_TEMP/php-server.log" 2>&1 &
-          trap 'kill $!; rm -f "$PICKUP_FIXTURE" "$COD_FIXTURE"' EXIT
+          trap 'kill $!; rm -f "$PICKUP_FIXTURE" "${COD_FIXTURE:-}"' EXIT
           curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null http://127.0.0.1:8742/admin/login.php
           node tests/payment-browser.mjs
+          # Reset only the disposable runner-local IP throttle bucket before the
+          # separate Phase 3 inventory/stock UI journey.
+          LOGIN_THROTTLE_DIR="$(php -r 'echo sys_get_temp_dir() . "/repairtrack-login-" . hash("sha256", realpath("app"));')"
+          rm -rf -- "$LOGIN_THROTTLE_DIR"
+          node --check tests/phase3-inventory-state-browser.mjs
+          node tests/phase3-inventory-state-browser.mjs
+          # The preceding browser suites intentionally sign in as multiple fictional roles.
+          # Reset only its disposable runner-local IP throttle bucket before the separate COD suite.
+          LOGIN_THROTTLE_DIR="$(php -r 'echo sys_get_temp_dir() . "/repairtrack-login-" . hash("sha256", realpath("app"));')"
+          rm -rf -- "$LOGIN_THROTTLE_DIR"
           export COD_FIXTURE="$RUNNER_TEMP/cod-delivery.json"
           php tests/cod-delivery.php --browser-fixture > "$COD_FIXTURE"
           node tests/cod-delivery-browser.mjs
@@ -188,5 +231,13 @@ jobs:
         with:
           name: staff-workspace-screens
           path: ${{ runner.temp }}/workspace-screens/
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Save Phase 3 inventory and stock workflow screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase3-inventory-state-screens
+          path: ${{ runner.temp }}/phase3-inventory-state-screens/
           retention-days: 7
           if-no-files-found: ignore

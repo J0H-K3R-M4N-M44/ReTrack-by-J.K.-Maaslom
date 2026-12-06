@@ -18,7 +18,7 @@ try {
         throw new RuntimeException('Set database to repairtrack in config/config.php to install the application schema.');
     }
 
-    $pdo = connectDatabase($config, null);
+    $pdo = getSetupPDO();
     $pdo->exec("CREATE DATABASE IF NOT EXISTS repairtrack CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
     $pdo->exec('USE repairtrack');
     // Older databases should use the migration runner so any required backfill is preserved.
