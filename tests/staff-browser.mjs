@@ -178,6 +178,27 @@ try {
   });
   await activationReplayPage.close();
 
+  // A malformed/expired-looking activation link must retain a recoverable
+  // error state and must never activate an account.
+  const invalidActivationPage = await pageFor();
+  await invalidActivationPage.goto(url + '/admin/activate.php?token=expired-phase3-token');
+  await invalidActivationPage.locator('[name=password]').fill('InvalidActivation2026!');
+  await invalidActivationPage.locator('[name=confirm_password]').fill('InvalidActivation2026!');
+  await invalidActivationPage.getByRole('button', { name: 'Activate account' }).click();
+  const invalidActivationAlert = invalidActivationPage.getByRole('alert');
+  await invalidActivationAlert.waitFor();
+  assert((await invalidActivationAlert.innerText()).includes(
+    'This link is invalid, expired, or already used.',
+  ), 'Invalid/expired activation link must display a recoverable error.');
+  assert.equal(await invalidActivationPage.locator('[name=password], [name=confirm_password]').count(), 2,
+    'Invalid activation must preserve the recovery form.');
+  await invalidActivationPage.setViewportSize({ width: 390, height: 844 });
+  await invalidActivationPage.screenshot({
+    path: site + '/staff-activation-invalid-390.png',
+    fullPage: true,
+  });
+  await invalidActivationPage.close();
+
   // Trigger one synthetic password-reset email after confirming the empty
   // outbox state above. Keep the email body collapsed so its one-time token is
   // never exposed in screenshots or logs.
