@@ -14,9 +14,9 @@ for (const key of ['manager', 'loss_reviewer', 'receiving_manager', 'password', 
 const output = process.env.RUNNER_TEMP + '/phase3-inventory-state-screens';
 mkdirSync(output, { recursive: true });
 const browser = await chromium.launch({
-  executablePath: process.env.CHROME_PATH || process.cwd() + '/qa/chromium',
+  executablePath: process.env.CHROME_PATH,
+  channel: process.env.CHROME_PATH ? undefined : 'chrome',
   args: ['--no-sandbox'],
-  env: { ...process.env, LD_LIBRARY_PATH: process.cwd() + '/qa' },
 });
 
 async function login(email, width = 390) {
