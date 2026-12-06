@@ -397,6 +397,7 @@ jobs:
     env:
       MYSQL_PWD: root
       REPAIRTRACK_TEST_URL: http://127.0.0.1:8744
+      PHASE3_RESET_TOKEN_FIXTURE: ${{ runner.temp }}/reset-token-fixture.json
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -435,6 +436,9 @@ jobs:
           php tests/login-throttle-storage.php
           php -l tests/session-cookie-security.php
           php tests/session-cookie-security.php
+          php -l tests/password-reset-browser-fixture.php
+          php tests/password-reset-browser-fixture.php > "$PHASE3_RESET_TOKEN_FIXTURE"
+          test -s "$PHASE3_RESET_TOKEN_FIXTURE"
           node --check tests/password-reset-throttle-browser.mjs
       - name: Verify password-reset throttling in isolated browser
         run: |
@@ -448,3 +452,11 @@ jobs:
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null "$REPAIRTRACK_TEST_URL/admin/forgot_password.php"
           node tests/password-reset-throttle-browser.mjs || { cat "$RUNNER_TEMP/password-reset-server.log"; exit 1; }
+      - name: Save password reset success and expired-state screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase3-password-reset-state-screens
+          path: ${{ runner.temp }}/phase3-password-reset-screens/
+          retention-days: 7
+          if-no-files-found: ignore
