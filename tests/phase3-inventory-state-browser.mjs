@@ -362,6 +362,7 @@ try {
   // Server-rendered workflows must remain navigable and retain ordinary
   // POST forms when JavaScript is disabled.
   const managerState = await manager.context.storageState();
+  const emptyManagerState = await emptyManager.context.storageState();
   const noJsContext = await browser.newContext({
     javaScriptEnabled: false,
     storageState: managerState,
@@ -373,7 +374,6 @@ try {
   for (const [name, path] of [
     ['inventory', '/admin/inventory.php?branch=' + branch],
     ['acquisition-costs', '/admin/acquisition_costs.php?branch=' + branch],
-    ['stocktaking', '/admin/stocktaking.php?branch=' + branch],
     ['parts-transfers', '/admin/parts_transfers.php?branch=' + branch],
   ]) {
     const response = await noJsPage.goto(base + path);
@@ -388,6 +388,29 @@ try {
     });
   }
   await noJsContext.close();
+
+  // Use the untouched branch for a no-JavaScript stocktaking screen with an
+  // available open-cycle form; the primary branch already has a signed cycle.
+  const emptyStocktakeNoJs = await browser.newContext({
+    javaScriptEnabled: false,
+    storageState: emptyManagerState,
+    viewport: { width: 390, height: 844 },
+  });
+  await emptyStocktakeNoJs.route('**/*', route => route.request().url().startsWith(base)
+    ? route.continue() : route.abort());
+  const emptyStocktakePage = await emptyStocktakeNoJs.newPage();
+  const emptyStocktakeResponse = await emptyStocktakePage.goto(
+    base + '/admin/stocktaking.php?branch=' + emptyBranch,
+  );
+  assert.equal(emptyStocktakeResponse?.status(), 200);
+  assert.equal(await emptyStocktakePage.locator('main h1').count(), 1);
+  assert(await emptyStocktakePage.locator('main form').count() > 0,
+    'Empty-branch stocktaking must retain its open-cycle POST form without JavaScript.');
+  await emptyStocktakePage.screenshot({
+    path: output + '/stocktaking-empty-no-js-390.png',
+    fullPage: true,
+  });
+  await emptyStocktakeNoJs.close();
 
   console.log('PHASE3_INVENTORY_STATE_AUDIT ' + JSON.stringify({
     acquisitionCost: { proposal: 'PENDING', independentDecision: 'APPROVED', emptyBranch: true, invalidCsrf: badCostCsrf.status() },
