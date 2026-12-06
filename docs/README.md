@@ -1,30 +1,12 @@
-# RepairTrack documentation index
+# RepairTrack-UAT Documentation
 
-**Recommended current starting point:** [MVP scope and stabilization](mvp-stabilization.md). The current branch is a reviewable MVP effort, **not a production release**.
+All project documentation has been consolidated by category to eliminate phase-out clutter:
 
-## Current verification and handover
-
-- [Current MVP requirements traceability](requirements-traceability-current.md): source/test/status/acceptance mapping and scope boundaries
-- [Deployment security issue register](mvp-deployment-security-register.md): P0 hypotheses, host-verification gates and safe handling
-- [Hosted-pilot verification record](hosted-pilot-verification-2026-11-22.md): read-only observation, network limitation and redacted host-owner evidence checklist
-- [Storage location staff workflow](staff-storage-locations.md): assigned-branch bin/workbench setup, scope and acceptance checks
-
-- [Full end-to-end regression report](mvp-test-report.md): one actual service-layer ticket plus independent browser journeys and broad CI evidence
-- [Manual user acceptance checklist](mvp-uat-checklist.md): 34 executable staff/customer scenarios, including role overviews and icon/help interactions, **awaiting human sign-off**
-- [Windows/XAMPP acceptance and recovery handoff](mvp-windows-acceptance-handoff.md): safe, operator-led next steps; **not yet executed**
-- [Focused accessibility review](mvp-accessibility-review.md): verified public keyboard/mobile checks, with remaining screen-reader/contrast work
-- [Database and private evidence recovery rehearsal](mvp-recovery-rehearsal.md): verified isolated restore and operational stop conditions
-
-## Integrity review — 4 December 2026
-
-- [Authorization capability matrix and endpoint inventory](authorization-capability-matrix-2026-12-04.md): role boundaries, sensitive routes and direct-access coverage
-- [End-to-end repair lifecycle integrity](end-to-end-repair-lifecycle-integrity-2026-12-04.md): verified lifecycle paths, exception coverage and remaining scope gaps
-
-## Functional modules and existing guides
-
-- [Staff consoles](staff-consoles.md), [staff workspace](staff-workspace.md), [ticket issuance](ticket-issuance.md)
-- [Customer tracking](customer-tracking.md), [quoting](quote-and-approval.md), [billing and handover](payment-and-handover.md)
-- [Schema demo](database-demo.md), [migration runner](migration-runner.md), [current system gaps](system-gaps.md)
-- [Workflow blueprint](workflow-blueprint.md), [interface wireframes](wireframes/index.html)
-
-These older documents describe features and intermediate milestones and may not reflect the very latest stabilized branch. Use the current CI report for tested claims. Optional partial-device repair ownership remains deferred in [draft PR #55](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/pull/55).
+| Category | Document | Scope |
+| :--- | :--- | :--- |
+| **1. Architecture & Workflows** | [01_ARCHITECTURE_AND_WORKFLOWS.md](01_ARCHITECTURE_AND_WORKFLOWS.md) | System workflows, ticket lifecycle, intake, quoting, parts, COD, tracking, staff consoles |
+| **2. Database & Migrations** | [02_DATABASE_AND_MIGRATIONS.md](02_DATABASE_AND_MIGRATIONS.md) | Schema, migrations, recovery, privileges, retention, reporting reconciliation |
+| **3. Security & Authorization** | [03_SECURITY_AND_AUTHORIZATION.md](03_SECURITY_AND_AUTHORIZATION.md) | Capability matrices, RBAC, audit integrity, route security, deployment security |
+| **4. UI/UX & GUI Audit** | [04_UI_UX_AND_GUI_AUDIT.md](04_UI_UX_AND_GUI_AUDIT.md) | Design system, wireframes, accessibility reviews, consolidated GUI audit phases |
+| **5. Testing & QA** | [05_TESTING_AND_QA.md](05_TESTING_AND_QA.md) | CI integrity, UAT checklists, test reports, lifecycle & pilot verification |
+| **6. Release & Operations** | [06_RELEASE_AND_OPERATIONS.md](06_RELEASE_AND_OPERATIONS.md) | System status, milestones, branching, recovery rehearsals, code style |
