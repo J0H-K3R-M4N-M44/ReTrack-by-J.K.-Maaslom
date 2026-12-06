@@ -472,3 +472,27 @@ Two browser-test locator assumptions were corrected without changing application
 Owning PHP shop workflow reruns were triggered for these corrections. The run on commit 1fd51fddc10470f1c4f2c50a9e6cf23150f32be1 still failed at the parts-transfer status text assertion; the diagnostic and locator fixes are included in later commits 2cd75057a0480ade0b21a94b284643b1bd470b4b and 38cee8d3713e5aff9f4c88d4ee052b25e8c3c3ef. Their owning workflow runs are pending at the time of this report update. Do not count the expanded inventory/parts-transfer browser journey as passed until the final owning run is green.
 
 Required integrity CI on commit f1eeed97775e9658c479988dd56498aecdb0f4d2 passed. A newer required integrity run is still running against the subsequent report update; its result must be checked separately.
+
+## 23. Green browser-state checkpoint — 2026-12-06
+
+The owning PHP shop workflow **47604278737** completed successfully on commit `38cee8d3713e5aff9f4c88d4ee052b25e8c3c3ef`. Its logs include the final Phase 3 state summary and PASS line:
+
+- Acquisition cost: pending proposal, independent approval, empty register, forged CSRF rejected with HTTP 403.
+- Inventory: populated and empty branch states; verified count mutation used to create a stale stocktake snapshot.
+- Stocktaking: two complete SKU counts, stale submission rejected, recount accepted, independent sign-off completed.
+- Parts transfers: empty queue, dispatch to IN_TRANSIT, receiving Branch Manager physical receipt to RECEIVED, invalid CSRF rejected with HTTP 403.
+- The same workflow completed the expanded payment browser suite, including cash-exception independent rejection, stale/unknown decision key HTTP 409, empty pending queue and unchanged issued bill.
+
+The generated screenshots are published:
+- [Inventory, acquisition-cost, stocktaking and parts-transfer states](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47604278737/artifacts/15968318647)
+- [Bill void/reissue and cash-exception states](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47604278737/artifacts/15968338849)
+
+The Staff Activity run **47602730042** also passed all four jobs, including the valid/expired/replayed reset-token browser tests and invalid activation-token visual error state:
+- [Password reset success and expired-state captures](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47602730042/artifacts/15967916350)
+- [Activation and staff-governance captures](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47602730042/artifacts/15967423442)
+
+The current branch head adds one further no-JavaScript stocktaking check on a fresh empty branch. Its PHP shop rerun **47604392758** was still in progress when this report update was written. Required Integrity CI for the current head, **47604392517**, was pending. The previous completed Required Integrity CI checkpoint **47604129224** passed.
+
+### Remaining distinction
+
+The new browser-state suite is now green for the core acquisition-cost, inventory, stocktaking, transfer and cash-exception journeys on checkpoint 38cee8. The latest no-JavaScript stocktaking add-on remains pending CI. The newly generated screenshots have been uploaded, but this audit environment has not independently opened the binary artifacts for a fresh visual inspection. Human visual review and manual keyboard/assistive-technology checks remain open.
