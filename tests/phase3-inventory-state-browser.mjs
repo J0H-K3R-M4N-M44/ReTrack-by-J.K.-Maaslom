@@ -130,7 +130,7 @@ try {
     'Independent supplier-cost decision recorded without financial posting.',
     { exact: true },
   ).waitFor();
-  await reviewerPage.getByText('APPROVED', { exact: true }).waitFor();
+  await pendingRecord.getByText('APPROVED', { exact: true }).waitFor();
   await noOverflow(reviewerPage, 'acquisition-cost-approved');
 
   // Empty register and inventory state under the receiving Branch Manager.
