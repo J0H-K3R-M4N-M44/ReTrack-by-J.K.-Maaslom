@@ -8,7 +8,7 @@ const fixturePath = process.env.PICKUP_FIXTURE;
 assert(base && ['localhost', '127.0.0.1'].includes(new URL(base).hostname));
 assert(fixturePath, 'PICKUP_FIXTURE is required');
 const fixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
-for (const key of ['manager', 'loss_reviewer', 'receiving_manager', 'empty_manager', 'password', 'branch', 'transfer_branch', 'empty_branch', 'phase3_sku', 'phase3_stock_part']) {
+for (const key of ['manager', 'loss_reviewer', 'receiving_manager', 'empty_manager', 'password', 'branch', 'transfer_branch', 'empty_branch', 'phase3_sku', 'phase3_stock_part', 'stocktake_manager', 'stocktake_branch', 'stocktake_stock_part']) {
   assert(fixture[key] !== undefined && fixture[key] !== '', 'Missing browser fixture field: ' + key);
 }
 const output = process.env.RUNNER_TEMP + '/phase3-inventory-state-screens';
@@ -57,6 +57,7 @@ try {
   const branch = String(fixture.branch);
   const receivingBranch = String(fixture.transfer_branch);
   const emptyBranch = String(fixture.empty_branch);
+  const stocktakeBranch = String(fixture.stocktake_branch);
 
   // Inventory: populated branch, empty receiving branch, and a real small
   // adjustment used to make the open stocktake snapshot stale.
@@ -154,28 +155,31 @@ try {
   // Stocktaking: create a monthly snapshot, count all SKUs, force a real stock
   // movement after the count, observe stale rejection, recount and independently
   // sign off. This exercises both the stale/error and clean pending/signed states.
-  const stocktakeUrl = base + '/admin/stocktaking.php?branch=' + branch;
-  await managerPage.goto(stocktakeUrl);
-  await managerPage.getByRole('heading', { name: 'Monthly branch stocktaking' }).waitFor();
-  await managerPage.getByText('No previous stocktaking cycles at this branch.').waitFor();
-  const openForm = managerPage.locator('form').filter({
-    has: managerPage.locator('button[name=action][value=open]'),
+  const stocktakeManager = await login(fixture.stocktake_manager);
+  const stocktakePage = stocktakeManager.page;
+  const stocktakeUrl = base + '/admin/stocktaking.php?branch=' + stocktakeBranch;
+  const stocktakeInventoryUrl = base + '/admin/inventory.php?branch=' + stocktakeBranch;
+  await stocktakePage.goto(stocktakeUrl);
+  await stocktakePage.getByRole('heading', { name: 'Monthly branch stocktaking' }).waitFor();
+  await stocktakePage.getByText('No previous stocktaking cycles at this branch.').waitFor();
+  const openForm = stocktakePage.locator('form').filter({
+    has: stocktakePage.locator('button[name=action][value=open]'),
   });
   await openForm.locator('[name=reason]').fill(
     'Phase Three synthetic monthly count covering every stocked SKU in the branch.',
   );
   await openForm.locator('[name=confirm]').check();
   await openForm.locator('button[name=action][value=open]').click();
-  await managerPage.getByText(/Cycle #\d+/).waitFor();
+  await stocktakePage.getByText(/Cycle #\d+/).waitFor();
 
-  const countPartIds = await managerPage.locator('form').filter({
-    has: managerPage.locator('button[name=action][value=count]'),
+  const countPartIds = await stocktakePage.locator('form').filter({
+    has: stocktakePage.locator('button[name=action][value=count]'),
   }).locator('[name=part]').evaluateAll(elements => elements.map(element => element.value));
   assert(countPartIds.length >= 2, 'Stocktake fixture should expose all seeded stocked SKUs.');
   for (const partId of countPartIds) {
-    const countDetails = managerPage.locator('details').filter({
-      has: managerPage.locator('input[name=part][value="' + partId + '"]'),
-    }).filter({ has: managerPage.locator('button[name=action][value=count]') });
+    const countDetails = stocktakePage.locator('details').filter({
+      has: stocktakePage.locator('input[name=part][value="' + partId + '"]'),
+    }).filter({ has: stocktakePage.locator('button[name=action][value=count]') });
     await countDetails.locator('summary').click();
     const countForm = countDetails.locator('form');
     const expected = await countForm.locator('[name=expected_on_hand]').inputValue();
@@ -185,14 +189,14 @@ try {
     );
     await countForm.locator('[name=confirm]').check();
     await countForm.locator('button[name=action][value=count]').click();
-    await managerPage.getByRole('status').waitFor();
+    await stocktakePage.getByRole('status').waitFor();
   }
 
   // A small immediate adjustment changes the movement snapshot after counting.
-  await managerPage.goto(inventoryUrl);
-  const stockDetails = managerPage.locator('details').filter({
-    has: managerPage.locator('input[name=part][value="' + fixture.phase3_stock_part + '"]'),
-  }).filter({ has: managerPage.locator('button[name=action][value=count]') });
+  await stocktakePage.goto(stocktakeInventoryUrl);
+  const stockDetails = stocktakePage.locator('details').filter({
+    has: stocktakePage.locator('input[name=part][value="' + fixture.stocktake_stock_part + '"]'),
+  }).filter({ has: stocktakePage.locator('button[name=action][value=count]') });
   await stockDetails.locator('summary').click();
   const stockForm = stockDetails.locator('form');
   const oldQuantity = Number(await stockForm.locator('[name=expected_on_hand]').inputValue());
@@ -203,11 +207,11 @@ try {
   );
   await stockForm.locator('[name=confirm]').check();
   await stockForm.locator('button[name=action][value=count]').click();
-  await managerPage.getByRole('status').waitFor();
+  await stocktakePage.getByRole('status').waitFor();
 
-  await managerPage.goto(stocktakeUrl);
-  await managerPage.getByText(/Shelf or reservations changed after this count/).waitFor();
-  const submitDetails = managerPage.locator('details').filter({
+  await stocktakePage.goto(stocktakeUrl);
+  await stocktakePage.getByText(/Shelf or reservations changed after this count/).waitFor();
+  const submitDetails = stocktakePage.locator('details').filter({
     hasText: 'Submit all physical counts for independent review',
   });
   await submitDetails.locator('summary').click();
@@ -217,11 +221,11 @@ try {
   );
   await submitForm.locator('[name=confirm]').check();
   await submitForm.locator('button[name=action][value=submit]').click();
-  await managerPage.getByRole('alert').getByText(/Stock or reservations changed/).waitFor();
+  await stocktakePage.getByRole('alert').getByText(/Stock or reservations changed/).waitFor();
 
-  const stalePartDetails = managerPage.locator('details').filter({
-    has: managerPage.locator('input[name=part][value="' + fixture.phase3_stock_part + '"]'),
-  }).filter({ has: managerPage.locator('button[name=action][value=count]') });
+  const stalePartDetails = stocktakePage.locator('details').filter({
+    has: stocktakePage.locator('input[name=part][value="' + fixture.stocktake_stock_part + '"]'),
+  }).filter({ has: stocktakePage.locator('button[name=action][value=count]') });
   await stalePartDetails.locator('summary').click();
   const stalePartForm = stalePartDetails.locator('form');
   const latestExpected = await stalePartForm.locator('[name=expected_on_hand]').inputValue();
@@ -231,22 +235,22 @@ try {
   );
   await stalePartForm.locator('[name=confirm]').check();
   await stalePartForm.locator('button[name=action][value=count]').click();
-  await managerPage.getByRole('status').waitFor();
+  await stocktakePage.getByRole('status').waitFor();
 
-  await managerPage.goto(stocktakeUrl);
+  await stocktakePage.goto(stocktakeUrl);
   await submitDetails.locator('summary').click();
-  await managerPage.locator('details').filter({
+  await stocktakePage.locator('details').filter({
     hasText: 'Submit all physical counts for independent review',
   }).locator('form [name=reason]').fill(
     'All SKU counts were refreshed against the latest shelf movement and reservation snapshots.',
   );
-  await managerPage.locator('details').filter({
+  await stocktakePage.locator('details').filter({
     hasText: 'Submit all physical counts for independent review',
   }).locator('form [name=confirm]').check();
-  await managerPage.locator('details').filter({
+  await stocktakePage.locator('details').filter({
     hasText: 'Submit all physical counts for independent review',
   }).locator('form button[name=action][value=submit]').click();
-  await managerPage.getByText('PENDING', { exact: true }).waitFor();
+  await stocktakePage.getByText('PENDING', { exact: true }).waitFor();
 
   await reviewerPage.goto(stocktakeUrl);
   await reviewerPage.getByText('PENDING', { exact: true }).waitFor();
@@ -264,6 +268,7 @@ try {
   await reviewerPage.getByRole('status').waitFor();
   await reviewerPage.getByText('SIGNED_OFF', { exact: true }).waitFor();
   await noOverflow(reviewerPage, 'stocktaking-signed');
+  await stocktakeManager.context.close();
 
   // Parts transfers: the dedicated empty branch has no prior manifest, then the origin
   // manager dispatches the untouched Phase 3 SKU and the receiving manager confirms it.
