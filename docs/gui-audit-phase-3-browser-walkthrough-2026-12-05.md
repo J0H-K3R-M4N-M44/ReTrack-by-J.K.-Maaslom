@@ -496,3 +496,22 @@ The current branch head adds one further no-JavaScript stocktaking check on a fr
 ### Remaining distinction
 
 The new browser-state suite is now green for the core acquisition-cost, inventory, stocktaking, transfer and cash-exception journeys on checkpoint 38cee8. The latest no-JavaScript stocktaking add-on remains pending CI. The newly generated screenshots have been uploaded, but this audit environment has not independently opened the binary artifacts for a fresh visual inspection. Human visual review and manual keyboard/assistive-technology checks remain open.
+
+
+## 24. Final no-JavaScript stocktaking rerun — 2026-12-06
+
+PHP shop workflow **47604392758** completed successfully on commit `aae8845a6e7deeffcb1938edc39ae319d7753b77`. The Phase 3 state summary again passed, and the additional no-JavaScript checks passed for:
+- Populated inventory
+- Acquisition-cost register
+- Parts-transfer dispatch/ledger
+- Fresh empty-branch stocktaking open-cycle form
+
+The empty stocktaking form was checked with JavaScript disabled under its assigned synthetic Branch Manager session. The workflow also uploaded the final screenshot set:
+- [Inventory, stocktaking, transfer and no-JS screenshots](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47604392758/artifacts/15968114127)
+- [Cash exception and bill screenshots](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47604392758/artifacts/15968234254)
+- [COD delivery screenshots](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47604392758/artifacts/15968815667)
+- [Staff workspace screenshots](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47604392758/artifacts/15968209386)
+
+The new images have been generated and published, but a fresh human visual inspection of these exact artifacts has not been performed in this environment. Earlier screenshots and the report/ticket print PDFs remain visually reviewed as documented in the route matrix.
+
+Required Integrity CI run **47604610763** for the documentation checkpoint was still running at the time of this report. Manual keyboard-only and assistive-technology checks remain NOT PERFORMED and require a human tester; the committed NVDA/VoiceOver checklist is the handoff.
