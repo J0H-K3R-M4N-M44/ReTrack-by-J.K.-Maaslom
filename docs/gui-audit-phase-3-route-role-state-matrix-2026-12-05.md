@@ -184,3 +184,17 @@ Added `tests/password-reset-browser-fixture.php` and expanded `tests/password-re
 - The owning Staff Activity workflow now publishes success/expired screenshots as a short-lived CI artifact.
 
 The browser job must pass on the latest code checkpoint before these new states are marked verified. This test changes only disposable synthetic credentials in the isolated CI database. It does not use production accounts or tokens.
+
+
+## 10. Financial exception rendered rejection and stale-key states — 2026-12-06
+
+Extended `tests/payment-browser.mjs` to submit a second synthetic unpaid-bill void request against the replacement bill and then exercise the independent checker rejection path:
+
+- Request is shown in the pending exception queue.
+- An unknown/expired decision form key with a valid session CSRF token returns HTTP 409 and the explicit recovery message; no financial decision is executed.
+- The independent Branch Manager rejects the request with a reason.
+- The rendered status confirms rejection and no financial change.
+- The pending queue returns to its empty state.
+- The replacement bill remains ISSUED after rejection.
+
+This is a new browser-test change. Its owning PHP shop workflow must pass before marking the rejection/stale-state journey verified.
