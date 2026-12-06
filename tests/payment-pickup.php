@@ -511,6 +511,12 @@ if ($browserFixture) {
         [$run.'-BAT','Quarantine test battery']);
     stockRun($pdo,'INSERT INTO branch_inventory (branch_id,part_id,quantity_on_hand) VALUES (?,?,3)',
         [$branch,$stockPart]);
+    // A dedicated SKU is reserved for the Phase 3 browser suite so preceding
+    // payment/transfer journeys cannot consume its stock or create cost history.
+    $phase3StockPart = insertFixture($pdo,'INSERT INTO parts (sku,part_name) VALUES (?,?)',
+        [$run.'-P3','Phase Three browser audit part']);
+    stockRun($pdo,'INSERT INTO branch_inventory (branch_id,part_id,quantity_on_hand) VALUES (?,?,3)',
+        [$branch,$phase3StockPart]);
     // A distinct Branch Manager owns the receiving branch; Super Admin remains
     // platform-only and is never granted operational branch membership.
     $transferBranch = insertFixture($pdo,
@@ -626,6 +632,8 @@ if ($browserFixture) {
         'void_ticket' => $voidTicket,
         'part' => $part,
         'stock_part' => $stockPart,
+        'phase3_stock_part' => $phase3StockPart,
+        'phase3_sku' => $run.'-P3',
         'branch' => $branch,
         'transfer_branch' => $transferBranch,
         'empty_branch' => $emptyBranch,
