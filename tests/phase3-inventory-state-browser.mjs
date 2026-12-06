@@ -319,6 +319,9 @@ try {
   assert(dispatchNotice.some(text => text.includes('Parts dispatched under manifest')),
     'Parts transfer dispatch must show a committed manifest notice.');
   assert.equal(dispatchErrors.length, 0, 'Parts transfer dispatch must not render an error.');
+  await managerPage.goto(
+    base + '/admin/parts_transfers.php?branch=' + branch + '&q=' + encodeURIComponent(fixture.phase3_sku),
+  );
   const dispatchedItem = managerPage.locator('article.dashboard-card').filter({
     hasText: fixture.phase3_sku,
   }).first();
@@ -327,7 +330,9 @@ try {
 
   const receiving = await login(fixture.receiving_manager);
   const receivingPage = receiving.page;
-  await receivingPage.goto(base + '/admin/parts_transfers.php?branch=' + receivingBranch);
+  await receivingPage.goto(
+    base + '/admin/parts_transfers.php?branch=' + receivingBranch + '&q=' + encodeURIComponent(fixture.phase3_sku),
+  );
   const transferItem = receivingPage.locator('article.dashboard-card').filter({
     hasText: fixture.phase3_sku,
   }).first();
