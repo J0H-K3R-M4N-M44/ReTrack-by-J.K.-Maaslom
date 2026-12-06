@@ -7,6 +7,7 @@ on:
       - '.github/workflows/payment-pickup.yml'
       - 'tests/payment-pickup.php'
       - 'tests/stocktaking.php'
+      - 'tests/phase3-inventory-state-browser.mjs'
       - 'tests/payment-browser.mjs'
       - 'tests/cod-delivery-browser.mjs'
       - 'tests/financial-exception-migration-contract.php'
@@ -194,7 +195,13 @@ jobs:
           trap 'kill $!; rm -f "$PICKUP_FIXTURE" "$COD_FIXTURE"' EXIT
           curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null http://127.0.0.1:8742/admin/login.php
           node tests/payment-browser.mjs
-          # The preceding browser suite intentionally signs in as many fictional roles.
+          # Reset only the disposable runner-local IP throttle bucket before the
+          # separate Phase 3 inventory/stock UI journey.
+          LOGIN_THROTTLE_DIR="$(php -r 'echo sys_get_temp_dir() . "/repairtrack-login-" . hash("sha256", realpath("app"));')"
+          rm -rf -- "$LOGIN_THROTTLE_DIR"
+          node --check tests/phase3-inventory-state-browser.mjs
+          node tests/phase3-inventory-state-browser.mjs
+          # The preceding browser suites intentionally sign in as multiple fictional roles.
           # Reset only its disposable runner-local IP throttle bucket before the separate COD suite.
           LOGIN_THROTTLE_DIR="$(php -r 'echo sys_get_temp_dir() . "/repairtrack-login-" . hash("sha256", realpath("app"));')"
           rm -rf -- "$LOGIN_THROTTLE_DIR"
