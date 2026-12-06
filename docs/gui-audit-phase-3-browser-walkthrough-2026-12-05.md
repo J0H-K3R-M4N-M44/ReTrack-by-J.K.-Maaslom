@@ -371,3 +371,52 @@ Latest screenshot/print artifact:
 https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47515337694/artifacts/15930941020
 
 The latest code checkpoint is green across required integrity, MVP, PHP shop, staff and demand workflows. Documentation follow-up commits do not change the tested code. Phase 3 remains open for expired/replayed activation-token states, remaining interaction/dialog and state walkthroughs, and manual assistive-technology review.
+
+
+## 20. 2026-12-06 continuation — inventory state journeys and reset-token states
+
+Two further browser walkthroughs were added on the existing branch.
+
+### Inventory and stock workflows
+
+`tests/phase3-inventory-state-browser.mjs` is now part of the PHP shop workflow. It uses the disposable `PICKUP_FIXTURE` and performs:
+- Branch Manager inventory populated state and receiving-branch empty state.
+- Supplier acquisition-cost proposal, pending review and independent approval by another assigned Branch Manager.
+- Forged-CSRF rejection on the acquisition-cost form.
+- Stocktaking open, count of all seeded SKUs, deliberate one-unit inventory movement after the count, stale submission rejection, recount against the latest snapshot, and independent sign-off.
+- Parts-transfer empty queue, dispatch to a second branch, IN_TRANSIT display, receiving Branch Manager physical receipt and RECEIVED display.
+- Invalid-CSRF rejection for parts-transfer mutation.
+- 320/390/768/1440px document-overflow checks and screenshots at mobile/desktop widths.
+- JavaScript-disabled checks for all four routes, requiring the main heading and server-submitted forms to remain available.
+
+The new browser test is **pending its owning workflow result** at report time. It must not be treated as passed until the PHP shop workflow finishes successfully and the logs contain `PHASE3_INVENTORY_STATE_AUDIT` plus its final PASS line.
+
+### Password reset states
+
+A disposable fixture now creates one valid and one expired reset token for the synthetic administrator. The password-reset browser workflow now checks successful reset, consumed-token replay and expired-token error rendering, in addition to the existing malformed-token and rate-limit checks. The Staff Activity workflow publishes the success/expired screenshots. Its latest rerun is also pending.
+
+### Updated 35-route interpretation
+
+The 35-route role matrix remains the canonical reconciliation. The newly added state tests target the previous partial routes:
+- Acquisition costs: populated proposal → independent review/approval, empty branch, invalid CSRF.
+- Inventory: populated and empty branch states, verified count mutation, stale stocktake snapshot trigger.
+- Stocktaking: empty history, open, full count, stale refusal, recount, pending and independent sign-off.
+- Parts transfers: empty queue, dispatch, in-transit, physical receipt and invalid CSRF.
+- Password reset: valid success, expired error, consumed-token replay and malformed token.
+
+These workflows close several high-value state gaps if their CI runs pass. They do not cover every action/state in inventory quarantine, stock-loss/recovery valuation, or every possible cash-exception decision.
+
+### Manual QA and evidence boundary
+
+A human keyboard/assistive-technology checklist has been committed:
+`docs/gui-audit-phase-3-human-keyboard-at-checklist-2026-12-06.md`.
+
+**Manual keyboard-only and screen-reader checks remain NOT PERFORMED.** This environment provides Playwright keyboard simulation but no interactive NVDA, JAWS, VoiceOver or TalkBack session. The checklist is a handoff, not evidence of completion.
+
+The repository contains prior screenshot/PDF review notes and artifact references. For this continuation, the GitHub connector exposed artifact references and test logs but not the binary ZIP contents for a fresh independent visual inspection. Do not represent the newly generated inventory/reset screenshots as visually reviewed until a human opens the latest artifacts and records the result.
+
+## 21. Phase 3 status at 2026-12-06
+
+**Phase 3 remains OPEN.** Route reconciliation is documented; valid-ID intake/quote/ticket and stock-evidence paths have earlier green evidence; the new inventory-state and reset-token walkthroughs are awaiting their owning CI runs. Manual keyboard/assistive-technology review remains a hard human QA blocker. The 35-route matrix still identifies residual partial interaction/dialog journeys, especially inventory quarantine, cash-exception rejection/stale states, and parts-transfer loss/recovery states.
+
+No visual redesign, dependency/framework migration, business workflow change, merge or deployment was performed. Phase 7 approval remains mandatory.
