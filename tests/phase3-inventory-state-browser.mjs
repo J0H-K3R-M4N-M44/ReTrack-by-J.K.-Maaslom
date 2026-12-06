@@ -222,6 +222,11 @@ try {
   await submitForm.locator('[name=confirm]').check();
   await submitForm.locator('button[name=action][value=submit]').click();
   await stocktakePage.getByRole('alert').getByText(/Stock or reservations changed/).waitFor();
+  await stocktakePage.setViewportSize({ width: 390, height: 844 });
+  await stocktakePage.screenshot({
+    path: output + '/stocktaking-stale-error-390.png',
+    fullPage: true,
+  });
 
   const stalePartDetails = stocktakePage.locator('details').filter({
     has: stocktakePage.locator('input[name=part][value="' + fixture.stocktake_stock_part + '"]'),
@@ -251,6 +256,11 @@ try {
     hasText: 'Submit all physical counts for independent review',
   }).locator('form button[name=action][value=submit]').click();
   await stocktakePage.getByText('PENDING', { exact: true }).waitFor();
+  await stocktakePage.setViewportSize({ width: 390, height: 844 });
+  await stocktakePage.screenshot({
+    path: output + '/stocktaking-pending-390.png',
+    fullPage: true,
+  });
 
   const stocktakeReviewer = await login(fixture.stocktake_reviewer);
   const stocktakeReviewerPage = stocktakeReviewer.page;
