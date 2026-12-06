@@ -260,7 +260,7 @@ try {
   await exceptionChecker.getByRole('heading', { name: /RTB-/ }).waitFor();
   await press(exceptionChecker, 'Approve and execute');
   await exceptionChecker.getByText('Exception request approved and executed.', { exact: true }).waitFor();
-  await exceptionChecker.context().close();
+  // Keep the independent checker session for a second, rejected request below.
 
   await billingManager.goto(base + '/admin/cash.php?bill_id=' + fixture.void_bill);
   await billingManager.getByText(/This bill was voided\. Its original lines and audit history are retained\./).waitFor();
@@ -319,6 +319,69 @@ try {
   assert(replacementLink || replacementUrl.includes('bill_id='),
     'Replacement bill page did not expose a bill record URL.');
   await cashierPayment.context().close();
+
+  // Exercise a second financial exception through the rendered rejection path.
+  // The previously approved void is retained; this request must leave the
+  // replacement bill issued and unchanged when independently rejected.
+  await billingManager.goto(replacementUrl);
+  await billingManager.getByRole('link', { name: 'Void unpaid bill' }).click();
+  await billingManager.getByRole('heading', { name: 'Request unpaid bill void' }).waitFor();
+  const rejectVoidForm = billingManager.locator('form.payments-action');
+  await rejectVoidForm.locator('[name=reason]').fill(
+    'Phase Three synthetic rejection path: duplicate void request is not substantiated.',
+  );
+  await rejectVoidForm.locator('[name=confirm]').check();
+  await press(billingManager, 'Review void request');
+  await press(billingManager, 'Submit void request');
+  await billingManager.locator('.staff-notice').filter({
+    hasText: /Financial exception request #[0-9]+ submitted/,
+  }).waitFor();
+  await billingManager.screenshot({
+    path: correctionScreens + '/void-request-rejection-pending-1440.png',
+    fullPage: true,
+  });
+
+  await exceptionChecker.goto(base + '/admin/cash-exceptions.php');
+  await exceptionChecker.getByRole('heading', { name: 'Pending requests' }).waitFor();
+  await exceptionChecker.getByRole('link', { name: 'Review' }).click();
+  const rejectForm = exceptionChecker.locator('form.payments-action');
+  const rejectCsrf = await rejectForm.locator('[name=csrf_token]').inputValue();
+  const staleKeyResponse = await exceptionChecker.request.post(
+    base + '/admin/cash-exceptions.php',
+    { form: {
+      csrf_token: rejectCsrf,
+      form_key: 'expired-phase3-decision-key',
+      decision: 'reject',
+      decision_reason: 'Expired key must not execute a financial decision.',
+    } },
+  );
+  assert.equal(staleKeyResponse.status(), 409,
+    'Expired/unknown financial exception form key must render a conflict response.');
+  assert((await staleKeyResponse.text()).includes('This decision form expired or was already used.'),
+    'Expired financial decision form must show a clear recovery message.');
+
+  await rejectForm.locator('[name=decision_reason]').fill(
+    'Independent review found the replacement bill valid; no correction or void is justified.',
+  );
+  await press(exceptionChecker, 'Reject request');
+  await exceptionChecker.getByRole('status').getByText(
+    'Exception request rejected. No financial change was made.',
+    { exact: true },
+  ).waitFor();
+  await exceptionChecker.screenshot({
+    path: correctionScreens + '/void-request-rejected-1440.png',
+    fullPage: true,
+  });
+  await exceptionChecker.getByRole('link', { name: 'Pending requests' }).click();
+  await exceptionChecker.getByText('No pending requests from other staff in your assigned branches.').waitFor();
+
+  await billingManager.goto(replacementUrl);
+  await billingManager.getByText('ISSUED', { exact: true }).waitFor();
+  await billingManager.screenshot({
+    path: correctionScreens + '/replacement-bill-remains-issued-after-rejection-1440.png',
+    fullPage: true,
+  });
+  await exceptionChecker.context().close();
   await billingManager.context().close();
 
   const manager = await login('manager', 1440);
