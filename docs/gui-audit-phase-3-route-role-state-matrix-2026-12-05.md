@@ -36,12 +36,12 @@ Follow-up checkpoint for the reset-token and Super Admin outbox states: Staff Ac
 | 1 | `index.php` | Public / unauthenticated | `tests/home-browser.mjs` | **Full selected journey.** FAQ, mobile navigation, no-JS and reduced-motion checks. |
 | 2 | `learn.php` | Public / customer | `tests/home-browser.mjs` | **Full selected route check.** Manual remains visible without JavaScript; 320/390/1440 widths. The manual's full assistive-technology review remains open. |
 | 3 | `track.php` | Customer / public portal | `tests/public-browser.mjs`, `tests/tracking-qr-browser.mjs`, `tests/intake-issued-public-browser.mjs`, `tests/customer-interactions-browser.mjs` | **Full selected journey.** Token/PIN, revocation, updates, estimate decisions, pagination and mobile paths. |
-| 4 | `admin/acquisition_costs.php` | Branch Manager | `tests/phase3-screen-audit-browser.mjs`, `tests/staff-browser.mjs` | **Partial.** Six-width/no-JS rendering and wrong-role boundaries. Supplier-cost form/decision states still need a dedicated rendered walkthrough. |
-| 5 | `admin/activate.php` | Newly invited staff; Super Admin creates invitation | `tests/staff-browser.mjs` | **Full selected flow.** Super Admin creates a technician, opens the activation link, activates and signs in; replay and CSRF are checked. Invalid/expired visual states need separate screenshot review. |
+| 4 | `admin/acquisition_costs.php` | Origin and independent Branch Managers | `tests/phase3-inventory-state-browser.mjs`, `tests/payment-browser.mjs` | **Full selected journey.** Empty register, documented cost proposal, pending state, independent approval, CSRF rejection and valuation context; owning PHP shop browser run 47604278737 passed. |
+| 5 | `admin/activate.php` | Newly invited staff; Super Admin creates invitation | `tests/staff-browser.mjs` | **Full selected journey.** Valid activation, sign-in, replay, CSRF and invalid/expired-token error form; Staff Activity run 47602730042 passed. |
 | 6 | `admin/activity.php` | Assigned staff / Branch Manager | `tests/activity-browser.mjs`, `tests/mvp-staff-accessibility.mjs`, Phase 3 screen sweep | **Partial-to-full selected.** Role-scoped activity and mobile/no-JS route evidence; long-history scrolling and human AT remain open. |
 | 7 | `admin/audit-history.php` | Super Admin and assigned Branch Manager; Viewer denied | `tests/admin-audit-history-browser.mjs` | **Full selected journey.** Search/filter, branch scope, private-data omission, mobile and Viewer denial. |
 | 8 | `admin/branches.php` | Super Admin; Branch Manager scope limits | `tests/branch-management-browser.mjs`, `tests/staff-browser.mjs` | **Full selected journey.** Create/update, validation, stale writes, deactivate/reactivate and role boundaries. |
-| 9 | `admin/cash-exceptions.php` | Front Desk / authorized manager | `tests/payment-browser.mjs`, `tests/staff-browser.mjs`, Phase 3 screen sweep | **Partial.** Route, role and financial regression coverage exists; exception detail, empty and stale decision screenshots need a consolidated walkthrough. |
+| 9 | `admin/cash-exceptions.php` | Front Desk / authorized manager | `tests/payment-browser.mjs` | **Full selected journey.** Pending request, independent approval and rejection, stale/unknown decision-key HTTP 409, empty queue and unchanged issued bill; PHP shop browser run 47604278737 passed. |
 | 10 | `admin/cash.php` | Front Desk / Cashier; manager oversight | `tests/payment-browser.mjs`, `tests/cod-delivery-browser.mjs`, `tests/reports-browser.mjs` | **Full selected journey.** Payment, cash, pickup/COD and mobile report context; remaining exceptional financial states are separately listed below. |
 | 11 | `admin/customer-interactions.php` | Branch Manager, Technician; customer side at `track.php` | `tests/customer-interactions-browser.mjs`, `tests/public-browser.mjs` | **Full selected journey.** Requests/replies, manager decisions, technician replies, withdrawal, safe rendering and responsive states. |
 | 12 | `admin/dashboard.php` | Super Admin / authorized staff landing | `tests/mvp-overview-browser.mjs`, `tests/consoles-browser.mjs` | **Full selected journey.** Role-specific overview and console paths, mobile layout and scoped actions. |
@@ -51,21 +51,21 @@ Follow-up checkpoint for the reset-token and Super Admin outbox states: Staff Ac
 | 16 | `admin/intake_create.php` | Front Desk / intake staff | `tests/ticket-issuance-browser.mjs`, `tests/consoles-browser.mjs` | **Full selected journey.** No-JS intake, customer/device steps, responsive forms and review. |
 | 17 | `admin/intake_evidence.php` | Authorized assigned-branch staff | `tests/intake-receipt-browser.mjs`, `tests/ticket-issuance-browser.mjs` | **Full selected evidence states.** Authorized private preview, missing/unavailable file, wrong scope and receipt paths. |
 | 18 | `admin/intake_issue.php` | Front Desk / intake issuer | `tests/ticket-issuance-browser.mjs` | **Full selected journey with valid draft ID.** Real uploads, invalid-image cleanup, no-JS review/issue, mobile, stale/replay rejection and issued draft protection. |
-| 19 | `admin/inventory.php` | Assigned Branch Manager | `tests/phase3-screen-audit-browser.mjs`, inventory PHP regression tests, `tests/staff-browser.mjs` | **Partial.** Six-width/no-JS route and role boundary; inventory action dialogs and populated/error states need a dedicated browser walkthrough. |
+| 19 | `admin/inventory.php` | Assigned Branch Manager | `tests/phase3-inventory-state-browser.mjs`, `tests/payment-browser.mjs` | **Full selected journey.** Populated and empty branch, verified shelf-count adjustment, quarantine disposition, stale stocktake trigger, no-JS forms and responsive measurements; PHP shop browser run 47604278737 passed. |
 | 20 | `admin/learning.php` | Staff roles | `tests/phase3-screen-audit-browser.mjs`, `tests/reports-browser.mjs` | **Partial.** Six-width/no-JS route and staff navigation. Full learning-step keyboard/screen-reader walkthrough remains open. |
 | 21 | `admin/locations.php` | Branch Manager | `tests/storage-locations-browser.mjs` | **Full selected journey; confirmed visual defect.** Create/list, invalid CSRF and mobile screenshots. Mobile cards lack visible field labels; see F3-RWD-001. |
 | 22 | `admin/login.php` | All staff roles | `tests/login-regression.cjs` and all role-specific browser suites | **Full selected security journey.** Authentication, throttle, role landing and session boundaries. Dedicated manual keyboard/AT review remains open. |
 | 23 | `admin/logout.php` | All authenticated staff | `tests/staff-browser.mjs`, `tests/workspace-browser.mjs` | **Full selected boundary.** GET rejected, POST requires valid CSRF and workspace logout is POST-based. Rendered failure-response visual review remains open. |
 | 24 | `admin/mail_outbox.php` | Super Admin / platform oversight only | `tests/staff-browser.mjs` | **Full selected state walkthrough.** Empty and populated states, 320/390/1440 widths, keyboard focus on collapsed email disclosure, Branch Manager denial; one synthetic reset email is shown without expanding its private body. Staff run `47510474174` passed the Super Admin journey. |
 | 25 | `admin/part_requests.php` | Technician creates; Branch Manager reviews; Viewer denied | `tests/repair-part-requests-browser.mjs` | **Full selected journey.** Create/review/acknowledge, CSRF, Viewer denial and populated table. 320/390 focus-scroll evidence; horizontal table discovery remains an improvement opportunity. |
-| 26 | `admin/parts_transfers.php` | Assigned Branch Manager | `tests/phase3-screen-audit-browser.mjs`, inventory transfer PHP tests, `tests/staff-browser.mjs` | **Partial.** Six-width/no-JS route and service/role tests. Dispatch, partial receipt and loss detail screens still need a browser walkthrough. |
+| 26 | `admin/parts_transfers.php` | Origin and receiving Branch Managers | `tests/phase3-inventory-state-browser.mjs`, `tests/payment-browser.mjs` | **Full selected journey.** Empty queue, dispatch, in-transit, physical receipt, partial receipt/shortage, loss/recovery/valuation, CSRF and no-JS form; PHP shop browser run 47604278737 passed. |
 | 27 | `admin/quote.php` | Technician prepares; Branch Manager records customer response | `tests/quotes-browser.mjs` | **Full selected journey with valid device ID.** Draft/revision, review/save, CSRF/replay, stale state, approval and technician start. |
 | 28 | `admin/reports.php` | Super Admin, Branch Manager, Technician and Front Desk; Viewer/Courier denied | `tests/reports-browser.mjs`, `tests/demand-report-browser.mjs` | **Full selected journey.** Populated and empty periods, branch denial, paging, no-JS, mobile, role metrics and print PDF. Print layout defect is confirmed. |
-| 29 | `admin/reset_password.php` | Unauthenticated staff account holder with one-time token | `tests/password-reset-throttle-browser.mjs`, `tests/password-reset.php` | **Partial.** Invalid-token POST now renders the expected alert; valid-token success and expired-token visual states remain open. The invalid-token browser job passed in Staff Activity run `47510474174`. |
+| 29 | `admin/reset_password.php` | Unauthenticated staff account holder with one-time token | `tests/password-reset-throttle-browser.mjs`, `tests/password-reset-browser-fixture.php` | **Full selected security journey.** Valid success, expired token, consumed-token replay, malformed token and rate limiting; Staff Activity run 47602730042 passed. |
 | 30 | `admin/staff.php` | Super Admin; constrained Branch Manager | `tests/staff-browser.mjs` | **Full selected journey.** Create, activate, edit, deactivate, stale/replay, CSRF and branch/role constraints. |
 | 31 | `admin/staff_home.php` | All operational roles | `tests/workspace-browser.mjs`, `tests/consoles-browser.mjs`, `tests/mvp-staff-accessibility.mjs` | **Full selected journey.** Role dashboards, navigation, mobile, no-JS and selected accessibility checks. |
 | 32 | `admin/stock_evidence.php` | Assigned Branch Manager only | `tests/phase3-screen-audit-browser.mjs`, `tests/staff-browser.mjs` | **Partial.** Missing-ID 404 and wrong-role boundary. A valid authorized evidence-download fixture and visual/download review remain open. |
-| 33 | `admin/stocktaking.php` | Assigned Branch Manager | `tests/phase3-screen-audit-browser.mjs`, `tests/stocktaking.php`, `tests/staff-browser.mjs` | **Partial.** Six-width/no-JS route and mutation-domain tests. Populated count/reconciliation decision screens need a browser walkthrough. |
+| 33 | `admin/stocktaking.php` | Stocktake Branch Manager and independent Branch Manager | `tests/phase3-inventory-state-browser.mjs`, `tests/stocktaking.php` | **Full selected journey.** Empty history, open cycle, count all seeded SKUs, stale snapshot refusal, recount, pending and independent sign-off; PHP shop browser run 47604278737 passed. |
 | 34 | `admin/ticket.php` | Front Desk / authorized assigned-branch staff | `tests/ticket-issuance-browser.mjs`, `tests/intake-receipt-browser.mjs` | **Full selected journey with valid issued ticket ID.** Receipt, evidence availability, tracking access and PDF print output tested. |
 | 35 | `admin/transfers.php` | Branch Manager / assigned repair staff | `tests/device-handovers-browser.mjs`, Phase 3 screen sweep | **Full selected handover workflow; visual states partial.** Device custody handover and route rendering; all exception states still need screenshot reconciliation. |
 
@@ -73,16 +73,16 @@ Follow-up checkpoint for the reset-token and Super Admin outbox states: Staff Ac
 
 | State class | Evidence now present | Remaining route-specific gaps |
 |---|---|---|
-| Empty | Reports with no recorded activity; no active branch; no assigned technician workload; empty/zero report metrics; empty Super Admin mail outbox. | Dedicated empty stocktake, inventory and transfer screens. |
-| Populated | Ticket receipt; quote revisions; payments; reports; audit history; locations; part requests; customer conversations; delivery workflows; populated Super Admin mail outbox. | Dedicated populated browser screenshots for acquisition-cost decisions, inventory action history, stocktake lines and parts-transfer manifests. |
-| Validation/error | Invalid uploads, malformed intake data, CSRF rejection, quote validation, location duplicate/validation, staff forms, payment exceptions. | One route-to-error-screen reconciliation pass for acquisition costs, stocktaking and parts transfers. |
-| Stale/replay | Intake review expiry/replay; quote replay/stale version; branch and staff stale updates; part-request one-time form handling and service stale checks. | Browser-visible stale-version screenshots for stocktaking and transfer decisions. |
-| Pending | Quote awaiting customer, part request OPEN/ACKNOWLEDGED, delivery/COD/remittance and independent QA gates. | Screenshot review of pending states in acquisition-cost and stocktake screens. |
+| Empty | Reports with no recorded activity; no active branch; no assigned technician workload; empty/zero report metrics; empty Super Admin mail outbox; empty acquisition-cost register, inventory and parts-transfer queue; empty stocktake history. | No additional route-family empty state identified in the current selected matrix; remaining role/state combinations are not exhaustively enumerated. |
+| Populated | Ticket receipt; quote revisions; payments; reports; audit history; locations; part requests; customer conversations; delivery workflows; populated Super Admin mail outbox; acquisition-cost proposals; inventory; stocktake lines; parts-transfer manifests. | New state screenshots were generated in PHP shop artifact 15968318647; a human visual review of these newest images remains to be recorded. |
+| Validation/error | Invalid uploads, malformed intake data, CSRF rejection, quote validation, location duplicate/validation, staff forms, acquisition-cost and transfer CSRF, stale stocktake submission, cash-exception stale decision key and reset-token expiry. | Other rare server/database failure states remain route-specific follow-up work. |
+| Stale/replay | Intake review expiry/replay; quote replay/stale version; branch/staff stale updates; stocktake snapshot refusal and recount; cash-exception expired/unknown form key; consumed password-reset token. | Stale monetary valuation and some exceptional transfer decision variants still need additional visual evidence. |
+| Pending | Quote awaiting customer, part request OPEN/ACKNOWLEDGED, delivery/COD/remittance, acquisition-cost review, stocktake independent sign-off and transfer IN_TRANSIT. | Human visual review of the newly captured pending-state screenshots remains open. |
 | Permission denied | Cross-role and direct-ID denials, Viewer restrictions, branch-scope negatives, private evidence 404 and outbox 403. | Valid Super Admin mail-outbox view and authorized stock-evidence download. |
 | Unavailable evidence | Intake receipt with missing private file and restored evidence fixture. | Valid inventory evidence unavailable/download failure screenshot. |
 | Offline/network | Drawer offline, timeout, malformed body and HTTP 401/403/404/429/500; map-cache same eight scenarios. | Other JS consumers (tracking, intake, reports) still need explicit offline/timeout/malformed/API error scenarios. |
-| Rate limited | Password reset throttle browser and authentication/session tests. | Valid-token success and expired-token browser walkthrough; invalid-token alert is now tested. |
-| No JavaScript | Public learning manual, public navigation, intake create/issue, staff route sweep, reports and storage locations. | No-JS proof for every interactive inventory/stocktake/transfer and private-evidence workflow. |
+| Rate limited | Password reset valid/expired/replay and authentication/session throttle browser suites. | No additional rate-limit UI state identified in the current selected route matrix. |
+| No JavaScript | Public learning manual, public navigation, intake create/issue, staff route sweep, reports, storage locations and the inventory/acquisition-cost/stocktake/parts-transfer server-rendered forms. | Latest isolated empty-stocktake no-JS screenshot rerun is pending in PHP shop run 47604392758. |
 
 ## 4. Screenshot and print review
 
@@ -198,3 +198,32 @@ Extended `tests/payment-browser.mjs` to submit a second synthetic unpaid-bill vo
 - The replacement bill remains ISSUED after rejection.
 
 This is a new browser-test change. Its owning PHP shop workflow must pass before marking the rejection/stale-state journey verified.
+
+
+## 11. Verified Phase 3 state checkpoint — 2026-12-06
+
+The PHP shop workflow **47604278737** completed successfully on commit `38cee8d3713e5aff9f4c88d4ee052b25e8c3c3ef`. Its logs contain:
+
+```text
+PHASE3_INVENTORY_STATE_AUDIT {
+  acquisitionCost: { proposal: "PENDING", independentDecision: "APPROVED", emptyBranch: true, invalidCsrf: 403 },
+  inventory: { populated: true, emptyReceivingBranch: true, staleSnapshotDetected: true },
+  stocktaking: { completeCounts: 2, staleRejected: true, independentlySigned: true },
+  partsTransfer: { emptyReceivingBranch: true, dispatched: "IN_TRANSIT", received: "RECEIVED", invalidCsrf: 403 }
+}
+PASS: Phase 3 acquisition-cost, inventory, stocktaking and parts-transfer empty/populated/stale/error workflows.
+```
+
+The same PHP shop browser run completed the expanded payment browser suite, including the new cash-exception rejection/stale-key journey, before the Phase 3 state audit passed.
+
+Additional evidence:
+- [Phase 3 inventory, acquisition-cost, stocktaking and transfer screenshots](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47604278737/artifacts/15968318647)
+- [Bill void/reissue and cash-exception screenshots](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47604278737/artifacts/15968338849)
+- [Password reset success/expired-state screenshots](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47602730042/artifacts/15967916350)
+- [Activation and staff-governance screenshots](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47602730042/artifacts/15967423442)
+
+The follow-up run `47604392758` on the current head adds an isolated empty-branch stocktaking no-JavaScript check and its screenshot; it is still in progress at this report update. Required Integrity CI `47604392517` for the current head is pending. The previous completed Required Integrity CI run `47604129224` passed on commit `f1eeed97775e9658c479988dd56498aecdb0f4d2`.
+
+**Screenshot boundary:** the existing public/workspace/quote/intake/report screenshots and the two print PDFs were visually inspected as recorded in Section 4. The newly generated 2026-12-06 state artifacts are available above, but a fresh human visual review of those new images remains outstanding; generation and automated assertions are not a substitute for opening each image.
+
+**Human accessibility boundary:** the desktop/mobile keyboard and assistive-technology checklist remains unperformed by a human. See `docs/gui-audit-phase-3-human-keyboard-at-checklist-2026-12-06.md`.
