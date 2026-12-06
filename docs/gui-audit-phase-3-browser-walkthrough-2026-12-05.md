@@ -420,3 +420,15 @@ The repository contains prior screenshot/PDF review notes and artifact reference
 **Phase 3 remains OPEN.** Route reconciliation is documented; valid-ID intake/quote/ticket and stock-evidence paths have earlier green evidence; the new inventory-state and reset-token walkthroughs are awaiting their owning CI runs. Manual keyboard/assistive-technology review remains a hard human QA blocker. The 35-route matrix still identifies residual partial interaction/dialog journeys, especially inventory quarantine, cash-exception rejection/stale states, and parts-transfer loss/recovery states.
 
 No visual redesign, dependency/framework migration, business workflow change, merge or deployment was performed. Phase 7 approval remains mandatory.
+
+
+## 22. Financial exception rejection and stale form — 2026-12-06
+
+The PHP shop browser suite now includes a second synthetic void request against the replacement bill. The first exception request still exercises the successful maker/checker approval path. The additional path exercises:
+- Pending queue and detail view.
+- A forged/expired decision form key, which must return HTTP 409 with the user-facing expired/already-used message while preserving the real form key.
+- Independent rejection with a required reason.
+- Rejected status and empty pending queue.
+- Original replacement bill remains ISSUED and unchanged.
+
+This supplements the acquisition-cost and stocktake state tests. The new payment-browser change is not considered verified until its owning workflow completes successfully.
