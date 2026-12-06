@@ -8,7 +8,7 @@ const fixturePath = process.env.PICKUP_FIXTURE;
 assert(base && ['localhost', '127.0.0.1'].includes(new URL(base).hostname));
 assert(fixturePath, 'PICKUP_FIXTURE is required');
 const fixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
-for (const key of ['manager', 'loss_reviewer', 'receiving_manager', 'password', 'branch', 'transfer_branch', 'transfer_sku', 'stock_part']) {
+for (const key of ['manager', 'loss_reviewer', 'receiving_manager', 'empty_manager', 'password', 'branch', 'transfer_branch', 'empty_branch', 'transfer_sku', 'stock_part']) {
   assert(fixture[key] !== undefined && fixture[key] !== '', 'Missing browser fixture field: ' + key);
 }
 const output = process.env.RUNNER_TEMP + '/phase3-inventory-state-screens';
@@ -56,6 +56,7 @@ try {
   const managerPage = manager.page;
   const branch = String(fixture.branch);
   const receivingBranch = String(fixture.transfer_branch);
+  const emptyBranch = String(fixture.empty_branch);
 
   // Inventory: populated branch, empty receiving branch, and a real small
   // adjustment used to make the open stocktake snapshot stale.
@@ -134,21 +135,21 @@ try {
   await noOverflow(reviewerPage, 'acquisition-cost-approved');
 
   // Empty register and inventory state under the receiving Branch Manager.
-  const receiving = await login(fixture.receiving_manager);
-  const receivingPage = receiving.page;
-  const emptyInventory = await receivingPage.goto(
-    base + '/admin/inventory.php?branch=' + receivingBranch,
+  const emptyManager = await login(fixture.empty_manager);
+  const emptyManagerPage = emptyManager.page;
+  const emptyInventory = await emptyManagerPage.goto(
+    base + '/admin/inventory.php?branch=' + emptyBranch,
   );
   assert.equal(emptyInventory?.status(), 200);
-  await receivingPage.getByText('No stock records for this branch or search.').waitFor();
-  await noOverflow(receivingPage, 'inventory-empty');
+  await emptyManagerPage.getByText('No stock records for this branch or search.').waitFor();
+  await noOverflow(emptyManagerPage, 'inventory-empty');
 
-  const emptyCosts = await receivingPage.goto(
-    base + '/admin/acquisition_costs.php?branch=' + receivingBranch,
+  const emptyCosts = await emptyManagerPage.goto(
+    base + '/admin/acquisition_costs.php?branch=' + emptyBranch,
   );
   assert.equal(emptyCosts?.status(), 200);
-  await receivingPage.getByText('No supplier-cost records match this search.').waitFor();
-  await noOverflow(receivingPage, 'acquisition-cost-empty');
+  await emptyManagerPage.getByText('No supplier-cost records match this search.').waitFor();
+  await noOverflow(emptyManagerPage, 'acquisition-cost-empty');
 
   // Stocktaking: create a monthly snapshot, count all SKUs, force a real stock
   // movement after the count, observe stale rejection, recount and independently
@@ -266,12 +267,12 @@ try {
 
   // Parts transfers: the receiving branch is initially empty, then the origin
   // manager dispatches one physical part and the receiving manager confirms it.
-  const emptyTransfers = await receivingPage.goto(
-    base + '/admin/parts_transfers.php?branch=' + receivingBranch,
+  const emptyTransfers = await emptyManagerPage.goto(
+    base + '/admin/parts_transfers.php?branch=' + emptyBranch,
   );
   assert.equal(emptyTransfers?.status(), 200);
-  await receivingPage.getByText('No parts manifests match this branch and search.').waitFor();
-  await noOverflow(receivingPage, 'parts-transfer-empty');
+  await emptyManagerPage.getByText('No parts manifests match this branch and search.').waitFor();
+  await noOverflow(emptyManagerPage, 'parts-transfer-empty');
 
   await managerPage.goto(base + '/admin/parts_transfers.php?branch=' + branch);
   await managerPage.getByRole('heading', { name: 'Physical parts transfers' }).waitFor();
@@ -290,6 +291,8 @@ try {
   await managerPage.getByText('IN_TRANSIT', { exact: true }).waitFor();
   await noOverflow(managerPage, 'parts-transfer-in-transit');
 
+  const receiving = await login(fixture.receiving_manager);
+  const receivingPage = receiving.page;
   await receivingPage.goto(base + '/admin/parts_transfers.php?branch=' + receivingBranch);
   await receivingPage.getByText('IN_TRANSIT', { exact: true }).waitFor();
   const transferItem = receivingPage.locator('article.dashboard-card').filter({
@@ -355,6 +358,7 @@ try {
   }));
   await manager.context.close();
   await reviewer.context.close();
+  await emptyManager.context.close();
   await receiving.context.close();
   console.log('PASS: Phase 3 acquisition-cost, inventory, stocktaking and parts-transfer empty/populated/stale/error workflows.');
 } finally {
