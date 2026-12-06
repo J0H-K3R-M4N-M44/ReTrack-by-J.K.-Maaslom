@@ -8,7 +8,7 @@ const fixturePath = process.env.PICKUP_FIXTURE;
 assert(base && ['localhost', '127.0.0.1'].includes(new URL(base).hostname));
 assert(fixturePath, 'PICKUP_FIXTURE is required');
 const fixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
-for (const key of ['manager', 'loss_reviewer', 'receiving_manager', 'empty_manager', 'password', 'branch', 'transfer_branch', 'empty_branch', 'transfer_sku', 'stock_part']) {
+for (const key of ['manager', 'loss_reviewer', 'receiving_manager', 'empty_manager', 'password', 'branch', 'transfer_branch', 'empty_branch', 'phase3_sku', 'phase3_stock_part']) {
   assert(fixture[key] !== undefined && fixture[key] !== '', 'Missing browser fixture field: ' + key);
 }
 const output = process.env.RUNNER_TEMP + '/phase3-inventory-state-screens';
@@ -64,7 +64,7 @@ try {
   const inventoryResponse = await managerPage.goto(inventoryUrl);
   assert.equal(inventoryResponse?.status(), 200);
   await managerPage.getByRole('heading', { name: 'Branch inventory' }).waitFor();
-  assert(await managerPage.getByText(fixture.transfer_sku, { exact: true }).isVisible(),
+  assert(await managerPage.getByText(fixture.phase3_sku, { exact: true }).isVisible(),
     'Seeded branch stock should be visible in inventory.');
   await noOverflow(managerPage, 'inventory-populated');
 
@@ -134,7 +134,7 @@ try {
   await pendingRecord.getByText('APPROVED', { exact: true }).waitFor();
   await noOverflow(reviewerPage, 'acquisition-cost-approved');
 
-  // Empty register and inventory state under the receiving Branch Manager.
+  // Empty register and inventory state under the isolated empty-branch manager.
   const emptyManager = await login(fixture.empty_manager);
   const emptyManagerPage = emptyManager.page;
   const emptyInventory = await emptyManagerPage.goto(
@@ -191,7 +191,7 @@ try {
   // A small immediate adjustment changes the movement snapshot after counting.
   await managerPage.goto(inventoryUrl);
   const stockDetails = managerPage.locator('details').filter({
-    has: managerPage.locator('input[name=part][value="' + fixture.stock_part + '"]'),
+    has: managerPage.locator('input[name=part][value="' + fixture.phase3_stock_part + '"]'),
   }).filter({ has: managerPage.locator('button[name=action][value=count]') });
   await stockDetails.locator('summary').click();
   const stockForm = stockDetails.locator('form');
@@ -265,8 +265,8 @@ try {
   await reviewerPage.getByText('SIGNED_OFF', { exact: true }).waitFor();
   await noOverflow(reviewerPage, 'stocktaking-signed');
 
-  // Parts transfers: the receiving branch is initially empty, then the origin
-  // manager dispatches one physical part and the receiving manager confirms it.
+  // Parts transfers: the dedicated empty branch has no prior manifest, then the origin
+  // manager dispatches the untouched Phase 3 SKU and the receiving manager confirms it.
   const emptyTransfers = await emptyManagerPage.goto(
     base + '/admin/parts_transfers.php?branch=' + emptyBranch,
   );
