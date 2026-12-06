@@ -1,4 +1,4 @@
-/* Modular, accessible, offline-ready Interactive Coaching Tour (zero CDN, zero innerHTML) */
+/* Modular, accessible, offline-ready 35-route Interactive Coaching Tour (zero CDN, zero innerHTML) */
 (() => {
   const style = document.createElement('style');
   style.textContent = `
@@ -19,7 +19,7 @@
       top: auto;
       margin: 0;
       z-index: 9002;
-      width: min(380px, calc(100vw - 32px));
+      width: min(390px, calc(100vw - 32px));
       border: 1px solid #b7791f;
       border-radius: 16px;
       padding: 18px 20px;
@@ -44,10 +44,141 @@
       font: inherit; font-weight: 600; cursor: pointer;
       box-shadow: 0 12px 28px rgb(28 13 2 / .28);
     }
+    @media (max-width: 767px) {
+      .rt-tour-trigger { bottom: 78px; right: 14px; }
+      dialog.rt-tour-card { bottom: 78px; right: 14px; }
+    }
   `;
   document.head.appendChild(style);
 
+  const ROUTE_TOURS = {
+    'index.php': [
+      { selector: '#hero-title', title: 'Welcome to RepairTrack', text: 'Track repairs from counter check-in to pickup with live custody and quote updates.' },
+      { selector: '#rt-teardown-stage', title: 'Interactive hardware teardown', text: 'Scroll through this section to inspect each diagnostic layer from display to logic board.' },
+      { selector: 'a[href="track.php"]', title: 'Check your repair', text: 'Click Track your repair anytime to enter your 5-character code and 4-digit phone PIN.' },
+    ],
+    'learn.php': [
+      { selector: 'main h1, .page-head h1', title: 'Customer learning center', text: 'This interactive guide walks you through checking repair status, approving quotes, and preparing for pickup.' },
+      { selector: 'main section, .learning-card, article', title: 'Step-by-step guidance', text: 'Each section explains what happens at the branch and what you can review from your private tracking code.' },
+      { selector: 'a[href*="track.php"]', title: 'Ready to track?', text: 'Use your 5-character tracking code and 4-digit phone PIN anytime to view live updates.' },
+    ],
+    'track.php': [
+      { selector: 'main h1', title: 'Private repair tracking', text: 'Enter your 5-character tracking code and 4-digit phone PIN to view your device status.' },
+      { selector: 'form', title: 'Lookup & QR scan', text: 'You can also scan the printed intake QR code on your receipt.' },
+    ],
+    'admin/login.php': [
+      { selector: '#login-view', title: 'Staff sign in', text: 'Sign in with your assigned work email. Your role determines your workspace and permissions.' },
+    ],
+    'admin/dashboard.php': [
+      { selector: '.rt-command-bar', title: 'Super Admin command bar', text: 'Jump straight to Staff accounts, Branches, Audit history, or Platform reports.' },
+      { selector: '.analytics-grid', title: 'Live KPI summary', text: 'Monitor active repairs, technicians, pending intake, and platform totals at a glance.' },
+      { selector: '.rt-side', title: 'Role-scoped navigation', text: 'Use the sidebar to switch between governance, reports, and system oversight.' },
+    ],
+    'admin/staff_home.php': [
+      { selector: '.rt-side', title: 'Your role workspace', text: 'Navigation is tailored to your assigned role and branch.' },
+      { selector: '.analytics-grid, .dashboard-card', title: 'At a glance', text: 'Review your active queue, pending actions, and branch updates here.' },
+    ],
+    'admin/intake_create.php': [
+      { selector: 'main h1', title: 'New repair intake', text: 'Record customer details, device identifiers, visible condition, and reported fault.' },
+      { selector: 'form', title: 'Save draft first', text: 'Saving a draft prepares the record for evidence and formal ticket issuance.' },
+    ],
+    'admin/intake_issue.php': [
+      { selector: 'main h1', title: 'Issue intake ticket', text: 'Verify condition evidence, accessories, and signed paperwork before issuing the tracking code.' },
+    ],
+    'admin/intake_evidence.php': [
+      { selector: 'main h1', title: 'Intake evidence', text: 'Upload and review condition photos stored securely outside the public web root.' },
+    ],
+    'admin/ticket.php': [
+      { selector: 'main h1', title: 'Repair ticket', text: 'View ticket custody, assigned branch, linked devices, and printable receipt.' },
+    ],
+    'admin/device.php': [
+      { selector: 'main h1', title: 'Device workspace', text: 'Update diagnosis, repair stage, customer-safe notes, QA checks, and estimates.' },
+    ],
+    'admin/quote.php': [
+      { selector: 'main h1', title: 'Itemized quotation', text: 'Prepare itemized labor and parts estimates for customer review and approval.' },
+    ],
+    'admin/customer-interactions.php': [
+      { selector: 'main h1', title: 'Customer conversations', text: 'Respond to customer messages and review upgrade, customization, or cancellation requests.' },
+    ],
+    'admin/cash.php': [
+      { selector: 'main h1', title: 'Counter cash & billing', text: 'Record in-person payments, view balances, and settle issued repair bills.' },
+    ],
+    'admin/cash-exceptions.php': [
+      { selector: 'main h1', title: 'Financial exception queue', text: 'Review and approve or reject void, correction, and refund requests.' },
+    ],
+    'admin/inventory.php': [
+      { selector: 'main h1', title: 'Branch inventory', text: 'Track on-hand parts, stock levels, and reservations for your assigned branch.' },
+    ],
+    'admin/locations.php': [
+      { selector: 'main h1', title: 'Storage locations', text: 'Manage physical shelf/bin locations for devices and parts.' },
+    ],
+    'admin/stocktaking.php': [
+      { selector: 'main h1', title: 'Inventory stocktaking', text: 'Conduct physical counts and submit variance snapshots for independent approval.' },
+    ],
+    'admin/acquisition_costs.php': [
+      { selector: 'main h1', title: 'Acquisition costs', text: 'Record and review unit acquisition costs for branch parts.' },
+    ],
+    'admin/stock_evidence.php': [
+      { selector: 'main h1', title: 'Stock & transfer evidence', text: 'Inspect uploaded evidence for stock adjustments and transfer exceptions.' },
+    ],
+    'admin/part_requests.php': [
+      { selector: 'main h1', title: 'Part requests', text: 'Request repair parts from branch stock or review pending technician requests.' },
+    ],
+    'admin/parts_transfers.php': [
+      { selector: 'main h1', title: 'Parts transfers', text: 'Coordinate inter-branch parts transfers between origin and receiving managers.' },
+    ],
+    'admin/deliveries.php': [
+      { selector: 'main h1', title: 'Deliveries & courier map', text: 'Track active delivery runs, courier locations, and offline map tiles.' },
+    ],
+    'admin/transfers.php': [
+      { selector: 'main h1', title: 'Device transfers', text: 'Manage whole-ticket device handovers and receipts between branches.' },
+    ],
+    'admin/reports.php': [
+      { selector: 'main h1', title: 'Branch & platform reports', text: 'Filter operational metrics, repair counts, and financial summaries by date.' },
+    ],
+    'admin/branches.php': [
+      { selector: 'main h1', title: 'Branch directory', text: 'Create, activate, and configure repair branches and coordinates.' },
+    ],
+    'admin/staff.php': [
+      { selector: 'main h1', title: 'Staff accounts', text: 'Create staff accounts, assign branch roles, and issue one-use activation links.' },
+    ],
+    'admin/activity.php': [
+      { selector: 'main h1', title: 'Staff activity', text: 'Review recent operational actions scoped to your branch.' },
+    ],
+    'admin/audit-history.php': [
+      { selector: 'main h1', title: 'Audit history', text: 'Inspect append-only audit events with actor, timestamp, and before/after context.' },
+    ],
+    'admin/mail_outbox.php': [
+      { selector: 'main h1', title: 'Mail outbox', text: 'Inspect locally archived email notifications and delivery status.' },
+    ],
+    'admin/learning.php': [
+      { selector: 'main h1', title: 'Staff guide', text: 'Reference role-specific workflows and operating procedures.' },
+    ],
+    'admin/activate.php': [
+      { selector: 'main h1', title: 'Activate account', text: 'Set your password using your one-use staff activation link.' },
+    ],
+    'admin/forgot_password.php': [
+      { selector: 'main h1', title: 'Password recovery', text: 'Request a password reset link for your staff email.' },
+    ],
+    'admin/reset_password.php': [
+      { selector: 'main h1', title: 'Reset password', text: 'Choose a new password using your valid reset token.' },
+    ],
+    'admin/logout.php': [
+      { selector: 'main', title: 'Sign out', text: 'Sessions are terminated via POST with CSRF protection.' },
+    ],
+  };
+
+  function resolveRouteKey() {
+    const p = location.pathname.replace(/^\/+|\/+$/g, '');
+    const parts = p.split('/');
+    if (parts.length >= 2 && parts[parts.length - 2] === 'admin') {
+      return 'admin/' + parts[parts.length - 1];
+    }
+    return parts[parts.length - 1] || 'index.php';
+  }
+
   window.RTTour = {
+    routes: ROUTE_TOURS,
     start(steps = [], storageKey = 'rt.tour.completed') {
       if (!steps.length) return;
       let idx = 0;
@@ -98,7 +229,7 @@
       const render = () => {
         if (activeEl) activeEl.classList.remove('rt-tour-highlight');
         const step = steps[idx];
-        activeEl = step.selector ? document.querySelector(step.selector) : null;
+        activeEl = (step.selector && document.querySelector(step.selector)) || document.querySelector('main');
         if (activeEl) {
           activeEl.classList.add('rt-tour-highlight');
           activeEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -124,25 +255,31 @@
     },
   };
 
-  // Auto-attach modular Interactive Tour launcher on learn.php
-  document.addEventListener('DOMContentLoaded', () => {
-    if (!location.pathname.endsWith('/learn.php') && !location.pathname.endsWith('learn.php')) return;
-    const steps = [
-      { selector: 'main h1, .page-head h1', title: 'Welcome to RepairTrack', text: 'This interactive guide walks you through checking repair status, approving quotes, and preparing for pickup.' },
-      { selector: 'main section, .learning-card, article', title: 'Step-by-step guidance', text: 'Each section explains what happens at the branch and what you can review from your private tracking code.' },
-      { selector: 'a[href*="track.php"]', title: 'Ready to track?', text: 'Use your 5-character tracking code and 4-digit phone PIN anytime to view live updates.' },
-    ];
+  function initTour() {
+    const routeKey = resolveRouteKey();
+    const steps = ROUTE_TOURS[routeKey];
+    if (!steps || !steps.length) return;
+    const storageKey = `rt.tour.${routeKey}.completed`;
+
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'rt-tour-trigger';
     btn.textContent = 'Interactive Tour';
-    btn.addEventListener('click', () => window.RTTour.start(steps, 'rt.tour.learn.completed'));
+    btn.addEventListener('click', () => window.RTTour.start(steps, storageKey));
     document.body.appendChild(btn);
 
-    try {
-      if (!localStorage.getItem('rt.tour.learn.completed')) {
-        window.RTTour.start(steps, 'rt.tour.learn.completed');
-      }
-    } catch {}
-  });
+    if (routeKey === 'learn.php') {
+      try {
+        if (!localStorage.getItem(storageKey)) {
+          window.RTTour.start(steps, storageKey);
+        }
+      } catch {}
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initTour);
+  } else {
+    initTour();
+  }
 })();

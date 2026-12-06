@@ -193,3 +193,4 @@ $rtInMore = !in_array($currentSection, $rtShortcuts, true);
 </nav>
 </noscript>
 <script src="../js/workspace-drawer.js" defer></script>
+<script src="../js/rt-tour.js" defer></script>

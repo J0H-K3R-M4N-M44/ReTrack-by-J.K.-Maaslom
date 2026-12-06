@@ -252,6 +252,7 @@
         <a href="#top">Back to top <i class="fa-solid fa-arrow-up" aria-hidden="true"></i></a>
     </footer>
     <script src="js/landing.js"></script>
+    <script src="js/rt-tour.js" defer></script>
 </body>
 </html>
 

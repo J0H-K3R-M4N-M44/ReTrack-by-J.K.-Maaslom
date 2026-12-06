@@ -342,5 +342,6 @@
 <script src="assets/js/jsqr.min.js"></script>
 <script src="js/qr-scanner.js"></script>
 <script src="js/public-tracking.js"></script>
+<script src="js/rt-tour.js" defer></script>
 </body>
 </html>
