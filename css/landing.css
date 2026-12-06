@@ -844,8 +844,7 @@
   100% { transform: translate3d(24px, -28px, 0) scale(1.12); }
 }
 
-/* View transitions, hero Ken Burns motion, card elevation & public modals */
-@view-transition { navigation: auto; }
+/* Hero Ken Burns motion, card elevation & public modals */
 .hero-video {
   animation: rtHeroKenBurns 26s ease-in-out infinite alternate;
 }
@@ -1026,6 +1025,9 @@ dialog.rt-pub-modal[open] {
 .rt-teardown-section {
   overflow-x: clip;
 }
+.section[id] {
+  scroll-margin-top: 92px;
+}
 .rt-teardown-stage {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
@@ -1050,7 +1052,7 @@ dialog.rt-pub-modal[open] {
 .rt-exploded-rig {
   position: relative;
   width: min(360px, 100%);
-  height: 290px;
+  height: 330px;
   transform-style: preserve-3d;
   transform: rotateX(calc(12deg + var(--scroll-p, 0) * 18deg)) rotateZ(calc(-4deg + var(--scroll-p, 0) * 4deg));
   transition: transform 0.08s linear;

@@ -55,16 +55,27 @@
   window.addEventListener('scroll', updateProgress, { passive: true });
   updateProgress();
 
-  // In-page modals on the landing page to reduce full-page reloads
+  // In-page modals on the landing page (safe DOM construction, no innerHTML sinks)
   const pubModal = document.createElement('dialog');
   pubModal.className = 'rt-pub-modal';
-  pubModal.innerHTML = '<div class="rt-pub-modal-head"><h3 id="rt-pub-modal-title"></h3><button type="button" class="rt-pub-modal-close" aria-label="Close">&times;</button></div><div class="rt-pub-modal-body" id="rt-pub-modal-body"></div>';
+  const pubHead = document.createElement('div');
+  pubHead.className = 'rt-pub-modal-head';
+  const pubTitle = document.createElement('h3');
+  pubTitle.id = 'rt-pub-modal-title';
+  const pubClose = document.createElement('button');
+  pubClose.type = 'button';
+  pubClose.className = 'rt-pub-modal-close';
+  pubClose.setAttribute('aria-label', 'Close');
+  pubClose.textContent = '×';
+  pubHead.append(pubTitle, pubClose);
+  const pubBody = document.createElement('div');
+  pubBody.className = 'rt-pub-modal-body';
+  pubBody.id = 'rt-pub-modal-body';
+  pubModal.append(pubHead, pubBody);
   document.body.appendChild(pubModal);
-  const pubTitle = pubModal.querySelector('#rt-pub-modal-title');
-  const pubBody = pubModal.querySelector('#rt-pub-modal-body');
   let pubTrigger = null;
 
-  pubModal.querySelector('.rt-pub-modal-close').addEventListener('click', () => pubModal.close());
+  pubClose.addEventListener('click', () => pubModal.close());
   pubModal.addEventListener('click', (e) => { if (e.target === pubModal) pubModal.close(); });
   pubModal.addEventListener('close', () => {
     if (pubTrigger && typeof pubTrigger.focus === 'function') pubTrigger.focus();
@@ -77,16 +88,42 @@
       event.preventDefault();
       pubTrigger = link;
       pubTitle.textContent = 'Track your repair';
-      pubBody.innerHTML =
-        '<p>Enter your tracking code and phone PIN to view your live repair stage without leaving this page.</p>' +
-        '<form action="track.php" method="GET">' +
-        '<label for="rt-modal-code"><strong>Tracking code</strong></label>' +
-        '<input id="rt-modal-code" name="code" type="text" placeholder="e.g. RT-2026-0001" required>' +
-        '<button class="button button-primary" type="submit">Check status</button>' +
-        '<a class="text-link" href="track.php">Open full tracking page →</a>' +
-        '</form>';
+      pubBody.replaceChildren();
+
+      const intro = document.createElement('p');
+      intro.textContent = 'Enter your tracking code to view your live repair stage.';
+
+      const form = document.createElement('form');
+      form.action = 'track.php';
+      form.method = 'GET';
+
+      const label = document.createElement('label');
+      label.htmlFor = 'rt-modal-code';
+      const strong = document.createElement('strong');
+      strong.textContent = 'Tracking code';
+      label.appendChild(strong);
+
+      const input = document.createElement('input');
+      input.id = 'rt-modal-code';
+      input.name = 'code';
+      input.type = 'text';
+      input.placeholder = 'e.g. RT-2026-0001';
+      input.required = true;
+
+      const submitBtn = document.createElement('button');
+      submitBtn.className = 'button button-primary';
+      submitBtn.type = 'submit';
+      submitBtn.textContent = 'Check status';
+
+      const fullLink = document.createElement('a');
+      fullLink.className = 'text-link';
+      fullLink.href = 'track.php';
+      fullLink.textContent = 'Open full tracking page →';
+
+      form.append(label, input, submitBtn, fullLink);
+      pubBody.append(intro, form);
       pubModal.showModal();
-      pubBody.querySelector('#rt-modal-code')?.focus();
+      input.focus();
     });
   });
 
@@ -97,9 +134,25 @@
       event.preventDefault();
       pubTrigger = link;
       pubTitle.textContent = 'Before your visit';
-      pubBody.innerHTML = section.innerHTML + '<p style="margin-top:14px"><a class="button button-primary" href="#prepare" id="rt-jump-prepare">Jump to section</a></p>';
+      pubBody.replaceChildren();
+
+      section.querySelectorAll('.preparation-card').forEach((card) => {
+        const clone = card.cloneNode(true);
+        clone.classList.remove('rt-choreo', 'is-out-top', 'is-out-bottom');
+        clone.classList.add('is-in');
+        pubBody.appendChild(clone);
+      });
+
+      const jumpWrap = document.createElement('p');
+      jumpWrap.style.marginTop = '14px';
+      const jumpLink = document.createElement('a');
+      jumpLink.className = 'button button-primary';
+      jumpLink.href = '#prepare';
+      jumpLink.textContent = 'Jump to section';
+      jumpLink.addEventListener('click', () => pubModal.close());
+      jumpWrap.appendChild(jumpLink);
+      pubBody.appendChild(jumpWrap);
       pubModal.showModal();
-      pubBody.querySelector('#rt-jump-prepare')?.addEventListener('click', () => pubModal.close());
     });
   });
 
@@ -133,10 +186,13 @@
           b.classList.toggle('is-done', i <= idx);
           b.setAttribute('aria-selected', String(i === idx));
         });
-        previewStage.innerHTML =
-          `<strong class="preview-stage-title">${item.title}</strong>` +
-          `<p class="preview-stage-copy">${item.copy}</p>` +
-          `<div class="preview-fields"><span>${item.pills[0]}</span><span>${item.pills[1]}</span></div>`;
+        const titleEl = previewStage.querySelector('.preview-stage-title');
+        const copyEl = previewStage.querySelector('.preview-stage-copy');
+        const pillEls = previewStage.querySelectorAll('.preview-fields span');
+        if (titleEl) titleEl.textContent = item.title;
+        if (copyEl) copyEl.textContent = item.copy;
+        if (pillEls[0]) pillEls[0].textContent = item.pills[0];
+        if (pillEls[1]) pillEls[1].textContent = item.pills[1];
       });
     });
   }

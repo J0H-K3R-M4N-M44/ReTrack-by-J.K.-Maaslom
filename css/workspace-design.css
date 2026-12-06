@@ -992,8 +992,7 @@ body.rt-drawer-open { overflow: hidden; }
   outline-offset: 3px;
 }
 
-/* Smooth view transitions, zero-reload progress bar & workspace modals */
-@view-transition { navigation: auto; }
+/* Workspace entrance animations & modals */
 
 .rt-progress-bar {
   position: fixed;

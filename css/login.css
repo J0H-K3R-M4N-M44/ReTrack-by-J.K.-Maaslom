@@ -377,8 +377,7 @@ body {
 .login-panel #caps-lock { color: #7c2d12; font-weight: 600; }
 .login-page :is(a, button, input):focus-visible { outline: 3px solid #a16207; outline-offset: 3px; }
 
-/* Atmospheric backdrop motion, glassmorphism & view transitions */
-@view-transition { navigation: auto; }
+/* Atmospheric backdrop motion & glassmorphism */
 .bg-video {
   animation: rtLoginBgDrift 28s ease-in-out infinite alternate;
   transform-origin: center center;
