@@ -232,3 +232,11 @@ jobs:
           path: ${{ runner.temp }}/workspace-screens/
           retention-days: 7
           if-no-files-found: ignore
+      - name: Save Phase 3 inventory and stock workflow screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase3-inventory-state-screens
+          path: ${{ runner.temp }}/phase3-inventory-state-screens/
+          retention-days: 7
+          if-no-files-found: ignore
