@@ -461,3 +461,14 @@ The archived Phase 3 screenshot/PDF artifact was downloaded and inspected, inclu
 - Manual keyboard-only and assistive-technology checks remain not performed. The Playwright keyboard suite is a useful automated check but is not a substitute for NVDA/JAWS/VoiceOver/TalkBack and human testing.
 
 **Phase 3 remains OPEN.** No GUI redesign or print CSS correction is authorized before the Phase 7 approval gate.
+## 24. Latest browser-test corrections — 2026-12-06
+
+Two browser-test locator assumptions were corrected without changing application behavior:
+
+- Stocktaking cycle visibility now targets the rendered cycle h2 instead of relying on a broad role/name match.
+- Parts-transfer ledger checks now filter to the synthetic SKU, and match IN_TRANSIT/RECEIVED within the rendered status summary paragraph rather than expecting a standalone exact text node.
+- The dispatch test now asserts the success notice and absence of an error before checking the ledger, and emits a diagnostic snapshot of the status/error/ledger if dispatch does not commit.
+
+Owning PHP shop workflow reruns were triggered for these corrections. The run on commit 1fd51fddc10470f1c4f2c50a9e6cf23150f32be1 still failed at the parts-transfer status text assertion; the diagnostic and locator fixes are included in later commits 2cd75057a0480ade0b21a94b284643b1bd470b4b and 38cee8d3713e5aff9f4c88d4ee052b25e8c3c3ef. Their owning workflow runs are pending at the time of this report update. Do not count the expanded inventory/parts-transfer browser journey as passed until the final owning run is green.
+
+Required integrity CI on commit f1eeed97775e9658c479988dd56498aecdb0f4d2 passed. A newer required integrity run is still running against the subsequent report update; its result must be checked separately.
