@@ -222,8 +222,15 @@ Additional evidence:
 - [Password reset success/expired-state screenshots](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47602730042/artifacts/15967916350)
 - [Activation and staff-governance screenshots](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47602730042/artifacts/15967423442)
 
-The follow-up run `47604392758` on the current head adds an isolated empty-branch stocktaking no-JavaScript check and its screenshot; it is still in progress at this report update. Required Integrity CI `47604392517` for the current head is pending. The previous completed Required Integrity CI run `47604129224` passed on commit `f1eeed97775e9658c479988dd56498aecdb0f4d2`.
+The follow-up PHP shop run `47604392758` completed successfully on commit `aae8845a6e7deeffcb1938edc39ae319d7753b77`. It adds the isolated empty-branch stocktaking no-JavaScript check and screenshot; the full four-route no-JS assertions passed. Its state summary again records the acquisition-cost, inventory, stocktaking and parts-transfer PASS result. Required Integrity CI run `47604610763` for the documentation checkpoint was in progress when this update was prepared; the previous completed Required Integrity CI run `47604129224` passed on commit `f1eeed97775e9658c479988dd56498aecdb0f4d2`.
 
 **Screenshot boundary:** the existing public/workspace/quote/intake/report screenshots and the two print PDFs were visually inspected as recorded in Section 4. The newly generated 2026-12-06 state artifacts are available above, but a fresh human visual review of those new images remains outstanding; generation and automated assertions are not a substitute for opening each image.
 
 **Human accessibility boundary:** the desktop/mobile keyboard and assistive-technology checklist remains unperformed by a human. See `docs/gui-audit-phase-3-human-keyboard-at-checklist-2026-12-06.md`.
+
+
+Additional latest no-JavaScript and responsive artifacts:
+- [Latest inventory/stocktaking/transfer state captures, including empty stocktake without JavaScript](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47604392758/artifacts/15968114127)
+- [Latest bill and cash-exception screenshots](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47604392758/artifacts/15968234254)
+- [Latest COD delivery screenshots](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47604392758/artifacts/15968815667)
+- [Latest staff workspace screenshots](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47604392758/artifacts/15968209386)
