@@ -33,8 +33,8 @@ $offlineOnly = ($_GET['mode'] ?? 'auto') === 'offline';
 $storageDir = __DIR__ . '/../storage';
 $tilePath = $storageDir . "/tiles/{$z}/{$x}/{$y}.png";
 
-$servePng = static function (string $bytes, string $source): never {
-    header('Content-Type: image/png');
+$serveImage = static function (string $bytes, string $mime, string $source): never {
+    header('Content-Type: ' . $mime);
     header('Content-Length: ' . strlen($bytes));
     header('Cache-Control: public, max-age=86400');
     header('X-Tile-Source: ' . $source);
@@ -42,10 +42,23 @@ $servePng = static function (string $bytes, string $source): never {
     exit();
 };
 
+$detectMime = static function (string $bytes): ?string {
+    if (str_starts_with($bytes, "\x89PNG\r\n\x1a\n")) {
+        return 'image/png';
+    }
+    if (str_starts_with($bytes, "\xFF\xD8\xFF")) {
+        return 'image/jpeg';
+    }
+    if (strlen($bytes) >= 12 && str_starts_with($bytes, 'RIFF') && substr($bytes, 8, 4) === 'WEBP') {
+        return 'image/webp';
+    }
+    return null;
+};
+
 if (is_file($tilePath) && filesize($tilePath) > 0) {
     $bytes = file_get_contents($tilePath);
-    if ($bytes !== false && str_starts_with($bytes, "\x89PNG\r\n\x1a\n")) {
-        $servePng($bytes, 'cache');
+    if ($bytes !== false && ($mime = $detectMime($bytes)) !== null) {
+        $serveImage($bytes, $mime, 'cache');
     }
 }
 
@@ -57,12 +70,12 @@ if (is_file($mbtilesPath) && extension_loaded('pdo_sqlite')) {
         ]);
         $tmsY = $maxTile - $y;
         $stmt = $sqlite->prepare(
-            'SELECT tile_data FROM tiles WHERE zoom_level = ? AND tile_column = ? AND tile_row = ? LIMIT 1',
+            'SELECT tile_data FROM tiles WHERE zoom_level = ? AND tile_column = ? AND tile_row IN (?, ?) LIMIT 1',
         );
-        $stmt->execute([$z, $x, $tmsY]);
+        $stmt->execute([$z, $x, $tmsY, $y]);
         $blob = $stmt->fetchColumn();
-        if (is_string($blob) && str_starts_with($blob, "\x89PNG\r\n\x1a\n")) {
-            $servePng($blob, 'mbtiles');
+        if (is_string($blob) && ($mime = $detectMime($blob)) !== null) {
+            $serveImage($blob, $mime, 'mbtiles');
         }
     } catch (Throwable $error) {
         error_log('RepairTrack MBTiles read error: ' . $error->getMessage());
@@ -87,7 +100,7 @@ if (!$offlineOnly && ini_get('allow_url_fopen')) {
                 @rename($tmp, $tilePath);
             }
         }
-        $servePng($bytes, 'osm-live');
+        $serveImage($bytes, 'image/png', 'osm-live');
     }
 }
 
