@@ -190,9 +190,10 @@ jobs:
           set -euo pipefail
           npm install --no-save --package-lock=false playwright-core@1.56.1
           export PICKUP_FIXTURE="$RUNNER_TEMP/pickup.json"
+          export REPAIRTRACK_TEST_URL="http://127.0.0.1:8742"
           php tests/payment-pickup.php --browser-fixture > "$PICKUP_FIXTURE"
           php -S 127.0.0.1:8742 > "$RUNNER_TEMP/php-server.log" 2>&1 &
-          trap 'kill $!; rm -f "$PICKUP_FIXTURE" "$COD_FIXTURE"' EXIT
+          trap 'kill $!; rm -f "$PICKUP_FIXTURE" "${COD_FIXTURE:-}"' EXIT
           curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null http://127.0.0.1:8742/admin/login.php
           node tests/payment-browser.mjs
           # Reset only the disposable runner-local IP throttle bucket before the
