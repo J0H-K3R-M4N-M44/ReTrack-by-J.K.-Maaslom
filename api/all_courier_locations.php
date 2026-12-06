@@ -35,7 +35,7 @@ try {
          JOIN users u ON u.user_id = r.courier_user_id
          JOIN branches b ON b.branch_id = r.branch_id AND b.is_active = 1
          JOIN user_branch_assignments a ON a.branch_id = b.branch_id AND a.user_id = ?
-         LEFT JOIN courier_locations cl ON cl.ticket_id = r.ticket_id
+         LEFT JOIN courier_locations cl ON cl.ticket_id = r.ticket_id AND cl.delivery_run_id = r.delivery_run_id
          WHERE r.run_status IN ('ASSIGNED', 'DISPATCHED', 'IN_PROGRESS')
          ORDER BY COALESCE(cl.recorded_at, r.assigned_at) DESC, r.delivery_run_id DESC",
     );

@@ -46,9 +46,10 @@ function sendRepairTrackSms(string $phone, string $message): array
     }
 
     $outboxDir = __DIR__ . '/../storage/sms_outbox';
+    $outboxSaved = false;
     if (is_dir($outboxDir) || @mkdir($outboxDir, 0755, true)) {
         $id = gmdate('Ymd-His') . '-' . bin2hex(random_bytes(4));
-        @file_put_contents(
+        $written = @file_put_contents(
             $outboxDir . '/' . $id . '.json',
             json_encode(
                 [
@@ -61,7 +62,10 @@ function sendRepairTrackSms(string $phone, string $message): array
                 JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR,
             ),
         );
+        $outboxSaved = $written !== false;
     }
 
-    return ['ok' => true, 'mode' => $mode, 'delivered' => $delivered];
+    $providerFailed = ($driver === 'semaphore' && $apiKey !== '' && !$delivered);
+    $status = $delivered ? 'sent' : ($providerFailed ? 'failed' : ($outboxSaved ? 'mock_logged' : 'failed'));
+    return ['ok' => ($delivered || ($outboxSaved && !$providerFailed)), 'mode' => $mode, 'status' => $status, 'delivered' => $delivered, 'outbox_saved' => $outboxSaved];
 }

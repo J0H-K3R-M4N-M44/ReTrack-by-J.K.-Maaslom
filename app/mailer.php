@@ -110,15 +110,17 @@ function sendRepairTrackMail(
         }
     }
 
+    $outboxSaved = false;
     if (isset($record, $outboxFile)) {
         $record['delivery_mode'] = $mode;
-        @file_put_contents(
+        $written = @file_put_contents(
             $outboxDir . '/' . $outboxFile,
             json_encode($record, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
         );
+        $outboxSaved = $written !== false;
     }
 
-    return ['ok' => true, 'mode' => $mode, 'delivered' => $delivered, 'outbox_file' => $outboxFile];
+    return ['ok' => ($delivered || $outboxSaved), 'mode' => $mode, 'delivered' => $delivered, 'outbox_saved' => $outboxSaved, 'outbox_file' => $outboxFile];
 }
 
 /**

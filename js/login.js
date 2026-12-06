@@ -35,3 +35,14 @@ if (passwordInput && revealPassword) {
     if (capsLock) capsLock.hidden = true;
   });
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+  const msgEl = document.querySelector('#message-area');
+  if (msgEl && !msgEl.hidden && msgEl.textContent.trim() && window.Swal) {
+    window.Swal.fire({
+      icon: 'error',
+      title: 'Sign-in failed',
+      text: msgEl.textContent.trim(),
+    });
+  }
+});

@@ -338,6 +338,7 @@
 <script src="js/leaflet-offline-map.js"></script>
 <script src="js/public-location-map.js"></script>
 <?php endif; ?>
+<script src="js/vendor/sweetalert2.all.min.js"></script>
 <script src="assets/js/jsqr.min.js"></script>
 <script src="js/qr-scanner.js"></script>
 <script src="js/public-tracking.js"></script>

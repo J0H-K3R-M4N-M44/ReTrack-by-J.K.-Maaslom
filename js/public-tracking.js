@@ -23,4 +23,13 @@
 
   form.addEventListener('input', updateRequirements);
   updateRequirements();
+
+  const alertBox = document.querySelector('.error-box[role="alert"], [role="alert"].error-box, .form-error[role="alert"]');
+  if (alertBox && !alertBox.hidden && alertBox.textContent.trim() && window.Swal) {
+    window.Swal.fire({
+      icon: 'error',
+      title: 'Tracking lookup',
+      text: alertBox.textContent.trim(),
+    });
+  }
 })();

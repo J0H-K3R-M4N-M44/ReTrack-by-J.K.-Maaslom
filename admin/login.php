@@ -98,6 +98,7 @@ $csrf = csrfToken();
             </div>
         </div>
     </div>
+    <script src="../js/vendor/sweetalert2.all.min.js"></script>
     <script src="../js/trans.js"></script>
     <script src="../js/login.js"></script>
 </body>

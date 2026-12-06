@@ -94,5 +94,8 @@ else: ?>
         </ol>
     </section>
 </main>
+<?php if (!$staffGuide): ?>
+<script src="js/rt-tour.js" defer></script>
+<?php endif; ?>
 </body>
 </html>

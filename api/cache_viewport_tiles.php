@@ -125,8 +125,15 @@ for ($z = $minZoom; $z <= $maxZoom; $z++) {
             if (is_string($bytes) && strlen($bytes) > 64 && str_starts_with($bytes, "\x89PNG\r\n\x1a\n")) {
                 $dir = dirname($dest);
                 if (is_dir($dir) || @mkdir($dir, 0755, true)) {
-                    @file_put_contents($dest, $bytes);
-                    $downloaded++;
+                    $written = @file_put_contents($dest, $bytes);
+                    if ($written !== false && $written === strlen($bytes)) {
+                        $downloaded++;
+                    } else {
+                        @unlink($dest);
+                        $failed++;
+                    }
+                } else {
+                    $failed++;
                 }
             } else {
                 $failed++;
