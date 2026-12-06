@@ -288,16 +288,19 @@ try {
   await dispatch.locator('[name=confirm]').check();
   await dispatch.locator('button[name=action][value=dispatch]').click();
   await managerPage.getByRole('status').waitFor();
-  await managerPage.getByText('IN_TRANSIT', { exact: true }).waitFor();
+  const dispatchedItem = managerPage.locator('article.dashboard-card').filter({
+    hasText: fixture.phase3_sku,
+  }).first();
+  await dispatchedItem.getByText('IN_TRANSIT', { exact: true }).waitFor();
   await noOverflow(managerPage, 'parts-transfer-in-transit');
 
   const receiving = await login(fixture.receiving_manager);
   const receivingPage = receiving.page;
   await receivingPage.goto(base + '/admin/parts_transfers.php?branch=' + receivingBranch);
-  await receivingPage.getByText('IN_TRANSIT', { exact: true }).waitFor();
   const transferItem = receivingPage.locator('article.dashboard-card').filter({
     hasText: fixture.phase3_sku,
   }).first();
+  await transferItem.getByText('IN_TRANSIT', { exact: true }).waitFor();
   const receiveDetails = transferItem.locator('details').filter({
     hasText: 'Confirm receipt or report shortage',
   });
@@ -310,7 +313,7 @@ try {
   await receiveForm.locator('[name=confirm]').check();
   await receiveForm.locator('button[name=action][value=receive]').click();
   await receivingPage.getByRole('status').waitFor();
-  await receivingPage.getByText('RECEIVED', { exact: true }).waitFor();
+  await transferItem.getByText('RECEIVED', { exact: true }).waitFor();
   await noOverflow(receivingPage, 'parts-transfer-received');
 
   // An expired/forged decision key is a rendered HTTP 409 error, not a blank page.
