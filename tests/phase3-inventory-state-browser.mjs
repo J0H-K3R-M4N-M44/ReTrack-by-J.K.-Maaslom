@@ -310,6 +310,36 @@ try {
   );
   assert.equal(expiredTransferKey.status(), 403, 'Transfer form must reject invalid CSRF.');
 
+  // Server-rendered workflows must remain navigable and retain ordinary
+  // POST forms when JavaScript is disabled.
+  const managerState = await manager.context.storageState();
+  const noJsContext = await browser.newContext({
+    javaScriptEnabled: false,
+    storageState: managerState,
+    viewport: { width: 390, height: 844 },
+  });
+  await noJsContext.route('**/*', route => route.request().url().startsWith(base)
+    ? route.continue() : route.abort());
+  const noJsPage = await noJsContext.newPage();
+  for (const [name, path] of [
+    ['inventory', '/admin/inventory.php?branch=' + branch],
+    ['acquisition-costs', '/admin/acquisition_costs.php?branch=' + branch],
+    ['stocktaking', '/admin/stocktaking.php?branch=' + branch],
+    ['parts-transfers', '/admin/parts_transfers.php?branch=' + branch],
+  ]) {
+    const response = await noJsPage.goto(base + path);
+    assert.equal(response?.status(), 200, name + ' must render without JavaScript.');
+    assert(await noJsPage.locator('main h1').count() === 1,
+      name + ' must retain its main heading without JavaScript.');
+    assert(await noJsPage.locator('main form').count() > 0,
+      name + ' must retain server-submitted forms without JavaScript.');
+    await noJsPage.screenshot({
+      path: output + '/' + name + '-no-js-390.png',
+      fullPage: true,
+    });
+  }
+  await noJsContext.close();
+
   console.log('PHASE3_INVENTORY_STATE_AUDIT ' + JSON.stringify({
     acquisitionCost: { proposal: 'PENDING', independentDecision: 'APPROVED', emptyBranch: true, invalidCsrf: badCostCsrf.status() },
     inventory: { populated: true, emptyReceivingBranch: true, staleSnapshotDetected: true, responsive: [320, 390, 768, 1440] },
