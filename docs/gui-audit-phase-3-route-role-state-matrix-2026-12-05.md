@@ -171,3 +171,16 @@ The test environment can simulate keyboard input and inspect DOM accessibility m
 It specifies desktop NVDA and mobile VoiceOver route sets, manual keyboard sequences, landmarks/headings/form/error/table/dialog/live-region checks, environment recording and exit criteria.
 
 **Manual keyboard-only and assistive-technology checks remain NOT PERFORMED.** Do not claim completion or WCAG 2.2 AA conformance until a human tester records the required environment-specific evidence. This remains a Phase 3/Phase 4 owner QA blocker.
+
+
+## 9. Password reset state coverage expansion — 2026-12-06
+
+Added `tests/password-reset-browser-fixture.php` and expanded `tests/password-reset-throttle-browser.mjs` to seed and render the following synthetic one-time-token states:
+
+- Valid token: successful password update; form disappears and a status message is announced.
+- Consumed token replay: safe invalid/expired response; no second password update.
+- Expired token: visible alert and recoverable form; password fields remain available.
+- Existing malformed token case remains covered.
+- The owning Staff Activity workflow now publishes success/expired screenshots as a short-lived CI artifact.
+
+The browser job must pass on the latest code checkpoint before these new states are marked verified. This test changes only disposable synthetic credentials in the isolated CI database. It does not use production accounts or tokens.
