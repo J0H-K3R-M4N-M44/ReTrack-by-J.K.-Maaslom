@@ -542,6 +542,27 @@ if ($browserFixture) {
         [$emptyManagerId,$emptyBranch]);
     $emails['empty_manager'] = $emptyManagerEmail;
 
+    // A dedicated branch isolates the monthly stocktake UI journey from the
+    // primary branch's earlier payment-browser stocktake.
+    $stocktakeBranch = insertFixture($pdo,
+        'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
+        [$run.'-P3STK','Phase Three stocktake branch']);
+    $stocktakeManagerEmail = "$run-stocktake-manager@example.test";
+    $stocktakeManagerId = insertFixture($pdo,
+        "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'MANAGER')",
+        ['Phase Three Stocktake Manager',$stocktakeManagerEmail,$hash]);
+    stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
+        [$stocktakeManagerId,$stocktakeBranch]);
+    $emails['stocktake_manager'] = $stocktakeManagerEmail;
+    $stocktakePart = insertFixture($pdo,'INSERT INTO parts (sku,part_name) VALUES (?,?)',
+        [$run.'-P3-STK-A','Phase Three stocktake test part A']);
+    $stocktakeStockPart = insertFixture($pdo,'INSERT INTO parts (sku,part_name) VALUES (?,?)',
+        [$run.'-P3-STK-B','Phase Three stocktake test part B']);
+    stockRun($pdo,'INSERT INTO branch_inventory (branch_id,part_id,quantity_on_hand) VALUES (?,?,1)',
+        [$stocktakeBranch,$stocktakePart]);
+    stockRun($pdo,'INSERT INTO branch_inventory (branch_id,part_id,quantity_on_hand) VALUES (?,?,3)',
+        [$stocktakeBranch,$stocktakeStockPart]);
+
     // Third branch actor is intentionally unrelated to both ends of the transfer.
     $unrelatedBranch = insertFixture($pdo,
         'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
@@ -575,6 +596,8 @@ if ($browserFixture) {
         ['Independent origin manager',$lossReviewerEmail,$hash]);
     stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
         [$lossReviewerId,$branch]);
+    stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
+        [$lossReviewerId,$stocktakeBranch]);
     $emails['loss_reviewer'] = $lossReviewerEmail;
     // A distinct source-branch Branch Manager reviews cost, independent of dispatcher and loss reviewer.
     $valuationReviewerEmail="$run-independent-finance@example.test";
@@ -637,6 +660,9 @@ if ($browserFixture) {
         'branch' => $branch,
         'transfer_branch' => $transferBranch,
         'empty_branch' => $emptyBranch,
+        'stocktake_branch' => $stocktakeBranch,
+        'stocktake_part' => $stocktakePart,
+        'stocktake_stock_part' => $stocktakeStockPart,
         'transfer_sku' => $run.'-BAT',
     ], JSON_THROW_ON_ERROR);
     exit();
