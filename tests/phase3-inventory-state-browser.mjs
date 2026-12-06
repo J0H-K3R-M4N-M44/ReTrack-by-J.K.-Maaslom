@@ -306,6 +306,19 @@ try {
   await dispatch.locator('[name=confirm]').check();
   await dispatch.locator('button[name=action][value=dispatch]').click();
   await managerPage.getByRole('status').waitFor();
+  const dispatchNotice = await managerPage.getByRole('status').allInnerTexts();
+  const dispatchErrors = await managerPage.getByRole('alert').allInnerTexts();
+  console.log('PHASE3_PARTS_DISPATCH_RESULT ' + JSON.stringify({
+    sku: fixture.phase3_sku,
+    origin: branch,
+    destination: receivingBranch,
+    notice: dispatchNotice,
+    errors: dispatchErrors,
+    ledgerCards: await managerPage.locator('article.dashboard-card').allInnerTexts(),
+  }));
+  assert(dispatchNotice.some(text => text.includes('Parts dispatched under manifest')),
+    'Parts transfer dispatch must show a committed manifest notice.');
+  assert.equal(dispatchErrors.length, 0, 'Parts transfer dispatch must not render an error.');
   const dispatchedItem = managerPage.locator('article.dashboard-card').filter({
     hasText: fixture.phase3_sku,
   }).first();
