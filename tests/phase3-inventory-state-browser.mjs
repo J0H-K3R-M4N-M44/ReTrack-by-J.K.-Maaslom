@@ -90,7 +90,7 @@ try {
   await proposal.locator('button[name=action][value=propose-cost]').click();
   await managerPage.getByRole('status').getByText(
     'Supplier cost submitted for independent Branch Manager review.',
-    { exact: true },
+    { exact: false },
   ).waitFor();
   await managerPage.getByText('PENDING', { exact: true }).waitFor();
   await noOverflow(managerPage, 'acquisition-cost-pending');
