@@ -8,7 +8,7 @@ const fixturePath = process.env.PICKUP_FIXTURE;
 assert(base && ['localhost', '127.0.0.1'].includes(new URL(base).hostname));
 assert(fixturePath, 'PICKUP_FIXTURE is required');
 const fixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
-for (const key of ['manager', 'loss_reviewer', 'receiving_manager', 'empty_manager', 'password', 'branch', 'transfer_branch', 'empty_branch', 'phase3_sku', 'phase3_stock_part', 'stocktake_manager', 'stocktake_branch', 'stocktake_stock_part']) {
+for (const key of ['manager', 'loss_reviewer', 'receiving_manager', 'empty_manager', 'password', 'branch', 'transfer_branch', 'empty_branch', 'phase3_sku', 'phase3_stock_part', 'stocktake_manager', 'stocktake_reviewer', 'stocktake_branch', 'stocktake_stock_part']) {
   assert(fixture[key] !== undefined && fixture[key] !== '', 'Missing browser fixture field: ' + key);
 }
 const output = process.env.RUNNER_TEMP + '/phase3-inventory-state-screens';
@@ -252,9 +252,11 @@ try {
   }).locator('form button[name=action][value=submit]').click();
   await stocktakePage.getByText('PENDING', { exact: true }).waitFor();
 
-  await reviewerPage.goto(stocktakeUrl);
-  await reviewerPage.getByText('PENDING', { exact: true }).waitFor();
-  const signoff = reviewerPage.locator('details').filter({
+  const stocktakeReviewer = await login(fixture.stocktake_reviewer);
+  const stocktakeReviewerPage = stocktakeReviewer.page;
+  await stocktakeReviewerPage.goto(stocktakeUrl);
+  await stocktakeReviewerPage.getByText('PENDING', { exact: true }).waitFor();
+  const signoff = stocktakeReviewerPage.locator('details').filter({
     hasText: 'Independent sign-off or return for recount',
   });
   await signoff.locator('summary').click();
@@ -265,10 +267,11 @@ try {
   );
   await signoffForm.locator('[name=confirm]').check();
   await signoffForm.locator('button[name=action][value=decide]').click();
-  await reviewerPage.getByRole('status').waitFor();
-  await reviewerPage.getByText('SIGNED_OFF', { exact: true }).waitFor();
-  await noOverflow(reviewerPage, 'stocktaking-signed');
+  await stocktakeReviewerPage.getByRole('status').waitFor();
+  await stocktakeReviewerPage.getByText('SIGNED_OFF', { exact: true }).waitFor();
+  await noOverflow(stocktakeReviewerPage, 'stocktaking-signed');
   await stocktakeManager.context.close();
+  await stocktakeReviewer.context.close();
 
   // Parts transfers: the dedicated empty branch has no prior manifest, then the origin
   // manager dispatches the untouched Phase 3 SKU and the receiving manager confirms it.
