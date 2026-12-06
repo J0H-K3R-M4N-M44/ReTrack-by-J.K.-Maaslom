@@ -554,6 +554,13 @@ if ($browserFixture) {
     stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
         [$stocktakeManagerId,$stocktakeBranch]);
     $emails['stocktake_manager'] = $stocktakeManagerEmail;
+    $stocktakeReviewerEmail = "$run-stocktake-reviewer@example.test";
+    $stocktakeReviewerId = insertFixture($pdo,
+        "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'MANAGER')",
+        ['Phase Three Independent Stocktake Reviewer',$stocktakeReviewerEmail,$hash]);
+    stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
+        [$stocktakeReviewerId,$stocktakeBranch]);
+    $emails['stocktake_reviewer'] = $stocktakeReviewerEmail;
     $stocktakePart = insertFixture($pdo,'INSERT INTO parts (sku,part_name) VALUES (?,?)',
         [$run.'-P3-STK-A','Phase Three stocktake test part A']);
     $stocktakeStockPart = insertFixture($pdo,'INSERT INTO parts (sku,part_name) VALUES (?,?)',
@@ -596,8 +603,6 @@ if ($browserFixture) {
         ['Independent origin manager',$lossReviewerEmail,$hash]);
     stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
         [$lossReviewerId,$branch]);
-    stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
-        [$lossReviewerId,$stocktakeBranch]);
     $emails['loss_reviewer'] = $lossReviewerEmail;
     // A distinct source-branch Branch Manager reviews cost, independent of dispatcher and loss reviewer.
     $valuationReviewerEmail="$run-independent-finance@example.test";
