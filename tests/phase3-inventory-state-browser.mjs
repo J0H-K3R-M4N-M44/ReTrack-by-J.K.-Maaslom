@@ -1,0 +1,325 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { mkdirSync } from 'node:fs';
+import { chromium } from 'playwright-core';
+
+const base = process.env.REPAIRTRACK_TEST_URL;
+const fixturePath = process.env.PICKUP_FIXTURE;
+assert(base && ['localhost', '127.0.0.1'].includes(new URL(base).hostname));
+assert(fixturePath, 'PICKUP_FIXTURE is required');
+const fixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
+for (const key of ['manager', 'loss_reviewer', 'receiving_manager', 'password', 'branch', 'transfer_branch', 'transfer_sku', 'stock_part']) {
+  assert(fixture[key] !== undefined && fixture[key] !== '', 'Missing browser fixture field: ' + key);
+}
+const output = process.env.RUNNER_TEMP + '/phase3-inventory-state-screens';
+mkdirSync(output, { recursive: true });
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH || process.cwd() + '/qa/chromium',
+  args: ['--no-sandbox'],
+  env: { ...process.env, LD_LIBRARY_PATH: process.cwd() + '/qa' },
+});
+
+async function login(email, width = 390) {
+  const context = await browser.newContext({ viewport: { width, height: 844 } });
+  await context.route('**/*', route => route.request().url().startsWith(base)
+    ? route.continue() : route.abort());
+  const page = await context.newPage();
+  page.setDefaultTimeout(12000);
+  await page.goto(base + '/admin/login.php');
+  await page.locator('[name=email]').fill(email);
+  await page.locator('[name=password]').fill(fixture.password);
+  await page.getByRole('button', { name: 'Login', exact: true }).click();
+  await page.waitForURL('**/staff_home.php');
+  return { context, page };
+}
+
+async function noOverflow(page, routeName) {
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const size = await page.evaluate(() => ({
+      viewport: innerWidth,
+      document: document.documentElement.scrollWidth,
+    }));
+    assert(size.document <= size.viewport + 1,
+      routeName + ' overflow at ' + width + ': ' + JSON.stringify(size));
+    if (width === 320 || width === 390 || width === 1440) {
+      await page.screenshot({
+        path: output + '/' + routeName + '-' + width + '.png',
+        fullPage: true,
+      });
+    }
+  }
+}
+
+try {
+  const manager = await login(fixture.manager);
+  const managerPage = manager.page;
+  const branch = String(fixture.branch);
+  const receivingBranch = String(fixture.transfer_branch);
+
+  // Inventory: populated branch, empty receiving branch, and a real small
+  // adjustment used to make the open stocktake snapshot stale.
+  const inventoryUrl = base + '/admin/inventory.php?branch=' + branch;
+  const inventoryResponse = await managerPage.goto(inventoryUrl);
+  assert.equal(inventoryResponse?.status(), 200);
+  await managerPage.getByRole('heading', { name: 'Branch inventory' }).waitFor();
+  assert(await managerPage.getByText(fixture.transfer_sku, { exact: true }).isVisible(),
+    'Seeded branch stock should be visible in inventory.');
+  await noOverflow(managerPage, 'inventory-populated');
+
+  // Acquisition-cost register: propose a real synthetic supplier record, verify
+  // the pending state, then let a different assigned manager approve it.
+  const costUrl = base + '/admin/acquisition_costs.php?branch=' + branch;
+  const costResponse = await managerPage.goto(costUrl);
+  assert.equal(costResponse?.status(), 200);
+  await managerPage.getByRole('heading', { name: 'Verified supplier acquisition costs' }).waitFor();
+  await managerPage.locator('details').filter({ hasText: 'Propose documented cost' }).locator('summary').click();
+  const proposal = managerPage.locator('form').filter({
+    has: managerPage.locator('button[name=action][value=propose-cost]'),
+  });
+  await proposal.locator('[name=sku]').fill(fixture.transfer_sku);
+  await proposal.locator('[name=unit_cost]').fill('1250.25');
+  await proposal.locator('[name=source_type]').selectOption('SUPPLIER_INVOICE');
+  await proposal.locator('[name=supplier_name]').fill('Phase Three Synthetic Supplier');
+  await proposal.locator('[name=document_reference]').fill('PHASE3-' + fixture.ticket + '-INVOICE');
+  await proposal.locator('[name=document_date]').fill(new Date().toISOString().slice(0, 10));
+  await proposal.locator('[name=reason]').fill(
+    'Synthetic browser audit invoice for the exact catalog SKU and documented unit purchase cost.',
+  );
+  await proposal.locator('[name=confirm]').check();
+  await proposal.locator('button[name=action][value=propose-cost]').click();
+  await managerPage.getByRole('status').getByText(
+    'Supplier cost submitted for independent Branch Manager review.',
+    { exact: true },
+  ).waitFor();
+  await managerPage.getByText('PENDING', { exact: true }).waitFor();
+  await noOverflow(managerPage, 'acquisition-cost-pending');
+
+  const badCostCsrf = await managerPage.request.post(costUrl, {
+    form: {
+      csrf_token: 'forged-phase3-token',
+      branch,
+      action: 'propose-cost',
+      sku: fixture.transfer_sku,
+      unit_cost: '1250.25',
+    },
+  });
+  assert.equal(badCostCsrf.status(), 403, 'Acquisition-cost form must reject forged CSRF.');
+
+  const reviewer = await login(fixture.loss_reviewer);
+  const reviewerPage = reviewer.page;
+  const reviewerResponse = await reviewerPage.goto(costUrl);
+  assert.equal(reviewerResponse?.status(), 200);
+  const pendingRecord = reviewerPage.locator('article.dashboard-card').filter({
+    hasText: 'PHASE3-' + fixture.ticket + '-INVOICE',
+  });
+  await pendingRecord.getByText('PENDING', { exact: true }).waitFor();
+  await pendingRecord.locator('summary').filter({
+    hasText: 'Independently approve or reject supplier cost',
+  }).click();
+  const decision = pendingRecord.locator('form').filter({
+    has: reviewerPage.locator('button[name=action][value=decide-cost]'),
+  });
+  await decision.locator('[name=decision]').selectOption('approve');
+  await decision.locator('[name=reason]').fill(
+    'Independent browser reviewer checked the synthetic supplier identity, invoice reference and unit cost.',
+  );
+  await decision.locator('[name=confirm]').check();
+  await decision.locator('button[name=action][value=decide-cost]').click();
+  await reviewerPage.getByRole('status').getByText(
+    'Independent supplier-cost decision recorded without financial posting.',
+    { exact: true },
+  ).waitFor();
+  await reviewerPage.getByText('APPROVED', { exact: true }).waitFor();
+  await noOverflow(reviewerPage, 'acquisition-cost-approved');
+
+  // Empty register and inventory state under the receiving Branch Manager.
+  const receiving = await login(fixture.receiving_manager);
+  const receivingPage = receiving.page;
+  const emptyInventory = await receivingPage.goto(
+    base + '/admin/inventory.php?branch=' + receivingBranch,
+  );
+  assert.equal(emptyInventory?.status(), 200);
+  await receivingPage.getByText('No stock records for this branch or search.').waitFor();
+  await noOverflow(receivingPage, 'inventory-empty');
+
+  const emptyCosts = await receivingPage.goto(
+    base + '/admin/acquisition_costs.php?branch=' + receivingBranch,
+  );
+  assert.equal(emptyCosts?.status(), 200);
+  await receivingPage.getByText('No supplier-cost records match this search.').waitFor();
+  await noOverflow(receivingPage, 'acquisition-cost-empty');
+
+  // Stocktaking: create a monthly snapshot, count all SKUs, force a real stock
+  // movement after the count, observe stale rejection, recount and independently
+  // sign off. This exercises both the stale/error and clean pending/signed states.
+  const stocktakeUrl = base + '/admin/stocktaking.php?branch=' + branch;
+  await managerPage.goto(stocktakeUrl);
+  await managerPage.getByRole('heading', { name: 'Monthly branch stocktaking' }).waitFor();
+  await managerPage.getByText('No previous stocktaking cycles at this branch.').waitFor();
+  const openForm = managerPage.locator('form').filter({
+    has: managerPage.locator('button[name=action][value=open]'),
+  });
+  await openForm.locator('[name=reason]').fill(
+    'Phase Three synthetic monthly count covering every stocked SKU in the branch.',
+  );
+  await openForm.locator('[name=confirm]').check();
+  await openForm.locator('button[name=action][value=open]').click();
+  await managerPage.getByText(/Cycle #\d+/).waitFor();
+
+  const countPartIds = await managerPage.locator('form').filter({
+    has: managerPage.locator('button[name=action][value=count]'),
+  }).locator('[name=part]').evaluateAll(elements => elements.map(element => element.value));
+  assert(countPartIds.length >= 2, 'Stocktake fixture should expose all seeded stocked SKUs.');
+  for (const partId of countPartIds) {
+    const countForm = managerPage.locator('form').filter({
+      has: managerPage.locator('input[name=part][value="' + partId + '"]'),
+    }).filter({ has: managerPage.locator('button[name=action][value=count]') });
+    const expected = await countForm.locator('[name=expected_on_hand]').inputValue();
+    await countForm.locator('[name=counted_quantity]').fill(expected);
+    await countForm.locator('[name=reason]').fill(
+      'Physically counted the synthetic shelf and verified the usable quantity against the snapshot.',
+    );
+    await countForm.locator('[name=confirm]').check();
+    await countForm.locator('button[name=action][value=count]').click();
+    await managerPage.getByRole('status').waitFor();
+  }
+
+  // A small immediate adjustment changes the movement snapshot after counting.
+  await managerPage.goto(inventoryUrl);
+  const stockForm = managerPage.locator('form').filter({
+    has: managerPage.locator('input[name=part][value="' + fixture.stock_part + '"]'),
+  }).filter({ has: managerPage.locator('button[name=action][value=count]') });
+  const oldQuantity = Number(await stockForm.locator('[name=expected_on_hand]').inputValue());
+  const changedQuantity = oldQuantity > 0 ? oldQuantity - 1 : oldQuantity + 1;
+  await stockForm.locator('[name=quantity]').fill(String(changedQuantity));
+  await stockForm.locator('[name=reason]').fill(
+    'Synthetic one-unit verified shelf adjustment to exercise stale stocktake detection.',
+  );
+  await stockForm.locator('[name=confirm]').check();
+  await stockForm.locator('button[name=action][value=count]').click();
+  await managerPage.getByRole('status').waitFor();
+
+  await managerPage.goto(stocktakeUrl);
+  await managerPage.getByText(/Shelf or reservations changed after this count/).waitFor();
+  const submitDetails = managerPage.locator('details').filter({
+    hasText: 'Submit all physical counts for independent review',
+  });
+  await submitDetails.locator('summary').click();
+  const submitForm = submitDetails.locator('form');
+  await submitForm.locator('[name=reason]').fill(
+    'Submit complete physical counts for independent review after the stock snapshot changed.',
+  );
+  await submitForm.locator('[name=confirm]').check();
+  await submitForm.locator('button[name=action][value=submit]').click();
+  await managerPage.getByRole('alert').getByText(/Stock or reservations changed/).waitFor();
+
+  const stalePartForm = managerPage.locator('form').filter({
+    has: managerPage.locator('input[name=part][value="' + fixture.stock_part + '"]'),
+  }).filter({ has: managerPage.locator('button[name=action][value=count]') });
+  const latestExpected = await stalePartForm.locator('[name=expected_on_hand]').inputValue();
+  await stalePartForm.locator('[name=counted_quantity]').fill(latestExpected);
+  await stalePartForm.locator('[name=reason]').fill(
+    'Recounted the affected shelf after the verified inventory movement and matched current reservations.',
+  );
+  await stalePartForm.locator('[name=confirm]').check();
+  await stalePartForm.locator('button[name=action][value=count]').click();
+  await managerPage.getByRole('status').waitFor();
+
+  await managerPage.goto(stocktakeUrl);
+  await submitDetails.locator('summary').click();
+  await managerPage.locator('details').filter({
+    hasText: 'Submit all physical counts for independent review',
+  }).locator('form [name=reason]').fill(
+    'All SKU counts were refreshed against the latest shelf movement and reservation snapshots.',
+  );
+  await managerPage.locator('details').filter({
+    hasText: 'Submit all physical counts for independent review',
+  }).locator('form [name=confirm]').check();
+  await managerPage.locator('details').filter({
+    hasText: 'Submit all physical counts for independent review',
+  }).locator('form button[name=action][value=submit]').click();
+  await managerPage.getByText('PENDING', { exact: true }).waitFor();
+
+  await reviewerPage.goto(stocktakeUrl);
+  await reviewerPage.getByText('PENDING', { exact: true }).waitFor();
+  const signoff = reviewerPage.locator('details').filter({
+    hasText: 'Independent sign-off or return for recount',
+  });
+  await signoff.locator('summary').click();
+  const signoffForm = signoff.locator('form');
+  await signoffForm.locator('[name=decision]').selectOption('signoff');
+  await signoffForm.locator('[name=reason]').fill(
+    'Independent synthetic reviewer verified all current shelf counts and reservation snapshots.',
+  );
+  await signoffForm.locator('[name=confirm]').check();
+  await signoffForm.locator('button[name=action][value=decide]').click();
+  await reviewerPage.getByRole('status').waitFor();
+  await reviewerPage.getByText('SIGNED_OFF', { exact: true }).waitFor();
+  await noOverflow(reviewerPage, 'stocktaking-signed');
+
+  // Parts transfers: the receiving branch is initially empty, then the origin
+  // manager dispatches one physical part and the receiving manager confirms it.
+  const emptyTransfers = await receivingPage.goto(
+    base + '/admin/parts_transfers.php?branch=' + receivingBranch,
+  );
+  assert.equal(emptyTransfers?.status(), 200);
+  await receivingPage.getByText('No parts manifests match this branch and search.').waitFor();
+  await noOverflow(receivingPage, 'parts-transfer-empty');
+
+  await managerPage.goto(base + '/admin/parts_transfers.php?branch=' + branch);
+  await managerPage.getByRole('heading', { name: 'Physical parts transfers' }).waitFor();
+  const dispatch = managerPage.locator('form').filter({
+    has: managerPage.locator('button[name=action][value=dispatch]'),
+  });
+  await dispatch.locator('[name=destination]').selectOption(receivingBranch);
+  await dispatch.locator('[name=sku_lines]').fill(fixture.transfer_sku + ',1');
+  await dispatch.locator('[name=note]').fill(
+    'Phase Three synthetic sealed manifest dispatched for receiving branch browser review.',
+  );
+  await dispatch.locator('[name=confirm]').check();
+  await dispatch.locator('button[name=action][value=dispatch]').click();
+  await managerPage.getByRole('status').waitFor();
+  await managerPage.getByText('IN_TRANSIT', { exact: true }).waitFor();
+  await noOverflow(managerPage, 'parts-transfer-in-transit');
+
+  await receivingPage.goto(base + '/admin/parts_transfers.php?branch=' + receivingBranch);
+  await receivingPage.getByText('IN_TRANSIT', { exact: true }).waitFor();
+  const transferItem = receivingPage.locator('article.dashboard-card').filter({
+    hasText: fixture.transfer_sku,
+  }).first();
+  const receiveDetails = transferItem.locator('details').filter({
+    hasText: 'Confirm receipt or report shortage',
+  });
+  await receiveDetails.locator('summary').click();
+  const receiveForm = receiveDetails.locator('form');
+  await receiveForm.locator('[name=amount]').fill('1');
+  await receiveForm.locator('[name=note]').fill(
+    'Receiving manager physically counted one sealed unit and verified its condition.',
+  );
+  await receiveForm.locator('[name=confirm]').check();
+  await receiveForm.locator('button[name=action][value=receive]').click();
+  await receivingPage.getByRole('status').waitFor();
+  await receivingPage.getByText('RECEIVED', { exact: true }).waitFor();
+  await noOverflow(receivingPage, 'parts-transfer-received');
+
+  // An expired/forged decision key is a rendered HTTP 409 error, not a blank page.
+  const expiredTransferKey = await managerPage.request.post(
+    base + '/admin/parts_transfers.php?branch=' + branch,
+    { form: { csrf_token: 'invalid', action: 'dispatch', branch, sku_lines: 'bad' } },
+  );
+  assert.equal(expiredTransferKey.status(), 403, 'Transfer form must reject invalid CSRF.');
+
+  console.log('PHASE3_INVENTORY_STATE_AUDIT ' + JSON.stringify({
+    acquisitionCost: { proposal: 'PENDING', independentDecision: 'APPROVED', emptyBranch: true, invalidCsrf: badCostCsrf.status() },
+    inventory: { populated: true, emptyReceivingBranch: true, staleSnapshotDetected: true, responsive: [320, 390, 768, 1440] },
+    stocktaking: { completeCounts: countPartIds.length, staleRejected: true, independentlySigned: true },
+    partsTransfer: { emptyReceivingBranch: true, dispatched: 'IN_TRANSIT', received: 'RECEIVED', invalidCsrf: expiredTransferKey.status() },
+  }));
+  await manager.context.close();
+  await reviewer.context.close();
+  await receiving.context.close();
+  console.log('PASS: Phase 3 acquisition-cost, inventory, stocktaking and parts-transfer empty/populated/stale/error workflows.');
+} finally {
+  await browser.close();
+}
