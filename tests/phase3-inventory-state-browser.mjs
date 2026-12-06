@@ -170,7 +170,7 @@ try {
   );
   await openForm.locator('[name=confirm]').check();
   await openForm.locator('button[name=action][value=open]').click();
-  await stocktakePage.getByRole('heading', { name: /Cycle #\d+/ }).waitFor();
+  await stocktakePage.locator('h2').filter({ hasText: /Cycle #\d+/ }).waitFor();
 
   const countPartIds = await stocktakePage.locator('form').filter({
     has: stocktakePage.locator('button[name=action][value=count]'),
