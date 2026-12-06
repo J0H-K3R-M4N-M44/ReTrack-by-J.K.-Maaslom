@@ -172,9 +172,11 @@ try {
   }).locator('[name=part]').evaluateAll(elements => elements.map(element => element.value));
   assert(countPartIds.length >= 2, 'Stocktake fixture should expose all seeded stocked SKUs.');
   for (const partId of countPartIds) {
-    const countForm = managerPage.locator('form').filter({
+    const countDetails = managerPage.locator('details').filter({
       has: managerPage.locator('input[name=part][value="' + partId + '"]'),
     }).filter({ has: managerPage.locator('button[name=action][value=count]') });
+    await countDetails.locator('summary').click();
+    const countForm = countDetails.locator('form');
     const expected = await countForm.locator('[name=expected_on_hand]').inputValue();
     await countForm.locator('[name=counted_quantity]').fill(expected);
     await countForm.locator('[name=reason]').fill(
@@ -187,9 +189,11 @@ try {
 
   // A small immediate adjustment changes the movement snapshot after counting.
   await managerPage.goto(inventoryUrl);
-  const stockForm = managerPage.locator('form').filter({
+  const stockDetails = managerPage.locator('details').filter({
     has: managerPage.locator('input[name=part][value="' + fixture.stock_part + '"]'),
   }).filter({ has: managerPage.locator('button[name=action][value=count]') });
+  await stockDetails.locator('summary').click();
+  const stockForm = stockDetails.locator('form');
   const oldQuantity = Number(await stockForm.locator('[name=expected_on_hand]').inputValue());
   const changedQuantity = oldQuantity > 0 ? oldQuantity - 1 : oldQuantity + 1;
   await stockForm.locator('[name=quantity]').fill(String(changedQuantity));
@@ -214,9 +218,11 @@ try {
   await submitForm.locator('button[name=action][value=submit]').click();
   await managerPage.getByRole('alert').getByText(/Stock or reservations changed/).waitFor();
 
-  const stalePartForm = managerPage.locator('form').filter({
+  const stalePartDetails = managerPage.locator('details').filter({
     has: managerPage.locator('input[name=part][value="' + fixture.stock_part + '"]'),
   }).filter({ has: managerPage.locator('button[name=action][value=count]') });
+  await stalePartDetails.locator('summary').click();
+  const stalePartForm = stalePartDetails.locator('form');
   const latestExpected = await stalePartForm.locator('[name=expected_on_hand]').inputValue();
   await stalePartForm.locator('[name=counted_quantity]').fill(latestExpected);
   await stalePartForm.locator('[name=reason]').fill(
@@ -269,6 +275,7 @@ try {
 
   await managerPage.goto(base + '/admin/parts_transfers.php?branch=' + branch);
   await managerPage.getByRole('heading', { name: 'Physical parts transfers' }).waitFor();
+  await managerPage.locator('details').filter({ hasText: 'New parts manifest' }).locator('summary').click();
   const dispatch = managerPage.locator('form').filter({
     has: managerPage.locator('button[name=action][value=dispatch]'),
   });
