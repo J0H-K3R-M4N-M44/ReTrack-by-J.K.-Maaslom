@@ -397,7 +397,6 @@ jobs:
     env:
       MYSQL_PWD: root
       REPAIRTRACK_TEST_URL: http://127.0.0.1:8744
-      PHASE3_RESET_TOKEN_FIXTURE: ${{ runner.temp }}/reset-token-fixture.json
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -437,6 +436,7 @@ jobs:
           php -l tests/session-cookie-security.php
           php tests/session-cookie-security.php
           php -l tests/password-reset-browser-fixture.php
+          PHASE3_RESET_TOKEN_FIXTURE="$RUNNER_TEMP/reset-token-fixture.json"
           php tests/password-reset-browser-fixture.php > "$PHASE3_RESET_TOKEN_FIXTURE"
           test -s "$PHASE3_RESET_TOKEN_FIXTURE"
           node --check tests/password-reset-throttle-browser.mjs
@@ -445,6 +445,7 @@ jobs:
           set -euo pipefail
           npm install --no-save --package-lock=false playwright-core@1.56.1
           export CHROME_PATH="$(command -v google-chrome)"
+          export PHASE3_RESET_TOKEN_FIXTURE="$RUNNER_TEMP/reset-token-fixture.json"
           throttle_dir="$(php -r 'echo sys_get_temp_dir() . "/repairtrack-login-" . hash("sha256", realpath("app"));')"
           rm -rf -- "$throttle_dir"
           php -S 127.0.0.1:8744 > "$RUNNER_TEMP/password-reset-server.log" 2>&1 &
