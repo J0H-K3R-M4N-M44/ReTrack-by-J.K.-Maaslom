@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 
-const base = process.env.REPAIRTRACK_TEST_URL;
+const base = process.env.REPAIRTRACK_TEST_URL || 'http://127.0.0.1:8742';
 const fixturePath = process.env.PICKUP_FIXTURE;
 assert(base && ['localhost', '127.0.0.1'].includes(new URL(base).hostname));
 assert(fixturePath, 'PICKUP_FIXTURE is required');
