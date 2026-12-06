@@ -78,7 +78,7 @@ try {
   const proposal = managerPage.locator('form').filter({
     has: managerPage.locator('button[name=action][value=propose-cost]'),
   });
-  await proposal.locator('[name=sku]').fill(fixture.transfer_sku);
+  await proposal.locator('[name=sku]').fill(fixture.phase3_sku);
   await proposal.locator('[name=unit_cost]').fill('1250.25');
   await proposal.locator('[name=source_type]').selectOption('SUPPLIER_INVOICE');
   await proposal.locator('[name=supplier_name]').fill('Phase Three Synthetic Supplier');
@@ -101,7 +101,7 @@ try {
       csrf_token: 'forged-phase3-token',
       branch,
       action: 'propose-cost',
-      sku: fixture.transfer_sku,
+      sku: fixture.phase3_sku,
       unit_cost: '1250.25',
     },
   });
@@ -220,7 +220,7 @@ try {
   await managerPage.getByRole('alert').getByText(/Stock or reservations changed/).waitFor();
 
   const stalePartDetails = managerPage.locator('details').filter({
-    has: managerPage.locator('input[name=part][value="' + fixture.stock_part + '"]'),
+    has: managerPage.locator('input[name=part][value="' + fixture.phase3_stock_part + '"]'),
   }).filter({ has: managerPage.locator('button[name=action][value=count]') });
   await stalePartDetails.locator('summary').click();
   const stalePartForm = stalePartDetails.locator('form');
@@ -281,7 +281,7 @@ try {
     has: managerPage.locator('button[name=action][value=dispatch]'),
   });
   await dispatch.locator('[name=destination]').selectOption(receivingBranch);
-  await dispatch.locator('[name=sku_lines]').fill(fixture.transfer_sku + ',1');
+  await dispatch.locator('[name=sku_lines]').fill(fixture.phase3_sku + ',1');
   await dispatch.locator('[name=note]').fill(
     'Phase Three synthetic sealed manifest dispatched for receiving branch browser review.',
   );
@@ -296,7 +296,7 @@ try {
   await receivingPage.goto(base + '/admin/parts_transfers.php?branch=' + receivingBranch);
   await receivingPage.getByText('IN_TRANSIT', { exact: true }).waitFor();
   const transferItem = receivingPage.locator('article.dashboard-card').filter({
-    hasText: fixture.transfer_sku,
+    hasText: fixture.phase3_sku,
   }).first();
   const receiveDetails = transferItem.locator('details').filter({
     hasText: 'Confirm receipt or report shortage',
