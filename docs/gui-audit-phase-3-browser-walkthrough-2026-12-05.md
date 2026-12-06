@@ -413,7 +413,7 @@ A human keyboard/assistive-technology checklist has been committed:
 
 **Manual keyboard-only and screen-reader checks remain NOT PERFORMED.** This environment provides Playwright keyboard simulation but no interactive NVDA, JAWS, VoiceOver or TalkBack session. The checklist is a handoff, not evidence of completion.
 
-The repository contains prior screenshot/PDF review notes and artifact references. For this continuation, the GitHub connector exposed artifact references and test logs but not the binary ZIP contents for a fresh independent visual inspection. Do not represent the newly generated inventory/reset screenshots as visually reviewed until a human opens the latest artifacts and records the result.
+The 2026-12-05 screenshot/PDF artifact was downloaded and visually inspected during the 2026-12-06 continuation. The fresh inventory/reset artifact generated later is not included in that visual review and must be inspected separately before its findings are marked reviewed.
 
 ## 21. Phase 3 status at 2026-12-06
 
@@ -432,3 +432,32 @@ The PHP shop browser suite now includes a second synthetic void request against 
 - Original replacement bill remains ISSUED and unchanged.
 
 This supplements the acquisition-cost and stocktake state tests. The new payment-browser change is not considered verified until its owning workflow completes successfully.
+
+## 23. Independent screenshot and print review — 2026-12-06
+
+The archived Phase 3 screenshot/PDF artifact was downloaded and inspected, including 390px resource screens and the generated A4 ticket receipt PDF. This is a visual audit only; no UI source was changed.
+
+### Confirmed findings
+
+1. **Mobile fixed dock overlays content.** The 390px intake-issue and quote-detail screenshots show the fixed bottom navigation dock covering content in the viewport rather than leaving a clear scroll-safe area. The quote detail's current-estimate content is visibly interrupted by the dock; the intake issue form is similarly obscured around the saved-details/remaining-checks transition. This is more specific than a document-width overflow check and needs a scroll/overlap test.
+2. **Quote detail has an incomplete resource summary.** The valid synthetic quote detail screenshot displays the device line as Device · with no device description. The quote is otherwise populated (approved revision, total, response due date, revision history). Determine whether the fixture relationship or the screen's device lookup is responsible before proposing a UI fix.
+3. **Ticket receipt shows deliberate evidence-unavailable state.** The valid synthetic receipt renders the ticket and device details, but both private evidence records are unavailable and correctly display explicit warnings. This is a valid failure-state walkthrough, not a successful evidence-file preview.
+4. **Print output wastes a page.** The ticket receipt PDF is two A4 pages. Page 1 contains the main intake details; page 2 contains only the accessories section near the top with most of the page blank. The print output does not include the fixed staff navigation, but the page break is poor. A print-specific layout adjustment and regression are needed.
+5. **Mobile content density is uneven.** Acquisition-cost, inventory, stocktaking, storage-location and delivery screens are long vertical card stacks. They remain readable at the inspected width but require more scrolling than necessary. This is a redesign candidate, not a Phase 3 implementation task.
+
+### Visual evidence boundaries
+
+- The 390px resource screenshots inspected here are intake-issue-390.png, quote-detail-390.png, and ticket-receipt-390.png; corresponding 1440px images are present in the same artifact.
+- ticket-receipt-print.pdf was rendered and inspected page-by-page; it contains two pages with the page-2 whitespace issue above.
+- The earlier 20-route screen sweep contains desktop/mobile captures for acquisition costs, activity, cash, cash exceptions, deliveries, device transfers, intake create, inventory, learning, part requests, parts transfers, reports, stocktaking and storage locations.
+- These screenshots do not establish complete coverage of every role, every state, or every route in all viewport/browser combinations.
+
+### Follow-up verification
+
+- Add a browser assertion for fixed-dock/content overlap at 320px and 390px, not only document scrollWidth.
+- Inspect the quote-detail device association and assert a non-empty device label for the synthetic valid-ID fixture.
+- Add a print-PDF page-count/content-distribution assertion so a one-item accessories section cannot silently spill onto a nearly blank second page.
+- Re-run the owning PHP shop workflow after the stocktaking cycle heading locator correction. The required integrity gate is green on commit bcb8a7a418121ab4db2a83b521159580f59b9496; the PHP shop workflow on that commit failed at the stocktaking cycle heading assertion. A correction is queued on commit 1fd51fddc10470f1c4f2c50a9e6cf23150f32be1 and its owning run is pending.
+- Manual keyboard-only and assistive-technology checks remain not performed. The Playwright keyboard suite is a useful automated check but is not a substitute for NVDA/JAWS/VoiceOver/TalkBack and human testing.
+
+**Phase 3 remains OPEN.** No GUI redesign or print CSS correction is authorized before the Phase 7 approval gate.
