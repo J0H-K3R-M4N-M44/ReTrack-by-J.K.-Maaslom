@@ -376,7 +376,7 @@ try {
   await exceptionChecker.getByText('No pending requests from other staff in your assigned branches.').waitFor();
 
   await billingManager.goto(replacementUrl);
-  await billingManager.getByText('ISSUED', { exact: true }).waitFor();
+  await billingManager.getByText('Issued', { exact: true }).waitFor();
   await billingManager.screenshot({
     path: correctionScreens + '/replacement-bill-remains-issued-after-rejection-1440.png',
     fullPage: true,
