@@ -136,3 +136,38 @@ The 35-route inventory is now reconciled to browser suites, role evidence and ga
 **Phase 3 remains OPEN** because several role-specific visual journeys remain partial, human keyboard-only and assistive-technology review is outstanding, and the report-print defect plus mobile-label/contrast findings require owner prioritization.
 
 No GUI redesign, dependency, framework, business workflow, merge or deployment change is authorized. Phase 7 approval remains mandatory.
+
+
+## 7. 2026-12-06 follow-up — expanded inventory and stock UI state walkthroughs
+
+A dedicated Playwright suite, `tests/phase3-inventory-state-browser.mjs`, has been added to the existing PHP shop workflow. It uses only the workflow's disposable synthetic fixture and exercises the following positive role journeys:
+
+| Route | Actor | Added rendered states and interactions |
+|---|---|---|
+| `admin/inventory.php` | Origin Branch Manager and receiving Branch Manager | Populated origin stock; empty destination branch; verified one-unit count adjustment used to invalidate a previously captured stocktake baseline |
+| `admin/acquisition_costs.php` | Origin Branch Manager and a different assigned Branch Manager | Empty destination register; propose a documented supplier cost; pending review; independent approval; forged CSRF rejection |
+| `admin/stocktaking.php` | Origin Branch Manager and independent Branch Manager | Empty history; open cycle; count every seeded SKU; force a subsequent inventory movement; visible stale-count warning and refused submission; recount against current baseline; pending state; independent sign-off |
+| `admin/parts_transfers.php` | Origin and receiving Branch Managers | Empty destination manifest queue; dispatch manifest; IN_TRANSIT state; receiving manager records physical receipt; RECEIVED state; invalid CSRF rejection |
+
+The suite captures 320, 390 and 1440 px screenshots, asserts no document-level overflow at 320/390/768/1440 px, and revisits all four server-rendered workflows with JavaScript disabled to confirm the main heading and POST forms remain available.
+
+**CI status at time of this addendum:** the new PHP shop workflow run is in progress. The added walkthrough is not counted as passed until its owning workflow completes successfully and its logs show the final `PHASE3_INVENTORY_STATE_AUDIT` record.
+
+### Revised route-matrix disposition, conditional on green CI
+
+- Acquisition costs: advances from screen-only/partial to a populated propose → independent pending review → approval journey, plus empty and CSRF-error states.
+- Inventory: advances from screen-only/partial to a populated read and verified count mutation used to exercise stale stocktake detection, plus an empty receiving-branch state.
+- Stocktaking: advances from screen-only/partial to open → full count → stale rejection → recount → independent sign-off, plus empty history.
+- Parts transfers: advances from screen-only/partial to empty queue → dispatch → in-transit → physical receipt, plus invalid-CSRF rejection.
+
+This does not complete every conceivable state. Inventory quarantine disposition and pending count-approval dialogs, parts-transfer loss/recovery and stale monetary valuation states, and cash-exception rejection/stale states still need their own rendered assertions if not already exercised by their owning browser suites. Existing service/PHP tests are not substituted for a rendered walkthrough.
+
+## 8. Human keyboard and assistive-technology gate
+
+The test environment can simulate keyboard input and inspect DOM accessibility metadata, but it does not provide a human-operated screen-reader session. A dedicated handoff checklist is now committed at:
+
+`docs/gui-audit-phase-3-human-keyboard-at-checklist-2026-12-06.md`
+
+It specifies desktop NVDA and mobile VoiceOver route sets, manual keyboard sequences, landmarks/headings/form/error/table/dialog/live-region checks, environment recording and exit criteria.
+
+**Manual keyboard-only and assistive-technology checks remain NOT PERFORMED.** Do not claim completion or WCAG 2.2 AA conformance until a human tester records the required environment-specific evidence. This remains a Phase 3/Phase 4 owner QA blocker.
