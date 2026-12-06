@@ -34,8 +34,8 @@
     <div class="scroll-progress" aria-hidden="true"><span></span></div>
 
     <main id="main">
-        <section class="hero" id="top" aria-labelledby="hero-title">
-            <img class="hero-video" src="assets/hero-workshop.jpg" alt="" aria-hidden="true">
+        <section class="hero rt-hero-dark" id="top" aria-labelledby="hero-title">
+            <div class="hero-blueprint" aria-hidden="true"></div>
             <div class="hero-css-art" aria-hidden="true"><span></span><span></span><span></span></div>
             <div class="hero-shade" aria-hidden="true"></div>
             <div class="hero-content">
@@ -46,14 +46,74 @@
                     <a class="button button-primary" href="track.php">Track your repair <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
                     <a class="button button-quiet" href="#prepare">Before your visit</a>
                 </div>
+                <div class="hero-trust" aria-label="Key capabilities">
+                    <span><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Private code + PIN access</span>
+                    <span><i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i> Itemized quote approvals</span>
+                    <span><i class="fa-solid fa-code-branch" aria-hidden="true"></i> Multi-branch custody log</span>
+                </div>
                 <div class="hero-meta"><span class="live-dot"></span> Built for repair teams with one shop or many</div>
             </div>
-            <a class="scroll-cue" href="#how-it-works" aria-label="Scroll to how it works"><span></span></a>
+            <a class="scroll-cue" href="#services" aria-label="Scroll to interactive hardware teardown"><span></span></a>
         </section>
 
-        <section class="section" id="services" aria-labelledby="services-title">
-            <div class="section-heading"><p class="eyebrow">Help for your everyday devices</p><h2 id="services-title">Start with the problem. We help with the next step.</h2><p>Bring your device for assessment. Availability, parts and final costs are confirmed by your branch.</p><img src="assets/services-repair.jpg" alt="RepairTrack diagnostic and check-in workflow illustration" style="max-width:480px;width:100%;height:auto;border-radius:12px;margin:18px auto 0;display:block;border:1px solid #b7791f;"></div>
-            <div class="process-grid">
+        <section class="section rt-teardown-section" id="services" aria-labelledby="services-title">
+            <div class="section-heading rt-choreo">
+                <p class="eyebrow">Interactive hardware teardown</p>
+                <h2 id="services-title">Scroll to inspect every layer of the repair.</h2>
+                <p>From display assembly to logic board and storage, every component is logged and tracked from check-in to release.</p>
+            </div>
+            <div class="rt-teardown-stage" id="rt-teardown-stage" style="--scroll-p: 0;">
+                <div class="rt-teardown-visual">
+                    <div class="rt-exploded-rig" aria-hidden="true">
+                        <div class="rt-layer rt-layer-screen">
+                            <span class="rt-layer-tag">01 · Display &amp; Hinge</span>
+                            <div class="rt-screen-glass"><span>LCD / eDP</span></div>
+                        </div>
+                        <div class="rt-layer rt-layer-keyboard">
+                            <span class="rt-layer-tag">02 · Top Case &amp; Input</span>
+                            <div class="rt-key-grid"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                            <div class="rt-trackpad"></div>
+                        </div>
+                        <div class="rt-layer rt-layer-board">
+                            <span class="rt-layer-tag">03 · Logic Board &amp; CPU</span>
+                            <div class="rt-pcb-die"><span>CPU</span></div>
+                            <div class="rt-pcb-traces"></div>
+                        </div>
+                        <div class="rt-layer rt-layer-modules">
+                            <span class="rt-layer-tag">04 · NVMe, RAM &amp; Cooling</span>
+                            <div class="rt-module-row"><span>NVMe SSD</span><span>DDR5 RAM</span><span>Fan</span></div>
+                        </div>
+                        <div class="rt-layer rt-layer-chassis">
+                            <span class="rt-layer-tag">05 · Base Chassis &amp; Battery</span>
+                            <div class="rt-battery-pack"><span>Serial &amp; Custody Tag</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="rt-teardown-steps">
+                    <article class="rt-teardown-card rt-choreo is-active" data-teardown-step="0">
+                        <span class="step-number">01</span>
+                        <h3>Display &amp; hinge check</h3>
+                        <p>Backlight, panel fractures, cable flex, and hinge tension are documented at intake before disassembly.</p>
+                    </article>
+                    <article class="rt-teardown-card rt-choreo" data-teardown-step="1">
+                        <span class="step-number">02</span>
+                        <h3>Keyboard &amp; liquid trace</h3>
+                        <p>Top case switches, trackpad response, and corrosion indicators are inspected and logged with evidence.</p>
+                    </article>
+                    <article class="rt-teardown-card rt-choreo" data-teardown-step="2">
+                        <span class="step-number">03</span>
+                        <h3>Board-level diagnostics</h3>
+                        <p>Power rails, charging ICs, and thermal paste are tested. Itemized quotes require your approval before work starts.</p>
+                    </article>
+                    <article class="rt-teardown-card rt-choreo" data-teardown-step="3">
+                        <span class="step-number">04</span>
+                        <h3>Parts, upgrades &amp; QA</h3>
+                        <p>Compatible memory, storage, and replacement modules are reserved per branch and verified through QA testing.</p>
+                        <a class="text-link" href="track.php">Open tracking <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                    </article>
+                </div>
+            </div>
+            <div class="process-grid rt-choreo">
                 <article class="process-card"><h3>Laptops and desktops</h3><p>Power problems, slow performance, startup failures and overheating.</p></article>
                 <article class="process-card"><h3>Device diagnostics</h3><p>Describe the symptoms and let the technician inspect the cause.</p></article>
                 <article class="process-card"><h3>Parts and upgrades</h3><p>Ask about compatible memory, storage and replacement components.</p></article>
@@ -132,11 +192,16 @@
             </div>
             <div class="service-preview reveal" aria-label="Intake flow preview">
                 <div class="preview-top"><span><i class="fa-solid fa-circle"></i><i class="fa-solid fa-circle"></i><i class="fa-solid fa-circle"></i></span><small>Repair intake</small></div>
-                <div class="preview-progress"><span class="is-done">1 <small>Customer</small></span><i></i><span>2 <small>Device</small></span><i></i><span>3 <small>Review</small></span></div>
-                <div class="preview-line preview-line-strong"></div>
-                <div class="preview-line"></div>
-                <div class="preview-fields"><span></span><span></span></div>
-                <div class="preview-line preview-line-short"></div>
+                <div class="preview-progress" role="tablist" aria-label="Intake preview steps">
+                    <button type="button" class="preview-step is-done" data-preview-step="0" aria-selected="true">1 <small>Customer</small></button><i></i>
+                    <button type="button" class="preview-step" data-preview-step="1" aria-selected="false">2 <small>Device</small></button><i></i>
+                    <button type="button" class="preview-step" data-preview-step="2" aria-selected="false">3 <small>Review</small></button>
+                </div>
+                <div class="preview-stage" id="rt-preview-stage">
+                    <strong class="preview-stage-title">Customer &amp; contact</strong>
+                    <p class="preview-stage-copy">Match an existing customer record or capture a verified name and phone number.</p>
+                    <div class="preview-fields"><span>Phone PIN</span><span>Branch: Main</span></div>
+                </div>
                 <div class="preview-button">Save draft</div>
             </div>
         </section>

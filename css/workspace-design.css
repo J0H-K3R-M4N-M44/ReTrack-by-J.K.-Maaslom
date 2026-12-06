@@ -991,3 +991,255 @@ body.rt-drawer-open { overflow: hidden; }
   outline: 3px solid var(--rt-accent);
   outline-offset: 3px;
 }
+
+/* Smooth view transitions, zero-reload progress bar & workspace modals */
+@view-transition { navigation: auto; }
+
+.rt-progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 0;
+  background: linear-gradient(90deg, var(--rt-accent, #2563eb), #f59e0b);
+  z-index: 9999;
+  opacity: 0;
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  pointer-events: none;
+}
+.rt-progress-bar.is-active {
+  opacity: 1;
+}
+
+.rt-main {
+  animation: rtWorkspaceIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.rt-main.is-leaving {
+  opacity: 0.35;
+  transform: translateY(6px);
+}
+@keyframes rtWorkspaceIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+dialog.rt-modal {
+  border: 1px solid var(--rt-border, rgba(148, 163, 184, 0.28));
+  border-radius: 16px;
+  padding: 0;
+  width: min(760px, calc(100vw - 24px));
+  max-height: min(86vh, 820px);
+  background: var(--rt-surface, #ffffff);
+  color: var(--rt-text, #0f172a);
+  box-shadow: 0 28px 64px rgba(15, 23, 42, 0.34);
+  margin: auto;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+dialog.rt-modal:not([open]) { display: none; }
+dialog.rt-modal::backdrop {
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(8px);
+}
+dialog.rt-modal[open] {
+  animation: rtModalSpring 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.rt-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--rt-border, rgba(148, 163, 184, 0.25));
+}
+.rt-modal-head h3 { margin: 0; font-size: 1.05rem; }
+.rt-modal-close {
+  border: 1px solid var(--rt-border, rgba(148, 163, 184, 0.35));
+  background: transparent;
+  color: inherit;
+  border-radius: 8px;
+  min-width: 40px;
+  min-height: 40px;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+.rt-modal-body {
+  padding: 18px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+@keyframes rtModalSpring {
+  from { opacity: 0; transform: translateY(16px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rt-main, dialog.rt-modal[open] { animation: none !important; transition: none !important; }
+}
+
+/* Role-based ambient backgrounds (different user role -> distinct workspace atmosphere) */
+:root[data-role="admin"] body.rt-layout {
+  background: radial-gradient(circle at 88% 12%, color-mix(in srgb, var(--rt-accent) 16%, transparent), transparent 44%),
+              radial-gradient(circle at 12% 85%, color-mix(in srgb, #f59e0b 12%, transparent), transparent 48%),
+              var(--rt-bg);
+}
+:root[data-role="manager"] body.rt-layout {
+  background: radial-gradient(circle at 85% 10%, rgb(16 185 129 / .14), transparent 45%),
+              radial-gradient(circle at 15% 88%, rgb(14 165 233 / .10), transparent 46%),
+              var(--rt-bg);
+}
+:root[data-role="cashier"] body.rt-layout {
+  background: radial-gradient(circle at 90% 14%, rgb(37 99 235 / .14), transparent 44%),
+              radial-gradient(circle at 14% 82%, rgb(245 158 11 / .10), transparent 46%),
+              var(--rt-bg);
+}
+:root[data-role="courier"] body.rt-layout {
+  background: radial-gradient(circle at 86% 12%, rgb(6 182 212 / .15), transparent 44%),
+              radial-gradient(circle at 10% 84%, rgb(99 102 241 / .12), transparent 46%),
+              var(--rt-bg);
+}
+:root[data-role="technician"] body.rt-layout {
+  background: radial-gradient(circle at 88% 14%, rgb(234 88 12 / .13), transparent 44%),
+              radial-gradient(circle at 16% 86%, rgb(202 138 4 / .11), transparent 46%),
+              var(--rt-bg);
+}
+:root[data-role="viewer"] body.rt-layout {
+  background: radial-gradient(circle at 84% 12%, rgb(100 116 139 / .14), transparent 46%),
+              var(--rt-bg);
+}
+
+/* Sidebar & Section layout fixes */
+.rt-side {
+  scrollbar-width: thin;
+  scrollbar-color: var(--rt-line) transparent;
+}
+.rt-side nav a {
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+  border-left: 3px solid transparent;
+}
+.rt-side nav a:hover {
+  transform: translateX(2px);
+}
+.rt-side nav a[aria-current="page"],
+.rt-side nav a.active {
+  border-left-color: var(--rt-accent);
+  color: var(--rt-accent);
+  background: var(--rt-soft);
+  font-weight: 600;
+}
+.rt-main,
+.rt-main > *,
+.rt-bento-grid > *,
+.workspace-list,
+.dashboard-card {
+  min-width: 0;
+}
+.rt-main .workspace-list,
+.rt-main .dashboard-card,
+.rt-main .workspace-context,
+.rt-main .workspace-trends,
+.rt-main .rt-command-bar {
+  border-radius: 14px;
+  transition: box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.rt-main .table-wrap,
+.rt-main .table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+}
+@media (max-width: 767px) {
+  .rt-main {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* EDP Analytics KPIs & Enterprise Data Table Hover Polish */
+.rt-layout .analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+}
+.rt-layout .metric-card {
+  position: relative;
+  overflow: hidden;
+  border-top: 3px solid var(--rt-accent);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease;
+}
+.rt-layout .metric-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 30px rgb(0 0 0 / .14);
+}
+.rt-layout .metric-card .card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--rt-muted);
+  font-size: .86rem;
+  font-weight: 600;
+}
+.rt-layout .metric-card .card-heading i {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--rt-soft);
+  color: var(--rt-accent);
+  font-size: .95rem;
+}
+.rt-layout .metric-card .metric-value {
+  display: block;
+  margin-top: 10px;
+  font-size: clamp(1.65rem, 2.4vw, 2.2rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--rt-text);
+}
+.rt-layout .rt-flow-fill {
+  animation: rtBarGrow 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: left center;
+}
+@keyframes rtBarGrow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* Data tables: sticky headers, zebra striping & EDP row hover states */
+.rt-layout table {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.rt-layout table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--rt-panel);
+  font-size: .75rem;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  border-bottom: 2px solid var(--rt-line);
+}
+.rt-layout table tbody tr {
+  transition: background-color 0.16s ease;
+}
+.rt-layout table tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--rt-soft) 28%, transparent);
+}
+.rt-layout table tbody tr:hover {
+  background: color-mix(in srgb, var(--rt-accent) 11%, transparent);
+}
+.rt-layout table tbody tr:hover td:first-child {
+  box-shadow: inset 3px 0 0 var(--rt-accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rt-layout .metric-card, .rt-layout .rt-flow-fill, .rt-layout table tbody tr {
+    transition: none !important;
+    animation: none !important;
+  }
+}

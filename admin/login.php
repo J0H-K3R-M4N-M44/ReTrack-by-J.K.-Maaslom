@@ -48,9 +48,7 @@ $csrf = csrfToken();
     <link rel="stylesheet" href="../css/alerts.css">
 </head>
 <body class="page-fade login-page">
-    <video class="bg-video" autoplay muted loop playsinline>
-        <source src="../assets/login-bg.mp4" type="video/mp4">
-    </video>
+    <img class="bg-video" src="../assets/login-bg.jpg" alt="" aria-hidden="true" onerror="this.onerror=null;this.src='../assets/hero-workshop.jpg';">
     
     <div class="video-overlay"></div>
 
