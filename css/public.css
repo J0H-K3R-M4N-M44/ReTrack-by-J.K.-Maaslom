@@ -478,7 +478,7 @@
 
 
 /* Customer-facing cards use the same warm palette with strong readable text. */
-.public-body { background: #fffbeb; color: #1c0d02; font-family: Georgia, 'Times New Roman', serif; }
+.public-body { background: #fffbeb; color: #1c0d02; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 .public-header { background: #fef3c7; border-color: #78350f; }
 .public-header a, .public-body a { color: #854d0e; }
 .public-card { color: #1c0d02; background: #fef3c7; border-color: #b7791f; border-radius: 8px; }

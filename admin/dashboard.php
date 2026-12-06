@@ -317,7 +317,7 @@ require __DIR__ . '/../views/workspace/navigation.php';
                         </dl>
                     <?php endif; ?>
 
-                    <?php if ($metricsAvailable) {
+                    <?php if ($metricsAvailable && isset($dashboardData['pages']['queue'])) {
                         renderDashboardPager(
                             $dashboardData['pages']['queue'],
                             'queue',
@@ -355,7 +355,7 @@ require __DIR__ . '/../views/workspace/navigation.php';
                             <?php endforeach; ?>
                         </dl>
                     <?php endif; ?>
-                    <?php if ($metricsAvailable) {
+                    <?php if ($metricsAvailable && isset($dashboardData['pages']['drafts'])) {
                         renderDashboardPager(
                             $dashboardData['pages']['drafts'],
                             'drafts',
@@ -386,7 +386,7 @@ require __DIR__ . '/../views/workspace/navigation.php';
                             <?php endforeach; ?>
                         </dl>
                     <?php endif; ?>
-                    <?php if ($metricsAvailable) {
+                    <?php if ($metricsAvailable && isset($dashboardData['pages']['customers'])) {
                         renderDashboardPager(
                             $dashboardData['pages']['customers'],
                             'customers',

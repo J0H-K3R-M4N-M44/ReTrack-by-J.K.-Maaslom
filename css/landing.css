@@ -790,7 +790,7 @@
 
 
 /* Public landing page: editorial Georgia with warm service surfaces. */
-.landing-body { color: #1c0d02; background: #fffbeb; font-family: Georgia, 'Times New Roman', serif; }
+.landing-body { color: #1c0d02; background: #fffbeb; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 .site-header { background: rgb(254 243 199 / .97); border-color: #78350f; }
 .site-brand, .site-nav a, .site-footer > a:last-child { color: #451a03; }
 .site-nav a:hover, .site-footer > a:last-child:hover { color: #a16207; }

@@ -361,7 +361,7 @@ body {
 
 
 /* Keep the login backdrop; give the credential form a readable warm surface. */
-.login-page { color: #1c0d02; font-family: Georgia, 'Times New Roman', serif; }
+.login-page { color: #1c0d02; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 .video-overlay { background: linear-gradient(135deg, rgb(69 26 3 / .68), rgb(69 26 3 / .48)); }
 .brand-tag { color: #fde68a; border-color: #fde68a; background: rgb(161 98 7 / .28); }
 .brand-title { color: #fff; }

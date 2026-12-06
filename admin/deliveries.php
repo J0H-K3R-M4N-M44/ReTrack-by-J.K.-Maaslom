@@ -537,7 +537,9 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 </script>
 <?php if (deliveryCanManage($user) && $selectedRun['run_status'] === 'ASSIGNED' && $alternateCouriers): ?>
-<form method="post" class="console-form">
+<details class="rt-accordion">
+<summary>Reassign courier before dispatch</summary>
+<form method="post" class="console-form" style="margin-top:10px">
 <input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
 <input type="hidden" name="action" value="reassign">
 <input type="hidden" name="run_id" value="<?= (int) $selectedRun['delivery_run_id'] ?>">
@@ -549,9 +551,12 @@ document.addEventListener('DOMContentLoaded', () => {
 <button class="secondary-btn">Reassign before dispatch</button>
 <p>The previous courier immediately loses access. Reassignment is locked once the run is dispatched.</p>
 </form>
+</details>
 <?php endif; ?>
 <?php if (deliveryCanManage($user) && $selectedRun['run_status'] === 'ASSIGNED'): ?>
-<form method="post" class="console-form">
+<details class="rt-accordion">
+<summary>Cancel assigned delivery</summary>
+<form method="post" class="console-form" style="margin-top:10px">
 <input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
 <input type="hidden" name="action" value="cancel-assigned">
 <input type="hidden" name="run_id" value="<?= (int) $selectedRun['delivery_run_id'] ?>">
@@ -560,8 +565,11 @@ document.addEventListener('DOMContentLoaded', () => {
 <button class="secondary-btn">Cancel assigned delivery</button>
 <p>Devices remain at the branch. Use courier reassignment if the delivery should continue.</p>
 </form>
+</details>
 <?php elseif (deliveryCanManage($user) && in_array($selectedRun['run_status'], ['DISPATCHED','IN_PROGRESS'], true)): ?>
-<form method="post" class="console-form">
+<details class="rt-accordion">
+<summary>Confirm physical return to branch</summary>
+<form method="post" class="console-form" style="margin-top:10px">
 <input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
 <input type="hidden" name="action" value="return">
 <input type="hidden" name="run_id" value="<?= (int) $selectedRun['delivery_run_id'] ?>">
@@ -573,6 +581,7 @@ document.addEventListener('DOMContentLoaded', () => {
 <label class="check-row"><input type="checkbox" name="confirm" value="yes" required> I physically verified the devices have returned to this branch.</label>
 <button class="secondary-btn">Confirm physical return</button>
 </form>
+</details>
 <?php endif; ?>
 <?php if (rtRoleHasCapability((string) $user['role'], 'delivery.run.execute') && $selectedRun['run_status'] === 'ASSIGNED'): ?>
 <form method="post"><input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">

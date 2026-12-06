@@ -817,6 +817,22 @@ body.rt-drawer-open { overflow: hidden; }
   .rt-layout .dashboard-card { padding: 14px; }
 }
 
+/* Unified empty-state & accordion patterns */
+.rt-layout .empty-state,
+.rt-layout .workspace-empty { padding: 28px 18px; border: 1px dashed var(--rt-line); border-radius: 12px; background: var(--rt-bg); color: var(--rt-muted); text-align: center; }
+.rt-layout .empty-state strong,
+.rt-layout .workspace-empty h3 { color: var(--rt-text); }
+.rt-accordion { margin-top: 12px; border: 1px solid var(--rt-line); border-radius: 10px; padding: 10px 14px; background: var(--rt-bg); }
+.rt-accordion > summary { cursor: pointer; font-weight: 600; min-height: 36px; display: flex; align-items: center; }
+
+/* Clean print layout for receipts (ticket.php) and reports (reports.php) */
+@media print {
+  .rt-side, .rt-top, .rt-dock, .rt-nojs-pages, .rt-drawer-backdrop, .rt-toast, .rt-page-head .secondary-btn { display: none !important; }
+  .rt-layout { padding-inline-start: 0 !important; background: #fff !important; color: #000 !important; }
+  .rt-content { padding: 0 !important; max-width: none !important; }
+  .rt-layout .dashboard-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; background: #fff !important; color: #000 !important; break-inside: avoid; }
+}
+
 
 /* Warm form surfaces shared by intake, issuance, quote and counter workflows. */
 .rt-layout .intake-wizard-card, .rt-layout .issuance-page .dashboard-card, .rt-layout .quote-editor, .rt-layout .payments-review { color:#1c0d02; background:#fef3c7; border-color:#b7791f; }
