@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { chromium } from 'playwright-core';
 
 const url = process.env.REPAIRTRACK_TEST_URL;
@@ -70,6 +71,54 @@ try {
     'Invalid reset token must be reported without changing the password.');
   assert(await page.locator('#password').isVisible());
   assert(await page.locator('#confirm-password').isVisible());
+  // Exercise one-time valid and expired tokens with synthetic database rows.
+  const resetFixturePath = process.env.PHASE3_RESET_TOKEN_FIXTURE;
+  assert(resetFixturePath && fs.existsSync(resetFixturePath),
+    'PHASE3_RESET_TOKEN_FIXTURE is required for valid/expired token walkthroughs.');
+  const resetFixture = JSON.parse(fs.readFileSync(resetFixturePath, 'utf8'));
+  for (const key of ['valid_token', 'expired_token']) {
+    assert.match(resetFixture[key] || '', /^[a-f0-9]{64}$/,
+      'Missing valid-shaped synthetic reset token: ' + key);
+  }
+  const screens = process.env.RUNNER_TEMP + '/phase3-password-reset-screens';
+  fs.mkdirSync(screens, { recursive: true });
+
+  await page.goto(url + '/admin/reset_password.php?token=' + resetFixture.valid_token);
+  await page.getByRole('heading', { name: 'Choose a new password' }).waitFor();
+  const validCsrf = await page.locator('[name=csrf_token]').inputValue();
+  await page.locator('#password').fill('Phase3ValidReset2026!');
+  await page.locator('#confirm-password').fill('Phase3ValidReset2026!');
+  await page.getByRole('button', { name: 'Update password' }).click();
+  const resetSuccess = page.getByRole('status');
+  await resetSuccess.waitFor();
+  assert((await resetSuccess.innerText()).includes('password has been updated'));
+  assert.equal(await page.locator('#password, #confirm-password').count(), 0,
+    'Successful reset must not leave the consumed password form available.');
+  await page.screenshot({ path: screens + '/reset-password-valid-success.png', fullPage: true });
+
+  const replay = await context.request.post(url + '/admin/reset_password.php', {
+    form: {
+      csrf_token: validCsrf,
+      token: resetFixture.valid_token,
+      password: 'Phase3ReplayReset2026!',
+      confirm_password: 'Phase3ReplayReset2026!',
+    },
+  });
+  assert.equal(replay.status(), 200);
+  assert((await replay.text()).includes('This reset link is invalid or has expired. Request a new one.'),
+    'A consumed reset token must render the same safe invalid/expired response.');
+
+  await page.goto(url + '/admin/reset_password.php?token=' + resetFixture.expired_token);
+  await page.locator('#password').fill('Phase3ExpiredReset2026!');
+  await page.locator('#confirm-password').fill('Phase3ExpiredReset2026!');
+  await page.getByRole('button', { name: 'Update password' }).click();
+  const expiredAlert = page.getByRole('alert');
+  await expiredAlert.waitFor();
+  assert((await expiredAlert.innerText()).includes('invalid or has expired'));
+  assert(await page.locator('#password, #confirm-password').count() === 2,
+    'Expired token must preserve a visible recovery path without changing the password.');
+  await page.screenshot({ path: screens + '/reset-password-expired-error.png', fullPage: true });
+
   console.log('PHASE3_RESET_INVALID_TOKEN ' + JSON.stringify({
     alert: (await resetError.innerText()).trim(),
     passwordFields: await page.locator('#password, #confirm-password').count(),
