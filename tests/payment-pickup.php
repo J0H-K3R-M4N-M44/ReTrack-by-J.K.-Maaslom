@@ -524,6 +524,18 @@ if ($browserFixture) {
         [$receivingManagerId,$transferBranch]);
     $emails['receiving_manager'] = $receivingManagerEmail;
 
+    // A separate untouched branch provides deterministic empty-state coverage.
+    $emptyBranch = insertFixture($pdo,
+        'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
+        [$run.'-EMPTY','Browser empty-state branch']);
+    $emptyManagerEmail = "$run-empty-manager@example.test";
+    $emptyManagerId = insertFixture($pdo,
+        "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'MANAGER')",
+        ['Empty-State Branch Manager',$emptyManagerEmail,$hash]);
+    stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
+        [$emptyManagerId,$emptyBranch]);
+    $emails['empty_manager'] = $emptyManagerEmail;
+
     // Third branch actor is intentionally unrelated to both ends of the transfer.
     $unrelatedBranch = insertFixture($pdo,
         'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
@@ -616,6 +628,7 @@ if ($browserFixture) {
         'stock_part' => $stockPart,
         'branch' => $branch,
         'transfer_branch' => $transferBranch,
+        'empty_branch' => $emptyBranch,
         'transfer_sku' => $run.'-BAT',
     ], JSON_THROW_ON_ERROR);
     exit();
