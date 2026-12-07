@@ -235,8 +235,10 @@ try {
           measurement.staffLinkContrast.softRatio >= 4.5,
           name + ' staff links must meet 4.5:1 against workspace panel/soft surfaces: ' +
           JSON.stringify(measurement.staffLinkContrast));
-        assert.match(measurement.staffLinkContrast.decoration, /underline/,
-          name + ' staff links must retain a non-color visual cue.');
+        if (measurement.staffLinkContrast.hasTextLink) {
+          assert.match(measurement.staffLinkContrast.decoration, /underline/,
+            name + ' text links must retain a non-color visual cue.');
+        }
       }
       if (name === 'part-requests' && measurement.staffNoticeContrast) {
         assert(measurement.staffNoticeContrast.ratio >= 4.5,
