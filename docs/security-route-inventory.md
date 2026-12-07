@@ -71,3 +71,25 @@ The route inventory also contains `api/all_courier_locations.php`, `api/get_loca
 ### Completion record
 
 For each action, record: exact route/action, actor role, account active state, assignment state, branch active state, resource branch, CSRF state, expected HTTP/result, before/after row counts or values, audit-event delta, test command, artifact link, and exact commit SHA.
+
+
+## Existing direct-request regression coverage found during follow-up
+
+The following test sources were inspected on this checkpoint. These are coverage observations, not a claim that every listed test ran on this commit:
+
+- `tests/payment-browser.mjs` contains valid-session-CSRF direct POST denials for unauthorized roles against `admin/inventory.php` and `admin/cash-exceptions.php`.
+- The same browser test contains valid-session-CSRF cross-branch POST attempts for `admin/inventory.php`, `admin/stocktaking.php`, `admin/acquisition_costs.php`, and `admin/parts_transfers.php`. It checks that the response does not redirect as a successful mutation and does not contain the success message. It does not yet snapshot all affected database rows and audit events before and after each denial.
+- `tests/admin-browser.mjs` checks GET logout rejection, invalid-CSRF logout rejection, and invalid-CSRF login rejection. It also checks an intake-draft replay conflict. These are not valid-CSRF unauthorized-role tests for all routes.
+- `tests/branch-management-browser.mjs` checks an invalid-CSRF branch POST. It does not prove role/resource denial for every branch mutation.
+- `tests/public-browser.mjs` checks anonymous tile-cache POST denial, missing-CSRF tracking POST denial, tile-cache throttling, and invalid-CSRF tracking-code administration.
+- `tests/quotes-browser.mjs` checks invalid-CSRF quote POST and replay/stale form rejection.
+- `tests/repair-part-requests-browser.mjs` checks invalid-CSRF and an unauthorized part-request action; its exact actor/resource and no-side-effect assertions still need review.
+- `tests/payment-pickup.php`, `tests/staff-consoles.php`, and `tests/authorization-policy.php` cover important service/policy boundaries, but they are not substitutes for HTTP request tests.
+
+### Missing assertions to add
+
+For each denied valid-CSRF POST, capture and compare the relevant business rows and `audit_events` before and after the request. Also assert the precise denial status/result (not merely absence of a success string), and cover inactive-account, revoked-assignment, inactive-branch, wrong-role, wrong-resource-branch, and stale-resource cases at the route/service boundary.
+
+### Exact-head workflow caveat
+
+On documentation checkpoint `e32323092e604c76be627b95aa3778ddf9773476`, the required integrity CI and MVP dashboard usability regression both completed successfully. The PHP shop workflow was not present in the push-run list for this documentation-only commit. The presence of a test in the repository is not evidence that it ran on this SHA.
