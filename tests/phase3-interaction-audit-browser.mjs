@@ -71,8 +71,51 @@ try {
   await page.locator('#rt-drawer[role="dialog"], .rt-drawer[role="dialog"]').waitFor({ state: 'visible' });
   await page.locator('#rt-drawer-close').click();
   const closeButtonRestoredFocus = await trigger.evaluate(el => document.activeElement === el);
+  assert.equal(initialFocusInside, true, 'Drawer must move focus inside when opened');
+  assert.equal(focusEscaped, false, 'Tab must remain inside the drawer');
+  assert.equal(shiftTabEscaped, false, 'Shift+Tab must remain inside the drawer');
+  assert.equal(escapeRestoredFocus, true, 'Escape must close the drawer and restore focus');
+  assert.equal(closeButtonRestoredFocus, true, 'Close button must restore focus to its trigger');
   results.push({ area: 'drawer-focus', initialFocusInside, focusEscaped, shiftTabEscaped, escapeRestoredFocus, closeButtonRestoredFocus });
   await context.close();
+
+  // A successful drawer mutation must not be replayed or hidden when only the
+  // background list refresh fails.
+  {
+    const { context: refreshContext, page: refreshPage } = await managerContext(state);
+    let backgroundRefreshRequests = 0;
+    let devicePostRequests = 0;
+    refreshPage.on('request', request => {
+      if (new URL(request.url()).pathname.endsWith('/admin/device.php') && request.method() === 'POST') {
+        devicePostRequests++;
+      }
+    });
+    await refreshPage.route('**/admin/staff_home.php*', async route => {
+      if (route.request().resourceType() === 'fetch') {
+        backgroundRefreshRequests++;
+        return route.fulfill({ status: 500, contentType: 'text/plain', body: 'controlled refresh failure' });
+      }
+      return route.continue();
+    });
+    await openDevice(refreshPage);
+    const assignmentForm = refreshPage.locator('#rt-drawer-body form').filter({
+      has: refreshPage.locator('button[name="intent"][value="review"]'),
+    }).first();
+    const technicianSelect = assignmentForm.locator('#technician');
+    const technicianValue = await technicianSelect.locator('option:not([disabled])[value!=""]').first().getAttribute('value');
+    assert(technicianValue, 'Manager fixture must provide an available technician for drawer mutation regression');
+    await technicianSelect.selectOption(technicianValue);
+    await assignmentForm.locator('button[name="intent"][value="review"]').click();
+    await refreshPage.getByText('Review device change', { exact: true }).waitFor();
+    await refreshPage.locator('#rt-drawer-body button[name="intent"][value="save"]').click();
+    await refreshPage.getByText('The change was saved, but the work list could not be refreshed. Reload the page to see the latest updates.', { exact: true }).waitFor();
+    assert.equal(devicePostRequests, 2, 'Drawer assignment review/save must be submitted exactly once each');
+    assert.equal(backgroundRefreshRequests, 1, 'Only one background refresh should be attempted');
+    assert.match(refreshPage.url(), /staff_home\.php/, 'A secondary refresh failure must not navigate away or replay the mutation');
+    assert.equal(await refreshPage.locator('.rt-drawer[role="dialog"]').isVisible(), true, 'Drawer should remain usable after secondary refresh failure');
+    results.push({ area: 'drawer-background-refresh', devicePostRequests, backgroundRefreshRequests, warningShown: true, mutationReplayed: false });
+    await refreshContext.close();
+  }
 
   const scenarios = [
     { name: 'offline-abort', action: route => route.abort() },
@@ -133,13 +176,16 @@ try {
       return message === 'Could not download new tiles right now.' || message.startsWith('Offline cache ready:');
     });
     const message = (await mapPage.locator('#manager-deliveries-status').innerText()).trim();
+    const falseSuccess = message.startsWith('Offline cache ready:');
+    assert.equal(message, scenario.expected, 'Map-cache failure must be reported for ' + scenario.name);
+    assert.equal(falseSuccess, false, 'Map-cache failure must never be shown as success for ' + scenario.name);
     results.push({
       area: 'map-cache-network',
       scenario: scenario.name,
       offlineGridPresent,
       message,
       expectedFailureMessage: scenario.expected,
-      falseSuccess: message.startsWith('Offline cache ready:'),
+      falseSuccess,
     });
     await mapContext.close();
   }
