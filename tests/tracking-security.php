@@ -180,7 +180,7 @@ trackingSecurityAssert(
 
 // Issued historical tickets remain readable by policy, but closed tickets cannot accept writes.
 $closedCustomer = $makeCustomer('5678');
-$closedTicket = $makeTicket('CLOSED', $activeBranch, $closedCustomer, 'ISSUED', 'CLOSED', 'C1D2E');
+$closedTicket = $makeTicket('CLOSED', $activeBranch, $closedCustomer, 'ISSUED', 'CLOSED', 'C1D2E', '5678');
 $closedDevice = $makeDevice($closedTicket, 'CLOSED', 'COMPLETED');
 $closedLookup = $pdo->prepare(
     'SELECT t.ticket_id, t.record_stage, t.case_state, t.portal_code, t.portal_pin_hash, b.is_active
@@ -239,11 +239,11 @@ trackingSecurityAssert(
 
 // Draft tickets and issued tickets at inactive branches must never be disclosed.
 $draftCustomer = $makeCustomer('1111');
-$draftTicket = $makeTicket('DRAFT', $activeBranch, $draftCustomer, 'DRAFT', 'OPEN', 'D4E5F');
+$draftTicket = $makeTicket('DRAFT', $activeBranch, $draftCustomer, 'DRAFT', 'OPEN', 'D4E5F', '1111');
 trackingSecurityAssert(publicRepair($pdo, 'd4e5f', '1111') === null, 'Draft ticket was exposed by public tracking.');
 
 $inactiveCustomer = $makeCustomer('2222');
-$inactiveTicket = $makeTicket('INACTIVE', $inactiveBranch, $inactiveCustomer, 'ISSUED', 'OPEN', 'E5F6A');
+$inactiveTicket = $makeTicket('INACTIVE', $inactiveBranch, $inactiveCustomer, 'ISSUED', 'OPEN', 'E5F6A', '2222');
 trackingSecurityAssert(publicRepair($pdo, 'e5f6a', '2222') === null, 'Inactive-branch ticket was exposed by public tracking.');
 trackingSecurityExpectRefusal(
     fn() => customerInteractionCreate(
@@ -255,7 +255,7 @@ trackingSecurityExpectRefusal(
 
 // Quote expiry and stale revisions must roll back every business-side effect.
 $expiredCustomer = $makeCustomer('3333');
-$expiredTicket = $makeTicket('EXPIRED', $activeBranch, $expiredCustomer, 'ISSUED', 'OPEN', 'B2C3D');
+$expiredTicket = $makeTicket('EXPIRED', $activeBranch, $expiredCustomer, 'ISSUED', 'OPEN', 'B2C3D', '3333');
 $expiredDevice = $makeDevice($expiredTicket, 'EXPIRED');
 $expiredQuote = $makeQuote($expiredDevice, 1, $userId, 'AWAITING_CUSTOMER', '-1 hour');
 $before = [
@@ -292,7 +292,7 @@ trackingSecurityAssert(
 
 // A valid decision is recorded exactly once with the expected device-state transition.
 $validCustomer = $makeCustomer('4444');
-$validTicket = $makeTicket('VALID', $activeBranch, $validCustomer, 'ISSUED', 'OPEN', 'C3D4E');
+$validTicket = $makeTicket('VALID', $activeBranch, $validCustomer, 'ISSUED', 'OPEN', 'C3D4E', '4444');
 $validDevice = $makeDevice($validTicket, 'VALID');
 $validQuote = $makeQuote($validDevice, 1, $userId);
 publicDecideQuote($pdo, 'c3d4e', '4444', $validDevice, 1, 'APPROVED', 'Synthetic approval');
