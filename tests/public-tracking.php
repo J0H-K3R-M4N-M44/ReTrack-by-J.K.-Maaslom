@@ -719,6 +719,7 @@ $pendingDecisionQuery->execute([$decisionQuoteId]);
 checkPublic($pendingDecisionQuery->fetchColumn() === 'AWAITING_CUSTOMER',
     'Rejected portal decision changed the estimate');
 
+// Keep the approved short-code/PIN flow and prove inactive-branch denial at the service boundary.
 // An inactive accountable branch must deny both public reads and quote writes.
 // Assert the rejected decision leaves quote, decision and audit records unchanged.
 $branchStateQuery = $pdo->prepare('SELECT is_active FROM branches WHERE branch_id = ?');
