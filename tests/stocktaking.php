@@ -5,6 +5,7 @@ if (PHP_SAPI!=='cli' || !isset($pdo,$staff,$run,$branch)) {
     exit();
 }
 require_once __DIR__ . '/../app/inventory/stocktaking.php';
+require_once __DIR__ . '/checkout-concurrency.php';
 [$manager,$cashier,,$secondManager,$technician]=$staff;
 $admin=insertFixture($pdo,"INSERT INTO users (full_name,email,password_hash,role)
     VALUES (?,?,?,'MANAGER')",['Stocktake first verifier',$run.'-count-admin@example.test','unused']);
