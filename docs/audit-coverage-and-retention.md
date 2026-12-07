@@ -51,7 +51,7 @@ Describe this accurately in the EDP: the system has application audit logging an
 
 ## Verification evidence and remaining work
 
-Existing disposable-database regression: `tests/admin-audit-history.php` exercises supported event categories, branch visibility and privacy exclusions. The browser dialogue suite is separately recorded in the project's CI evidence. These tests do not establish complete event-emission coverage across every mutation service or a production retention policy.
+Existing disposable-database regression: `tests/admin-audit-history.php` exercises supported event categories, branch visibility and privacy exclusions. It passed in [Staff activity isolation run 47848344062](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47848344062) on source SHA `c7a1bf6f5a4795e634357451fa1aaea9ff927ed8`. The same run completed the customer tracking and staff QA regression. The required integrity gate [47848344000](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47848344000) and MVP browser suite [47848344067](https://github.com/J0H-K3R-M4N-Maaslom/actions/runs/47848344067) also passed on that source SHA. These tests do not establish complete event-emission coverage across every mutation service or a production retention policy.
 
 Required follow-up:
 1. Build an emitted-event catalog from every mutation service and compare it with the supported history queries.
