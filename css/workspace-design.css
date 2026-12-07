@@ -1349,3 +1349,24 @@ dialog.rt-modal[open] {
     flex-basis: 100%;
   }
 }
+
+
+/* P1 contrast corrections: staff links remain distinguishable without relying
+   on the warm accent alone, which is too light on pale legacy surfaces. */
+.rt-layout .staff-page a {
+  color: var(--rt-text);
+}
+.rt-layout .staff-page a:not(.secondary-btn):not(.logout-btn) {
+  text-decoration-line: underline;
+  text-decoration-color: currentColor;
+  text-decoration-thickness: .08em;
+  text-underline-offset: .16em;
+}
+
+/* The part-request decision notice is a dark success surface; pair it with
+   an explicit high-contrast foreground instead of inheriting body text. */
+.rt-layout .staff-page .staff-notice {
+  color: #ffffff;
+  background: #25493e;
+  border: 1px solid #25493e;
+}
