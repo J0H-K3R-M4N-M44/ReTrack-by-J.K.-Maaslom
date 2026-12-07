@@ -116,15 +116,23 @@ function sendRepairTrackMail(
     $outboxSaved = false;
     if (isset($record, $outboxFile)) {
         $record['delivery_mode'] = $mode;
-        $written = @file_put_contents(
-            $outboxDir . '/' . $outboxFile,
-            json_encode($record, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
-        );
-        $outboxSaved = $written !== false;
+        $record['delivery_status'] = $providerAccepted
+            ? 'provider_accepted'
+            : ($providerAttempted ? 'provider_failed' : 'outbox_logged');
+        $recordJson = json_encode($record, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        $filePath = $outboxDir . '/' . $outboxFile;
+        $written = @file_put_contents($filePath, $recordJson);
+        $outboxSaved = is_int($written) && $written === strlen($recordJson);
+        if (!$outboxSaved) {
+            @unlink($filePath);
+        }
     }
 
     if (!$outboxSaved) {
         error_log('RepairTrack mail outbox archive write failed.');
+    }
+    if (!$providerAccepted && $providerAttempted && $outboxSaved) {
+        error_log('RepairTrack mail is archived for manual retry; no provider accepted it.');
     }
     $status = $providerAccepted
         ? 'provider_accepted'
