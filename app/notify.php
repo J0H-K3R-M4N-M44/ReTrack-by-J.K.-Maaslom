@@ -15,7 +15,8 @@ function notifyCustomer(
     string $headline,
     string $bodyHtml,
     string $smsText = '',
-): void {
+): array {
+    $results = ['email' => ['ok' => false, 'status' => 'not_attempted'], 'sms' => ['ok' => false, 'status' => 'not_attempted']];
     try {
         $contactsStmt = $pdo->prepare(
             "SELECT contact_type, contact_value, preferred_for_notifications, is_primary
@@ -26,6 +27,12 @@ function notifyCustomer(
         );
         $contactsStmt->execute([$ticketId]);
         $contacts = $contactsStmt->fetchAll();
+        if (!$contacts) {
+            return [
+                'email' => ['ok' => false, 'status' => 'skipped_no_contact'],
+                'sms' => ['ok' => false, 'status' => 'skipped_no_contact'],
+            ];
+        }
 
         $hasPreferred = false;
         foreach ($contacts as $c) {
@@ -42,14 +49,22 @@ function notifyCustomer(
                 continue;
             }
             if ($c['contact_type'] === 'EMAIL' && !$emailSent) {
-                notifyCustomerRepairEmail($pdo, $ticketId, $subject, $headline, $bodyHtml);
+                $results['email'] = notifyCustomerRepairEmail($pdo, $ticketId, $subject, $headline, $bodyHtml);
                 $emailSent = true;
             } elseif ($c['contact_type'] === 'PHONE' && !$smsSent && $smsText !== '') {
-                sendRepairTrackSms((string) $c['contact_value'], $smsText);
+                $results['sms'] = sendRepairTrackSms((string) $c['contact_value'], $smsText);
+                if (empty($results['sms']['ok'])) {
+                    error_log('RepairTrack customer SMS notification failed: ' . (string) ($results['sms']['status'] ?? 'unknown'));
+                }
                 $smsSent = true;
             }
         }
+        return $results;
     } catch (Throwable $error) {
-        error_log('RepairTrack notifyCustomer skipped: ' . $error->getMessage());
+        error_log('RepairTrack notifyCustomer failed: ' . $error->getMessage());
+        return [
+            'email' => ['ok' => false, 'status' => 'failed'],
+            'sms' => ['ok' => false, 'status' => 'failed'],
+        ];
     }
 }
