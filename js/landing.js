@@ -55,7 +55,7 @@
   window.addEventListener('scroll', updateProgress, { passive: true });
   updateProgress();
 
-  // In-page modals on the landing page (safe DOM construction, no innerHTML sinks)
+  // In-page modals on the landing page (safe DOM construction with explicit nodes)
   const pubModal = document.createElement('dialog');
   pubModal.className = 'rt-pub-modal';
   const pubHead = document.createElement('div');
