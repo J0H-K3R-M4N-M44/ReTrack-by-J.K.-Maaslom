@@ -182,9 +182,26 @@ trackingSecurityAssert(
 $closedCustomer = $makeCustomer('5678');
 $closedTicket = $makeTicket('CLOSED', $activeBranch, $closedCustomer, 'ISSUED', 'CLOSED', 'C1D2E');
 $closedDevice = $makeDevice($closedTicket, 'CLOSED', 'COMPLETED');
+$closedLookup = $pdo->prepare(
+    'SELECT t.ticket_id, t.record_stage, t.case_state, t.portal_code, t.portal_pin_hash, b.is_active
+     FROM repair_tickets t JOIN branches b ON b.branch_id = t.accountable_branch_id
+     WHERE t.portal_code = ?',
+);
+$closedLookup->execute(['C1D2E']);
+$closedRecord = $closedLookup->fetch();
+$closedReadable = publicRepair($pdo, 'c1d2e', '5678');
 trackingSecurityAssert(
-    is_array(publicRepair($pdo, 'c1d2e', '5678')),
-    'Closed issued tickets should remain readable as historical tracking records.',
+    is_array($closedReadable),
+    'Closed issued ticket lookup failed; fixture=' . json_encode([
+        'record' => $closedRecord ? [
+            'ticket_id' => $closedRecord['ticket_id'],
+            'record_stage' => $closedRecord['record_stage'],
+            'case_state' => $closedRecord['case_state'],
+            'portal_code' => $closedRecord['portal_code'],
+            'branch_active' => $closedRecord['is_active'],
+            'pin_matches' => password_verify('5678', (string) $closedRecord['portal_pin_hash']),
+        ] : null,
+    ], JSON_THROW_ON_ERROR),
 );
 $threadsBefore = trackingSecurityCount(
     $pdo,
