@@ -1,9 +1,10 @@
 # Public tracking credential and privacy review
 
 **Review branch:** `integrity-review-2026-12-04`  
-**Reviewed source SHA:** `60bf0368fd4b1b04dadb56c5a78f3bbbeffbca8c`  
+**Reviewed test SHA:** `05eb214193bd7c34bc281bfb711d700d6a916f81`  
+**Source baseline:** `60bf0368fd4b1b04dadb56c5a78f3bbbeffbca8c`  
 **Source review:** 2026-12-07  
-**Status:** PARTIAL — source review and disposable-database regressions pass on the reviewed SHA; controller/session and deployed-host verification remain open.
+**Status:** PARTIAL — disposable-database, browser-session revocation and public-controller CSRF regressions pass; inactive-branch HTTP, limiter concurrency/reset/failure and deployed-host verification remain open.
 
 ## Approved credential model
 
@@ -41,24 +42,24 @@ The required CI workflow ran `tests/tracking-security.php` against an isolated `
 - Replacement code format and difference from the old code, rejection of the old code through `publicRepair()`, acceptance of the new code, exactly one replacement audit event, and absence of the usable new code from that audit record.
 - Limiter boundary behavior: five attempts for one code identity are accepted and attempt six is rejected; twenty attempts for one IP identity are accepted and attempt twenty-one is rejected.
 - A source-order contract that checks CSRF validation occurs before public POST action dispatch, and that expected action names and no-store/no-referrer headers are present.
-
-These are real disposable-database function/service tests for the cases above, not merely source inspection. However, the CSRF assertion is static source ordering, not a forged HTTP request. The old-code check calls `publicRepair()` directly; it does not prove that an already-open browser session is invalidated through the full HTTP controller after replacement.
+- The browser workflow also creates an authenticated customer session, replaces the tracking credential through the staff UI, reloads the pre-existing customer session and asserts the customer is returned to the code-entry form. This verifies revocation through the actual HTTP controller and browser session.
+- Added HTTP browser coverage posts both missing and invalid CSRF tokens for all six public POST actions (`close`, `approve_quote`, `decline_quote`, `create_interaction`, `reply_interaction`, `withdraw_interaction`) and requires HTTP 403 for each. The test then reloads the customer page and verifies the authenticated session remains intact.
 
 ## Exact-SHA CI evidence
 
-Both workflows below completed successfully on `60bf0368fd4b1b04dadb56c5a78f3bbbeffbca8c`:
+Both workflows below completed successfully on `05eb214193bd7c34bc281bfb711d700d6a916f81`:
 
-- [RepairTrack required CI integrity gate — 47790948967](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47790948967): all five jobs passed, including disposable authentication/session/throttle security tests (which invoke `tests/tracking-security.php`), static security contracts, fresh schema, migration regression and backup/restore rehearsal.
-- [Staff activity isolation — 47790948978](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47790948978): all five jobs passed, including public-tracking/customer-interaction database tests and browser workflows.
+- [RepairTrack required CI integrity gate — 47792856268](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47792856268): all five jobs passed, including disposable authentication/session/throttle security tests (which invoke `tests/tracking-security.php`), static security contracts, fresh schema, migration regression and backup/restore rehearsal.
+- [Staff activity isolation — 47792856206](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47792856206): all four jobs passed, including public-tracking/customer-interaction database tests and the browser workflow that exercises public tracking, customer session revocation, and the new six-action CSRF matrix.
 
-CI confirms these tests passed on the exact reviewed SHA. It does not establish actual production host logging, browser history behavior, deployed proxy configuration or online-host operation.
+CI confirms these tests passed on the exact test SHA. It does not establish actual production host logging, browser history behavior, deployed proxy configuration or online-host operation.
 
 ## Remaining verification — do not close this gate yet
 
-- [ ] Exercise the complete HTTP controller: valid login, wrong PIN, unknown code, exhausted limiter, missing/invalid CSRF on each public POST action, and verify response codes and no side effects.
-- [ ] Establish an authenticated browser session, replace the code, then prove that the already-open session is rejected on its next request.
+- [x] Exercise public POST CSRF rejection through the HTTP controller: missing and invalid tokens for all six actions return HTTP 403; the authenticated session remains usable afterward.
+- [x] Establish an authenticated browser session, replace the code through the staff UI, and prove the already-open session is rejected on its next request.
 - [ ] Test inactive-branch denial through fresh HTTP login and an already-open session, not only through the lookup function.
-- [ ] Test limiter fifteen-minute reset, concurrent requests and storage-failure behavior. The current test proves the per-identity count boundary, not all timing/concurrency conditions.
+- [ ] Test limiter fifteen-minute reset and concurrent requests. Current coverage proves five-per-code and twenty-per-IP boundaries, private storage permissions, fail-closed storage setup/cleanup behavior and bounded expired-counter cleanup; it does not yet prove concurrent HTTP contention or a timed 15-minute reset.
 - [ ] Verify quote rejection leaves notification-outbox state unchanged as well as the currently asserted quote, device, decision, event and audit state.
 - [ ] Inspect actual web-server access logs, reverse-proxy logs, analytics and error-reporting configuration to ensure fragments, POST bodies, session values and one-time receipt values are not captured. Source headers alone do not prove host logging configuration.
 - [ ] Human-check the customer flow on localhost and the intended online host.
@@ -67,4 +68,4 @@ CI confirms these tests passed on the exact reviewed SHA. It does not establish 
 
 The file-backed limiter is appropriate only for a single application host with private local storage. Multiple app servers or ephemeral/distributed hosting require a shared atomic limiter. Real proxy, web-server, analytics, log retention, TLS and deployed-host behavior have not been verified here.
 
-**Gate decision:** PARTIAL. Keep the credential design as approved and retain the inactive-branch read correction. Exact-SHA CI and disposable-database tests pass, but do not close the public tracking security gate until the unchecked HTTP/session and host checks have evidence.
+**Gate decision:** PARTIAL — core source, disposable-database, browser-session replacement revocation and public POST CSRF checks are now regression-verified on the exact test SHA. Keep the credential design as approved and retain the inactive-branch read correction. Remaining work is inactive-branch HTTP behavior, full limiter timing/concurrency coverage, notification-outbox no-side-effect assertion, and real-host log/proxy/TLS verification. Do not call this deployment-ready.
