@@ -158,6 +158,16 @@ try {
               decoration: textLink ? getComputedStyle(textLink).textDecorationLine : 'not-applicable',
             };
           })(),
+          staffControlMetrics: (() => {
+            const controls = [...document.querySelectorAll(
+              '.staff-page input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), .staff-page select, .staff-page textarea, .staff-page button, .staff-page .secondary-btn, .staff-page .logout-btn'
+            )].filter(element => element.getClientRects().length);
+            return controls.map(element => ({
+              tag: element.tagName.toLowerCase(),
+              className: typeof element.className === 'string' ? element.className : '',
+              minHeight: Math.round(element.getBoundingClientRect().height),
+            }));
+          })(),
           staffNoticeContrast: (() => {
             let notice = document.querySelector('.staff-page .staff-notice');
             const created = !notice;
@@ -214,6 +224,11 @@ try {
       if (['stocktaking', 'acquisition-costs'].includes(name) && [320, 360].includes(width)) {
         assert.equal(measurement.pageOverflow, false,
           name + ' must not overflow the viewport at ' + width + 'px: ' + JSON.stringify(measurement.offenders));
+      }
+      if (['storage-locations', 'part-requests'].includes(name)) {
+        const undersized = measurement.staffControlMetrics.filter(control => control.minHeight < 44);
+        assert.equal(undersized.length, 0,
+          name + ' visible staff controls must meet the 44px minimum: ' + JSON.stringify(undersized));
       }
       if (['storage-locations', 'part-requests'].includes(name) && measurement.staffLinkContrast) {
         assert(measurement.staffLinkContrast.panelRatio >= 4.5 &&
