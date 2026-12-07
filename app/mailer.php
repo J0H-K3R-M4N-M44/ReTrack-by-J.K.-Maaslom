@@ -55,12 +55,14 @@ function sendRepairTrackMail(
     }
 
     $mode = 'outbox';
-    $delivered = false;
+    $providerAccepted = false;
+    $providerAttempted = false;
 
     $phpmailerAutoload = __DIR__ . '/../vendor/autoload.php';
     $mailHost = trim((string) ($cfg['mail_host'] ?? ''));
     $mailPort = (int) ($cfg['mail_port'] ?? 0);
     if ($mailHost !== '' && $mailPort > 0 && is_file($phpmailerAutoload)) {
+        $providerAttempted = true;
         try {
             require_once $phpmailerAutoload;
             if (class_exists('PHPMailer\\PHPMailer\\PHPMailer')) {
@@ -90,14 +92,15 @@ function sendRepairTrackMail(
                 $mail->AltBody = $plain;
                 $mail->send();
                 $mode = 'smtp';
-                $delivered = true;
+                $providerAccepted = true;
             }
         } catch (Throwable $error) {
             error_log('RepairTrack SMTP mail fallback to outbox: ' . $error->getMessage());
         }
     }
 
-    if (!$delivered && $fromEmail !== 'no-reply@example.com' && $fromEmail !== 'no-reply@repairtrack.local') {
+    if (!$providerAccepted && $fromEmail !== 'no-reply@example.com' && $fromEmail !== 'no-reply@repairtrack.local') {
+        $providerAttempted = true;
         $headers = [
             'From' => $fromEmail,
             'MIME-Version' => '1.0',
@@ -106,7 +109,7 @@ function sendRepairTrackMail(
         ];
         if (@mail($toEmail, $subject, $htmlBody, $headers)) {
             $mode = 'php_mail';
-            $delivered = true;
+            $providerAccepted = true;
         }
     }
 
@@ -120,7 +123,23 @@ function sendRepairTrackMail(
         $outboxSaved = $written !== false;
     }
 
-    return ['ok' => ($delivered || $outboxSaved), 'mode' => $mode, 'delivered' => $delivered, 'outbox_saved' => $outboxSaved, 'outbox_file' => $outboxFile];
+    if (!$outboxSaved) {
+        error_log('RepairTrack mail outbox archive write failed.');
+    }
+    $status = $providerAccepted
+        ? 'provider_accepted'
+        : ($outboxSaved && $providerAttempted ? 'queued_for_manual_retry' : ($outboxSaved ? 'outbox_logged' : 'failed'));
+    return [
+        'ok' => ($providerAccepted || $outboxSaved),
+        'mode' => $mode,
+        'status' => $status,
+        'provider_accepted' => $providerAccepted,
+        // SMTP acceptance / PHP mail() success does not prove recipient delivery.
+        'delivered' => false,
+        'outbox_saved' => $outboxSaved,
+        'retry_required' => (!$providerAccepted && $outboxSaved && $providerAttempted),
+        'outbox_file' => $outboxSaved ? $outboxFile : null,
+    ];
 }
 
 /**
