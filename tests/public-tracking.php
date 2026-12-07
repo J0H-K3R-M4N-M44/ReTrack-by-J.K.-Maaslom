@@ -237,8 +237,7 @@ foreach ($filtered['page']['rows'] as $row) {
     checkPublic($row['repair_status'] === 'DIAGNOSING', 'Status filter ignored');
 }
 checkPublic(consoleStatusFilter(['status' => ['bad']]) === '', 'Malformed filter accepted');
-$url = consolePageUrl(
-    ['q' => 'Laptop', 'status' => 'DIAGNOSING', 'page' => '2'],
+$url = consolePageUrl(    ['q' => 'Laptop', 'status' => 'DIAGNOSING', 'page' => '2'],
     'draft_page',
     2,
     'drafts',
@@ -477,8 +476,7 @@ $longPublicMessage = str_repeat(
 $insertSecondDevice = $pdo->prepare(
     "INSERT INTO ticket_devices (
         ticket_id, child_sequence, item_code, device_type_snapshot, make_snapshot,
-        model_snapshot, alternative_identifiers, reported_symptoms, condition_notes,
-        accessory_checklist_completed, repair_status, public_summary, custody_state
+        model_snapshot, alternative_identifiers, reported_symptoms, condition_notes,        accessory_checklist_completed, repair_status, public_summary, custody_state
     ) VALUES (?, ?, ?, 'Laptop', 'RepairTrack Test', 'Second portal device',
         'SYNTHETIC-PORTAL-DEVICE', 'Illustrative reported symptom',
         'Synthetic condition notes', 1, 'AWAITING_PARTS', ?, 'AT_LOCATION')",
@@ -718,6 +716,40 @@ $pendingDecisionQuery = $pdo->prepare(
 $pendingDecisionQuery->execute([$decisionQuoteId]);
 checkPublic($pendingDecisionQuery->fetchColumn() === 'AWAITING_CUSTOMER',
     'Rejected portal decision changed the estimate');
+
+// An inactive accountable branch must deny both public reads and quote writes.
+// Assert the rejected decision leaves quote, decision and audit records unchanged.
+$branchStateQuery = $pdo->prepare('SELECT is_active FROM branches WHERE branch_id = ?');
+$branchStateQuery->execute([$mapBranchId]);
+$originalBranchActive = (int) $branchStateQuery->fetchColumn();
+$decisionCountQuery = $pdo->prepare('SELECT COUNT(*) FROM repair_quote_decisions WHERE quote_id = ?');
+$decisionCountQuery->execute([$decisionQuoteId]);
+$decisionCountBeforeInactive = (int) $decisionCountQuery->fetchColumn();
+$quoteAuditCountQuery = $pdo->prepare(
+    "SELECT COUNT(*) FROM audit_events WHERE entity_type = 'repair_quote'
+     AND entity_id = ? AND action IN ('QUOTE_CUSTOMER_APPROVED', 'QUOTE_CUSTOMER_DECLINED')",
+);
+$quoteAuditCountQuery->execute([$decisionQuoteId]);
+$auditCountBeforeInactive = (int) $quoteAuditCountQuery->fetchColumn();
+$pdo->prepare('UPDATE branches SET is_active = 0 WHERE branch_id = ?')->execute([$mapBranchId]);
+checkPublic(publicRepair($pdo, $shortCode, $portalPin) === null,
+    'Inactive accountable branch still exposes customer tracking');
+rejectPublic(
+    fn() => publicDecideQuote(
+        $pdo, $shortCode, $portalPin, $decisionDeviceId, 1, 'APPROVED',
+    ),
+);
+$pendingDecisionQuery->execute([$decisionQuoteId]);
+checkPublic($pendingDecisionQuery->fetchColumn() === 'AWAITING_CUSTOMER',
+    'Inactive-branch quote decision changed the estimate');
+$decisionCountQuery->execute([$decisionQuoteId]);
+checkPublic((int) $decisionCountQuery->fetchColumn() === $decisionCountBeforeInactive,
+    'Inactive-branch quote decision created a decision record');
+$quoteAuditCountQuery->execute([$decisionQuoteId]);
+checkPublic((int) $quoteAuditCountQuery->fetchColumn() === $auditCountBeforeInactive,
+    'Inactive-branch quote decision emitted an audit event');
+$pdo->prepare('UPDATE branches SET is_active = ? WHERE branch_id = ?')
+    ->execute([$originalBranchActive, $mapBranchId]);
 
 $historyView = consoleDevices($pdo, $manager, ['view' => 'history', 'q' => $historyItemCode]);
 checkPublic(
