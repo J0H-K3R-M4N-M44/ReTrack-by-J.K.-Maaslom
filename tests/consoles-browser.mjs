@@ -14,6 +14,7 @@ async function staff(role) {
   const context = await browser.newContext({
     javaScriptEnabled: false,
     viewport: { width: 1440, height: 1000 },
+    reducedMotion: 'reduce',
   });
   await context.route('**/*', (r) =>
     r.request().url().startsWith(url) ? r.continue() : r.abort()
