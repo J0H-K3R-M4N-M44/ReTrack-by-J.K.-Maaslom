@@ -14,7 +14,7 @@ function publicRepair(PDO $pdo, string $token, string $pin = '', string $history
     }
     $lookup = $shortCode ? 't.portal_code = ?' : 't.tracking_token_hash = ?';
     $query = $pdo->prepare("SELECT t.ticket_id, t.ticket_code, t.case_state, t.portal_pin_hash, b.branch_name, b.phone
-        FROM repair_tickets t JOIN branches b ON b.branch_id = t.accountable_branch_id
+        FROM repair_tickets t JOIN branches b ON b.branch_id = t.accountable_branch_id AND b.is_active = 1
         WHERE $lookup AND t.record_stage = 'ISSUED' LIMIT 1");
     $query->execute([$shortCode ? strtoupper($token) : hash('sha256', strtolower($token))]);
     $repair = $query->fetch();
