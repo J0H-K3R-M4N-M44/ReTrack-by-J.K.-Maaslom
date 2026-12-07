@@ -175,6 +175,30 @@ try {
   await visitor.getByRole('button', { name: 'View repair' }).click();
   assert(await visitor.getByRole('heading', { name: 'Your repair update' }).isVisible());
   assert((await visitor.locator('.public-estimate').first().innerText()).includes('99.00'));
+
+  // Exercise every customer-facing POST action through the real HTTP controller.
+  // Both absent and invalid CSRF tokens must be rejected before dispatch or mutation.
+  const publicPostCases = [
+    { action: 'close' },
+    { action: 'approve_quote', device_id: '1', quote_version: '1' },
+    { action: 'decline_quote', device_id: '1', quote_version: '1' },
+    { action: 'create_interaction', device_id: '1', interaction_type: 'CONVERSATION', subject: 'CSRF sentinel', message: 'Must not be stored.' },
+    { action: 'reply_interaction', device_id: '1', thread_id: '1', message: 'Must not be stored.' },
+    { action: 'withdraw_interaction', device_id: '1', thread_id: '1' },
+  ];
+  for (const actionForm of publicPostCases) {
+    for (const csrfValue of [undefined, 'invalid']) {
+      const form = { ...actionForm };
+      if (csrfValue !== undefined) form.csrf_token = csrfValue;
+      const response = await nojs.request.post(url + '/track.php', { form });
+      assert.equal(response.status(), 403,
+        'Public action ' + actionForm.action + ' accepted ' + (csrfValue === undefined ? 'a missing' : 'an invalid') + ' CSRF token');
+    }
+  }
+  await visitor.reload();
+  assert(await visitor.getByRole('heading', { name: 'Your repair update' }).isVisible(),
+    'Rejected CSRF requests must not clear the authenticated customer session');
+
   await page.goto(url + '/admin/login.php');
   await page.locator('[name=email]').fill('manager.console@example.test');
   await page.locator('[name=password]').fill(['ConsoleDemo', '2026!'].join(''));
