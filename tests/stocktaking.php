@@ -31,6 +31,7 @@ foreach ([['-ST-A','Physical SSD',5,1],['-ST-B','Physical battery',4,1],
 }
 [$a,$b,$c]=$parts;
 $period=gmdate('Y-m');
+$opening='Scheduled full monthly count of all branch shelves and inactive catalog stock.';
 
 // Concurrent open requests on an otherwise idle branch must serialize on its
 // shelf rows: exactly one monthly session may be created.
@@ -63,7 +64,6 @@ expectResult((int)stockRun($pdo,"SELECT COUNT(*) FROM inventory_stocktakes
     'Concurrent stocktake opening left duplicate active sessions.');
 
 $note='Physically counted all usable units, checked location and excluded quarantine.';
-$opening='Scheduled full monthly count of all branch shelves and inactive catalog stock.';
 $submitNote='All recorded physical counts submitted to independent source branch Branch Manager.';
 $reviewNote='Independently checked signed count evidence and current shelf movement IDs.';
 $paymentStart=(int)stockRun($pdo,'SELECT COUNT(*) FROM repair_bill_payments',[])->fetchColumn();
