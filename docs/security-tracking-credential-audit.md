@@ -1,8 +1,8 @@
 # Customer tracking credential and privacy audit
 
 **Branch:** `integrity-review-2026-12-04`  
-**Reviewed commit:** `aa23bf6ef17a103717e88be042e0a032916848a1`  
-**Status:** PARTIAL SOURCE REVIEW — runtime authorization and privacy verification remain open.
+**Latest reviewed PR head:** `f7c38419fced345f8637fc4495f58a989b847e89` (2026-12-07)  
+**Status:** SOURCE REVIEW + TRACKING DB REGRESSION CI VERIFIED ON EXACT HEAD; HTTP/session and host verification remain open.
 
 ## Owner-approved design constraint
 
@@ -26,7 +26,7 @@ Retain the five-character hexadecimal portal code and four-digit PIN derived fro
 - Public read access checks `record_stage = 'ISSUED'` and active branch, but does not require `case_state = 'OPEN'`. Closed issued tickets may remain readable as historical tracking. Quote decisions explicitly require an open ticket; customer interaction services still need action-by-action runtime verification for closed-ticket behavior.
 - Source inspection does not prove that reverse proxies, web-server access logs, analytics, browser extensions, session storage configuration or host monitoring never capture credentials. The QR fragment reduces ordinary HTTP request/referrer exposure, but does not prove universal absence from client-side history or screenshots.
 - No automatic expiry of the issued credential itself was established in this review. Access is revoked by replacement or by the ticket/branch no longer meeting the lookup conditions.
-- No end-to-end disposable-database/browser test was run in this review for old-code rejection, active-session revocation, inactive branch/ticket behavior, CSRF denial, or quote-expiry denial.
+- The exact-head CI run now executes `tests/tracking-security.php` against an isolated disposable database. It verifies old-code rejection/new-code acceptance, inactive-branch lookup denial, closed-ticket interaction denial with before/after thread/message counts, quote-expiry and stale-revision rollback, limiter thresholds, and a valid quote decision. The suite's CSRF assertion is a source-order contract, not an HTTP request test. It does not simulate an already-authenticated browser session after replacement.
 
 ## Required runtime verification
 
@@ -43,14 +43,21 @@ For denied requests, assert no prohibited business side effects. Record any inte
 
 ## CI evidence
 
-Required Integrity CI run `47788679192` completed successfully on the reviewed commit. Its five jobs passed, including the existing disposable authentication/session/throttle suite, static route/CSRF contracts, migration regression, fresh schema and synthetic backup/restore rehearsal. This is useful regression evidence, but the workflow's security job runs the existing authentication, limiter-storage and session-cookie tests; it does not establish the tracking-specific runtime cases listed above.
+Required Integrity CI run `47793158509` completed successfully on the exact latest PR head `f7c38419fced345f8637fc4495f58a989b847e89` (push event). Its five jobs passed: static/security contracts, disposable authentication/session/throttle tests, migration regression, fresh schema/constraints and synthetic backup/restore. The security job log explicitly shows `php tests/tracking-security.php` and the PASS line for public tracking privacy, issued/active scope, quote expiry/staleness, rollback, credential replacement, limiter bounds and CSRF controller ordering. Earlier CI run `47788679192` remains historical evidence only. This is useful regression evidence, but the workflow's security job runs the existing authentication, limiter-storage and session-cookie tests; it does not establish the tracking-specific runtime cases listed above.
 
 ## Gate status
 
 - [x] Source review of short-code generation, PIN derivation/storage, replacement transaction, session revalidation, active-branch lookup, quote expiry checks, CSRF ordering, limiter configuration and credential handling in audit events/log messages.
 - [x] Exact reviewed commit's required CI run completed successfully.
-- [ ] Tracking-specific dynamic tests for replacement revocation, old-session invalidation, inactive branch/ticket behavior, every public POST action and quote expiry.
+- [x] Disposable-DB tracking regressions on exact head for old-code rejection/new-code acceptance, inactive-branch lookup denial, closed-ticket interaction denial, quote expiry/staleness rollback, valid quote mutation and limiter thresholds.
+- [ ] Browser-session invalidation after credential replacement; the current test verifies old-code rejection but does not preserve and replay a pre-existing session.
+- [ ] HTTP-level invalid-CSRF tests for each public POST action and before/after mutation assertions; current coverage checks controller source ordering only.
 - [ ] Log/referrer/QR leakage verification on the target host and browser.
 - [ ] Multi-node limiter architecture decision before any multi-node deployment.
 
 **Do not close this gate based on source inspection or general CI alone.**
+
+
+## Exact-head CI update — 2026-12-07
+
+The current draft PR head is `f7c38419fced345f8637fc4495f58a989b847e89` (PR #66 remains open and draft). Required Integrity CI run [47793158509](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47793158509) completed successfully on that exact SHA. The disposable security job ran `tests/tracking-security.php`; its log includes the explicit PASS result for tracking privacy, issued/active scope, quote expiry/staleness, mutation rollback, credential replacement, limiter bounds and CSRF source-order contract. This does not prove browser-session revocation, HTTP-level CSRF rejection, reverse-proxy logging behavior or production-host configuration.
