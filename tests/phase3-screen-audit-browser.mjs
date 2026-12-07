@@ -122,8 +122,13 @@ try {
             };
           })(),
           staffLinkContrast: (() => {
-            const link = document.querySelector('.staff-page a');
-            if (!link) return null;
+            const links = [...document.querySelectorAll('.staff-page a')];
+            if (!links.length) return null;
+            // Button-like navigation links intentionally have no underline;
+            // test the non-color cue only when the screen has a text link.
+            const textLink = links.find(link =>
+              !link.matches('.secondary-btn, .logout-btn, .primary-btn, [role="button"]'));
+            const link = textLink || links[0];
             const style = getComputedStyle(link);
             const channels = value => (value.match(/[0-9.]+/g) || []).slice(0, 3).map(Number);
             const luminance = value => {
@@ -145,7 +150,13 @@ try {
               const a = luminance(foreground), b = luminance(rgb(background));
               return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
             };
-            return { color: foreground, panelRatio: contrast(panel), softRatio: contrast(soft), decoration: style.textDecorationLine };
+            return {
+              color: foreground,
+              panelRatio: contrast(panel),
+              softRatio: contrast(soft),
+              hasTextLink: Boolean(textLink),
+              decoration: textLink ? getComputedStyle(textLink).textDecorationLine : 'not-applicable',
+            };
           })(),
           staffNoticeContrast: (() => {
             let notice = document.querySelector('.staff-page .staff-notice');
