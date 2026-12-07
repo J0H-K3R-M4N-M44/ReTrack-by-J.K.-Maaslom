@@ -17,7 +17,7 @@ function sendRepairTrackMail(
 ): array {
     $toEmail = trim($toEmail);
     if (!filter_var($toEmail, FILTER_VALIDATE_EMAIL)) {
-        return ['ok' => false, 'mode' => 'invalid_email', 'outbox_file' => null];
+        return ['ok' => false, 'mode' => 'invalid_email', 'status' => 'invalid_email', 'provider_accepted' => false, 'delivered' => false, 'outbox_saved' => false, 'retry_required' => false, 'outbox_file' => null];
     }
 
     $cfg = [];
