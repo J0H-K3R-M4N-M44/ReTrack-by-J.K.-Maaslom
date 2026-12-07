@@ -1,7 +1,6 @@
 // CI trigger: exercise custom Leaflet pin DOM assertions.
 // Branch map regression validates the custom RepairTrack Leaflet pin DOM, not debug globals.
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import { chromium } from 'playwright-core';
 
 const origin = process.env.REPAIRTRACK_TEST_URL;
@@ -12,7 +11,7 @@ const browser = await chromium.launch({
   env: { ...process.env, LD_LIBRARY_PATH: process.cwd() + '/qa' },
 });
 try {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 960 } });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 960 }, reducedMotion: 'reduce' });
   await context.route('**/*', async (route) => {
     const url = route.request().url();
     if (url.startsWith(origin)) return route.continue();
@@ -23,10 +22,8 @@ try {
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(origin + '/admin/login.php');
   await page.locator('[name=email]').fill('admin@example.test');
-  const demoGuide = fs.readFileSync(new URL('../docs/database-demo.md', import.meta.url), 'utf8');
-  const demoPassword = demoGuide.match(/- Password: `([^`]+)`/)?.[1];
-  assert(demoPassword, 'Documented demo administrator password is missing');
-  await page.locator('[name=password]').fill(demoPassword);
+  // Keep this aligned with the disposable demo seed fixture.
+  await page.locator('[name=password]').fill('DemoRepair2026!');
   await page.getByRole('button', { name: 'Login', exact: true }).click();
   await page.waitForURL('**/dashboard.php', { timeout: 10000 }).catch(async () => {
     const message = await page.locator('[role=alert]').textContent().catch(() => 'No login message displayed');
