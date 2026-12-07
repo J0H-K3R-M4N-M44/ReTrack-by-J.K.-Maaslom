@@ -237,8 +237,8 @@ foreach ($filtered['page']['rows'] as $row) {
     checkPublic($row['repair_status'] === 'DIAGNOSING', 'Status filter ignored');
 }
 checkPublic(consoleStatusFilter(['status' => ['bad']]) === '', 'Malformed filter accepted');
-$url = consolePageUrl(    ['q' => 'Laptop', 'status' => 'DIAGNOSING', 'page' => '2'],
-    'draft_page',
+$url = consolePageUrl(
+    ['q' => 'Laptop', 'status' => 'DIAGNOSING', 'page' => '2'],    'draft_page',
     2,
     'drafts',
 );
@@ -476,9 +476,9 @@ $longPublicMessage = str_repeat(
 $insertSecondDevice = $pdo->prepare(
     "INSERT INTO ticket_devices (
         ticket_id, child_sequence, item_code, device_type_snapshot, make_snapshot,
-        model_snapshot, alternative_identifiers, reported_symptoms, condition_notes,        accessory_checklist_completed, repair_status, public_summary, custody_state
-    ) VALUES (?, ?, ?, 'Laptop', 'RepairTrack Test', 'Second portal device',
-        'SYNTHETIC-PORTAL-DEVICE', 'Illustrative reported symptom',
+        model_snapshot, alternative_identifiers, reported_symptoms, condition_notes,
+        accessory_checklist_completed, repair_status, public_summary, custody_state
+    ) VALUES (?, ?, ?, 'Laptop', 'RepairTrack Test', 'Second portal device',        'SYNTHETIC-PORTAL-DEVICE', 'Illustrative reported symptom',
         'Synthetic condition notes', 1, 'AWAITING_PARTS', ?, 'AT_LOCATION')",
 );
 $insertSecondDevice->execute([$ticketId, $secondSequence, $secondItemCode, $longPublicMessage]);
