@@ -24,8 +24,10 @@ function sendRepairTrackSms(string $phone, string $message): array
     $driver = (string) ($cfg['sms_driver'] ?? 'mock');
     $apiKey = trim((string) ($cfg['sms_api_key'] ?? ''));
     $sender = trim((string) ($cfg['sms_sender_name'] ?? 'SEMAPHORE'));
-    $mode = 'mock';
-    $delivered = false;
+    $mode = $driver === 'mock' ? 'mock' : 'semaphore';
+    $providerAccepted = false;
+    $providerStatus = null;
+    $providerError = null;
 
     if ($driver === 'semaphore' && $apiKey !== '') {
         $payload = http_build_query([
@@ -38,11 +40,18 @@ function sendRepairTrackSms(string $phone, string $message): array
         $resp = @file_get_contents('https://api.semaphore.co/api/v4/messages?' . $payload, false, $ctx);
         if (is_string($resp)) {
             $json = json_decode($resp, true);
-            if (isset($json[0]['status']) && in_array($json[0]['status'], ['Queued', 'Sent'], true)) {
-                $mode = 'semaphore';
-                $delivered = true;
+            $providerStatus = is_array($json) && isset($json[0]['status'])
+                ? (string) $json[0]['status'] : null;
+            if (in_array($providerStatus, ['Queued', 'Sent'], true)) {
+                $providerAccepted = true;
+            } else {
+                $providerError = 'Semaphore did not accept the message.';
             }
+        } else {
+            $providerError = 'Semaphore request failed or timed out.';
         }
+    } elseif ($driver !== 'mock') {
+        $providerError = 'SMS provider is selected but its API key is missing or invalid.';
     }
 
     $outboxDir = __DIR__ . '/../storage/sms_outbox';
@@ -57,7 +66,9 @@ function sendRepairTrackSms(string $phone, string $message): array
                     'created_at_utc' => gmdate('Y-m-d H:i:s'),
                     'to_phone' => $clean,
                     'message' => $message,
-                    'delivery_mode' => $mode,
+                    'delivery_mode' => $providerAccepted ? 'semaphore_accepted' : ($driver === 'mock' ? 'mock' : 'semaphore_failed'),
+                    'provider_status' => $providerStatus,
+                    'provider_error' => $providerError,
                 ],
                 JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR,
             ),
@@ -65,7 +76,21 @@ function sendRepairTrackSms(string $phone, string $message): array
         $outboxSaved = $written !== false;
     }
 
-    $providerFailed = ($driver === 'semaphore' && $apiKey !== '' && !$delivered);
-    $status = $delivered ? 'sent' : ($providerFailed ? 'failed' : ($outboxSaved ? 'mock_logged' : 'failed'));
-    return ['ok' => ($delivered || ($outboxSaved && !$providerFailed)), 'mode' => $mode, 'status' => $status, 'delivered' => $delivered, 'outbox_saved' => $outboxSaved];
+    $mockLogged = ($driver === 'mock' && $outboxSaved);
+    $status = $providerAccepted ? 'provider_accepted' : ($mockLogged ? 'mock_logged' : 'failed');
+    if (!$outboxSaved) {
+        error_log('RepairTrack SMS outbox write failed.');
+    }
+    return [
+        'ok' => ($providerAccepted || $mockLogged),
+        'mode' => $mode,
+        'status' => $status,
+        'provider_accepted' => $providerAccepted,
+        // Semaphore Queued/Sent confirms gateway acceptance, not handset delivery.
+        'delivered' => false,
+        'provider_status' => $providerStatus,
+        'error' => $providerError,
+        'outbox_saved' => $outboxSaved,
+        'retry_required' => (!$providerAccepted && $outboxSaved && $driver !== 'mock'),
+    ];
 }
