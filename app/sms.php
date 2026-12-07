@@ -56,24 +56,30 @@ function sendRepairTrackSms(string $phone, string $message): array
 
     $outboxDir = __DIR__ . '/../storage/sms_outbox';
     $outboxSaved = false;
+    $outboxFile = null;
     if (is_dir($outboxDir) || @mkdir($outboxDir, 0755, true)) {
         $id = gmdate('Ymd-His') . '-' . bin2hex(random_bytes(4));
-        $written = @file_put_contents(
-            $outboxDir . '/' . $id . '.json',
-            json_encode(
-                [
-                    'id' => $id,
-                    'created_at_utc' => gmdate('Y-m-d H:i:s'),
-                    'to_phone' => $clean,
-                    'message' => $message,
-                    'delivery_mode' => $providerAccepted ? 'semaphore_accepted' : ($driver === 'mock' ? 'mock' : 'semaphore_failed'),
-                    'provider_status' => $providerStatus,
-                    'provider_error' => $providerError,
-                ],
-                JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR,
-            ),
+        $outboxFile = $id . '.json';
+        $filePath = $outboxDir . '/' . $outboxFile;
+        $recordJson = json_encode(
+            [
+                'id' => $id,
+                'created_at_utc' => gmdate('Y-m-d H:i:s'),
+                'to_phone' => $clean,
+                'message' => $message,
+                'delivery_mode' => $providerAccepted ? 'semaphore_accepted' : ($driver === 'mock' ? 'mock' : 'semaphore_failed'),
+                'delivery_status' => $providerAccepted ? 'provider_accepted' : ($driver === 'mock' ? 'mock_logged' : 'provider_failed'),
+                'provider_status' => $providerStatus,
+                'provider_error' => $providerError,
+            ],
+            JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR,
         );
-        $outboxSaved = $written !== false;
+        $written = @file_put_contents($filePath, $recordJson);
+        $outboxSaved = is_int($written) && $written === strlen($recordJson);
+        if (!$outboxSaved) {
+            @unlink($filePath);
+            $outboxFile = null;
+        }
     }
 
     $mockLogged = ($driver === 'mock' && $outboxSaved);
@@ -91,6 +97,7 @@ function sendRepairTrackSms(string $phone, string $message): array
         'provider_status' => $providerStatus,
         'error' => $providerError,
         'outbox_saved' => $outboxSaved,
+        'outbox_file' => $outboxFile,
         'retry_required' => (!$providerAccepted && $outboxSaved && $driver !== 'mock'),
     ];
 }
