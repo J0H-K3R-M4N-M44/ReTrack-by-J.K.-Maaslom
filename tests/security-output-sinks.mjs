@@ -59,6 +59,10 @@ assert(publicTrackingTemplate.includes("rawurlencode($device['location_latitude'
 assert(publicTrackingTemplate.includes('target="_blank" rel="noopener noreferrer"'),
   'External map directions must encode coordinates and isolate the opener.');
 
+const locationTemplate = fs.readFileSync(path.resolve('views/staff/locations.php'), 'utf8');
+assert(locationTemplate.includes('href="<?= h(accountHome()) ?>"'),
+  'Role-derived workspace navigation URLs must be HTML-attribute escaped.');
+
 const branchTemplate = fs.readFileSync(path.resolve('views/staff/branches.php'), 'utf8');
 assert(branchTemplate.includes("rawurlencode($row['latitude'] . ',' . $row['longitude'])"));
 assert(branchTemplate.includes('target="_blank" rel="noopener noreferrer"'));
