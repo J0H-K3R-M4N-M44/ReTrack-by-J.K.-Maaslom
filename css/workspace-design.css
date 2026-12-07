@@ -1370,3 +1370,28 @@ dialog.rt-modal[open] {
   background: #25493e;
   border: 1px solid #25493e;
 }
+
+/* WP-05 shared control contract for legacy staff screens inside the workspace.
+   Keep server-rendered forms and their existing action semantics unchanged. */
+:root {
+  --rt-radius-card: 16px;
+  --rt-radius-control: 10px;
+  --rt-control-min-height: 44px;
+  --rt-section-gap: 24px;
+}
+.rt-layout .staff-page :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  border-radius: var(--rt-radius-control);
+}
+.rt-layout .staff-page :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea, button, .secondary-btn, .logout-btn) {
+  min-height: var(--rt-control-min-height);
+}
+.rt-layout .staff-page :is(button, .secondary-btn, .logout-btn) {
+  border-radius: var(--rt-radius-control);
+  padding: 10px 14px;
+}
+.rt-layout .staff-page :is(.staff-editor, .staff-directory, .invitation, .dashboard-card) {
+  border-radius: var(--rt-radius-card);
+}
+.rt-layout .staff-page .staff-actions {
+  gap: 10px;
+}
