@@ -28,7 +28,7 @@ async function fill(page) {
       .setInputFiles({ name: name + '.png', mimeType: 'image/png', buffer: pixel });
 }
 try {
-  const context = await browser.newContext({ javaScriptEnabled: false });
+  const context = await browser.newContext({ javaScriptEnabled: false, reducedMotion: 'reduce' });
   await context.route('**/*', (route) =>
     route.request().url().startsWith(url) ? route.continue() : route.abort()
   );
