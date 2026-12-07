@@ -95,14 +95,18 @@
       try {
         const res = await fetch(window.location.href, { credentials: 'same-origin' });
         if (!res.ok) {
-          window.location.href = url;
-          return;
+          throw new Error('Background list refresh failed with HTTP ' + res.status);
         }
         const html = await res.text();
         const doc = new DOMParser().parseFromString(html, 'text/html');
         const fresh = doc.querySelector('#work-list, .rt-bento-grid');
-        if (fresh) target.replaceWith(fresh);
-      } catch {}
+        if (!fresh) {
+          throw new Error('Background list was not present in the refresh response');
+        }
+        target.replaceWith(fresh);
+      } catch {
+        showToast('The change was saved, but the work list could not be refreshed. Reload the page to see the latest updates.');
+      }
     }
 
     function getDrawerFocusable() {
