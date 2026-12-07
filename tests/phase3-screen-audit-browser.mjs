@@ -121,6 +121,62 @@ try {
               })(),
             };
           })(),
+          staffLinkContrast: (() => {
+            const link = document.querySelector('.staff-page a');
+            if (!link) return null;
+            const style = getComputedStyle(link);
+            const channels = value => (value.match(/[0-9.]+/g) || []).slice(0, 3).map(Number);
+            const luminance = value => {
+              const values = channels(value).map(channel => {
+                const normalized = channel / 255;
+                return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+              });
+              return 0.2126 * values[0] + 0.7152 * values[1] + 0.0722 * values[2];
+            };
+            const foreground = style.color;
+            const panel = getComputedStyle(document.documentElement).getPropertyValue('--rt-panel').trim();
+            const soft = getComputedStyle(document.documentElement).getPropertyValue('--rt-soft').trim();
+            const rgb = value => {
+              const match = value.match(/#[0-9a-f]{6}/i);
+              if (match) return 'rgb(' + match[0].slice(1).match(/../g).map(part => parseInt(part, 16)).join(', ') + ')';
+              return value;
+            };
+            const contrast = background => {
+              const a = luminance(foreground), b = luminance(rgb(background));
+              return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+            };
+            return { color: foreground, panelRatio: contrast(panel), softRatio: contrast(soft), decoration: style.textDecorationLine };
+          })(),
+          staffNoticeContrast: (() => {
+            let notice = document.querySelector('.staff-page .staff-notice');
+            const created = !notice;
+            if (!notice) {
+              notice = document.createElement('p');
+              notice.className = 'staff-notice';
+              notice.textContent = 'Synthetic contrast check';
+              document.querySelector('main')?.append(notice);
+            }
+            const style = getComputedStyle(notice);
+            const rgb = value => {
+              const match = value.match(/[0-9.]+/g) || [];
+              return match.slice(0, 3).map(Number);
+            };
+            const luminance = value => {
+              const channels = rgb(value).map(channel => {
+                const normalized = channel / 255;
+                return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+              });
+              return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+            };
+            const foreground = luminance(style.color), background = luminance(style.backgroundColor);
+            const result = {
+              ratio: (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05),
+              color: style.color,
+              backgroundColor: style.backgroundColor,
+            };
+            if (created) notice.remove();
+            return result;
+          })(),
           tableHeaderContrast: (() => {
             const header = document.querySelector('.staff-table thead th');
             if (!header) return null;
@@ -147,6 +203,18 @@ try {
       if (['stocktaking', 'acquisition-costs'].includes(name) && [320, 360].includes(width)) {
         assert.equal(measurement.pageOverflow, false,
           name + ' must not overflow the viewport at ' + width + 'px: ' + JSON.stringify(measurement.offenders));
+      }
+      if (['storage-locations', 'part-requests'].includes(name) && measurement.staffLinkContrast) {
+        assert(measurement.staffLinkContrast.panelRatio >= 4.5 &&
+          measurement.staffLinkContrast.softRatio >= 4.5,
+          name + ' staff links must meet 4.5:1 against workspace panel/soft surfaces: ' +
+          JSON.stringify(measurement.staffLinkContrast));
+        assert.match(measurement.staffLinkContrast.decoration, /underline/,
+          name + ' staff links must retain a non-color visual cue.');
+      }
+      if (name === 'part-requests' && measurement.staffNoticeContrast) {
+        assert(measurement.staffNoticeContrast.ratio >= 4.5,
+          'Part-request success notice must meet 4.5:1: ' + JSON.stringify(measurement.staffNoticeContrast));
       }
       if (name === 'part-requests' && measurement.tableHeaderContrast) {
         assert(measurement.tableHeaderContrast.ratio >= 4.5,
