@@ -121,8 +121,38 @@ try {
               })(),
             };
           })(),
+          tableHeaderContrast: (() => {
+            const header = document.querySelector('.staff-table thead th');
+            if (!header) return null;
+            const rgb = value => (value.match(/[\\d.]+/g) || []).slice(0, 3).map(Number);
+            const luminance = value => {
+              const channels = rgb(value).map(channel => {
+                const normalized = channel / 255;
+                return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+              });
+              return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+            };
+            const style = getComputedStyle(header);
+            const foreground = luminance(style.color);
+            const background = luminance(style.backgroundColor);
+            return {
+              ratio: (Math.max(foreground, background) + 0.05) /
+                (Math.min(foreground, background) + 0.05),
+              color: style.color,
+              backgroundColor: style.backgroundColor,
+            };
+          })(),
         };
       });
+      if (['stocktaking', 'acquisition-costs'].includes(name) && [320, 360].includes(width)) {
+        assert.equal(measurement.pageOverflow, false,
+          name + ' must not overflow the viewport at ' + width + 'px: ' + JSON.stringify(measurement.offenders));
+      }
+      if (name === 'part-requests' && measurement.tableHeaderContrast) {
+        assert(measurement.tableHeaderContrast.ratio >= 4.5,
+          'Part-request table header contrast must meet 4.5:1 for normal text: ' +
+          JSON.stringify(measurement.tableHeaderContrast));
+      }
       entry.widths.push(measurement);
       if (width === 390 || width === 1440) {
         await page.screenshot({ path: outDir + '/' + name + '-' + width + '.png', fullPage: true });
