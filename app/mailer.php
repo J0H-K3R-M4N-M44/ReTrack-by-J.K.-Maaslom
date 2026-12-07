@@ -152,7 +152,7 @@ function notifyCustomerRepairEmail(
     string $subject,
     string $headline,
     string $bodyHtml,
-): void {
+): array {
     try {
         $stmt = $pdo->prepare(
             "SELECT c.full_name, cc.contact_value AS email, t.ticket_code, b.branch_name
@@ -167,7 +167,7 @@ function notifyCustomerRepairEmail(
         $stmt->execute([$ticketId]);
         $row = $stmt->fetch();
         if (!$row || !filter_var($row['email'], FILTER_VALIDATE_EMAIL)) {
-            return;
+            return ['ok' => false, 'status' => 'skipped_no_valid_email'];
         }
         $appUrl = '';
         try {
@@ -183,8 +183,13 @@ function notifyCustomerRepairEmail(
             . '<p style="margin-top:16px;"><a href="' . h($trackLink) . '" style="display:inline-block;padding:10px 16px;background:#a16207;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold;">Open customer tracking</a></p>'
             . '<p style="font-size:12px;color:#5b3215;margin-top:16px;">Ticket reference: ' . h((string) ($row['ticket_code'] ?? '')) . '</p>'
             . '</div>';
-        sendRepairTrackMail((string) $row['email'], (string) $row['full_name'], $subject, $html);
+        $result = sendRepairTrackMail((string) $row['email'], (string) $row['full_name'], $subject, $html);
+        if (empty($result['ok'])) {
+            error_log('RepairTrack customer email notification failed: ' . (string) ($result['status'] ?? 'unknown'));
+        }
+        return $result;
     } catch (Throwable $error) {
-        error_log('RepairTrack customer email notify skipped: ' . $error->getMessage());
+        error_log('RepairTrack customer email notify failed: ' . $error->getMessage());
+        return ['ok' => false, 'status' => 'failed', 'error' => 'Notification dispatch failed.'];
     }
 }
