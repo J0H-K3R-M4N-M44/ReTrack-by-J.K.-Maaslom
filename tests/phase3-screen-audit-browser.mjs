@@ -124,7 +124,7 @@ try {
           tableHeaderContrast: (() => {
             const header = document.querySelector('.staff-table thead th');
             if (!header) return null;
-            const rgb = value => (value.match(/[\\d.]+/g) || []).slice(0, 3).map(Number);
+            const rgb = value => (value.match(/[0-9.]+/g) || []).slice(0, 3).map(Number);
             const luminance = value => {
               const channels = rgb(value).map(channel => {
                 const normalized = channel / 255;
