@@ -83,6 +83,10 @@ try {
   });
   await reassign.scrollIntoViewIfNeeded();
   await screenshot(manager, '12-manager-courier-reassignment-1440.png');
+  // The reassignment controls live inside a native <details> disclosure.
+  // Scrolling its form into view does not open the disclosure.
+  await reassign.locator('summary').click();
+  await reassign.locator('[name=courier_id]').waitFor({ state: 'visible' });
   await reassign.locator('[name=courier_id]').selectOption(String(fixture.other_courier_id));
   await reassign.getByRole('button', { name: 'Reassign before dispatch' }).click();
   await manager.getByRole('status').getByText('Courier assignment updated', { exact: false }).waitFor();
