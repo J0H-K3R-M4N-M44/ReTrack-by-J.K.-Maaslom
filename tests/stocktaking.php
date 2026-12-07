@@ -31,6 +31,37 @@ foreach ([['-ST-A','Physical SSD',5,1],['-ST-B','Physical battery',4,1],
 }
 [$a,$b,$c]=$parts;
 $period=gmdate('Y-m');
+
+// Concurrent open requests on an otherwise idle branch must serialize on its
+// shelf rows: exactly one monthly session may be created.
+$raceBranch=insertFixture($pdo,'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
+    [$run.'-STRACE','Concurrent stocktake branch']);
+$racePart=insertFixture($pdo,'INSERT INTO parts (sku,part_name) VALUES (?,?)',
+    [$run.'-STRACE-PART','Concurrent stocktake fixture part']);
+stockRun($pdo,'INSERT INTO branch_inventory (branch_id,part_id,quantity_on_hand) VALUES (?,?,2)',
+    [$raceBranch,$racePart]);
+$raceManagers=[];
+foreach (['A','B'] as $suffix) {
+    $raceManager=insertFixture($pdo,"INSERT INTO users (full_name,email,password_hash,role)
+        VALUES (?,?,?,'MANAGER')",['Stocktake race manager '.$suffix,
+        $run.'-strace-'.$suffix.'@example.test','unused']);
+    stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
+        [$raceManager,$raceBranch]);
+    $raceManagers[]=['user_id'=>$raceManager,'target_id'=>$raceBranch,
+        'item_id'=>$period,'technician_id'=>json_encode(['reason'=>$opening],JSON_THROW_ON_ERROR)];
+}
+$raceOpenResults=raceCheckout('stocktake-open',$raceManagers,$raceBranch,$period);
+$raceOpenSuccess=array_values(array_filter($raceOpenResults,
+    static fn(string $result): bool => str_starts_with($result,'ok:')));
+$raceOpenRefusal=array_values(array_filter($raceOpenResults,
+    static fn(string $result): bool => str_contains($result,'unfinished')));
+expectResult(count($raceOpenSuccess)===1 && count($raceOpenRefusal)===1,
+    'Concurrent monthly stocktake opens must create exactly one active session: '.
+        implode(' / ',$raceOpenResults));
+expectResult((int)stockRun($pdo,"SELECT COUNT(*) FROM inventory_stocktakes
+    WHERE branch_id=? AND status IN ('OPEN','PENDING')",[$raceBranch])->fetchColumn()===1,
+    'Concurrent stocktake opening left duplicate active sessions.');
+
 $note='Physically counted all usable units, checked location and excluded quarantine.';
 $opening='Scheduled full monthly count of all branch shelves and inactive catalog stock.';
 $submitNote='All recorded physical counts submitted to independent source branch Branch Manager.';
