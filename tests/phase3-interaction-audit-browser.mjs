@@ -102,7 +102,7 @@ try {
       has: refreshPage.locator('button[name="intent"][value="review"]'),
     }).first();
     const technicianSelect = assignmentForm.locator('#technician');
-    const technicianValue = await technicianSelect.locator('option:not([disabled])[value!=""]').first().getAttribute('value');
+    const technicianValue = await technicianSelect.locator('option:not([disabled]):not([value=""])').first().getAttribute('value');
     assert(technicianValue, 'Manager fixture must provide an available technician for drawer mutation regression');
     await technicianSelect.selectOption(technicianValue);
     await assignmentForm.locator('button[name="intent"][value="review"]').click();
