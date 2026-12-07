@@ -129,3 +129,16 @@ The source-level review may be closed as **reviewed with documented limitations*
 5. Deployment operator evidence is attached for any online demo claimed as deployed/verified.
 
 Do not merge PR #66, change branch protection, apply production migrations or deploy without separate explicit approval. Keep the PR draft until the owner makes that decision.
+
+
+## Owner decision addendum — 7 December 2026
+
+The owner has since changed the project acceptance and release direction. See [owner decisions and GUI overhaul record](owner-decisions-and-gui-overhaul-2026-12-07.md).
+
+- Human UAT and human accessibility sessions are waived as immediate project gates. Automated Chrome/Playwright simulations are the substitute regression evidence; they do **not** establish WCAG conformance or human usability. Do not describe the human review as passed.
+- Online deployment is postponed indefinitely. Localhost is the only intended demo target. No online release, production migration, merge or deployment is authorized.
+- Google Chrome is the preferred browser for automated tests via `CHROME_PATH`. This does not change the default browser on the owner's personal device.
+- GUI implementation is authorized for previously approved WP-01 through WP-05 only; WP-06/WP-07 remain deferred.
+- The owner retention decision register is listed in the linked addendum. No retention duration is approved and no destructive audit/evidence purge should be implemented until the owner approves a schedule.
+
+The old closing conditions referring to human UAT or online host verification are superseded by this addendum for the current EDP scope. Their underlying limitations remain disclosed; the deployment decision is indefinite postponement, not a successful deployment verification.
