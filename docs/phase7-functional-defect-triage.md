@@ -1,8 +1,8 @@
 # Step 7 — Functional defect and workflow consistency triage
 
 **Branch:** `integrity-review-2026-12-04`  
-**Reviewed source head:** `af01dc885ec020fcad14a91290aac863aa415bc6`  
-**Status:** SOURCE TRIAGE COMPLETE; FIX AND BROWSER RE-VERIFICATION OPEN
+**Reviewed source head:** `68ca26717b4933507a6b2243c89e4b4ca78ac1c2` (current branch head at this review)  
+**Status:** FD-07-001 SOURCE FIX AND TARGETED REGRESSION PRESENT; BROADER GUI ACCEPTANCE OPEN
 
 ## Scope
 
@@ -10,21 +10,19 @@ This checkpoint focuses on broken page calls, drawer behavior, API failure handl
 
 The existing Phase 3 browser scripts are useful evidence collectors, but their output must be distinguished from enforced acceptance tests. In particular, `tests/phase3-interaction-audit-browser.mjs` logs drawer focus and map-cache outcomes and ends with a diagnostic PASS even when a measured finding is present. A green process exit alone is not proof that every measured property passed.
 
-## Confirmed source defect
+## Previously confirmed defect — FD-07-001
 
-### FD-07-001 — Undefined variable on drawer background refresh failure
+**File:** `js/workspace-drawer.js`, `refreshBackgroundList()`.
 
-**File:** `js/workspace-drawer.js`, `refreshBackgroundList()`, lines 92–106 (reviewed source).
+The earlier review recorded an undefined `url` reference in the background refresh failure branch. The current source no longer navigates using that out-of-scope identifier. It checks the HTTP response, validates that the refreshed list exists, replaces the old list only on a valid response, and catches refresh failures by showing a non-destructive warning:
 
-The function fetches the current page to refresh the background work list. If the HTTP response is not successful, it assigns `window.location.href = url`. The identifier `url` is local to `loadIntoDrawer()` and is not defined in `refreshBackgroundList()`. The resulting ReferenceError is swallowed by the empty catch block.
+> The change was saved, but the work list could not be refreshed. Reload the page to see the latest updates.
 
-**Impact:** after a successful drawer POST, a failed background refresh can leave stale list data without a visible refresh error. This does not prove that the preceding business mutation failed.
+This preserves the distinction between a committed primary mutation and a failed secondary refresh. It does not replay the POST or navigate away.
 
-**Required correction:** remove the invalid cross-scope navigation and give the refresh a deliberate failure outcome. Prefer retaining the current page and showing a non-destructive refresh warning, or explicitly reload the current page if that is the intended UX. Do not replay the mutation.
+**Regression present:** `tests/phase3-interaction-audit-browser.mjs` stubs the background list refresh with HTTP 500 after the device assignment review/save flow. It asserts two intentional POSTs (review and save), exactly one background refresh, the warning, no navigation, and that the drawer remains visible. This is the expected two-step workflow, not duplicate mutation replay.
 
-**Required regression:** stub the background refresh to return HTTP 500 and to abort at network level after a successful drawer POST. Assert that the mutation is submitted exactly once, the drawer remains usable, stale data is not presented as freshly updated, and a clear refresh failure is shown. Also test a successful refresh replaces the target list. Run the test on a local disposable fixture.
-
-**Implementation status:** not changed in this checkpoint. No local runtime or browser test environment was available through the connected repository inspection, so a speculative source edit was not made.
+**Status:** source correction and targeted browser assertion are present. The browser suite ran successfully in the MVP dashboard usability workflow on checkpoint `c7a1bf6f5a4795e634357451fa1aaea9ff927ed8` (run [47848344067](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47848344067)). This is not a claim that every GUI finding or every route has been accepted.
 
 ## Findings reviewed and disposition
 
@@ -32,7 +30,7 @@ The function fetches the current page to refresh the background work list. If th
 |---|---|---|
 | Drawer focus | Current `workspace-drawer.js` focuses the close control on open, traps Tab/Shift+Tab, handles Escape, and restores focus to the trigger | Earlier focus-trap finding is not confirmed against this source revision; keep browser verification open |
 | Drawer network errors | Non-2xx fetch responses throw and fall back to the requested full page | Good failure path by source; browser tests must verify it for 401/403/404/429/500 and offline/timeout |
-| Drawer POST feedback | Successful response notices are moved to a toast and background list refresh is attempted | FD-07-001 applies to refresh failure; mutation success and refresh success must remain separate states |
+| Drawer POST feedback | Successful response notices are moved to a toast; background list refresh failure shows a separate warning and does not replay the POST | Targeted HTTP 500 regression is present and passed in run 47848344067; broader drawer states remain open |
 | Map-cache client | `RepairTrackMap.cacheArea()` rejects non-2xx responses, malformed JSON and payloads without `ok: true` | Good response validation by source; browser failure cases remain to be confirmed |
 | Map-cache API | Requires authenticated delivery-management capability, POST, CSRF and shared limiter; caps cache file count at 5,000 and each request at at most 80 tiles | Source controls observed; concurrent cap behavior and real upstream behavior are not certified here |
 | Responsive screens | Phase 3 screen audit measures 320, 360, 390, 768, 1024 and 1440 px on selected routes | Not exhaustive route coverage; capture and disposition each overflow candidate |
@@ -55,7 +53,7 @@ Every state-changing UI action must have an identifiable server-side handler and
 
 ## Required next actions
 
-- [ ] Fix FD-07-001 and add the targeted Playwright regression described above.
+- [x] Correct FD-07-001 and add a targeted Playwright regression for secondary HTTP 500 refresh failure; passed in run 47848344067.
 - [ ] Convert Phase 3 interaction diagnostics into explicit assertions for focus containment/restoration, HTTP failure fallback, map-cache false-success prevention and offline/timeout outcomes.
 - [ ] Run the route screen audit against every route in the current 35-route inventory with role-appropriate synthetic resources; record expected 200/302/400/403/404/409 outcomes rather than treating every non-200 as a bug.
 - [ ] Reconcile all visible buttons, links and form submitters to actual actions. Identify inert controls, duplicate mutation paths, incorrect button types and controls whose labels promise an action the handler does not perform.
@@ -66,6 +64,6 @@ Every state-changing UI action must have an identifiable server-side handler and
 
 ## Gate decision
 
-The source review found one concrete drawer refresh defect and several verification gaps. It did not establish that all previous GUI findings remain present: the current drawer source already contains focus management and explicit network fallback, and the map-cache client checks HTTP and response payload validity.
+The current source and focused browser suite close the previously reported FD-07-001 HTTP 500 refresh-failure case. The broader GUI gate remains open: route-wide button/form reconciliation, populated-data responsive screenshots, complete error-state assertions and named human assistive-technology review have not been evidenced as complete.
 
-**Keep Step 7 open.** Fix FD-07-001 with a regression test before treating drawer refresh behavior as reliable. Do not claim the 35-route GUI audit or human accessibility review is complete. No source code was changed in this checkpoint; no merge or deployment was performed.
+**Keep Step 7 open.** FD-07-001 is closed for the tested HTTP 500 path only. Do not claim the 35-route GUI audit or human accessibility review is complete. No merge or deployment was performed.
