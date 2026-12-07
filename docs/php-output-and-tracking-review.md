@@ -56,7 +56,7 @@ This source review confirms that these cases are represented in the test file. I
 ## Remaining tracking verification
 
 Before closing this gate, execute the disposable-database test on the final candidate SHA and add/confirm direct service assertions for:
-1. **Added to the disposable regression source:** inactive accountable branch denies portal reads and quote decisions; the test asserts quote status, decision count and quote-audit count remain unchanged. This new case is committed at `18ad5d9366abcb707ca1c389eb51f318b53435e2`; CI is pending and the case is not yet marked passed.
+1. **Passed on the final tested source SHA `c7a1bf6f5a4795e634357451fa1aaea9ff927ed8`:** inactive accountable branch denies portal reads and quote decisions; the test asserts quote status, decision count and quote-audit count remain unchanged. `tests/public-tracking.php` completed successfully in [Staff activity isolation run 47848344062](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47848344062). The required integrity gate [47848344000](https://github.com/J0H-K3R-M4N-Maaslom/actions/runs/47848344000) and MVP dashboard/browser suite [47848344067](https://github.com/J0H-K3R-M4N-Maaslom/actions/runs/47848344067) also completed successfully on this SHA.
 2. Ticket not in ISSUED stage denies portal reads and quote decisions.
 3. Replaced credential denies a previously established portal session on its next request.
 4. Expired quote response leaves quote, decision, ticket-device status, timeline and audit row counts unchanged.
@@ -67,4 +67,4 @@ Do not add PIN entropy or bearer-link changes as part of this work without renew
 
 ## Status
 
-**Partially reviewed; not closed.** The existing scanner and tracking regression have meaningful focused checks, and the service contains explicit quote-expiry and active-branch controls. An inactive-branch direct regression was added but awaits CI execution. Full PHP output-context coverage, remaining direct tracking edge cases, final-SHA execution and actual-host limiter verification remain open.
+**Partially reviewed; not closed.** The existing scanner and tracking regression have meaningful focused checks, and the service contains explicit quote-expiry and active-branch controls. The inactive-branch direct regression passed on the SHA above. Full PHP output-context coverage, remaining direct tracking edge cases, and actual-host limiter verification remain open.
