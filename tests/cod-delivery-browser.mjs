@@ -11,10 +11,12 @@ const browser = await chromium.launch({
   channel: process.env.CHROME_PATH ? undefined : 'chrome',
 });
 const errors = [];
-const context = await browser.newContext({ reducedMotion: 'reduce' });
 
 async function login(role, width = 1440) {
-  const page = await context.newPage();
+  // Each staff role must have an isolated cookie jar. Reusing one browser
+  // context lets a prior role's authenticated session leak into the next login.
+  const roleContext = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await roleContext.newPage();
   await page.setViewportSize({ width, height: 900 });
   page.setDefaultTimeout(12000);
   page.on('pageerror', error => errors.push(role + ': ' + error.message));
@@ -214,7 +216,8 @@ try {
   await checkWidth(manager);
   await manager.screenshot({ path: screenshots + '/10-manager-mobile-360.png', fullPage: false });
 
-  const customer = await context.newPage();
+  const customerContext = await browser.newContext({ reducedMotion: 'reduce' });
+  const customer = await customerContext.newPage();
   await customer.setViewportSize({ width: 390, height: 844 });
   customer.setDefaultTimeout(12000);
   customer.on('pageerror', error => errors.push('customer: ' + error.message));
