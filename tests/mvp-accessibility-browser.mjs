@@ -50,17 +50,26 @@ try {
       document.documentElement.scrollWidth - document.documentElement.clientWidth);
     assert(overflow <= 1, 'Public tracking overflow at ' + width + ': ' + overflow);
     if (width <= 600) {
-      const mobileNav = await page.locator('.public-header nav').evaluate(nav => ({
-        flexWrap: getComputedStyle(nav).flexWrap,
-        linksStayOnOneLine: [...nav.querySelectorAll('a')].every(link =>
+      const nav = page.locator('.public-header nav');
+      const mobileNav = await nav.evaluate(element => ({
+        flexWrap: getComputedStyle(element).flexWrap,
+        overflowX: getComputedStyle(element).overflowX,
+        linksStayOnOneLine: [...element.querySelectorAll('a')].every(link =>
           getComputedStyle(link).whiteSpace === 'nowrap'),
-        navFitsViewport: nav.getBoundingClientRect().right <= innerWidth,
-        allLinksFitWithoutScrolling: nav.scrollWidth <= nav.clientWidth + 1,
+        navFitsViewport: element.getBoundingClientRect().right <= innerWidth,
+        hasReachableOverflow: element.scrollWidth > element.clientWidth,
       }));
       assert.equal(mobileNav.flexWrap, 'nowrap', 'Customer navigation should stay on one compact row');
       assert(mobileNav.linksStayOnOneLine && mobileNav.navFitsViewport &&
-        mobileNav.allLinksFitWithoutScrolling,
-        'Customer navigation links should remain fully visible without horizontal clipping');
+        ['auto', 'scroll'].includes(mobileNav.overflowX) && mobileNav.hasReachableOverflow,
+        'Customer navigation should provide a bounded, horizontally scrollable row on narrow screens');
+      const lastNavLink = nav.locator('a').last();
+      await lastNavLink.evaluate(link => link.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+      assert(await lastNavLink.evaluate(link => {
+        const navRect = link.parentElement.getBoundingClientRect();
+        const linkRect = link.getBoundingClientRect();
+        return linkRect.left >= navRect.left - 1 && linkRect.right <= navRect.right + 1;
+      }), 'Last customer navigation link is not reachable by scrolling');
     }
     const targets = await page.locator(
       '.public-header a, .public-card details summary, .public-button'
