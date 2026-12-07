@@ -23,7 +23,7 @@ require __DIR__ . '/../workspace/navigation.php';
             <h1>Storage locations</h1>
             <p>Add a physical branch bin or workbench so intake staff can issue a repair into a known location.</p>
         </div>
-        <a class="secondary-btn" href="<?= accountHome() ?>">Back to workspace</a>
+        <a class="secondary-btn" href="<?= h(accountHome()) ?>">Back to workspace</a>
     </header>
     <?php if ($notice): ?><p role="status" class="staff-notice"><?= h($notice) ?></p><?php endif; ?>
     <?php if ($errors): ?><section class="dashboard-card" role="alert"><h2>Check this location</h2>
