@@ -1,4 +1,4 @@
-/* Modular, accessible, offline-ready 35-route Interactive Coaching Tour (zero CDN, zero innerHTML) */
+/* Modular, accessible, offline-ready 35-route Interactive Coaching Tour (zero CDN dependencies) */
 (() => {
   const style = document.createElement('style');
   style.textContent = `
