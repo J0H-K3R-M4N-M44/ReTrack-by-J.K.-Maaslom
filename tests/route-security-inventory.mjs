@@ -92,6 +92,9 @@ assert.deepEqual([...detectedMutations].sort(), [...declaredMutations].sort(),
 
 assert(source('track.php').includes('csrfIsValid'),
   'Public tracking POST actions must validate CSRF.');
+const publicTrackingService = source('app/public/tracking.php');
+assert(publicTrackingService.includes('JOIN branches b ON b.branch_id = t.accountable_branch_id AND b.is_active = 1'),
+  'Public tracking reads and quote decisions must reject tickets assigned to inactive branches.');
 assert(source('api/tiles.php').includes("$_SERVER['REQUEST_METHOD']") &&
   source('api/tiles.php').includes("'GET'"),
   'Public map tile endpoint must remain read-only.');
