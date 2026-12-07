@@ -50,6 +50,9 @@ function notifyCustomer(
             }
             if ($c['contact_type'] === 'EMAIL' && !$emailSent) {
                 $results['email'] = notifyCustomerRepairEmail($pdo, $ticketId, $subject, $headline, $bodyHtml);
+                if (empty($results['email']['ok'])) {
+                    error_log('RepairTrack customer email notification failed: ' . (string) ($results['email']['status'] ?? 'unknown'));
+                }
                 $emailSent = true;
             } elseif ($c['contact_type'] === 'PHONE' && !$smsSent && $smsText !== '') {
                 $results['sms'] = sendRepairTrackSms((string) $c['contact_value'], $smsText);
