@@ -31,7 +31,7 @@ async function managerContext(storageState) {
   return { context, page };
 }
 async function openDevice(page) {
-  await page.goto(base + '/admin/staff_home.php?view=history&q=WORK-0');
+  await page.goto(base + '/admin/staff_home.php?view=queue&q=WORK-5');
   const link = page.getByRole('link', { name: 'Open device', exact: true }).first();
   await link.waitFor();
   await link.click();
