@@ -11,7 +11,7 @@ function sendRepairTrackSms(string $phone, string $message): array
 {
     $clean = preg_replace('/\s+/', '', trim($phone));
     if (!preg_match('/^(\+?63|0)[0-9]{9,10}$/', (string) $clean)) {
-        return ['ok' => false, 'mode' => 'invalid_phone'];
+        return ['ok' => false, 'mode' => 'invalid_phone', 'status' => 'invalid_phone', 'provider_accepted' => false, 'delivered' => false, 'outbox_saved' => false, 'retry_required' => false];
     }
 
     $cfg = [];
