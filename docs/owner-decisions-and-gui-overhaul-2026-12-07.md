@@ -1,0 +1,68 @@
+# Owner decisions and GUI overhaul record — 7 December 2026
+
+**Repository:** `J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom`  
+**Branch:** `integrity-review-2026-12-04`  
+**PR:** [#66 — draft, open and unmerged](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/pull/66)
+
+## Owner decisions
+
+1. **Chrome is the preferred automated browser.** Browser workflows must set `CHROME_PATH` to the installed Google Chrome executable and fail clearly if it is unavailable. The relevant CI workflows already resolve `google-chrome` into `CHROME_PATH`. This repository change cannot alter the default browser setting on the owner's personal computer.
+2. **Human UAT and human accessibility sessions are waived as immediate project gates.** Use automated Playwright simulations for route navigation, role fixtures, keyboard traversal, focus containment/restoration, accessible-name checks, reduced-motion preferences, responsive overflow, screenshots, loading/empty/stale/error/offline states and mutation replay protection where supported.
+3. **No human accessibility conformance claim is permitted.** Automated simulations are regression evidence only. They do not replace screen-reader evaluation, real keyboard usability, cognitive usability or formal WCAG conformance assessment. Record human review as owner-waived/deferred, not passed.
+4. **Online deployment is postponed indefinitely.** No hosted deployment, production configuration, online demo claim, production migration, merge or release is authorized. Localhost remains the only intended demonstration target until the owner changes this decision.
+5. **GUI implementation is authorized within WP-01 through WP-05** already approved in issue #76. WP-06/WP-07 remain deferred. Preserve PHP server-rendered architecture, route entry points, business logic, permissions, CSRF, branch/resource scope, financial/inventory semantics, repair lifecycle and audit behavior.
+6. **Tracking credentials remain unchanged:** five-character hexadecimal portal code and four-digit phone-suffix PIN. Document as low-assurance convenience verification; do not redesign the credential flow.
+
+## Automated browser acceptance standard
+
+- Prefer the installed Google Chrome binary via `CHROME_PATH`; do not silently treat an unrelated browser as equivalent.
+- Use synthetic data and local-only browser routing for test environments.
+- Exercise representative routes at 320, 360, 390, 768 and 1440 CSS px where applicable.
+- Check document overflow, clipped controls, fixed-dock obstruction, readable table labels, visible focus, keyboard-operable disclosures, dialog/drawer focus containment and restoration, and reduced-motion behavior.
+- Simulate HTTP 401/403/404/409/429/500, malformed responses, offline/aborted requests, timeout, stale forms, empty data and failed secondary refreshes.
+- Assert failed operations are not presented as success and that a failed secondary refresh does not replay a successful mutation.
+- Preserve screenshots and structured test summaries as CI artifacts with short retention; screenshots alone are not functional proof.
+- Run relevant PHP, JavaScript and CSS checks plus the existing service/database regression suites after each package.
+
+## Owner retention decisions required
+
+No retention duration is approved by this document. The owner must decide and record the duration, event/clock trigger, archive method, disposal method, legal-hold exception, backup expiry and accountable role for each class below. Confirm applicable institutional, contractual and legal requirements before approving a schedule.
+
+| Data class | Owner must decide | Current position |
+|---|---|---|
+| Append-only audit events | Active retention duration; archive format/location; eventual disposal authority; legal hold; treatment of privileged DB backups | Retained indefinitely in active database; no approved schedule or automated purge |
+| Authentication/security logs and throttle records | Online retention; incident preservation period; rotation; access and deletion authority | Throttle counters expire opportunistically; broader security-log schedule not approved |
+| Financial records (bills, payments, refunds, corrections, remittances) | Required accounting retention; correction/void evidence; legal hold; backup retention | Operational records remain in database; no owner-approved schedule recorded here |
+| Inventory movements, stocktakes, supplier-cost evidence and transfer records | Operational/accounting retention; evidence attachment retention; disposal after catalog/branch closure | Retained as operational history; no owner-approved schedule recorded here |
+| Customer repair tickets, device/customer contact details and tracking records | Retention after repair closure; warranty/dispute hold; anonymization/deletion; tracking credential expiry/revocation | Tracking credentials are revoked/revalidated by existing workflow conditions; general customer-data schedule not approved |
+| Uploaded intake, warranty and inventory evidence | Retention after ticket closure; quarantine retention; deletion of rejected/duplicate files; legal hold; private-storage backup expiry | Private evidence storage; no approved evidence-retention schedule |
+| Notification outbox and delivery diagnostics | Retention of message metadata versus message body; failed-delivery history; privacy/redaction; disposal | Existing outbox/retry-required records; no approved schedule |
+| Application, PHP, web-server and database logs | Operational troubleshooting period; security incident hold; sensitive-field redaction; rotation | Host-specific logging/rotation not verified; no owner-approved schedule |
+| Database and private-evidence backups | Number of copies; daily/weekly/monthly rotation; offsite period; encryption-key retirement; restore-test retention | Synthetic CI restore only; production backup schedule is not applicable while online deployment is postponed |
+| Test fixtures, screenshots and CI artifacts | Artifact expiry; synthetic-data-only requirement; deletion of accidental sensitive evidence | CI artifact retention is workflow-specific; review before changing expiry |
+
+### Required owner approval fields
+
+For each class, the owner should record:
+- approved duration and applicable event/clock start;
+- primary system of record and archive location;
+- disposal or anonymization method and responsible role;
+- legal, academic or dispute hold exception and release authority;
+- backup copy expiry and restore implications;
+- whether the record contains personal, financial or confidential evidence.
+
+Until approved, do not invent a duration or implement destructive purge logic. Keep append-only audit protections intact.
+
+## GUI implementation log
+
+### First approved package started
+
+- WP-03: strengthen part-request/staff table header contrast using theme-aware accent/background tokens.
+- WP-04: add narrow-screen containment for stocktaking and supplier acquisition-cost cards, headings, forms and actions; constrain inputs and allow long operational identifiers to wrap.
+- Shared WP-05 foundation: consistent card spacing, details/summary affordances, touch target sizing and responsive page-heading behavior within the existing workspace design stylesheet.
+- Existing WP-01 drawer focus handling and WP-02 HTTP/map-cache failure handling were inspected. Current drawer code already focuses the close control, contains Tab/Shift+Tab, supports Escape and restores focus; it rejects non-2xx drawer responses from being injected as normal content. The map cache client already rejects non-2xx and malformed success payloads. Preserve these behaviors and expand tests rather than rewriting working paths.
+
+**Implementation commit:** `5c1ffde780051a5d0633296fb4f99af37f8dfd17`  
+**File changed:** `css/workspace-design.css`
+
+This is an implementation checkpoint, not a completed GUI overhaul. Re-run the relevant browser and responsive suites on the exact resulting branch head before closing any package. No merge or deployment.
