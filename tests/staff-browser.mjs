@@ -13,7 +13,7 @@ const browser = await chromium.launch({
   env: { ...process.env, LD_LIBRARY_PATH: process.cwd() + '/qa' },
 });
 async function pageFor(options = {}) {
-  const context = await browser.newContext(options);
+  const context = await browser.newContext({ reducedMotion: 'reduce', ...options });
   await context.route('**/*', (r) =>
     r.request().url().startsWith(url) ? r.continue() : r.abort()
   );
