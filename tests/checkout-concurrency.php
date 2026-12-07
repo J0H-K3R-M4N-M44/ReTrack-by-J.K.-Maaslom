@@ -29,6 +29,13 @@ function runCheckoutWorker(): void
             case 'reserve':
                 stockChange($pdo, $actor, $id, (int) $version, 0, 'reserve');
                 break;
+            case 'stocktake-open':
+                require_once __DIR__ . '/../app/inventory/stocktaking.php';
+                $request = json_decode((string) $payload, true, flags: JSON_THROW_ON_ERROR);
+                $stocktakeId = stocktakeOpen($pdo, $actor, $id, (string) $version,
+                    (string) $request['reason'], true);
+                echo 'ok:' . $stocktakeId;
+                return;
             case 'progress':
                 consoleSave($pdo, $actor, $id, $version, [
                     'action' => 'progress', 'status' => 'READY_FOR_PICKUP', 'note' => 'Counter check complete.',
