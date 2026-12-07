@@ -1,8 +1,9 @@
 # Public tracking credential and privacy review
 
 **Review branch:** `integrity-review-2026-12-04`  
+**Reviewed source SHA:** `60bf0368fd4b1b04dadb56c5a78f3bbbeffbca8c`  
 **Source review:** 2026-12-07  
-**Status:** PARTIAL — source-level review and regression contract added; runtime portal-specific verification remains open.
+**Status:** PARTIAL — source review and disposable-database regressions pass on the reviewed SHA; controller/session and deployed-host verification remain open.
 
 ## Approved credential model
 
@@ -11,7 +12,7 @@ The five-character hexadecimal portal code and four-digit phone-suffix PIN are r
 ## Source findings
 
 - `replaceTrackingCode()` generates a five-character uppercase hexadecimal code from cryptographic random bytes, snapshots the last four phone digits into a bcrypt hash, and updates the current code/PIN hash and legacy token hash in one transaction.
-- A replacement writes a fresh legacy token hash, clears legacy token ciphertext, and changes the portal code/PIN hash. This invalidates the previous code and sessions that revalidate against the current credential.
+- A replacement writes a fresh legacy token hash, clears legacy token ciphertext, and changes the portal code/PIN hash. The previous code no longer matches.
 - The tracking-management route requires the tracking-management capability, an active assigned branch, an issued ticket, a matching tracking-version hash, CSRF, and explicit replacement confirmation.
 - The one-time code is carried through a short-lived server session receipt; the audit event records the replacement action, not the usable code.
 - The QR URL places the code in the URL fragment, not the query string; the separate PIN is not embedded. The tracking route sets `Cache-Control: no-store, private`, `Referrer-Policy: no-referrer`, and `X-Robots-Tag: noindex, nofollow`.
@@ -19,28 +20,51 @@ The five-character hexadecimal portal code and four-digit phone-suffix PIN are r
 - Customer interaction writes use a separate token-derived identity and IP limiter. Public tracking catches unexpected failures and logs only the exception class, not the submitted credential.
 - Quote decisions validate the current issued ticket, active branch, open case, device ownership/state, latest quote revision, sent status and expiry while holding database locks; the decision and related status/audit events are committed together.
 - Public tracking responses use explicit safe columns and omit private customer contacts, serials, evidence paths and staff notes.
+- Public reads require an issued ticket and active accountable branch. Closed issued tickets remain readable as historical tracking; quote decisions additionally require an open case.
 
 ## Defect found and correction
 
-The read path in `publicRepair()` originally joined the accountable branch without requiring it to be active. Quote decisions already required an active branch, but ordinary tracking page reads and session revalidation could still disclose the public tracking view after branch deactivation.
+The read path in `publicRepair()` previously joined the accountable branch without requiring it to be active. Quote decisions already required an active branch, but ordinary tracking page reads and session revalidation could still disclose the public tracking view after branch deactivation.
 
-Corrected by adding `b.is_active = 1` to the branch join in `publicRepair()`. Added a route/security contract assertion so this read path cannot silently lose the active-branch predicate. This is a source correction; the CI run on the resulting exact SHA must pass before treating the correction as regression-verified.
+Corrected by adding `b.is_active = 1` to the branch join in `publicRepair()`. The tracking-security regression includes an inactive-branch denial assertion.
+
+## Disposable-database coverage verified on the reviewed SHA
+
+The required CI workflow ran `tests/tracking-security.php` against an isolated `repairtrack_test_*` MySQL database. That test covers:
+
+- Valid short code/PIN lookup, incorrect PIN, unknown code and malformed code.
+- Safe public response shape, including omission of the PIN hash, customer internal ID and device serial.
+- Draft-ticket denial and inactive-branch denial through the public lookup function.
+- Closed issued-ticket historical read behavior and refusal of a closed-ticket customer interaction write, with thread/message counts unchanged.
+- Expired quote and superseded quote revision rejection. For the expired quote, quote status, device status, decision count, status-event count and audit count are compared before and after.
+- Successful customer quote approval and the expected quote/device state transition.
+- Replacement code format and difference from the old code, rejection of the old code through `publicRepair()`, acceptance of the new code, exactly one replacement audit event, and absence of the usable new code from that audit record.
+- Limiter boundary behavior: five attempts for one code identity are accepted and attempt six is rejected; twenty attempts for one IP identity are accepted and attempt twenty-one is rejected.
+- A source-order contract that checks CSRF validation occurs before public POST action dispatch, and that expected action names and no-store/no-referrer headers are present.
+
+These are real disposable-database function/service tests for the cases above, not merely source inspection. However, the CSRF assertion is static source ordering, not a forged HTTP request. The old-code check calls `publicRepair()` directly; it does not prove that an already-open browser session is invalidated through the full HTTP controller after replacement.
+
+## Exact-SHA CI evidence
+
+Both workflows below completed successfully on `60bf0368fd4b1b04dadb56c5a78f3bbbeffbca8c`:
+
+- [RepairTrack required CI integrity gate — 47790948967](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47790948967): all five jobs passed, including disposable authentication/session/throttle security tests (which invoke `tests/tracking-security.php`), static security contracts, fresh schema, migration regression and backup/restore rehearsal.
+- [Staff activity isolation — 47790948978](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47790948978): all five jobs passed, including public-tracking/customer-interaction database tests and browser workflows.
+
+CI confirms these tests passed on the exact reviewed SHA. It does not establish actual production host logging, browser history behavior, deployed proxy configuration or online-host operation.
 
 ## Remaining verification — do not close this gate yet
 
-- [ ] Disposable-database runtime test: valid code/PIN succeeds; wrong PIN, unknown code, replaced code and expired session fail.
-- [ ] Assert rate limits at the exact boundary (five per code, twenty per IP, fifteen-minute reset), including concurrent requests and storage failure behavior.
-- [ ] Verify previous code and already-open session fail immediately after replacement.
-- [ ] Verify issued ticket on an inactive branch is denied for both fresh login and an existing session.
-- [ ] Confirm the approved ticket lifecycle semantics for closed/cancelled tickets; current read path requires `record_stage = 'ISSUED'`, while quote decisions additionally require `case_state = 'OPEN'`.
-- [ ] Verify expired quote decisions leave quote, ticket-device, decision, notification-outbox and audit business state unchanged (apart from any intentionally separate security-denial record).
-- [ ] Verify CSRF failure and unauthorized portal mutations do not write customer interactions, quote decisions or ticket state.
-- [ ] Inspect actual web-server access logs, reverse-proxy logs, analytics and error reporting configuration to ensure fragments, POST bodies, session values and one-time receipt values are not captured. Source headers alone do not prove host logging configuration.
-- [ ] Run the full workflow on the exact updated SHA and retain its artifact/log evidence.
+- [ ] Exercise the complete HTTP controller: valid login, wrong PIN, unknown code, exhausted limiter, missing/invalid CSRF on each public POST action, and verify response codes and no side effects.
+- [ ] Establish an authenticated browser session, replace the code, then prove that the already-open session is rejected on its next request.
+- [ ] Test inactive-branch denial through fresh HTTP login and an already-open session, not only through the lookup function.
+- [ ] Test limiter fifteen-minute reset, concurrent requests and storage-failure behavior. The current test proves the per-identity count boundary, not all timing/concurrency conditions.
+- [ ] Verify quote rejection leaves notification-outbox state unchanged as well as the currently asserted quote, device, decision, event and audit state.
+- [ ] Inspect actual web-server access logs, reverse-proxy logs, analytics and error-reporting configuration to ensure fragments, POST bodies, session values and one-time receipt values are not captured. Source headers alone do not prove host logging configuration.
 - [ ] Human-check the customer flow on localhost and the intended online host.
 
 ## Deployment limitations
 
 The file-backed limiter is appropriate only for a single application host with private local storage. Multiple app servers or ephemeral/distributed hosting require a shared atomic limiter. Real proxy, web-server, analytics, log retention, TLS and deployed-host behavior have not been verified here.
 
-**Gate decision:** PARTIAL. Keep the credential design as approved, keep the inactive-branch read correction, and do not claim the public tracking security gate complete until the unchecked runtime and host checks have evidence.
+**Gate decision:** PARTIAL. Keep the credential design as approved and retain the inactive-branch read correction. Exact-SHA CI and disposable-database tests pass, but do not close the public tracking security gate until the unchecked HTTP/session and host checks have evidence.
