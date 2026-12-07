@@ -1242,3 +1242,110 @@ dialog.rt-modal[open] {
     animation: none !important;
   }
 }
+
+
+/* Approved GUI overhaul package WP-03/WP-04 — accessible contrast and narrow layouts. */
+.rt-layout #rt-main .staff-table thead th {
+  color: var(--rt-on-accent);
+  background: var(--rt-accent);
+  border-bottom: 2px solid var(--rt-line);
+  text-shadow: none;
+}
+.rt-layout #rt-main .staff-table thead th a {
+  color: inherit;
+}
+.rt-layout #rt-main .rt-card,
+.rt-layout #rt-main article.dashboard-card {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.rt-layout #rt-main .rt-card > *,
+.rt-layout #rt-main article.dashboard-card > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.rt-layout #rt-main :is(input, select, textarea, button) {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+.rt-layout #rt-main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea) {
+  min-width: 0;
+  width: 100%;
+}
+.rt-layout #rt-main details > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  color: var(--rt-text);
+  background: var(--rt-soft);
+  border: 1px solid var(--rt-line);
+  border-radius: 8px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.rt-layout #rt-main details > summary:focus-visible {
+  outline: 3px solid var(--rt-accent);
+  outline-offset: 3px;
+}
+.rt-layout #rt-main .staff-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+}
+@media (max-width: 767px) {
+  .rt-layout #rt-main .rt-card,
+  .rt-layout #rt-main article.dashboard-card {
+    padding: clamp(12px, 4vw, 18px);
+    border-radius: 12px;
+  }
+  .rt-layout #rt-main .rt-page-head {
+    gap: 12px;
+  }
+  .rt-layout #rt-main .rt-page-head > div {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .rt-layout #rt-main .rt-page-head h1 {
+    font-size: clamp(1.55rem, 7vw, 2.25rem);
+    overflow-wrap: anywhere;
+  }
+  .rt-layout #rt-main .console-search,
+  .rt-layout #rt-main .staff-actions {
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .rt-layout #rt-main .console-search > *,
+  .rt-layout #rt-main .staff-actions > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .rt-layout #rt-main .staff-actions > :is(a, button) {
+    flex: 1 1 140px;
+  }
+  .rt-layout #rt-main article.dashboard-card h3 {
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 360px) {
+  .rt-layout #rt-main {
+    padding-inline: 10px;
+  }
+  .rt-layout #rt-main .rt-card,
+  .rt-layout #rt-main article.dashboard-card {
+    padding: 12px;
+  }
+  .rt-layout #rt-main .console-search > :is(label, button),
+  .rt-layout #rt-main .staff-actions > :is(a, button) {
+    width: 100%;
+    flex-basis: 100%;
+  }
+}
