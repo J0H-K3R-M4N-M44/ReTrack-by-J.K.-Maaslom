@@ -24,7 +24,7 @@ async function checkIntakeFieldSizing(page, label) {
 
 try {
   for (const javaScriptEnabled of [true, false]) {
-    const page = await browser.newPage({ javaScriptEnabled });
+    const page = await browser.newPage({ javaScriptEnabled, reducedMotion: 'reduce' });
     await page.route('**/*', route =>
       route.request().url().startsWith(base + '/') ? route.continue() : route.abort()
     );
