@@ -300,6 +300,25 @@ workspaceDenied(fn() => consoleDevice($pdo, $f['accounts']['INTAKE_AGENT'], $f['
 workspaceDenied(fn() => consoleCashDesk($pdo, $tech, []));
 workspaceCheck(count(consoleStartTrend($pdo, $tech)) === 7, 'Missing trend dates');
 $pdo->prepare("UPDATE ticket_devices SET repair_status='TESTING' WHERE ticket_device_id=?")->execute([$f['device']]);
+// Keep a dedicated spare assignee for the drawer browser workflow. Earlier
+// capacity tests intentionally fill the primary technician to the global limit;
+// reusing that account made the GUI test fail before it could exercise refresh recovery.
+$pdo->prepare(
+    "INSERT INTO users (full_name, email, password_hash, role)
+     VALUES ('Drawer Available Technician', 'drawer.available.technician@example.test', ?, 'TECHNICIAN')",
+)->execute([password_hash('DrawerDemo2026!', PASSWORD_DEFAULT)]);
+$drawerTechnicianId = (int) $pdo->lastInsertId();
+$pdo->prepare(
+    'INSERT INTO user_branch_assignments (user_id, branch_id, is_default) VALUES (?, ?, 1)',
+)->execute([$drawerTechnicianId, (int) $device['accountable_branch_id']]);
+workspaceCheck(
+    count(array_filter(
+        consoleTechnicians($pdo, (int) $device['accountable_branch_id']),
+        static fn(array $row): bool => (int) $row['user_id'] === $drawerTechnicianId &&
+            (int) $row['active_count'] === 0,
+    )) === 1,
+    'Drawer browser fixture must include an active, branch-assigned technician with free capacity.',
+);
 file_put_contents(
     __DIR__ . '/workspace-fixture.json',
     json_encode(['ticket' => $ticket, 'device' => $f['device'], 'code' => $newCode, 'pin' => $pin]),
