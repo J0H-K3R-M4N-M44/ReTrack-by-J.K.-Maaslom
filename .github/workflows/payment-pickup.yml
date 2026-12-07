@@ -153,6 +153,7 @@ jobs:
           php tests/cod-delivery.php
           php tests/financial-exception-migration-contract.php
           php tests/payment-pickup.php
+          php tests/notification-delivery.php
           php tests/payment-pickup.php --financial-exceptions
           php tests/payment-pickup.php --cancel
           php tests/payment-pickup.php --cancel-free
