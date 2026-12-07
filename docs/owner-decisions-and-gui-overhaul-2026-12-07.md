@@ -66,3 +66,16 @@ Until approved, do not invent a duration or implement destructive purge logic. K
 **File changed:** `css/workspace-design.css`
 
 This is an implementation checkpoint, not a completed GUI overhaul. Re-run the relevant browser and responsive suites on the exact resulting branch head before closing any package. No merge or deployment.
+
+
+## Verification update — 7 December 2026
+
+Exact code checkpoint: `2f76f8d6b06319c2680e43d6490975f23a226cb6`.
+
+[MVP dashboard usability regression run 47853134228](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47853134228) completed with all six jobs successful, including the Chrome public/quote browser suite. The corrected Phase 3 screen audit passed its new assertions:
+- part-request table header contrast at least 4.5:1;
+- no document overflow at 320px or 360px for the stocktaking and acquisition-cost routes;
+- existing drawer focus containment/restoration and network-error/no-replay checks;
+- map-cache non-2xx, malformed, offline and timeout failures are not reported as success.
+
+The earlier run 47852572890 failed only because the newly added test's RGB parser used an incorrectly escaped digit expression and returned a null ratio. The test parser was corrected in `2f76f8d`; the product's part-request header already had a dark-on-light rule in `css/staff.css`. The corrected exact-code browser run passed. This is automated browser evidence, not human accessibility conformance.
