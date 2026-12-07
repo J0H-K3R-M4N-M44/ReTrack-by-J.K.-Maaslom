@@ -13,6 +13,7 @@ async function signedIn(javaScriptEnabled = true) {
   const context = await browser.newContext({
     javaScriptEnabled,
     viewport: { width: 390, height: 844 },
+    reducedMotion: 'reduce',
   });
   await context.route('**/*', (route) =>
     route.request().url().startsWith(base + '/') ? route.continue() : route.abort()
