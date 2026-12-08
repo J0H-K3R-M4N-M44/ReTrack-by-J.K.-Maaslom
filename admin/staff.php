@@ -33,6 +33,9 @@ try {
         }
     }
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        if ($canOverseePlatform) {
+            unavailablePage('Super Admin staff oversight is read-only. Branch Managers create and administer ordinary staff.', 403);
+        }
         if (!csrfIsValid(requestText($_POST, 'csrf_token'))) {
             unavailablePage('The form expired. Reload Staff and try again.', 403);
         }
