@@ -130,3 +130,17 @@ The owner approved both previously deferred GUI packages in the project conversa
 ### Verification status
 
 Implementation edits are committed to `integrity-review-2026-12-04`. Automated CI and artifact inspection are still required before either package can be closed. PDF byte-size checks establish that a PDF was generated, not that every page break is visually optimal. Human print preview/UAT and accessibility review remain waived/deferred, not passed. Do not claim WCAG conformance. Online deployment remains postponed indefinitely.
+
+
+## WP-06/WP-07 automated verification closeout — 8 December 2026
+
+Latest implementation checkpoint: `3cbda8711c9130d800307247048eb444c5060439`.
+
+- [Required Integrity CI run 47981688017](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47981688017): all five jobs passed on the WP-06/WP-07 implementation checkpoint.
+- [Staff activity isolation run 47981688021](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47981688021): all four jobs passed on the exact latest SHA above. This includes the receipt-print browser test after correcting its assertion to cover every screen-only evidence link.
+- Report browser acceptance run [47979910863](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/47979910863) passed after the report test syntax correction.
+- The staff-activity run published six non-expired screenshot/evidence artifacts, including intake, cross-role, staff-governance and password-reset browser evidence. Artifacts are temporary and expire 15 December 2026.
+
+**WP-06 and WP-07 implementation and automated verification are closed.** PDF generation assertions establish that a non-empty PDF was produced; they do not establish that every page break or print layout is visually optimal. Human print preview, human UAT and manual accessibility review remain owner-waived/deferred, not passed. No WCAG conformance claim is made.
+
+PR #66 remains draft, open and unmerged. Localhost remains the only intended demo target. No release, merge or deployment was performed or authorized.
