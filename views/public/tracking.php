@@ -5,17 +5,44 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Track your repair | RepairTrack</title>
     <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/landing.css">
+    <link rel="stylesheet" href="css/landing-refresh.css">
     <link rel="stylesheet" href="css/public.css">
+    <link rel="stylesheet" href="css/tracking-page.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <?php if ($repair): ?>
     <link rel="stylesheet" href="assets/css/leaflet.css">
     <?php endif; ?>
 </head>
-<body class="public-body">
+<body class="landing-body public-body tracking-page-body">
 <a class="skip-link" href="#main">Skip to content</a>
-<header class="public-header"><a href="index.php">RepairTrack</a><nav aria-label="Customer navigation"><a href="index.php#prepare">Before your visit</a><a href="learn.php">Customer guide</a><a href="admin/login.php">Staff sign in</a></nav></header>
-<main id="main" class="public-page" tabindex="-1">
-    <p class="eyebrow">Your repair, clearly explained</p>
-    <h1><?= $repair ? 'Your repair update' : 'Track your repair' ?></h1>
+<header class="site-header tracking-site-header">
+    <a class="site-brand" href="index.php" aria-label="RepairTrack home">
+        <span class="brand-mark"><i class="fa-solid fa-microchip" aria-hidden="true"></i></span>
+        <span>RepairTrack</span>
+    </a>
+    <nav class="site-nav" aria-label="Customer navigation">
+        <a href="index.php#services">Services</a>
+        <a href="index.php#how-it-works">How it works</a>
+        <a href="index.php#prepare">Visit checklist</a>
+        <a href="learn.php">Customer guide</a>
+        <a href="track.php" aria-current="page">Track repair</a>
+        <a class="nav-cta" href="admin/login.php">Staff sign in <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+    </nav>
+</header>
+<main id="main" class="public-page tracking-main" tabindex="-1">
+    <section class="tracking-intro" aria-labelledby="tracking-page-title">
+        <p class="eyebrow"><span aria-hidden="true"></span> Private repair updates</p>
+        <h1 id="tracking-page-title"><?= $repair ? 'Your repair, clearly recorded.' : 'Your repair, clearly tracked.' ?></h1>
+        <p><?= $repair
+            ? 'Review the latest updates shared by your service team, check each device and take action when needed.'
+            : 'A clear view of your repair journey, from the latest recorded stage to estimates and messages from your service team.' ?></p>
+        <div class="tracking-intro-meta">
+            <span><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Private code + PIN</span>
+            <span><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i> Staff-recorded updates</span>
+            <span><i class="fa-solid fa-comments" aria-hidden="true"></i> Direct service messages</span>
+        </div>
+    </section>
     <?php if ($error): ?><p id="tracking-error" class="public-notice" role="alert"><?= h($error) ?></p><?php endif; ?>
     <?php if ($notice): ?><p class="public-notice" role="status"><?= h($notice) ?></p><?php endif; ?>
     <?php if (!$repair): ?>
@@ -331,7 +358,7 @@
         <p>Please confirm collection arrangements and any amount due with staff. This page does not take payments.</p>
     </section>
     <?php endif; ?>
-    <p><a href="index.php">Back to public home</a></p>
+    <p class="tracking-back-home"><a class="button button-quiet" href="index.php"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to RepairTrack home</a></p>
 </main>
 <?php if ($repair): ?>
 <script src="assets/js/leaflet.js"></script>
