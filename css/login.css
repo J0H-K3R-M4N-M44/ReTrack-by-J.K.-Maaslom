@@ -398,3 +398,85 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .bg-video, .login-panel { animation: none !important; }
 }
+
+
+/* Place staff credentials at the upper-right while keeping the backdrop visible. */
+.login-page .login-scene {
+  min-height: 100vh;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: clamp(24px, 4vw, 56px);
+}
+.login-page .login-shell {
+  width: min(440px, 100%);
+  margin-left: auto;
+}
+.login-page .brand-wrap {
+  text-align: right;
+  margin-bottom: 16px;
+}
+.login-page .login-content {
+  justify-content: flex-end;
+  align-items: flex-start;
+}
+.login-page #login-view {
+  width: 100%;
+}
+.password-input-wrap {
+  padding-right: 8px;
+}
+.password-input-wrap input {
+  min-width: 0;
+  padding-right: 4px;
+}
+.password-input-wrap .password-toggle {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 42px;
+  display: grid;
+  width: 42px;
+  min-width: 42px;
+  min-height: 42px;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #78350f;
+  cursor: pointer;
+}
+.password-input-wrap .password-toggle[hidden] {
+  display: none;
+}
+.password-input-wrap .password-toggle:hover {
+  background: rgb(161 98 7 / .1);
+  color: #451a03;
+}
+.password-input-wrap .password-toggle:focus-visible {
+  outline: 2px solid #a16207;
+  outline-offset: 1px;
+}
+.password-options {
+  min-height: 0;
+  margin: -10px 0 12px;
+}
+@media (max-width: 600px) {
+  .login-page .login-scene {
+    justify-content: center;
+    padding: 16px;
+  }
+  .login-page .login-shell {
+    width: min(440px, 100%);
+    margin: 0 auto;
+  }
+  .login-page .brand-wrap {
+    text-align: center;
+  }
+  .login-page .login-content {
+    justify-content: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-page .bg-video {
+    animation: none !important;
+  }
+}
