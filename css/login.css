@@ -480,3 +480,58 @@ body {
     animation: none !important;
   }
 }
+
+
+/* Embedded mode: the host landing page supplies the overlay and visual backdrop. */
+.login-embedded {
+  display: block !important;
+  min-height: 100%;
+  height: auto;
+  overflow: auto !important;
+  padding: 0;
+  background: #fef3c7;
+}
+.login-embedded .login-scene {
+  display: block;
+  min-height: 0;
+  width: 100%;
+  padding: 12px;
+}
+.login-embedded .login-shell {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+.login-embedded .brand-wrap[hidden] { display: none !important; }
+.login-embedded .login-content {
+  display: block;
+  overflow: visible;
+}
+.login-embedded #login-view {
+  width: 100%;
+  max-width: none;
+  padding: 22px 20px 20px;
+  border-radius: 12px;
+  box-shadow: none;
+  animation: none;
+}
+.login-embedded .login-panel h2 {
+  margin-bottom: 8px;
+  font-size: 1.55rem;
+}
+.login-embedded .login-help {
+  margin: 0 0 18px;
+  font-size: .88rem;
+}
+.login-embedded .input-wrap {
+  margin-bottom: 13px;
+}
+.login-embedded .meta-row {
+  margin: 2px 0 10px;
+}
+.login-embedded .login-btn { margin-top: 4px; }
+.login-embedded .login-links { justify-content: flex-end; }
+.login-embedded :is(a, button, input):focus-visible {
+  outline: 3px solid #a16207;
+  outline-offset: 3px;
+}
