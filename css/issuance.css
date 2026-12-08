@@ -225,3 +225,82 @@
 .receipt-details dt { color:#854d0e; }
 .evidence-previews img { background:#fffdf5; }
 .issuance-page :is(a,button,input,select,textarea):focus-visible { outline:3px solid #a16207; outline-offset:3px; }
+
+
+/* WP-07: print the issued intake reference as a readable, paginated document.
+   Screen-only controls remain excluded; device data and intake evidence labels
+   remain part of the printable record. */
+@page {
+  size: A4 portrait;
+  margin: 14mm 12mm 16mm;
+}
+@media print {
+  html, body.dashboard-body {
+    background: #fff !important;
+    color: #111 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .issuance-page {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    color: #111 !important;
+  }
+  .issuance-heading {
+    align-items: flex-start;
+    margin-bottom: 5mm;
+    padding-bottom: 4mm;
+    border-bottom: 1px solid #555;
+    break-after: avoid;
+  }
+  .issuance-page > p { margin-block: 0 5mm; }
+  .issuance-page .dashboard-card,
+  .ticket-receipt {
+    margin: 0 0 6mm !important;
+    padding: 5mm !important;
+    background: #fff !important;
+    color: #111 !important;
+    border: 1px solid #999 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    break-inside: auto;
+  }
+  .ticket-receipt > h2,
+  .ticket-receipt > h3 {
+    color: #111 !important;
+    break-after: avoid;
+  }
+  .receipt-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4mm 7mm;
+  }
+  .receipt-details > div {
+    min-width: 0;
+    break-inside: avoid;
+  }
+  .receipt-details dt, .receipt-details dd,
+  .ticket-receipt p, .ticket-receipt li,
+  .issuance-page .eyebrow {
+    color: #111 !important;
+  }
+  .ticket-receipt ul, .ticket-receipt dl {
+    break-inside: auto;
+  }
+  .ticket-receipt li {
+    break-inside: avoid;
+  }
+  .tracking-qr-panel {
+    background: #fff !important;
+    border-color: #777 !important;
+    break-inside: avoid;
+  }
+  .tracking-qr-output {
+    border: 1px solid #ddd;
+  }
+  .no-print, .issuance-actions.no-print {
+    display: none !important;
+  }
+  .issuance-page a[href]::after { content: none !important; }
+}
