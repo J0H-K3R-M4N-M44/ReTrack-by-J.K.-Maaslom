@@ -9,12 +9,14 @@
     menuButton.addEventListener('click', () => {
       const isOpen = menu.classList.toggle('is-open');
       menuButton.setAttribute('aria-expanded', String(isOpen));
+      menuButton.querySelector('.sr-only').textContent = isOpen ? 'Close navigation' : 'Open navigation';
       menuButton.querySelector('[aria-hidden]').textContent = isOpen ? '×' : '☰';
     });
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && menu.classList.contains('is-open')) {
         menu.classList.remove('is-open');
         menuButton.setAttribute('aria-expanded', 'false');
+        menuButton.querySelector('.sr-only').textContent = 'Open navigation';
         menuButton.querySelector('[aria-hidden]').textContent = '☰';
         menuButton.focus();
       }
@@ -23,6 +25,7 @@
       link.addEventListener('click', () => {
         menu.classList.remove('is-open');
         menuButton.setAttribute('aria-expanded', 'false');
+        menuButton.querySelector('.sr-only').textContent = 'Open navigation';
         menuButton.querySelector('[aria-hidden]').textContent = '☰';
       });
     });
@@ -91,7 +94,7 @@
       pubBody.replaceChildren();
 
       const intro = document.createElement('p');
-      intro.textContent = 'Enter your tracking code to view your live repair stage.';
+      intro.textContent = 'Enter your private tracking code and phone PIN to view the latest updates recorded by your branch.';
 
       const form = document.createElement('form');
       form.action = 'track.php';
