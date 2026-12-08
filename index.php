@@ -27,7 +27,7 @@
             <a href="#prepare">Before your visit</a>
             <a href="#questions">Questions</a>
             <a href="learn.php">Customer guide</a>
-            <a class="nav-cta" href="admin/login.php" data-staff-login data-staff-login>Staff sign in <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+            <a class="nav-cta" href="admin/login.php" data-staff-login>Staff sign in <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
         </nav>
     </header>
 
