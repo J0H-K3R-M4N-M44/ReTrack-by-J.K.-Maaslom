@@ -81,7 +81,7 @@ Actual MySQL grants, trigger DEFINER identities, database host/version, backup e
 
 # Database demo and integrity checks
 
-This fixture inserts **993 fictional rows across all 58 tables in the current `database/schema.sql`**. It creates and uses **`repairtrack_demo`**, leaving the existing `repairtrack` database and its accounts untouched. The demo snapshot now includes all 24 operational tables added after the original 33-table fixture; the application schema itself is unchanged.
+This fixture inserts **994 fictional rows across all 58 tables in the current `database/schema.sql`**. It creates and uses **`repairtrack_demo`**, leaving the existing `repairtrack` database and its accounts untouched. The demo snapshot now includes all 24 operational tables added after the original 33-table fixture; the application schema itself is unchanged.
 
 ## Files and import order
 
