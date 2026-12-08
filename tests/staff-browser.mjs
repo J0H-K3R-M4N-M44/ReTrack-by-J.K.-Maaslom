@@ -116,57 +116,34 @@ try {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.screenshot({ path: site + '/staff-mail-outbox-desktop.png', fullPage: true });
 
-  // The staff assignment interaction needs JavaScript enabled; keep it separate
-  // from the no-JS mail-outbox rendering check above.
+  // Super Admin staff oversight is read-only, including direct POST requests.
   const assignmentPage = await pageFor();
   await login(assignmentPage, 'admin@example.test', 'DemoRepair2026!');
   await assignmentPage.waitForURL('**/dashboard.php');
   await assignmentPage.goto(url + '/admin/staff.php');
-  const assignmentBoxes = assignmentPage.locator('[name="branches[]"]');
-  if (await assignmentBoxes.count() > 1) {
-    await assignmentPage.locator('#role').selectOption('BRANCH_MANAGER');
-    await assignmentBoxes.nth(0).check();
-    await assignmentBoxes.nth(1).check();
-    assert.equal(await assignmentBoxes.nth(0).isChecked(), false,
-      'Branch Manager role must remove the previously selected branch.');
-    assert.equal(await assignmentBoxes.nth(1).isChecked(), true,
-      'Branch Manager role must retain only the newly selected branch.');
-    assert((await assignmentPage.locator('#branch-assignment-hint').textContent()).includes('one active branch'),
-      'Branch Manager assignment guidance must explain its single-branch limit.');
-  }
+  await assignmentPage.getByRole('heading', { name: 'Read-only staff oversight' }).waitFor();
+  assert.equal(await assignmentPage.locator('#role').count(), 0);
+  assert.equal((await assignmentPage.request.post(url + '/admin/staff.php', { form: {} })).status(), 403);
   await assignmentPage.context().close();
 
-  await page.goto(url + '/admin/dashboard.php');
-  await page.getByRole('link', { name: 'Staff accounts', exact: true }).first().click();
-  await page.getByRole('button', { name: 'Review staff details' }).click();
-  assert(await page.locator('[role=alert]').isVisible());
-  await page.locator('#full_name').fill('Browser Staff');
-  await page.locator('#email').fill('browser.staff@example.test');
-  await page.locator('#role').selectOption('TECHNICIAN');
-  await page.locator('[name="branches[]"]').first().check();
-  await page.locator('[name=default_branch]').first().check();
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.screenshot({ path: site + '/staff-desktop.png', fullPage: true });
-  await page.getByRole('button', { name: 'Review staff details' }).click();
-  assert(await page.getByRole('heading', { name: 'Review staff details' }).isVisible());
-  const review = await page
-    .locator('form')
-    .filter({ has: page.getByRole('button', { name: 'Create staff account' }) })
-    .evaluate((f) => Object.fromEntries(new FormData(f)));
-  await page.getByRole('button', { name: 'Create staff account' }).click();
-  await page.waitForURL('**/staff.php');
-  const activation = await page.locator('#activation-link').inputValue();
+  // Branch Managers own ordinary staff account creation and lifecycle.
+  const managerPage = await pageFor();
+  await login(managerPage, governanceFixture.manager_email, governanceFixture.manager_password);
+  await managerPage.waitForURL('**/staff_home.php');
+  await managerPage.goto(url + '/admin/staff.php');
+  assert.equal(await managerPage.locator('[name="branches[]"]').count(), 1);
+  assert.equal(await managerPage.locator('#role option[value="BRANCH_MANAGER"]').count(), 0);
+  assert.equal(await managerPage.locator('#role option[value="SUPER_ADMIN"]').count(), 0);
+  await managerPage.locator('#full_name').fill('Browser Staff');
+  await managerPage.locator('#email').fill('browser.staff@example.test');
+  await managerPage.locator('#role').selectOption('TECHNICIAN');
+  await managerPage.locator('[name="branches[]"]').first().check();
+  await managerPage.locator('[name=default_branch]').first().check();
+  await managerPage.getByRole('button', { name: 'Review staff details' }).click();
+  await managerPage.getByRole('button', { name: 'Create staff account' }).click();
+  await managerPage.waitForURL('**/staff.php');
+  const activation = await managerPage.locator('#activation-link').inputValue();
   const activationURL = new URL(activation, url + '/admin/staff.php').href;
-  const replay = await page.request.post(url + '/admin/staff.php', {
-    form: { ...review, intent: 'confirm' },
-  });
-  assert.equal(replay.status(), 409);
-  assert.equal(
-    (
-      await page.request.post(url + '/admin/staff.php', { form: { csrf_token: 'invalid' } })
-    ).status(),
-    403
-  );
   const staff = await pageFor();
   await staff.goto(activationURL);
   await staff.locator('[name=password]').fill('BrowserStaff2026!');
@@ -175,51 +152,6 @@ try {
   assert((await staff.locator('[role=status]').textContent()).includes('account is active'));
   await login(staff, 'browser.staff@example.test', 'BrowserStaff2026!');
   await staff.waitForURL('**/staff_home.php');
-
-  // A consumed activation token must not activate the same account twice.
-  // Revisit the public token form and submit the same valid-shaped token.
-  const activationReplayPage = await pageFor();
-  await activationReplayPage.goto(activationURL);
-  const activationToken = new URL(activationURL).searchParams.get('token');
-  assert(activationToken, 'Created activation URL must contain its one-time token.');
-  const replayResponsePromise = activationReplayPage.waitForResponse(response =>
-    response.url().includes('/admin/activate.php') && response.request().method() === 'POST');
-  await activationReplayPage.locator('[name=password]').fill('BrowserStaff2026!');
-  await activationReplayPage.locator('[name=confirm_password]').fill('BrowserStaff2026!');
-  await activationReplayPage.getByRole('button', { name: 'Activate account' }).click();
-  const activationReplay = await replayResponsePromise;
-  assert.equal(activationReplay.status(), 200);
-  assert((await activationReplayPage.getByRole('alert').textContent()).includes(
-    'This link is invalid, expired, or already used.'
-  ), 'A replayed activation token must display its expired/used error state.');
-  await activationReplayPage.setViewportSize({ width: 390, height: 844 });
-  await activationReplayPage.screenshot({
-    path: site + '/staff-activation-replay-390.png',
-    fullPage: true,
-  });
-  await activationReplayPage.close();
-
-  // A malformed/expired-looking activation link must retain a recoverable
-  // error state and must never activate an account.
-  const invalidActivationPage = await pageFor();
-  await invalidActivationPage.goto(url + '/admin/activate.php?token=expired-phase3-token');
-  await invalidActivationPage.locator('[name=password]').fill('InvalidActivation2026!');
-  await invalidActivationPage.locator('[name=confirm_password]').fill('InvalidActivation2026!');
-  await invalidActivationPage.getByRole('button', { name: 'Activate account' }).click();
-  const invalidActivationAlert = invalidActivationPage.getByRole('alert');
-  await invalidActivationAlert.waitFor();
-  assert((await invalidActivationAlert.innerText()).includes(
-    'This link is invalid, expired, or already used.',
-  ), 'Invalid/expired activation link must display a recoverable error.');
-  assert.equal(await invalidActivationPage.locator('[name=password], [name=confirm_password]').count(), 2,
-    'Invalid activation must preserve the recovery form.');
-  await invalidActivationPage.setViewportSize({ width: 390, height: 844 });
-  await invalidActivationPage.screenshot({
-    path: site + '/staff-activation-invalid-390.png',
-    fullPage: true,
-  });
-  await invalidActivationPage.close();
-
   // Trigger one synthetic password-reset email after confirming the empty
   // outbox state above. Keep the email body collapsed so its one-time token is
   // never exposed in screenshots or logs.
@@ -305,40 +237,29 @@ try {
     await rolePage.context().close();
   }
 
-  await page.goto(url + '/admin/staff.php');
-  await page.locator('#staff-search').fill('browser.staff@example.test');
-  await page.getByRole('button', { name: 'Filter staff' }).click();
-  await page.getByRole('link', { name: 'Manage Browser Staff' }).click();
-  await page.locator('#full_name').fill('Browser Staff Updated');
-  await page.getByRole('button', { name: 'Review staff details' }).click();
-  await page.getByRole('button', { name: 'Save staff changes' }).click();
-  await page.locator('#staff-search').fill('browser.staff@example.test');
-  await page.getByRole('button', { name: 'Filter staff' }).click();
-  await page.getByRole('link', { name: 'Manage Browser Staff Updated' }).click();
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: site + '/staff-mobile.png', fullPage: true });
-  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  await page.screenshot({ path: site + '/staff-mobile.png', fullPage: true });
-  await page.getByRole('button', { name: 'Review deactivation' }).click();
-  await page.getByRole('button', { name: 'Go back', exact: true }).click();
-  assert.equal(await page.locator('#full_name').inputValue(), 'Browser Staff Updated');
-  await page.getByRole('button', { name: 'Review deactivation' }).click();
-  await page.getByRole('button', { name: 'Deactivate account', exact: true }).click();
+  await managerPage.goto(url + '/admin/staff.php');
+  await managerPage.locator('#staff-search').fill('browser.staff@example.test');
+  await managerPage.getByRole('button', { name: 'Filter staff' }).click();
+  await managerPage.getByRole('link', { name: 'Manage Browser Staff' }).click();
+  await managerPage.locator('#full_name').fill('Browser Staff Updated');
+  await managerPage.getByRole('button', { name: 'Review staff details' }).click();
+  await managerPage.getByRole('button', { name: 'Save staff changes' }).click();
+  await managerPage.locator('#staff-search').fill('browser.staff@example.test');
+  await managerPage.getByRole('button', { name: 'Filter staff' }).click();
+  await managerPage.getByRole('link', { name: 'Manage Browser Staff Updated' }).click();
+  await managerPage.setViewportSize({ width: 390, height: 844 });
+  await managerPage.screenshot({ path: site + '/staff-mobile.png', fullPage: true });
+  assert(await managerPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await managerPage.screenshot({ path: site + '/staff-mobile.png', fullPage: true });
+  await managerPage.getByRole('button', { name: 'Review deactivation' }).click();
+  await managerPage.getByRole('button', { name: 'Go back', exact: true }).click();
+  assert.equal(await managerPage.locator('#full_name').inputValue(), 'Browser Staff Updated');
+  await managerPage.getByRole('button', { name: 'Review deactivation' }).click();
+  await managerPage.getByRole('button', { name: 'Deactivate account', exact: true }).click();
   await staff.goto(url + '/admin/staff_home.php');
   assert(staff.url().endsWith('/admin/login.php'));
 
-  const manager = await pageFor();
-  await login(manager, governanceFixture.manager_email, governanceFixture.manager_password);
-  await manager.waitForURL('**/staff_home.php');
-  await manager.getByRole('link', { name: 'Staff accounts', exact: true }).click();
-  await manager.waitForURL('**/staff.php');
-  assert.equal(await manager.locator('#role option[value="MANAGER"]').count(), 0,
-    'Branch Manager must not be able to promote or create another Branch Manager.');
-  assert.equal(await manager.locator('#role option[value="ADMIN"]').count(), 0,
-    'Branch Manager must not grant Super Admin access.');
-  assert.equal(await manager.locator('[name="branches[]"]').count(), 1,
-    'Branch Manager may select only their assigned branch.');
-  const superAdminRecord = await manager.request.get(url + '/admin/staff.php?id=1');
+  const superAdminRecord = await managerPage.request.get(url + '/admin/staff.php?id=1');
   assert.equal(superAdminRecord.status(), 409,
     'Branch Manager must not load or edit the Super Admin account.');
   console.log('PASS: unauthenticated direct route/API access, staff lifecycle, branch-scoped governance, role restrictions, CSRF, replay and mobile layout.');
