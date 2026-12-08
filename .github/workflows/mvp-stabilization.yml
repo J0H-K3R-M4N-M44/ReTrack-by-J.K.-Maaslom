@@ -10,6 +10,10 @@ on:
       - 'css/landing-refresh.css'
       - 'css/login.css'
       - 'css/learning.css'
+      - 'app/learning/**'
+      - 'js/learning.js'
+      - 'js/rt-tour.js'
+      - 'tests/learning-center-contract.php'
       - 'admin/login.php'
       - 'views/learning/center.php'
       - 'learn.php'
@@ -119,6 +123,12 @@ jobs:
           php tests/auth-role-compatibility.php
           php -l tests/role-migration-contract.php
           php tests/role-migration-contract.php
+          php -l app/learning/guides.php
+          php -l app/learning/simulations.php
+          php -l tests/learning-center-contract.php
+          php tests/learning-center-contract.php
+          node --check js/learning.js
+          node --check js/rt-tour.js
 
   dashboard:
     runs-on: ubuntu-24.04
