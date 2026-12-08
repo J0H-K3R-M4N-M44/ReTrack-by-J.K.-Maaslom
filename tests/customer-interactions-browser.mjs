@@ -41,7 +41,7 @@ try {
   assert.match(fixture.portal_pin, /^[0-9]{4}$/);
   await customerPage.locator('#portal-pin').fill(fixture.portal_pin);
   await customerPage.getByRole('button', { name: 'View repair' }).click();
-  await customerPage.getByRole('heading', { name: 'Your repair update' }).waitFor();
+  await customerPage.getByRole('heading', { name: 'Your repair, clearly recorded.' }).waitFor();
 
   const card = customerPage.locator(
     '.public-device-card[data-item-code="' + fixture.item_code + '"]'
