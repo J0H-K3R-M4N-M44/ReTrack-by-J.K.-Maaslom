@@ -462,3 +462,63 @@ jobs:
           path: ${{ runner.temp }}/phase3-password-reset-screens/
           retention-days: 7
           if-no-files-found: ignore
+
+  intake-modal-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      MYSQL_PWD: root
+      REPAIRTRACK_TEST_URL: http://127.0.0.1:8745
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare isolated customer intake fixture
+        run: |
+          set -euo pipefail
+          sudo systemctl start mysql
+          sed 's/^CREATE DATABASE IF NOT EXISTS repairtrack$/CREATE DATABASE IF NOT EXISTS repairtrack_test_intake_modal/;s/^USE repairtrack;$/USE repairtrack_test_intake_modal;/' database/schema.sql | mysql -h 127.0.0.1 -u root
+          sed 's/repairtrack_demo/repairtrack_test_intake_modal/g' tests/fixtures/demo/seed_demo.sql | mysql -h 127.0.0.1 -u root
+          mkdir -p "$RUNNER_TEMP/intake-modal-evidence" "$RUNNER_TEMP/intake-modal-sessions"
+          chmod 700 "$RUNNER_TEMP/intake-modal-evidence" "$RUNNER_TEMP/intake-modal-sessions"
+          cat > config/config.php <<'PHP'
+          <?php
+          return [
+              'host' => '127.0.0.1',
+              'database' => 'repairtrack_test_intake_modal',
+              'username' => 'root',
+              'password' => getenv('MYSQL_PWD'),
+              'migration_username' => 'root',
+              'migration_password' => getenv('MYSQL_PWD'),
+              'intake_storage_path' => getenv('RUNNER_TEMP') . '/intake-modal-evidence',
+              'intake_hmac_key' => str_repeat('ab', 32),
+              'app_url' => 'http://127.0.0.1:8745',
+          ];
+          PHP
+          php -l admin/intake_create.php
+          php -l views/intake/create.php
+          php -l views/console/home.php
+          node --check js/workspace-modal.js
+          node --check js/intake-wizard.js
+          node --check tests/intake-search-browser.mjs
+          php -l tests/ticket-issuance.php
+          php tests/ticket-issuance.php
+      - name: Verify modal intake, customer search and multi-device editing in Chrome
+        run: |
+          set -euo pipefail
+          npm install --no-save --package-lock=false playwright-core@1.56.1
+          export REPAIRTRACK_TEST_SITE="$GITHUB_WORKSPACE"
+          php -d session.save_path="$RUNNER_TEMP/intake-modal-sessions" -S 127.0.0.1:8745 > "$RUNNER_TEMP/intake-modal-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null "$REPAIRTRACK_TEST_URL/admin/login.php"
+          node tests/intake-search-browser.mjs || { cat "$RUNNER_TEMP/intake-modal-server.log"; exit 1; }
+      - name: Upload intake modal screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repairtrack-intake-modal-browser-evidence
+          path: ${{ runner.temp }}/repairtrack-intake-screens/
+          retention-days: 7
+          if-no-files-found: warn
