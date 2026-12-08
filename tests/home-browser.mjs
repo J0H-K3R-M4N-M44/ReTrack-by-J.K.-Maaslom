@@ -20,7 +20,7 @@ try {
   const page = await pageFor({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   await page.goto(url + '/index.php');
   assert(
-    await page.getByRole('heading', { name: 'A few details make check-in easier.' }).isVisible()
+    await page.getByRole('heading', { name: 'Help the team understand the problem.' }).isVisible()
   );
   await page.getByText('Can I track a repair online yet?', { exact: true }).click();
   assert(
