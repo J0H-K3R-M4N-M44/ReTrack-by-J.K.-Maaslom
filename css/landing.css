@@ -2194,3 +2194,58 @@ dialog.rt-staff-dialog::backdrop { background:transparent; }
 .landing-body #services .process-card p,
 .landing-body .process-card p { color:#64748b; }
 .landing-body #services .process-card a { color:#1d4ed8; }
+
+
+/* Full customer tracking workflow dialog */
+dialog.rt-pub-modal.rt-tracking-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(1080px, calc(100vw - 28px));
+  max-width: 1080px;
+  max-height: calc(100dvh - 28px);
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+  border-radius: 20px;
+  background: #fffbeb;
+}
+.rt-tracking-dialog .rt-pub-modal-head {
+  position: relative;
+  flex: 0 0 auto;
+  padding: 14px 20px;
+  background: #f8fafc;
+  border-color: #dbe3ed;
+}
+.rt-tracking-dialog .rt-pub-modal-head h3 { color: #142238; }
+.rt-tracking-dialog .rt-pub-modal-close {
+  width: 44px; height: 44px; min-width: 44px;
+  border-color: #cbd5e1; color: #142238;
+}
+.rt-tracking-dialog .rt-pub-modal-body {
+  min-height: 0;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #fffbeb;
+}
+.rt-tracking-modal-body.public-body { max-width: none; margin: 0; padding: 24px clamp(14px, 3vw, 32px) 32px; }
+.rt-tracking-modal-body .public-page { max-width: 100%; padding: 0; }
+.rt-tracking-modal-body .public-page > h1 { margin-top: 4px; font-size: clamp(1.7rem, 4vw, 2.35rem); }
+.rt-tracking-modal-body .public-header, .rt-tracking-modal-body .skip-link { display: none; }
+.rt-tracking-modal-body .public-card { margin-bottom: 16px; }
+.rt-tracking-modal-body .public-card input,
+.rt-tracking-modal-body .public-card textarea,
+.rt-tracking-modal-body .public-card select { max-width: 100%; }
+.rt-tracking-modal-body .public-button { min-height: 44px; }
+.rt-tracking-loading { padding: 28px; text-align: center; color: #475569; }
+@media (max-width: 640px) {
+  dialog.rt-pub-modal.rt-tracking-dialog {
+    width: 100vw; max-width: none; max-height: 100dvh; height: 100dvh;
+    margin: 0; border-radius: 0; border: 0;
+  }
+  .rt-tracking-dialog .rt-pub-modal-head { padding: 10px 14px; }
+  .rt-tracking-dialog .rt-pub-modal-body { flex: 1 1 auto; }
+  .rt-tracking-modal-body.public-body { padding: 16px 12px 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.rt-pub-modal.rt-tracking-dialog[open] { animation: none !important; }
+}
