@@ -288,7 +288,8 @@
     btn.type = 'button';
     btn.className = 'rt-tour-trigger';
     btn.textContent = 'Interactive Tour';
-    btn.setAttribute('aria-haspopup', 'dialog');\n    btn.setAttribute('aria-label', 'Start the interactive tour for this page');
+    btn.setAttribute('aria-haspopup', 'dialog');
+    btn.setAttribute('aria-label', 'Start the interactive tour for this page');
     btn.addEventListener('click', () => window.RTTour.start(steps, storageKey));
     document.body.appendChild(btn);
 
