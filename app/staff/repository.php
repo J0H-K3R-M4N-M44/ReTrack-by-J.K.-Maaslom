@@ -247,9 +247,8 @@ function staffLockActor(PDO $pdo, int $actorId): void
     );
     $query->execute([$actorId]);
     $role = (string) ($query->fetchColumn() ?: '');
-    if (!rtRoleHasCapability($role, 'platform.staff.oversee') &&
-        !rtRoleHasCapability($role, 'branch.staff.manage')) {
-        throw new DomainException('An active Super Admin or Branch Manager must manage staff accounts.');
+    if (!rtRoleHasCapability($role, 'branch.staff.manage')) {
+        throw new DomainException('Only an active Branch Manager may mutate ordinary staff accounts.');
     }
     // Keep the actor's branch scope stable throughout the write.
     $query = $pdo->prepare(
@@ -399,7 +398,7 @@ function staffChangeAccess(
     int $userId,
     string $version,
     string $action,
- ): ?string {
+): ?string {
     if (rtRoleHasCapability(staffActorRole($pdo, $adminId), 'platform.staff.oversee')) {
         throw new DomainException('Super Admin cannot change ordinary staff access. Branch Managers administer their own branch staff.');
     }
