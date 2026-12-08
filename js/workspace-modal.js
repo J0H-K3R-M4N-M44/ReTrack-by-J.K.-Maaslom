@@ -51,12 +51,32 @@
     const main = parsed.querySelector('#rt-main');
     if (!main) throw new Error('The page did not return a supported workspace view.');
     ensureStyles(parsed);
+
+    // Imported fragments otherwise resolve relative links/forms against the
+    // current dashboard URL instead of the page that supplied the fragment.
+    // This breaks modal POST/GET transitions such as Mark read and Apply filters.
+    const responseBase = response.url || requestedUrl;
+    main.querySelectorAll('a[href]').forEach((link) => {
+      const raw = link.getAttribute('href') || '';
+      try {
+        const resolved = new URL(raw, responseBase);
+        if (resolved.origin === window.location.origin) link.setAttribute('href', resolved.href);
+      } catch { /* Keep malformed or non-web links inert as authored. */ }
+    });
+    main.querySelectorAll('form').forEach((form) => {
+      const raw = form.getAttribute('action') || responseBase;
+      try {
+        const resolved = new URL(raw, responseBase);
+        if (resolved.origin === window.location.origin) form.setAttribute('action', resolved.href);
+      } catch { /* The browser will retain the authored action. */ }
+    });
+
     const pageTitle = parsed.querySelector('title')?.textContent?.trim() ||
       main.querySelector('h1')?.textContent?.trim() || 'Workspace details';
     title.textContent = pageTitle.replace(/\s*\|\s*RepairTrack\s*$/i, '');
     content.replaceChildren(document.importNode(main, true));
     if (window.initIntakeWizard) window.initIntakeWizard(content);
-    currentUrl = response.url || requestedUrl;
+    currentUrl = responseBase;
     showStatus('');
     content.scrollTop = 0;
   };
