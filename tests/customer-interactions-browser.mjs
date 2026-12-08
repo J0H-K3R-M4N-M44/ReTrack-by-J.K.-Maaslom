@@ -248,7 +248,7 @@ try {
   await trackingDialog.locator('#tracking-code').fill(code);
   await trackingDialog.locator('#portal-pin').fill(fixture.portal_pin);
   await trackingDialog.getByRole('button', { name: 'View repair' }).click();
-  await trackingDialog.locator('h1').filter({ hasText: 'Your repair update' }).waitFor({ state: 'visible' });
+  await trackingDialog.locator('h1').filter({ hasText: 'Your repair, clearly recorded.' }).waitFor({ state: 'visible' });
   assert.equal(await trackingDialog.locator('.public-device-card').count(),
     await customerPage.locator('.public-device-card').count(),
     'The modal must render the complete multi-device record, not a truncated or duplicated device list.');
