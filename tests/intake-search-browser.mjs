@@ -36,7 +36,20 @@ try {
     await page.locator('#password').fill(account.password);
     await page.getByRole('button', { name: 'Login', exact: true }).click();
     await page.waitForURL(account.home, { waitUntil: 'domcontentloaded' });
-    await page.goto(base + '/admin/intake_create.php');
+    let intakeOpener = null;
+    if (javaScriptEnabled) {
+      await page.goto(base + '/admin/staff_home.php');
+      intakeOpener = page.getByRole('link', { name: 'New intake', exact: true });
+      await intakeOpener.click();
+      const dialog = page.locator('#rt-page-modal');
+      await assert.doesNotReject(() => dialog.waitFor({ state: 'visible' }));
+      assert.equal(await dialog.evaluate(element => element.open), true,
+        'New intake must open in the workspace modal.');
+      assert.equal(new URL(page.url()).pathname, '/admin/staff_home.php',
+        'Opening intake must not navigate away from the workbench.');
+    } else {
+      await page.goto(base + '/admin/intake_create.php');
+    }
     const search = page.locator('#customer-search');
     const customer = page.locator('#customer-id');
     const formKey = await page.locator('[name=form_key]').inputValue();
@@ -72,6 +85,13 @@ try {
     assert.equal(await page.locator('[name=model]').inputValue(), 'Customer laptop');
     assert.equal(await page.locator('[name="extra_devices[0][model]"]').inputValue(), 'Second laptop');
     assert.equal(new URL(page.url()).search, '');
+    if (javaScriptEnabled) {
+      await page.locator('#rt-page-modal [data-rt-modal-close]').click();
+      assert.equal(await page.locator('#rt-page-modal').evaluate(element => element.open), false,
+        'Intake modal close button must close the dialog.');
+      assert.equal(await intakeOpener.evaluate(element => element === document.activeElement), true,
+        'Closing intake must restore focus to the New intake opener.');
+    }
     await page.close();
     console.log('Passed customer lookup with two unfinished devices, JS enabled: ' + javaScriptEnabled);
   }
