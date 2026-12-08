@@ -1,7 +1,13 @@
 <?php
 require_once __DIR__ . '/../app/auth.php';
-startAppSession();
+$isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
+startAppSession($isEmbed);
 header('Cache-Control: no-store, private');
+
+if (!$isEmbed) {
+    header('Location: ../index.php?staff-login=1', true, 302);
+    exit();
+}
 
 if (!empty($_SESSION['user_id']) || !empty($_SESSION['admin_user_id'])) {
     header('Location: ' . accountHome());
@@ -47,14 +53,10 @@ $csrf = csrfToken();
     <link rel="stylesheet" href="../css/login.css">
     <link rel="stylesheet" href="../css/alerts.css">
 </head>
-<body class="page-fade login-page">
-    <img class="bg-video" src="../assets/login-bg.jpg" alt="" aria-hidden="true" onerror="this.onerror=null;this.src='../assets/hero-workshop.jpg';">
-    
-    <div class="video-overlay"></div>
-
+<body class="page-fade login-page login-embedded">
     <div class="login-scene">
         <div class="login-shell">
-            <div class="brand-wrap">
+            <div class="brand-wrap" hidden>
                 <div class="brand-tag">RepairTrack staff access</div>
                 <h1 class="brand-title">RepairTrack</h1>
             </div>
@@ -68,7 +70,7 @@ $csrf = csrfToken();
                         ? ' hidden'
                         : '' ?>><?= h($errorMessage) ?></div>
 
-                    <form id="admin-login-form" action="login.php" method="POST" autocomplete="off">
+                    <form id="admin-login-form" action="login.php?embed=1" method="POST" autocomplete="off">
                         <input type="hidden" name="csrf_token" value="<?php echo h($csrf); ?>">
 
                         <label class="field-label" for="email">Email</label>
@@ -88,10 +90,6 @@ $csrf = csrfToken();
 
                         <div class="password-options"><span id="caps-lock" role="status" hidden>Caps Lock is on</span></div>
                         <div class="meta-row login-links">
-                            <!-- A fixed home link also works when login is opened directly. -->
-                            <a class="login-back-link" href="../index.php">
-                                <span aria-hidden="true">&larr;</span> Back to home
-                            </a>
                             <a href="forgot_password.php">Forgot Password?</a>
                         </div>
 
