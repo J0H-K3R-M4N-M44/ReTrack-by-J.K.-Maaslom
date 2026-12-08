@@ -377,3 +377,26 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* Intake controls and step content remain usable from compact phones to desktops. */
+.intake-page, .intake-content, .intake-wizard-card, .intake-form, .intake-review,
+.intake-step, .intake-device-fields, .intake-search { min-width: 0; max-width: 100%; }
+.intake-page :is(img, video, canvas) { max-width: 100%; }
+.intake-page :is(h1,h2,h3,p,label,small,span,dd,dt) { overflow-wrap: anywhere; }
+.intake-page :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+}
+.intake-step-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 600px) {
+  .intake-device-fields, .intake-review, .intake-search {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .intake-step-actions > * { flex: 1 1 140px; max-width: 100%; }
+}
+@media (max-width: 380px) {
+  .intake-wizard-card { padding-inline: 12px; }
+  .intake-choice-grid { grid-template-columns: minmax(0, 1fr); }
+  .intake-step-actions > * { flex-basis: 100%; width: 100%; }
+}
