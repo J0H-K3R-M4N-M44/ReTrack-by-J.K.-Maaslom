@@ -16,7 +16,7 @@ return [
     'migration_username' => 'repairtrack_migrator',
     'migration_password' => '',
 
-    // One-time schema bootstrap account used only by tools/setup_db.php.
+    // CLI-only schema bootstrap and isolated demo seeding account used by tools/setup_db.php and tools/seed.php.
     // It needs database-creation rights; keep it separate from both accounts above.
     'setup_username' => 'repairtrack_setup',
     'setup_password' => '',
