@@ -1395,3 +1395,53 @@ dialog.rt-modal[open] {
 .rt-layout .staff-page .staff-actions {
   gap: 10px;
 }
+
+
+/* Compact supporting staff pages open as accessible in-workspace dialogs. */
+.rt-page-modal {
+  width: min(980px, calc(100vw - 32px));
+  max-width: none;
+  max-height: min(88dvh, 900px);
+  padding: 0;
+  color: var(--rt-text);
+  background: var(--rt-panel);
+  border: 1px solid var(--rt-line);
+  border-radius: 18px;
+  box-shadow: 0 28px 90px rgb(0 0 0 / .38);
+  overflow: hidden;
+}
+.rt-page-modal::backdrop { background: rgb(8 12 18 / .62); backdrop-filter: blur(3px); }
+.rt-page-modal-shell { display: flex; flex-direction: column; max-height: min(88dvh, 900px); }
+.rt-page-modal-head {
+  position: sticky; top: 0; z-index: 2;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 16px 20px; background: var(--rt-glass); border-bottom: 1px solid var(--rt-line);
+}
+.rt-page-modal-head .eyebrow { margin: 0 0 3px; color: var(--rt-muted); font-size: .72rem; }
+.rt-page-modal-head h2 { margin: 0; font-size: 1.2rem; }
+.rt-page-modal-close {
+  flex: 0 0 44px; width: 44px; height: 44px; border: 1px solid var(--rt-line);
+  border-radius: 12px; background: var(--rt-soft); color: var(--rt-text);
+  font-size: 1.7rem; line-height: 1; cursor: pointer;
+}
+.rt-page-modal-close:focus-visible { outline: 3px solid var(--rt-accent); outline-offset: 3px; }
+.rt-page-modal-content { min-height: 160px; padding: 18px; overflow: auto; overscroll-behavior: contain; }
+.rt-page-modal-content > #rt-main { width: 100%; max-width: none; margin: 0; padding: 0; }
+.rt-page-modal-content .report-header { margin-top: 0; }
+.rt-page-modal-content .rt-side,
+.rt-page-modal-content .rt-top,
+.rt-page-modal-content .rt-dock { display: none !important; }
+.rt-page-modal-status { padding: 18px 20px 0; color: var(--rt-muted); }
+.rt-page-modal-status[hidden] { display: none; }
+.rt-page-modal-content [data-rt-modal-error] { padding: 20px; border: 1px solid var(--rt-line); border-radius: 12px; }
+body.rt-modal-open { overflow: hidden; }
+@media (max-width: 640px) {
+  .rt-page-modal { width: calc(100vw - 16px); max-height: 92dvh; border-radius: 14px; }
+  .rt-page-modal-shell { max-height: 92dvh; }
+  .rt-page-modal-head { padding: 12px 14px; }
+  .rt-page-modal-content { padding: 12px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rt-page-modal[open] .rt-page-modal-shell { animation: rtPageModalIn .18s ease-out both; }
+  @keyframes rtPageModalIn { from { opacity: 0; transform: translateY(8px) scale(.99); } to { opacity: 1; transform: none; } }
+}
