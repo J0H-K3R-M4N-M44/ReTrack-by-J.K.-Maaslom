@@ -69,8 +69,22 @@ foreach ([
 ] as $bad) {
     branchCheck(branchValidate($pdo, array_replace($values, $bad)) !== [], 'Invalid branch profile accepted.');
 }
-branchSave($pdo, $adminId, 0, '', $values);
-$branchId = (int)$pdo->query("SELECT branch_id FROM branches WHERE branch_code=" . $pdo->quote($code))->fetchColumn();
+$managerEmail = 'initial.manager.' . bin2hex(random_bytes(4)) . '@example.test';
+$createdSetup = branchCreateWithManager($pdo, $adminId, $values, [
+    'full_name' => 'Initial Branch Manager',
+    'email' => $managerEmail,
+]);
+$branchId = (int) $createdSetup['branch_id'];
+$managerId = (int) $createdSetup['manager_user_id'];
+$managerCheck = $pdo->prepare("SELECT role,is_active,email FROM users WHERE user_id=?");
+$managerCheck->execute([$managerId]);
+$managerRecord = $managerCheck->fetch();
+branchCheck($managerRecord && $managerRecord['role'] === 'BRANCH_MANAGER' && (int) $managerRecord['is_active'] === 0 && $managerRecord['email'] === $managerEmail, 'Initial manager account was not created as inactive Branch Manager.');
+$managerAssignment = $pdo->prepare('SELECT branch_id,is_default FROM user_branch_assignments WHERE user_id=?');
+$managerAssignment->execute([$managerId]);
+$assignment = $managerAssignment->fetch();
+branchCheck($assignment && (int) $assignment['branch_id'] === $branchId && (int) $assignment['is_default'] === 1, 'Initial manager must be assigned exclusively to the new branch.');
+branchCheck(is_string($createdSetup['token']) && str_starts_with($createdSetup['token'], 'staff_'), 'Initial manager activation token was not issued.');
 branchCheck($branchId > 0, 'Branch was not created.');
 $superAdminAssignments = $pdo->prepare(
     "SELECT COUNT(*) FROM user_branch_assignments a JOIN users u ON u.user_id=a.user_id
@@ -133,7 +147,8 @@ branchSetActive($pdo, $adminId, $branchId, branchVersion($inactive), true);
 $active = branchLoad($pdo, $branchId, $adminId);
 branchCheck((int)$active['is_active'] === 1, 'Branch reactivation failed.');
 $duplicate = array_replace($values, ['branch_code' => $code]);
-branchReject(fn() => branchSave($pdo, $adminId, 0, '', $duplicate), 'Duplicate branch code accepted.');
+branchReject(fn() => branchCreateWithManager($pdo, $adminId, $duplicate, ['full_name' => 'Duplicate Manager', 'email' => 'duplicate.' . bin2hex(random_bytes(3)) . '@example.test']), 'Duplicate branch code accepted.');
+
 $audit = $pdo->prepare("SELECT COUNT(*) FROM audit_events WHERE entity_type='branch' AND entity_id=? AND actor_user_id=?");
 $audit->execute([$branchId, $adminId]);
 branchCheck((int)$audit->fetchColumn() >= 4, 'Branch create/update/active audit history missing.');
