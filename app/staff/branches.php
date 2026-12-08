@@ -118,6 +118,9 @@ function branchVersion(array $branch): string
 
 function branchSave(PDO $pdo, int $adminId, int $branchId, string $version, array $values): void
 {
+    if ($branchId <= 0) {
+        throw new DomainException('New branches must be created together with an initial Branch Manager.');
+    }
     $pdo->beginTransaction();
     try {
         branchRequireGovernance($pdo, $adminId, true);
