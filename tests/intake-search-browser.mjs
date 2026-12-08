@@ -79,7 +79,8 @@ try {
     if (javaScriptEnabled) await page.locator('[data-step-back]').click();
     await search.fill('No matching person test');
     await page.getByRole('button', { name: 'Search', exact: true }).click();
-    assert(await page.getByText('No matching customers. Try a different name or contact.').isVisible());
+    await page.getByText('No matching customers. Try a different name or contact.')
+      .waitFor({ state: 'visible' });
     assert.equal(await customer.inputValue(), '1');
     assert.equal(await page.locator('[name=form_key]').inputValue(), formKey);
     assert.equal(await page.locator('[name=model]').inputValue(), 'Customer laptop');
