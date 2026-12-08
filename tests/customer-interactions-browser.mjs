@@ -249,8 +249,12 @@ try {
   await trackingDialog.locator('#portal-pin').fill(fixture.portal_pin);
   await trackingDialog.getByRole('button', { name: 'View repair' }).click();
   await trackingDialog.locator('h1').filter({ hasText: 'Your repair update' }).waitFor({ state: 'visible' });
-  assert.equal(await trackingDialog.locator('.public-device-card').count(), 1,
-    'Successful modal authentication must render the complete private repair record.');
+  assert.equal(await trackingDialog.locator('.public-device-card').count(),
+    await customerPage.locator('.public-device-card').count(),
+    'The modal must render the complete multi-device record, not a truncated or duplicated device list.');
+  assert.equal(await trackingDialog.locator(
+    '.public-device-card[data-item-code="' + fixture.item_code + '"]'
+  ).count(), 1, 'The expected private device must be present exactly once inside the modal.');
   assert(await trackingDialog.getByRole('heading', { name: 'Messages and service requests' }).isVisible(),
     'Customer conversations must remain available inside the tracking modal.');
   assert.equal(new URL(modalPage.url()).pathname, '/index.php',
