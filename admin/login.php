@@ -35,6 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 $csrf = csrfToken();
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
