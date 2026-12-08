@@ -87,7 +87,7 @@ This fixture inserts **994 fictional rows across all 58 tables in the current `d
 
 | File | Purpose |
 | --- | --- |
-| `tests/fixtures/demo/create_demo_database.sql` | Creates the empty, separate demo database using a snapshot of the current schema and password-reset table. |
+| `tests/fixtures/demo/create_demo_database.sql` | Creates the empty, separate demo database using table definitions synchronized to the authoritative current schema. |
 | `tests/fixtures/demo/seed_demo.sql` | Inserts connected sample records in one transaction. Refuses to seed any nonempty table. |
 | `tests/fixtures/demo/check_demo_integrity.sql` | Read-only table counts and original relationship/business-consistency checks. |
 | `tests/fixtures/demo/check_demo_extended.sql` | Read-only expected counts for all 25 newly populated/current-coverage tables plus 17 cross-module relationship/state checks. |
@@ -151,9 +151,10 @@ Restore `'database' => 'repairtrack'` to return the application to your original
 - Thirty customers, thirty tickets, and thirty-one devices, including one multi-device ticket and one device identified without a serial number.
 - Every repair status, three drafts, completed and cancelled cases, and histories matching the current status and custody location.
 - Accessories, labeled evidence placeholders, simulated acknowledgments, issuance gates, and a correction note.
-- Pending, approved, declined, expired and superseded quote scenarios; six issued bills with matching lines.
-- Six parts, eighteen branch stock balances, twelve part-use records and one completed stock transfer with matching ledger entries.
-- One in-transit device transfer and one received device transfer with custody history.
+- Pending, approved, declined, expired and superseded quote scenarios; six issued bills with matching lines, three counter/COD payments, bill-change history and a pending maker-checker exception request.
+- Six parts, eighteen branch stock balances, twelve part-use records, reservations, quarantine and scrap disposition, pending stock-count review, a stocktake and line, transfer-loss/recovery evidence, acquisition-cost review and loss valuation.
+- One in-transit device transfer and one received device transfer with custody history; QA fail/retest pass and an open repair-part request.
+- Customer upgrade conversation with customer/staff messages, staff activity read receipts, delivery run with failed and successful attempts, COD collection, pending courier remittance, manager follow-up and synthetic courier location.
 - Simulated notifications, audit records, and expired/used password-reset tokens. No messages are sent and no usable reset link is seeded.
 
 The SVG evidence is labeled simulated, and the acknowledgment is explicitly not a real signature. Every contact uses `example.test`; there are no real customer details or SMS recipients.
@@ -174,19 +175,11 @@ To start fresh, deliberately recreate **only the disposable `repairtrack_demo` d
 
 ## Validation performed
 
-Tested on MariaDB 10.11.14 and PHP 8.3.6:
+**Historical baseline:** the earlier 33-table fixture was recorded as tested on MariaDB 10.11.14 and PHP 8.3.6. Those results do not validate the extended current-schema fixture.
 
-- Empty database setup and all 963 inserts succeeded.
-- All 141 integrity checks passed.
-- All nine invalid-write tests were rejected with their expected errors.
-- A second seed attempt was refused, with all table counts unchanged.
-- An injected quote-total error was detected by the report, then rolled back.
-- An injected failure immediately before COMMIT rolled back all 963 inserts across 33 tables.
-- PHP verified the documented password against the seeded bcrypt hash.
+**Current extension status:** the repository now defines 58 demo tables and 994 expected synthetic rows. The extended fixture adds QA, customer interactions, stock controls, financial exceptions, counter/COD payments and delivery/remittance scenarios. The required CI workflow has been updated to run both read-only integrity reports and the negative constraint suite against an isolated disposable database. Until that workflow completes successfully, the new fixture must be treated as implemented but not yet verified.
 
-Full PHP page flows and dashboard integration were not verified as part of this seed package. MySQL 8.0.16+ is the intended other target, but was not executed here. Older MySQL/MariaDB versions that ignore CHECK constraints are not suitable for this integrity test. The rejection tests should expose that limitation.
-
-The real PHP application currently connects login, dashboard queries and draft intake. The seed does not implement the other demo workflows. In particular, the schema has bills but no dedicated payment/receipt table, so cash collection and COD payment integrity are outside these scripts. This is a functional fixture, not a performance/load test.
+Full PHP page flows and dashboard integration are not proven by SQL fixture checks. MySQL 8.0.16+ is the intended baseline; older MySQL/MariaDB versions that ignore CHECK constraints are not suitable for this integrity test. This is a workflow/data fixture, not a performance/load test.
 
 ---
 
