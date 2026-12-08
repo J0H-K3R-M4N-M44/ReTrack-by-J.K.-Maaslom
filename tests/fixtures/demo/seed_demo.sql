@@ -5011,7 +5011,7 @@ BEGIN
   SET @demo_cashier = COALESCE((SELECT user_id FROM users WHERE role='CASHIER' ORDER BY user_id LIMIT 1), @demo_manager);
   SET @demo_device = (SELECT ticket_device_id FROM ticket_devices WHERE repair_status <> 'DRAFT' ORDER BY ticket_device_id LIMIT 1);
   SET @demo_ticket = (SELECT ticket_id FROM ticket_devices WHERE ticket_device_id=@demo_device);
-  SET @demo_bill = (SELECT bill_id FROM repair_bills WHERE bill_status='ISSUED' ORDER BY bill_id LIMIT 1);
+  SET @demo_bill = (SELECT bill_id FROM repair_bills WHERE bill_status='ISSUED' ORDER BY bill_id DESC LIMIT 1);
   SET @demo_bill_ticket = (SELECT ticket_id FROM repair_bills WHERE bill_id=@demo_bill);
   SET @demo_quote_item = (SELECT quote_item_id FROM repair_quote_items ORDER BY quote_item_id LIMIT 1);
   SET @demo_branch_part = (SELECT branch_id FROM branch_inventory ORDER BY branch_id,part_id LIMIT 1);
@@ -5113,7 +5113,9 @@ BEGIN
   VALUES
     ('SIMRUN0000000001',@demo_branch,@demo_courier,@demo_bill_ticket,@demo_bill,
      '100 Demo Street, Demo District','Demo Recipient','09000000001','Synthetic delivery simulation.',
-     'ASSIGNED',@demo_manager,DATE_ADD(@seed_start,INTERVAL 11 DAY));
+     'DISPATCHED',@demo_manager,DATE_ADD(@seed_start,INTERVAL 11 DAY));
+  UPDATE delivery_runs SET dispatched_at=DATE_ADD(@seed_start,INTERVAL 11 DAY)
+    WHERE run_code='SIMRUN0000000001';
 
   INSERT INTO delivery_run_items (delivery_run_id,ticket_device_id,item_status)
   VALUES ((SELECT delivery_run_id FROM delivery_runs ORDER BY delivery_run_id DESC LIMIT 1),
@@ -5128,11 +5130,35 @@ BEGIN
      'Delivery attempt recorded; another attempt will be arranged.',0,NULL,@demo_courier,
      DATE_ADD(@seed_start,INTERVAL 11 DAY));
 
+  INSERT INTO delivery_attempts
+    (delivery_run_id,attempt_no,outcome,note,public_summary,recipient_name,recipient_relationship,
+     condition_confirmed,cash_received,recorded_by_user_id,attempted_at)
+  VALUES
+    ((SELECT delivery_run_id FROM delivery_runs ORDER BY delivery_run_id DESC LIMIT 1),
+     2,'DELIVERED','Synthetic second attempt: handover completed.',
+     'Device delivered to the named recipient.', 'Demo Recipient','CUSTOMER',1,1750,
+     @demo_courier,DATE_ADD(@seed_start,INTERVAL 12 DAY));
+
+  UPDATE delivery_runs SET run_status='COMPLETED' WHERE run_code='SIMRUN0000000001';
+  UPDATE delivery_run_items SET item_status='DELIVERED',
+    delivered_at=DATE_ADD(@seed_start,INTERVAL 12 DAY)
+    WHERE delivery_run_id=(SELECT delivery_run_id FROM delivery_runs ORDER BY delivery_run_id DESC LIMIT 1);
+
+  INSERT INTO repair_bill_payments
+    (bill_id,payment_method,amount,request_key,delivery_attempt_id,received_by_user_id,received_at)
+  VALUES
+    (1,'COUNTER_CASH',500,REPEAT('d',64),NULL,@demo_cashier,DATE_ADD(@seed_start,INTERVAL 8 DAY)),
+    (2,'COUNTER_CASH',500,REPEAT('e',64),NULL,@demo_cashier,DATE_ADD(@seed_start,INTERVAL 9 DAY)),
+    (@demo_bill,'CASH_ON_DELIVERY',1750,REPEAT('f',64),
+     (SELECT delivery_attempt_id FROM delivery_attempts WHERE attempt_no=2
+       AND delivery_run_id=(SELECT delivery_run_id FROM delivery_runs ORDER BY delivery_run_id DESC LIMIT 1)),
+     @demo_courier,DATE_ADD(@seed_start,INTERVAL 12 DAY));
+
   INSERT INTO delivery_cash_remittances
     (delivery_run_id,courier_user_id,expected_amount,remittance_status,created_at)
   VALUES
     ((SELECT delivery_run_id FROM delivery_runs ORDER BY delivery_run_id DESC LIMIT 1),
-     @demo_courier,0,'PENDING',DATE_ADD(@seed_start,INTERVAL 11 DAY));
+     @demo_courier,1750,'PENDING',DATE_ADD(@seed_start,INTERVAL 12 DAY));
 
   INSERT INTO delivery_remittance_resolutions
     (remittance_id,decision,decision_note,decided_by_user_id,decided_at)
