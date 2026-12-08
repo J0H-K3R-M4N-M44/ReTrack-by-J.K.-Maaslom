@@ -5100,12 +5100,13 @@ BEGIN
     (ticket_device_id,thread_type,subject,request_category,status,opened_by)
   VALUES (@demo_device,'UPGRADE','Storage upgrade inquiry','STORAGE','OPEN','CUSTOMER');
 
-  INSERT INTO customer_interaction_messages (thread_id,sender_type,message_body,created_at)
+  INSERT INTO customer_interaction_messages
+    (thread_id,sender_type,sender_user_id,message_body,created_at)
   VALUES
     ((SELECT thread_id FROM customer_interaction_threads ORDER BY thread_id DESC LIMIT 1),
-     'CUSTOMER','Could you provide an option for a larger SSD?',DATE_ADD(@seed_start,INTERVAL 10 DAY)),
+     'CUSTOMER',NULL,'Could you provide an option for a larger SSD?',DATE_ADD(@seed_start,INTERVAL 10 DAY)),
     ((SELECT thread_id FROM customer_interaction_threads ORDER BY thread_id DESC LIMIT 1),
-     'STAFF','We are checking compatible storage options.',DATE_ADD(@seed_start,INTERVAL 10 DAY));
+     'STAFF',@demo_manager,'We are checking compatible storage options.',DATE_ADD(@seed_start,INTERVAL 10 DAY));
 
   INSERT INTO delivery_runs
     (run_code,branch_id,courier_user_id,ticket_id,bill_id,destination_address,recipient_name,recipient_phone,
