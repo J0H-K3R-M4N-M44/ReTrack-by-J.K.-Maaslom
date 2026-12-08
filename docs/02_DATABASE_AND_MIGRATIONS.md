@@ -103,8 +103,8 @@ The schema snapshot excludes the source schema's minimal demo-branch inserts so 
 2. Update the local repository, then open the MySQL client:
 
 ```bash
-cd /c/xampp/htdocs/qwert
-git switch Simplified-System
+cd /c/xampp/htdocs/RepairTrack-UAT
+git switch integrity-review-2026-12-04
 git pull --ff-only
 /c/xampp/mysql/bin/mysql.exe -u root -p
 ```
@@ -114,11 +114,11 @@ Enter your local MySQL password. If your local root account has no password, pre
 3. At the `MariaDB>` or `mysql>` prompt, run these files in order:
 
 ```sql
-SOURCE C:/xampp/htdocs/qwert/tests/fixtures/demo/create_demo_database.sql;
-SOURCE C:/xampp/htdocs/qwert/tests/fixtures/demo/seed_demo.sql;
-SOURCE C:/xampp/htdocs/qwert/tests/fixtures/demo/check_demo_integrity.sql;
-SOURCE C:/xampp/htdocs/qwert/tests/fixtures/demo/check_demo_extended.sql;
-SOURCE C:/xampp/htdocs/qwert/tests/fixtures/demo/test_demo_constraints.sql;
+SOURCE C:/xampp/htdocs/RepairTrack-UAT/tests/fixtures/demo/create_demo_database.sql;
+SOURCE C:/xampp/htdocs/RepairTrack-UAT/tests/fixtures/demo/seed_demo.sql;
+SOURCE C:/xampp/htdocs/RepairTrack-UAT/tests/fixtures/demo/check_demo_integrity.sql;
+SOURCE C:/xampp/htdocs/RepairTrack-UAT/tests/fixtures/demo/check_demo_extended.sql;
+SOURCE C:/xampp/htdocs/RepairTrack-UAT/tests/fixtures/demo/test_demo_constraints.sql;
 ```
 
 Run each command separately. Stop if a file reports an error. Do not use a client's `--force` option to ignore errors. The client account needs permission to create the demo database, tables and stored procedures. MySQL Workbench can also open and execute these SQL files in the same order.
@@ -131,10 +131,10 @@ In your local, Git-ignored `config/config.php`, set:
 
 ```php
 'database' => 'repairtrack_demo',
-'app_url' => 'http://localhost/qwert',
+'app_url' => 'http://localhost/RepairTrack-UAT',
 ```
 
-Keep your existing database host, port, username and password. Start Apache and open `http://localhost/qwert/admin/login.php`.
+Keep your existing database host, port, username and password. Start Apache and open `http://localhost/RepairTrack-UAT/admin/login.php`.
 
 **Local demo login only:**
 
