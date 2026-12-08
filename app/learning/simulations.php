@@ -29,4 +29,12 @@ return [
     'VIEWER' => [0, 'Lookup request · RT-1042-02 · Desktop', [
         ['Item code', 'text', 'RT-1042-02'],
     ], 'Find sample device', 'RT-1042-02 · Desktop · In testing at Central Branch.'],
+
+    'BRANCH_MANAGER' => [0, 'Staff request · Central Branch · Branch staffing', [
+        ['Role', ['Front Desk', 'Technician', 'Courier', 'Viewer', 'Branch Manager', 'Super Admin'], 'Technician'],
+        ['Branch', ['Central Branch', 'North Branch'], 'Central Branch'],
+    ], 'Review staff assignment', 'A Technician account is prepared for Central Branch. Branch Manager and Super Admin roles are not available for delegation.'],
+    'FRONT_DESK' => [0, 'Customer at counter · Alex Cruz · Two similar customer records', [
+        ['Customer match', ['Alex Cruz · phone ending 9876', 'Alex Cruz · phone ending 1234'], 'Alex Cruz · phone ending 1234'],
+    ], 'Confirm customer', 'The matching customer is selected only after checking the contact number.'],
 ];
