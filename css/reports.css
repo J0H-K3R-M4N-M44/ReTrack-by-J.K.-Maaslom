@@ -575,3 +575,21 @@
   .report-year { display: inline !important; }
   a { color: #111 !important; text-decoration: none !important; }
 }
+
+
+/* Report controls and visual panels adapt independently of the wide data table. */
+.report-page, .report-header, .report-panel, .report-chart, .report-table-wrap { min-width: 0; }
+.report-page :is(h1,h2,h3,p,dt,dd,span,strong,a) { overflow-wrap: anywhere; }
+.report-page :is(input, select, button) { max-width: 100%; }
+.report-table-wrap { max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; }
+@media (max-width: 1024px) {
+  .report-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .report-panels { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .report-page { padding-inline: 12px; }
+  .report-header { align-items: flex-start; flex-direction: column; gap: 12px; }
+  .report-kpis, .report-panels { grid-template-columns: minmax(0, 1fr); }
+  .report-filters { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .report-filters :is(input, select, button) { width: 100%; min-width: 0; }
+}
