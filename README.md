@@ -46,3 +46,8 @@ The canonical roles are SUPER_ADMIN, BRANCH_MANAGER, FRONT_DESK, TECHNICIAN, COU
 This is a student EDP project, not a hardened public service. Manual UAT is deferred under the current manpower constraint; automated tests are the available verification path, not proof of production safety. Do not expose real customer data or deploy based only on green CI.
 
 No merge to the default branch, production migration, deployment, live grant change or production/customer-data operation is authorized by the current integrity review. Host/provider controls must remain explicitly unverified until an operator supplies evidence.
+
+
+## Synthetic demo database
+
+Prepare the complete fictional workflow dataset in the isolated `repairtrack_demo` database with `php tools/seed.php`. Configure the separate `setup_username` and `setup_password` credentials first. The seeder refuses populated databases and never drops or truncates data. See [Automated demo seeder](docs/demo-seeder.md) for setup and safety details.
