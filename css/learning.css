@@ -109,3 +109,15 @@ body.public-body{min-height:100vh;background:linear-gradient(180deg,#edf3fb 0,#f
 #manual li+li{margin-top:1.1rem;padding-top:1rem;border-top:1px solid #edf1f6}
 @media(max-width:600px){.public-header{padding:13px 18px}.learning-main{width:min(100% - 24px,900px);padding-top:20px}.learning-heading nav{display:grid;grid-template-columns:1fr}.learning-heading nav a{text-align:center}}
 @media(prefers-reduced-motion:reduce){.learning-main *{transition:none!important}}
+
+
+/* Guided practice progress and reversible step navigation */
+.practice-intro{margin-top:-.25rem}
+.practice-progress{display:grid;grid-template-columns:1fr minmax(110px,220px);align-items:center;gap:1rem;margin:1rem 0 1.25rem;color:var(--text-muted,#62728a);font-size:.88rem;font-weight:650}
+.practice-progress progress{width:100%;height:.65rem;accent-color:#285fce}
+.practice-navigation{display:flex;justify-content:space-between;gap:.75rem;margin-top:1rem}
+.practice-navigation .practice-next{margin-left:auto}
+.practice-navigation .practice-back{background:#fff;color:#2855a8}
+.practice-step h3:focus,.practice-result:focus,#practice-complete:focus{outline:3px solid #8bb5ff;outline-offset:4px;border-radius:6px}
+@media(max-width:520px){.practice-progress{grid-template-columns:1fr;gap:.4rem}.practice-navigation button{flex:1}}
+@media(prefers-reduced-motion:reduce){.learning-main button:hover{transform:none}}
