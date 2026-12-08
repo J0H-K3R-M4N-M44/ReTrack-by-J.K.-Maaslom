@@ -95,6 +95,15 @@ ensure(
     staffValidate($pdo, $multiBranchManagerValues, 1) !== [],
     'Super Admin cannot assign a Branch Manager to multiple branches.',
 );
+$pdo->beginTransaction();
+try {
+    fails(
+        fn() => staffWriteBranches($pdo, $managerId, $multiBranchManagerValues),
+        'The assignment persistence boundary must reject multi-branch Branch Managers.',
+    );
+} finally {
+    $pdo->rollBack();
+}
 $createdBranchManagerValues = array_replace($values, [
     'email' => 'created.branch.manager.' . bin2hex(random_bytes(3)) . '@example.test',
     'role' => 'BRANCH_MANAGER',
@@ -311,6 +320,12 @@ $shared = staffCreate(
         'email' => 'shared.staff@example.test',
         'branches' => array_map('intval', array_column($branches, 'branch_id')),
     ]),
+);
+$sharedAssignments = staffLoad($pdo, $shared['user_id'], 1)['assignments'];
+ensure(
+    count($sharedAssignments) === count($branches) &&
+    count(array_filter($sharedAssignments, static fn(array $a): bool => (int) $a['is_default'] === 1)) === 1,
+    'Multi-branch staff must retain every assignment and exactly one home branch.',
 );
 fails(
     fn() => staffLoad($pdo, $shared['user_id'], $scopedId),
