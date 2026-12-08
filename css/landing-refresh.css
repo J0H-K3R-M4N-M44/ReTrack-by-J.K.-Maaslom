@@ -87,36 +87,8 @@ body.landing-body{background:var(--rt-paper);color:var(--rt-ink);font-family:Int
 .landing-body .site-footer .site-brand{color:#fff}
 .landing-body .site-footer>a:last-child{color:#d5e2f4}
 .landing-body :is(a,button,summary,input):focus-visible{outline:3px solid #78aaff;outline-offset:3px}
-.landing-body .staff-login-dialog{width:min(500px,calc(100% - 28px));max-width:none;max-height:min(90vh,820px);overflow:auto;padding:30px;border:1px solid #dce5f0;border-radius:25px;background:#fff;color:var(--rt-ink);box-shadow:0 32px 100px rgba(2,12,28,.36)}
-.landing-body .staff-login-dialog::backdrop{background:rgba(6,17,33,.68);backdrop-filter:blur(7px)}
-.landing-body .staff-login-dialog__bar{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
-.landing-body .staff-login-kicker{color:#2864cf;font-size:.68rem;font-weight:850;letter-spacing:.14em}
-.landing-body .staff-login-dialog h2{margin:8px 0 0;color:var(--rt-ink);font-size:clamp(1.8rem,5vw,2.3rem);letter-spacing:-.05em}
-.landing-body .staff-login-close{display:grid;width:42px;height:42px;flex:0 0 42px;place-items:center;border:1px solid var(--rt-line);border-radius:50%;background:#f8fafc;color:#34445a;font-size:1.5rem;cursor:pointer}
-.landing-body .staff-login-intro,.landing-body .staff-login-footnote{color:var(--rt-muted);line-height:1.6}
-.landing-body .staff-login-loading{display:flex;align-items:center;gap:12px;padding:24px 0;color:var(--rt-muted)}
-.landing-body .staff-login-loading span{width:18px;height:18px;border:2px solid #dbeafe;border-top-color:#2864cf;border-radius:50%;animation:rt-login-spin .8s linear infinite}
-@keyframes rt-login-spin{to{transform:rotate(360deg)}}
-.landing-body .staff-login-dialog #login-view{width:100%;max-width:none;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;animation:none}
-.landing-body .staff-login-dialog #login-view:before,.landing-body .staff-login-dialog #login-view h2{display:none}
-.landing-body .staff-login-dialog #login-view .login-help{margin:0 0 18px;color:var(--rt-muted);text-align:left}
-.landing-body .staff-login-dialog #login-view .field-label{color:#34445a;font-size:.82rem;font-weight:750;letter-spacing:0}
-.landing-body .staff-login-dialog #login-view .input-wrap{min-height:54px;margin:0 0 16px;border:1px solid #dbe4ef;border-radius:13px;background:#f7f9fc;box-shadow:none;transform:none}
-.landing-body .staff-login-dialog #login-view .input-wrap:focus-within{border-color:#3475df;box-shadow:0 0 0 4px rgba(52,117,223,.12)}
-.landing-body .staff-login-dialog #login-view .input-wrap i{color:#718198;text-shadow:none}
-.landing-body .staff-login-dialog #login-view .input-wrap input{color:var(--rt-ink);font-size:1rem;text-shadow:none}
-.landing-body .staff-login-dialog #login-view .input-wrap input::placeholder{color:#97a4b5}
-.landing-body .staff-login-dialog #login-view .meta-row{margin:0 0 14px}
-.landing-body .staff-login-dialog #login-view .meta-row a{color:#245bbd}
-.landing-body .staff-login-dialog #login-view .login-btn{min-height:52px;margin-top:6px;border-radius:999px;background:#2864cf;color:#fff;box-shadow:none}
-.landing-body .staff-login-dialog #login-view .login-btn:hover{background:#1747a6;transform:translateY(-1px)}
-.landing-body .staff-login-dialog #login-view .password-toggle{color:#53657d}
-.landing-body .staff-login-dialog #login-view #caps-lock{color:#a45a0a}
-.landing-body .staff-login-dialog .staff-login-request-error{padding:12px;border-radius:12px;background:#fff0f0;color:#9d2424}
-.landing-body .staff-login-footnote{display:flex;gap:9px;margin:22px 0 0;padding-top:16px;border-top:1px solid #edf1f6;font-size:.78rem}
-.landing-body .staff-login-footnote i{color:#2864cf}
 @media(max-width:900px){.landing-body .site-header{padding-inline:20px}.landing-body .hero-layout{grid-template-columns:1fr}.landing-body .hero-showcase{width:min(580px,100%);margin-inline:auto}.landing-body .hero{min-height:auto}.landing-body .hero-content{max-width:760px}}
-@media(max-width:760px){.landing-body .site-header{min-height:68px}.landing-body .site-nav{top:calc(100% + 8px);right:14px;left:14px;padding:12px;border:1px solid var(--rt-line);border-radius:18px;background:#fff;box-shadow:0 18px 48px rgba(18,36,62,.15)}.landing-body .site-nav a{padding:12px 14px;color:#33445b}.landing-body .site-nav .nav-cta{color:#fff}.landing-body .hero.rt-hero-premium{padding:112px 22px 82px}.landing-body .hero h1{font-size:clamp(2.55rem,11vw,4.1rem)}.landing-body .hero-trust{display:grid;gap:10px}.landing-body .section{padding:68px 22px}.landing-body .closing-cta{display:block;margin:22px 14px;padding:28px 22px}.landing-body .closing-cta .button{margin-top:14px}.landing-body .site-footer{display:grid;gap:12px}.landing-body .staff-login-dialog{padding:24px 20px;border-radius:21px}}
+@media(max-width:760px){.landing-body .site-header{min-height:68px}.landing-body .site-nav{top:calc(100% + 8px);right:14px;left:14px;padding:12px;border:1px solid var(--rt-line);border-radius:18px;background:#fff;box-shadow:0 18px 48px rgba(18,36,62,.15)}.landing-body .site-nav a{padding:12px 14px;color:#33445b}.landing-body .site-nav .nav-cta{color:#fff}.landing-body .hero.rt-hero-premium{padding:112px 22px 82px}.landing-body .hero h1{font-size:clamp(2.55rem,11vw,4.1rem)}.landing-body .hero-trust{display:grid;gap:10px}.landing-body .section{padding:68px 22px}.landing-body .closing-cta{display:block;margin:22px 14px;padding:28px 22px}.landing-body .closing-cta .button{margin-top:14px}.landing-body .site-footer{display:grid;gap:12px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.landing-body *, .landing-body *:before,.landing-body *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
 
 
@@ -159,10 +131,6 @@ body.landing-body{background:var(--rt-paper);color:var(--rt-ink);font-family:Int
   min-inline-size: 0;
   flex: 1 1 10rem;
 }
-.landing-body .staff-login-dialog {
-  box-sizing: border-box;
-  max-inline-size: calc(100vw - 24px);
-}
 @media (max-width: 900px) {
   .landing-body .site-header {
     position: sticky;
@@ -203,10 +171,6 @@ body.landing-body{background:var(--rt-paper);color:var(--rt-ink);font-family:Int
     padding-inline: 18px;
   }
   .landing-body .section {
-    padding-inline: 18px;
-  }
-  .landing-body .staff-login-dialog {
-    width: calc(100vw - 24px);
     padding-inline: 18px;
   }
 }
