@@ -43,7 +43,8 @@
         status.textContent = 'Point your camera at the RepairTrack QR code...';
         box.append(header, videoElement, status);
         modal.appendChild(box);
-        document.body.appendChild(modal);
+        const modalHost = btn.closest('dialog[open]') || document.body;
+        modalHost.appendChild(modal);
 
         const video = modal.querySelector('video');
         const statusEl = modal.querySelector('.rt-qr-status');
