@@ -106,3 +106,27 @@ Code checkpoint: 38d4f8526035834eb9addd0a8a623d33289d5da5.
 WP-01 and WP-02 were retained and regression-tested rather than rewritten because the current drawer focus/error/fallback and map-cache failure behavior passed the automated interaction matrix. WP-03/WP-04 contrast and responsive checks passed. WP-05 legacy staff link/control/feedback consistency changes passed the exact code-checkpoint Chrome suite.
 
 **Approved implementation scope WP-01 through WP-05: implementation and automated regression closeout complete.** Human UAT/accessibility review remains owner-waived/deferred, not passed; automated evidence does not establish WCAG conformance. WP-06/WP-07 remain deferred. Online deployment remains postponed indefinitely. PR #66 remains draft/unmerged; no release or deployment was performed.
+
+
+## Owner approval and WP-06/WP-07 implementation update — 8 December 2026
+
+The owner approved both previously deferred GUI packages in the project conversation on 8 December 2026. The approval was recorded on PR #66 (comment 7504800439). This expands implementation authorization only; PR #66 remains draft/unmerged and no release or deployment is authorized.
+
+### WP-06 — Storage-location mobile field labels
+
+- Added explicit `data-label` values for Branch, Code, Location, Type and State to each storage-location data cell in `views/staff/locations.php`.
+- Added mobile-only visible label styling in `css/staff.css`; desktop table layout and semantic table headers are retained.
+- Extended the Phase 3 Chrome screen audit to assert all five labels at narrow viewport widths.
+- No storage-location form fields, POST handling, authorization, branch scoping, CSRF, database writes or audit behavior changed.
+
+### WP-07 — Report, ticket and receipt print refinements
+
+- Added an A4 print stylesheet to `css/reports.css`: hides workspace navigation, report filters and pagination; preserves report identity, metrics and daily rows; repeats daily table headers; uses print-safe colors and page margins.
+- Refined `css/issuance.css` for A4 ticket/receipt output: print-safe surfaces, clearer hierarchy, two-column device details where practical, controlled section fragmentation, retained QR code and removal of screen-only controls.
+- Extended `tests/reports-browser.mjs` to assert print-only controls are hidden and the daily table header is a repeated print header.
+- Extended `tests/tracking-qr-browser.mjs` to generate and validate a non-empty A4 ticket receipt PDF while preserving the private tracking QR/PIN separation checks.
+- No report queries, ticket data, customer credentials, payment logic, route behavior or permissions changed.
+
+### Verification status
+
+Implementation edits are committed to `integrity-review-2026-12-04`. Automated CI and artifact inspection are still required before either package can be closed. PDF byte-size checks establish that a PDF was generated, not that every page break is visually optimal. Human print preview/UAT and accessibility review remain waived/deferred, not passed. Do not claim WCAG conformance. Online deployment remains postponed indefinitely.
