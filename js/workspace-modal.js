@@ -8,7 +8,7 @@
   const content = dialog.querySelector('[data-rt-modal-content]');
   const status = dialog.querySelector('[data-rt-modal-status]');
   const closeButton = dialog.querySelector('[data-rt-modal-close]');
-  const modalPaths = new Set(['activity.php', 'audit-history.php', 'mail_outbox.php']);
+  const modalPaths = new Set(['activity.php', 'audit-history.php', 'mail_outbox.php', 'customer-interactions.php']);
   let opener = null;
   let currentUrl = null;
   let controller = null;
@@ -129,6 +129,12 @@
 
   dialog.addEventListener('click', (event) => {
     if (event.target === dialog) close();
+    const closeLink = event.target.closest('a[data-rt-modal-close]');
+    if (closeLink && content.contains(closeLink)) {
+      event.preventDefault();
+      close();
+      return;
+    }
     const link = event.target.closest('a[href]');
     if (link && content.contains(link) && isSupported(link.href)) {
       event.preventDefault();
