@@ -94,6 +94,8 @@
   trackingCss.rel = 'stylesheet'; trackingCss.href = 'css/public.css'; document.head.appendChild(trackingCss);
   const trackingPageCss = document.createElement('link');
   trackingPageCss.rel = 'stylesheet'; trackingPageCss.href = 'css/tracking-page.css'; document.head.appendChild(trackingPageCss);
+  const trackingPageCss = document.createElement('link');
+  trackingPageCss.rel = 'stylesheet'; trackingPageCss.href = 'css/tracking-page.css'; document.head.appendChild(trackingPageCss);
   function trackingUrl(value = 'track.php?modal=1') {
     const url = new URL(value, new URL('track.php', location.href));
     url.searchParams.set('modal', '1');
