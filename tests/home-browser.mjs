@@ -207,6 +207,7 @@ try {
     'Keyboard focus must remain inside the open tracking dialog.');
   await motion.keyboard.press('Escape');
   await motion.waitForFunction(() => !document.querySelector('dialog.rt-pub-modal[open]'));
+  await motion.waitForFunction((expected) => document.body.style.overflow === expected, landingOverflowBeforeTracking);
   assert.equal(new URL(motion.url()).pathname, landingPathBeforeTracking);
   assert.equal(await motion.evaluate(() => document.body.style.overflow), landingOverflowBeforeTracking,
     'Closing tracking must restore the original page scroll lock.');
