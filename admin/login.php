@@ -7,6 +7,11 @@ header('Cache-Control: no-store, private');
 
 
 if (!empty($_SESSION['user_id']) || !empty($_SESSION['admin_user_id'])) {
+    if ($isFragment) {
+        header('Content-Type: text/html; charset=UTF-8');
+        echo '<section id="login-view" data-redirect="' . h(accountHome()) . '"></section>';
+        exit();
+    }
     header('Location: ' . accountHome());
     exit();
 }
@@ -104,7 +109,7 @@ if ($isFragment) {
                         ? ' hidden'
                         : '' ?>><?= h($errorMessage) ?></div>
 
-                    <form id="admin-login-form" action="login.php?embed=1" method="POST" autocomplete="off">
+                    <form id="admin-login-form" action="login.php" method="POST" autocomplete="off">
                         <input type="hidden" name="csrf_token" value="<?php echo h($csrf); ?>">
 
                         <label class="field-label" for="email">Email</label>
