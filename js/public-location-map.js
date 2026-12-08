@@ -13,8 +13,13 @@
     return content;
   }
 
+  const intervals = [];
+  const maps = [];
+  function init(root = document) {
   // 1. Recorded branch location maps
-  document.querySelectorAll('.public-location-map[data-map-latitude]').forEach((element) => {
+  root.querySelectorAll('.public-location-map[data-map-latitude]').forEach((element) => {
+    if (element.dataset.rtMapReady === '1') return;
+    element.dataset.rtMapReady = '1';
     const lat = Number(element.dataset.mapLatitude);
     const lng = Number(element.dataset.mapLongitude);
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
@@ -25,6 +30,7 @@
       tilesEndpoint: 'api/tiles.php',
     });
     if (!instance) return;
+    maps.push(instance.map);
 
     const name = element.dataset.mapName || 'Recorded service branch';
     L.marker([lat, lng], {
@@ -35,7 +41,9 @@
   });
 
   // 2. Live courier tracking maps
-  document.querySelectorAll('.rt-courier-live-map[data-ticket-id]').forEach((element) => {
+  root.querySelectorAll('.rt-courier-live-map[data-ticket-id]').forEach((element) => {
+    if (element.dataset.rtMapReady === '1') return;
+    element.dataset.rtMapReady = '1';
     const ticketId = Number(element.dataset.ticketId);
     const branchLat = Number(element.dataset.branchLat || '10.3869');
     const branchLng = Number(element.dataset.branchLng || '124.9830');
@@ -50,6 +58,7 @@
       tilesEndpoint: 'api/tiles.php',
     });
     if (!instance) return;
+    maps.push(instance.map);
 
     const { map } = instance;
     if (modeBtn) {
@@ -141,6 +150,13 @@
     }
 
     poll();
-    setInterval(poll, 5000);
+    intervals.push(setInterval(poll, 5000));
   });
+  }
+  function destroy() {
+    intervals.splice(0).forEach((timer) => clearInterval(timer));
+    maps.splice(0).forEach((map) => { try { map.remove(); } catch {} });
+  }
+  window.RepairTrackPublicMaps = { init, destroy };
+  init();
 })();
