@@ -8,7 +8,7 @@
   const content = dialog.querySelector('[data-rt-modal-content]');
   const status = dialog.querySelector('[data-rt-modal-status]');
   const closeButton = dialog.querySelector('[data-rt-modal-close]');
-  const modalPaths = new Set(['activity.php', 'audit-history.php', 'mail_outbox.php', 'customer-interactions.php']);
+  const modalPaths = new Set(['activity.php', 'audit-history.php', 'mail_outbox.php', 'customer-interactions.php', 'intake_create.php']);
   let opener = null;
   let currentUrl = null;
   let controller = null;
@@ -55,6 +55,7 @@
       main.querySelector('h1')?.textContent?.trim() || 'Workspace details';
     title.textContent = pageTitle.replace(/\s*\|\s*RepairTrack\s*$/i, '');
     content.replaceChildren(document.importNode(main, true));
+    if (window.initIntakeWizard) window.initIntakeWizard(content);
     currentUrl = response.url || requestedUrl;
     showStatus('');
     content.scrollTop = 0;
