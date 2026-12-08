@@ -30,6 +30,23 @@ try {
   assert(await page.locator('#site-nav').isVisible());
   await page.screenshot({ path: site + '/home-mobile.png', fullPage: true });
 
+  // Standalone customer tracking shares the landing-page visual system and
+  // keeps its server-rendered credential form usable without JavaScript.
+  await page.goto(url + '/track.php');
+  assert(await page.locator('.tracking-site-header').isVisible());
+  assert(await page.locator('.tracking-intro').isVisible());
+  assert(await page.locator('#tracking-form').isVisible());
+  assert.equal(await page.locator('body').getAttribute('class'),
+    'landing-body public-body tracking-page-body');
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'Standalone tracking horizontal overflow at ' + width);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: site + '/tracking-mobile.png', fullPage: true });
+
+
   // Public learning route: server-rendered manual must remain available with
   // JavaScript disabled even though the interactive practice is enhanced.
   await page.goto(url + '/learn.php');
