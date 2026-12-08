@@ -61,6 +61,8 @@
   // In-page modals on the landing page (safe DOM construction with explicit nodes)
   const pubModal = document.createElement('dialog');
   pubModal.className = 'rt-pub-modal';
+  pubModal.setAttribute('aria-labelledby', 'rt-pub-modal-title');
+  pubModal.setAttribute('aria-describedby', 'rt-pub-modal-body');
   const pubHead = document.createElement('div');
   pubHead.className = 'rt-pub-modal-head';
   const pubTitle = document.createElement('h3');
@@ -139,7 +141,11 @@
       pubBody.classList.add('rt-tracking-modal-body', 'public-body');
       pubTitle.textContent = content.querySelector('h1')?.textContent.trim() || 'Track your repair';
       pubModal.classList.add('rt-tracking-dialog'); pubBody.scrollTop = 0;
-      (content.querySelector('[aria-invalid="true"]') || content.querySelector('#tracking-code, #portal-pin') || pubClose).focus({preventScroll:true});
+      const focusTarget = content.querySelector('[aria-invalid="true"]') ||
+        content.querySelector('#tracking-code, #portal-pin') ||
+        content.querySelector('[role="alert"]') || content.querySelector('h1') || pubClose;
+      if (!focusTarget.matches('input,button,a,select,textarea,[tabindex]')) focusTarget.tabIndex = -1;
+      focusTarget.focus({preventScroll:true});
       try { await loadScriptOnce('js/public-tracking.js', 'public-tracking'); } catch { /* Server validation remains authoritative. */ }
       try {
         await loadScriptOnce('assets/js/jsqr.min.js', 'jsqr');
