@@ -86,6 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
     </main>
     <script src="../js/trans.js"></script>
+    <script src="../js/rt-tour.js" defer></script>
 </body>
 </html>
 
