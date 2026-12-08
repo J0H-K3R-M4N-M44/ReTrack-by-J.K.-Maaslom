@@ -108,7 +108,7 @@ $rtSymbols = [
 $rtShowLink = static function ($rtKey) use ($rtNavigation, $currentSection, $rtSymbols) {
     [$rtLabel, $rtUrl, $rtIcon] = $rtNavigation[$rtKey];
     ?>
-    <a href="<?= h($rtUrl) ?>" title="<?= h($rtLabel) ?>" aria-label="<?= h($rtLabel) ?>" data-tooltip="<?= h($rtLabel) ?>" <?= in_array($rtKey, ['audit-history', 'activity', 'mail-outbox'], true) ? 'data-rt-modal-link' : '' ?> <?= $rtKey === $currentSection ? 'aria-current="page"' : '' ?>>
+    <a href="<?= h($rtUrl) ?>" title="<?= h($rtLabel) ?>" aria-label="<?= h($rtLabel) ?>" data-tooltip="<?= h($rtLabel) ?>" <?= in_array($rtKey, ['audit-history', 'mail-outbox'], true) ? 'data-rt-modal-link' : '' ?> <?= $rtKey === $currentSection ? 'aria-current="page"' : '' ?>>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="<?= $rtSymbols[$rtIcon] ?>"/></svg>
         <span><?= h($rtLabel) ?></span>
     </a>
@@ -153,7 +153,7 @@ $rtInMore = !in_array($currentSection, $rtShortcuts, true);
 <header class="rt-top">
     <span>Workspace <b>/ <?= h($rtNavigation[$currentSection][0] ?? 'Repair operations') ?></b></span>
     <?php if (activityGroups($rtWorkspaceRole)): ?>
-        <a class="rt-unread" href="activity.php" data-rt-modal-link
+        <a class="rt-unread" href="activity.php"
             aria-label="Open staff activity. Unread counts are available by category.">
             Staff activity
         </a>
