@@ -3,7 +3,8 @@
 USE repairtrack_demo;
 SET time_zone = '+00:00';
 
-SELECT 'repair_qa_reviews' AS table_name, COUNT(*) AS actual_rows, 2 AS expected_rows FROM repair_qa_reviews
+SELECT 'repair_bill_payments' AS table_name, COUNT(*) AS actual_rows, 3 AS expected_rows FROM repair_bill_payments
+UNION ALL SELECT 'repair_qa_reviews', COUNT(*), 2 FROM repair_qa_reviews
 UNION ALL SELECT 'repair_part_requests', COUNT(*), 1 FROM repair_part_requests
 UNION ALL SELECT 'repair_bill_changes', COUNT(*), 1 FROM repair_bill_changes
 UNION ALL SELECT 'staff_activity_reads', COUNT(*), 2 FROM staff_activity_reads
@@ -83,6 +84,12 @@ SELECT check_name, violations FROM (
     (SELECT COUNT(*) FROM courier_locations c
       JOIN delivery_runs r ON r.delivery_run_id=c.delivery_run_id
       WHERE c.ticket_id<>r.ticket_id OR c.user_id<>r.courier_user_id)
+  UNION ALL SELECT 'COD payment matches a completed delivery attempt',
+    (SELECT COUNT(*) FROM repair_bill_payments p
+      JOIN delivery_attempts a ON a.delivery_attempt_id=p.delivery_attempt_id
+      JOIN delivery_runs r ON r.delivery_run_id=a.delivery_run_id
+      WHERE p.payment_method='CASH_ON_DELIVERY'
+        AND (a.outcome<>'DELIVERED' OR a.cash_received<>p.amount OR r.run_status<>'COMPLETED'))
   UNION ALL SELECT 'pending bill exception has no decision or execution',
     (SELECT COUNT(*) FROM repair_bill_exception_requests
       WHERE status='PENDING' AND (decided_by_user_id IS NOT NULL OR decided_at IS NOT NULL
