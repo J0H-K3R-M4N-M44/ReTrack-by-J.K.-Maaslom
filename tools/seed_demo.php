@@ -101,16 +101,20 @@ function demoRunSqlFile(PDO $pdo, string $path, bool $validateResults = false): 
                             'SQL validation failed: ' . (string) ($row['test_name'] ?? 'unnamed check'),
                         );
                     }
-                    if (array_key_exists('actual_rows', $row) &&
-                        array_key_exists('initial_expected_rows', $row) &&
-                        (int) $row['actual_rows'] !== (int) $row['initial_expected_rows']) {
+                    $expectedKey = array_key_exists('initial_expected_rows', $row)
+                        ? 'initial_expected_rows'
+                        : (array_key_exists('expected_rows', $row) ? 'expected_rows' : null);
+                    if (array_key_exists('actual_rows', $row) && $expectedKey !== null &&
+                        (int) $row['actual_rows'] !== (int) $row[$expectedKey]) {
                         throw new RuntimeException(
                             'Fixture row-count mismatch for ' . (string) $row['table_name'] .
-                            ': expected ' . (int) $row['initial_expected_rows'] .
+                            ': expected ' . (int) $row[$expectedKey] .
                             ', found ' . (int) $row['actual_rows'] . '.',
                         );
                     }
-                    if (isset($row['result']) && strtoupper((string) $row['result']) === 'PASS') {
+                    if (array_key_exists('violations', $row) ||
+                        array_key_exists('actual_rows', $row) ||
+                        (isset($row['result']) && strtoupper((string) $row['result']) === 'PASS')) {
                         $passed++;
                     }
                 }
