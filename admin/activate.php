@@ -54,4 +54,4 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 ) ?>"><input type="hidden" name="token" value="<?= h(
     $token,
 ) ?>"><label class="field-label" for="password">New password</label><div class="input-wrap"><input id="password" name="password" type="password" autocomplete="new-password" required></div><label class="field-label" for="confirm-password">Confirm password</label><div class="input-wrap"><input id="confirm-password" name="confirm_password" type="password" autocomplete="new-password" required></div><p>At least 12 characters; maximum 72 UTF-8 bytes.</p><button class="login-btn" type="submit">Activate account</button></form><?php endif; ?>
-<p><a href="login.php">Go to staff sign in</a></p></section></div></main></body></html>
+<p><a href="login.php">Go to staff sign in</a></p></section></div></main><script src="../js/rt-tour.js" defer></script></body></html>
