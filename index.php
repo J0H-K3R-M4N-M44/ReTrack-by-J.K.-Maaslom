@@ -27,7 +27,7 @@
             <a href="#prepare">Before your visit</a>
             <a href="#questions">Questions</a>
             <a href="learn.php">Customer guide</a>
-            <a class="nav-cta" href="admin/login.php">Staff sign in <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+            <a class="nav-cta" href="admin/login.php" data-staff-login>Staff sign in <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
         </nav>
     </header>
 
@@ -236,6 +236,51 @@
                 <article class="capability-card reveal"><h3>Still being built</h3><ul><li>A dedicated in-app camera scanner (phone cameras can already open the printed tracking QR).</li><li>Cash-on-delivery and automated SMS/email alerts.</li><li>Quote proof attachments and changes to approved work after repair has started.</li><li>A public branch map and live location tracking.</li></ul><p>Private tracking supports itemized estimate decisions, messages with the service team, and upgrade, customization or cancellation requests. Staff must review requests; approval does not automatically change a quote, repair or bill. Payments are handled in person at the branch.</p></article>
             </div>
         </section>
+        <section class="section journey-section" id="repair-journey" aria-labelledby="journey-title">
+            <div class="section-heading reveal">
+                <p class="eyebrow">The repair journey</p>
+                <h2 id="journey-title">From first report to careful handover.</h2>
+                <p>Each stage adds context to the same repair record, so the customer and authorized team can refer to the details already recorded.</p>
+            </div>
+            <div class="journey-grid">
+                <article class="journey-card reveal"><span class="journey-index">01</span><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i><h3>Intake and custody</h3><p>Record the reported issue, device condition, received accessories and where the device is stored. Confirm the intake before it becomes an issued ticket.</p></article>
+                <article class="journey-card reveal"><span class="journey-index">02</span><i class="fa-solid fa-file-invoice" aria-hidden="true"></i><h3>Diagnosis and estimate</h3><p>The team assesses the fault and prepares an itemized estimate. Review the available decision through your private tracking session before approved work proceeds.</p></article>
+                <article class="journey-card reveal"><span class="journey-index">03</span><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i><h3>Repair and quality checks</h3><p>Authorized staff record repair progress, parts activity and QA review. A saved status is a recorded update, not a live view inside the workshop.</p></article>
+                <article class="journey-card reveal"><span class="journey-index">04</span><i class="fa-solid fa-receipt" aria-hidden="true"></i><h3>Billing and collection</h3><p>Review the final bill with the branch. Payments and pickup are recorded by authorized staff at the counter.</p></article>
+            </div>
+        </section>
+        <section class="section record-section" id="repair-record" aria-labelledby="record-title">
+            <div class="record-copy reveal">
+                <p class="eyebrow">A record you can refer back to</p>
+                <h2 id="record-title">More than a status label.</h2>
+                <p>A repair can involve several people, decisions and handoffs. RepairTrack brings the recorded details together so the next person does not have to rely on memory alone.</p>
+                <ul class="record-list">
+                    <li><i class="fa-solid fa-check" aria-hidden="true"></i><span><b>Repair history</b><small>See the saved progress updates shared with your tracking access.</small></span></li>
+                    <li><i class="fa-solid fa-check" aria-hidden="true"></i><span><b>Estimate decisions</b><small>Review itemized charges and submit an approval or decline for the presented revision.</small></span></li>
+                    <li><i class="fa-solid fa-check" aria-hidden="true"></i><span><b>Messages and requests</b><small>Continue a device-specific conversation and send requests for staff review.</small></span></li>
+                    <li><i class="fa-solid fa-check" aria-hidden="true"></i><span><b>Recorded custody</b><small>Refer to recorded branch and device handoffs where the workflow captures them.</small></span></li>
+                </ul>
+            </div>
+            <aside class="record-panel reveal" aria-label="Illustrative repair record features">
+                <div class="record-panel-head"><span><i class="fa-solid fa-layer-group" aria-hidden="true"></i> REPAIR RECORD</span><span class="record-private"><i class="fa-solid fa-lock" aria-hidden="true"></i> Private access</span></div>
+                <div class="record-panel-row"><span class="record-panel-icon"><i class="fa-solid fa-clock-rotate-left"></i></span><span><b>Progress history</b><small>Saved updates in sequence</small></span><i class="fa-solid fa-chevron-right"></i></div>
+                <div class="record-panel-row"><span class="record-panel-icon"><i class="fa-solid fa-file-invoice-dollar"></i></span><span><b>Estimate review</b><small>Itemized decision record</small></span><i class="fa-solid fa-chevron-right"></i></div>
+                <div class="record-panel-row"><span class="record-panel-icon"><i class="fa-solid fa-comments"></i></span><span><b>Service conversation</b><small>Messages linked to the device</small></span><i class="fa-solid fa-chevron-right"></i></div>
+                <p class="record-disclaimer"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Concept illustration only. No customer information or live repair data is shown.</p>
+            </aside>
+        </section>
+        <section class="section privacy-section" id="privacy" aria-labelledby="privacy-title">
+            <div class="section-heading reveal">
+                <p class="eyebrow">Access with care</p>
+                <h2 id="privacy-title">Your tracking details are private. Keep them that way.</h2>
+                <p>Customer tracking uses a private code and a PIN based on the recorded phone number. Share these only with people you trust.</p>
+            </div>
+            <div class="privacy-grid">
+                <article class="privacy-card reveal"><i class="fa-solid fa-key" aria-hidden="true"></i><h3>Use your private code</h3><p>Ask the branch for your tracking code. A receipt number alone does not grant access to the private tracking session.</p></article>
+                <article class="privacy-card reveal"><i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i><h3>Verify with your phone PIN</h3><p>Enter the last four digits of the phone number recorded for the repair. Contact the branch if that number needs correction.</p></article>
+                <article class="privacy-card reveal"><i class="fa-solid fa-user-shield" aria-hidden="true"></i><h3>Staff access is role-based</h3><p>Staff use individual accounts and assigned permissions. Do not share staff passwords or activation links.</p></article>
+            </div>
+        </section>
         <section class="section faq-section" id="questions" aria-labelledby="questions-title">
             <div class="section-heading reveal"><p class="eyebrow">Common questions</p><h2 id="questions-title">Know what happens next.</h2></div>
             <div class="faq-list">
@@ -265,6 +310,27 @@
         <p>Computer repair tracking for people and service teams.</p>
         <a href="#top">Back to top <i class="fa-solid fa-arrow-up" aria-hidden="true"></i></a>
     </footer>
+
+    <dialog class="rt-staff-dialog" id="staff-login-dialog" aria-labelledby="staff-dialog-title">
+        <div class="staff-dialog-head">
+            <div><span class="staff-dialog-kicker">REPAIRTRACK WORKSPACE</span><h2 id="staff-dialog-title">Staff sign in</h2></div>
+            <button class="staff-dialog-close" type="button" data-close-staff-login aria-label="Close staff sign in">×</button>
+        </div>
+        <div class="staff-dialog-stage">
+            <div class="staff-login-loading" id="staff-login-loading" role="status" aria-live="polite">
+                <span class="loader-orbit" aria-hidden="true"><i></i><i></i><i></i></span>
+                <b>Preparing secure sign in</b><small>Loading the staff access form…</small>
+                <div class="loader-track"><span></span></div>
+            </div>
+            <div class="staff-login-error" id="staff-login-error" role="alert" hidden>
+                <span class="error-symbol"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
+                <h3>Sign-in form did not load</h3><p>Check that the local RepairTrack server is running, then try again. You can close this panel and continue exploring the page.</p>
+                <button class="button button-primary" type="button" data-retry-staff-login>Try again</button>
+            </div>
+            <iframe id="staff-login-frame" title="RepairTrack staff sign-in form" src="about:blank" loading="eager"></iframe>
+        </div>
+        <p class="staff-dialog-foot"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Your public page stays open behind this panel. Close it any time to continue browsing.</p>
+    </dialog>
     <script src="js/landing.js"></script>
     <script src="js/rt-tour.js" defer></script>
 </body>
