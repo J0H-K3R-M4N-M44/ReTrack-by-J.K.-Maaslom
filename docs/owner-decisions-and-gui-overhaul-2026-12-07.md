@@ -93,3 +93,16 @@ Implementation checkpoint: 38d4f8526035834eb9addd0a8a623d33289d5da5 (with preced
 Verification: Chrome MVP dashboard run 47978625825, required integrity run 47978625957, PHP shop workflow run 47978625943, and staff activity run 47978626005 were triggered for this checkpoint. Results are pending; this entry is not a pass claim.
 
 WP-06/WP-07 remain deferred under the owner's scope decision. Storage-location mobile-label redesign, report/ticket print refinements and additional data-heavy screen restructuring are not being silently folded into WP-05.
+
+### WP-01–WP-05 verification closeout — 8 December 2026
+
+Code checkpoint: 38d4f8526035834eb9addd0a8a623d33289d5da5.
+
+- Chrome MVP dashboard usability regression [run 47978625825]: all 6 jobs passed, including public tracking/expanded screen audit, quote browser, ticket journey, branch management, dashboard and role-policy contract.
+- Required integrity gate [run 47978625957]: all 5 jobs passed after the cancelled migration/idempotency/recovery job was rerun.
+- Staff activity isolation [run 47978626005]: all 4 jobs passed.
+- PHP shop workflow [run 47978625943]: payment/pickup database and Chrome walkthrough passed; bill void/replacement, COD delivery, staff workspace and inventory/stock screenshots were saved.
+
+WP-01 and WP-02 were retained and regression-tested rather than rewritten because the current drawer focus/error/fallback and map-cache failure behavior passed the automated interaction matrix. WP-03/WP-04 contrast and responsive checks passed. WP-05 legacy staff link/control/feedback consistency changes passed the exact code-checkpoint Chrome suite.
+
+**Approved implementation scope WP-01 through WP-05: implementation and automated regression closeout complete.** Human UAT/accessibility review remains owner-waived/deferred, not passed; automated evidence does not establish WCAG conformance. WP-06/WP-07 remain deferred. Online deployment remains postponed indefinitely. PR #66 remains draft/unmerged; no release or deployment was performed.
