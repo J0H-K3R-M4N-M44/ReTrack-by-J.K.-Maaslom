@@ -1,0 +1,45 @@
+<?php
+declare(strict_types=1);
+
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit();
+}
+
+$guides = require __DIR__ . '/../app/learning/guides.php';
+$simulations = require __DIR__ . '/../app/learning/simulations.php';
+
+function learningCheck(bool $condition, string $message): void
+{
+    if (!$condition) {
+        throw new RuntimeException($message);
+    }
+}
+
+foreach (['CUSTOMER', 'SUPER_ADMIN', 'BRANCH_MANAGER', 'FRONT_DESK', 'TECHNICIAN', 'CASHIER', 'COURIER', 'VIEWER'] as $role) {
+    learningCheck(isset($guides[$role]), 'Missing canonical learning guide for ' . $role);
+    [$label, $steps] = $guides[$role];
+    learningCheck(trim((string) $label) !== '' && count($steps) >= 3, 'Incomplete learning path for ' . $role);
+    foreach ($steps as $index => $step) {
+        learningCheck(count($step) === 6, 'Malformed lesson ' . $role . ':' . $index);
+        foreach ($step as $value) {
+            learningCheck(is_string($value) && trim($value) !== '', 'Empty lesson content ' . $role . ':' . $index);
+        }
+    }
+}
+
+foreach ($simulations as $role => $simulation) {
+    learningCheck(isset($guides[$role]), 'Simulation has no matching guide: ' . $role);
+    learningCheck(is_array($simulation) && count($simulation) === 5, 'Malformed simulation for ' . $role);
+    [$stepIndex, $record, $fields, $action, $result] = $simulation;
+    learningCheck(isset($guides[$role][1][$stepIndex]), 'Simulation step is outside its guide: ' . $role);
+    learningCheck(trim((string) $record) !== '' && trim((string) $action) !== '' && trim((string) $result) !== '',
+        'Simulation copy is incomplete: ' . $role);
+    learningCheck(is_array($fields) && count($fields) > 0, 'Simulation has no practice fields: ' . $role);
+    foreach ($fields as $field) {
+        learningCheck(count($field) >= 3, 'Malformed practice field: ' . $role);
+    }
+}
+
+learningCheck(!isset($simulations['ADMIN']), 'Legacy administrator simulation must not teach staff creation.');
+echo "PASS: canonical role learning paths, lesson structure and fictional practice scenarios.\n";
