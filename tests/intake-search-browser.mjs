@@ -39,7 +39,7 @@ try {
     let intakeOpener = null;
     if (javaScriptEnabled) {
       await page.goto(base + '/admin/staff_home.php');
-      intakeOpener = page.getByRole('link', { name: 'New intake', exact: true });
+      intakeOpener = page.getByRole('link', { name: 'New intake', exact: true }).first();
       await intakeOpener.click();
       const dialog = page.locator('#rt-page-modal');
       await assert.doesNotReject(() => dialog.waitFor({ state: 'visible' }));
