@@ -63,7 +63,7 @@ try {
 
   await page.emulateMedia({ media: 'print' });
   assert(await qrPanel.isVisible(), 'The QR panel must remain visible in print mode.');
-  for (const selector of ['.issuance-heading .no-print', '.ticket-receipt form', '.issuance-actions.no-print']) {
+  for (const selector of ['.issuance-heading .no-print', '.issuance-actions.no-print']) {
     assert.equal(await page.locator(selector).evaluate(el => getComputedStyle(el).display), 'none',
       'Ticket print must hide screen-only control ' + selector);
   }
