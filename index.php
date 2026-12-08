@@ -312,6 +312,7 @@
     </footer>
 
     <dialog class="rt-staff-dialog" id="staff-login-dialog" aria-labelledby="staff-dialog-title">
+      <div class="staff-dialog-panel">
         <div class="staff-dialog-head">
             <div><span class="staff-dialog-kicker">REPAIRTRACK WORKSPACE</span><h2 id="staff-dialog-title">Staff sign in</h2></div>
             <button class="staff-dialog-close" type="button" data-close-staff-login aria-label="Close staff sign in">×</button>
@@ -330,6 +331,7 @@
             <iframe id="staff-login-frame" title="RepairTrack staff sign-in form" src="about:blank" loading="eager"></iframe>
         </div>
         <p class="staff-dialog-foot"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Your public page stays open behind this panel. Close it any time to continue browsing.</p>
+      </div>
     </dialog>
     <script src="js/landing.js"></script>
     <script src="js/rt-tour.js" defer></script>
