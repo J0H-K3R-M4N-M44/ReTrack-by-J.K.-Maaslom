@@ -2249,3 +2249,51 @@ dialog.rt-pub-modal.rt-tracking-dialog {
 @media (prefers-reduced-motion: reduce) {
   dialog.rt-pub-modal.rt-tracking-dialog[open] { animation: none !important; }
 }
+
+
+/* Align the modal's customer portal with the landing page's slate-and-blue system. */
+.rt-tracking-modal-body.public-body { background: #f8fafc; color: #142238; }
+.rt-tracking-modal-body .public-page { color: #142238; }
+.rt-tracking-modal-body .public-page :is(h1,h2,h3,h4) { color: #142238; }
+.rt-tracking-modal-body .public-card,
+.rt-tracking-modal-body .public-thread {
+  color: #142238; background: #fff; border: 1px solid #dbe3ed;
+  border-radius: 16px; box-shadow: 0 8px 24px rgba(20,34,56,.045);
+}
+.rt-tracking-modal-body .public-card :is(p,small,label,dt,dd),
+.rt-tracking-modal-body .public-thread :is(p,li,strong,label) { color: #475569; }
+.rt-tracking-modal-body .public-card input,
+.rt-tracking-modal-body .public-card textarea,
+.rt-tracking-modal-body .public-card select,
+.rt-tracking-modal-body .public-thread textarea,
+.rt-tracking-modal-body .public-thread-create :is(input,select,textarea) {
+  color: #142238; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px;
+}
+.rt-tracking-modal-body .public-button {
+  color: #fff; background: #285fce; border: 1px solid #285fce; border-radius: 10px;
+}
+.rt-tracking-modal-body .public-button.secondary {
+  color: #334155; background: #fff; border-color: #cbd5e1;
+}
+.rt-tracking-modal-body .public-status {
+  color: #1747a6; background: #eff6ff; border-color: #bfdbfe;
+}
+.rt-tracking-modal-body .public-notice {
+  color: #1e40af; background: #eff6ff; border: 1px solid #bfdbfe; border-left: 4px solid #285fce;
+  border-radius: 12px;
+}
+.rt-tracking-modal-body .public-estimate,
+.rt-tracking-modal-body .public-delivery-progress {
+  color: #142238; background: #f8fafc; border: 1px solid #dbe3ed; border-radius: 12px;
+}
+.rt-tracking-modal-body .public-estimate :is(h4,p,dt,dd,span,strong,small,label),
+.rt-tracking-modal-body .public-delivery-progress :is(p,strong) { color: #334155; }
+.rt-tracking-modal-body .public-estimate-total strong { color: #142238; }
+.rt-tracking-modal-body .public-thread time,
+.rt-tracking-modal-body .public-timeline time { color: #64748b; }
+.rt-tracking-modal-body .public-timeline li { border-left-color: #cbd5e1; }
+.rt-tracking-modal-body .public-timeline li::before { border-color: #285fce; background: #fff; }
+.rt-tracking-modal-body .public-timeline-device { color: #285fce; }
+.rt-tracking-modal-body :is(a,button,input,select,textarea,summary):focus-visible {
+  outline: 3px solid #60a5fa; outline-offset: 3px;
+}
