@@ -132,8 +132,28 @@ try {
   await motion.keyboard.press('Escape');
   assert.equal(await motion.locator('.menu-toggle').getAttribute('aria-expanded'), 'false');
   assert.equal(await motion.locator('.menu-toggle .sr-only').textContent(), 'Open navigation');
+  const landingPathBeforeTracking = new URL(motion.url()).pathname;
+  const landingScrollBeforeTracking = await motion.evaluate(() => window.scrollY);
   await motion.locator('.hero-actions a[href="track.php"]').click();
-  assert(await motion.getByText('latest updates recorded by your branch', { exact: false }).isVisible());
+  const trackingDialog = motion.locator('dialog.rt-pub-modal[open]');
+  await trackingDialog.waitFor({ state: 'visible' });
+  await trackingDialog.locator('#tracking-form').waitFor({ state: 'visible' });
+  assert.equal(await trackingDialog.locator('#tracking-code').count(), 1,
+    'The full tracking credential form must render inside the landing-page modal.');
+  assert.equal(await trackingDialog.locator('#portal-pin').count(), 1,
+    'The modal must request the portal PIN for short tracking codes.');
+  assert.equal(await trackingDialog.getByRole('link', { name: /open full tracking page/i }).count(), 0,
+    'The modal must not offer a separate full-page tracking route.');
+  assert.equal(new URL(motion.url()).pathname, landingPathBeforeTracking,
+    'Opening tracking must not navigate away from the landing page.');
+  assert(await trackingDialog.evaluate(el => el.getBoundingClientRect().width <= innerWidth),
+    'Tracking dialog must fit the viewport.');
+  await motion.keyboard.press('Escape');
+  await motion.waitForFunction(() => !document.querySelector('dialog.rt-pub-modal[open]'));
+  assert.equal(new URL(motion.url()).pathname, landingPathBeforeTracking);
+  assert.equal(await motion.evaluate(() => document.body.style.overflow), '',
+    'Closing tracking must restore the page scroll lock.');
+  assert.equal(await motion.locator('dialog.rt-pub-modal').count(), 1);
   console.log('PASS: homepage FAQ, no-JS mobile navigation and reduced-motion video.');
 } finally {
   await browser.close();
