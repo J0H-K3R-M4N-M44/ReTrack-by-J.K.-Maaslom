@@ -113,6 +113,27 @@ try {
     assert.equal(overflowing.length, 0,
       'Landing page elements extend beyond viewport at ' + width + ': ' + overflowing.join(', '));
   }
+  // The repair journey and record presentation must retain their intended
+  // card structure and responsive column changes at desktop, tablet and phone widths.
+  assert.equal(await motion.locator('#repair-journey .journey-card').count(), 4);
+  assert.equal(await motion.locator('#repair-record .record-list li').count(), 4);
+  assert.equal(await motion.locator('#repair-record .record-panel-row').count(), 3);
+  for (const [width, journeyColumns, recordColumns] of [
+    [1440, 4, 2],
+    [768, 2, 1],
+    [390, 1, 1],
+  ]) {
+    await motion.setViewportSize({ width, height: 900 });
+    const journeyCount = await motion.locator('#repair-journey .journey-grid')
+      .evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+    const recordCount = await motion.locator('#repair-record')
+      .evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+    assert.equal(journeyCount, journeyColumns, 'Repair journey layout at ' + width);
+    assert.equal(recordCount, recordColumns, 'Repair record layout at ' + width);
+    assert(await motion.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'Journey/record sections overflow at ' + width);
+  }
+
   await motion.setViewportSize({ width: 1440, height: 900 });
   assert.equal(await motion.locator('.site-header').evaluate(el => getComputedStyle(el).position), 'sticky');
   assert.equal(await motion.locator('#services .process-card').first().evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)');
