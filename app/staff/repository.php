@@ -104,7 +104,8 @@ function staffValidate(PDO $pdo, array $values, int $adminId, int $editingId = 0
     if (!$values['branches'] || array_diff($values['branches'], $allowed)) {
         $errors['branches'] =
             'Choose at least one active branch assigned to your account.';
-    } elseif ($values['role'] === 'BRANCH_MANAGER' && count($values['branches']) !== 1) {
+    } elseif (rtCanonicalRole((string) $values['role']) === RT_ROLE_BRANCH_MANAGER &&
+        count($values['branches']) !== 1) {
         $errors['branches'] =
             'A Branch Manager can only manage one assigned branch.';
     }
@@ -265,15 +266,28 @@ function staffLockActor(PDO $pdo, int $actorId): void
 
 function staffWriteBranches(PDO $pdo, int $userId, array $values): void
 {
+    // Keep the persistence boundary safe even if a future caller skips the form validator.
+    $branches = array_values(array_unique(array_map('intval', $values['branches'] ?? [])));
+    sort($branches);
+    $defaultBranch = (int) ($values['default_branch'] ?? 0);
+    if (!$branches || in_array(0, $branches, true) ||
+        !in_array($defaultBranch, $branches, true)) {
+        throw new DomainException('Choose at least one valid branch and exactly one home branch.');
+    }
+    if (rtCanonicalRole((string) ($values['role'] ?? '')) === RT_ROLE_BRANCH_MANAGER &&
+        count($branches) !== 1) {
+        throw new DomainException('A Branch Manager can only be assigned to one branch.');
+    }
+
     $pdo->prepare('DELETE FROM user_branch_assignments WHERE user_id = ?')->execute([$userId]);
     $insert = $pdo->prepare(
         'INSERT INTO user_branch_assignments (user_id, branch_id, is_default) VALUES (?, ?, ?)',
     );
-    foreach ($values['branches'] as $branchId) {
+    foreach ($branches as $branchId) {
         $insert->execute([
             $userId,
             $branchId,
-            $branchId === (int) $values['default_branch'] ? 1 : 0,
+            $branchId === $defaultBranch ? 1 : 0,
         ]);
     }
 }
