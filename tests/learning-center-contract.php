@@ -56,5 +56,10 @@ foreach (['index.php', 'learn.php', 'track.php'] as $route) {
     learningCheck(in_array($route, $tourRoutes, true), 'Public route has no tour: ' . $route);
 }
 
+$legacyAdminCopy = implode(' ', array_map(static fn(array $step): string => implode(' ', $step), $guides['ADMIN'][1]));
+learningCheck(str_contains($legacyAdminCopy, 'ordinary staff lifecycle remains with the Branch Manager'),
+    'Legacy administrator guide must preserve the current staff-governance boundary.');
+learningCheck(!str_contains($legacyAdminCopy, 'Open Menu → Staff accounts. Add the staff member'),
+    'Legacy administrator guide still teaches Super Admin staff creation.');
 learningCheck(!isset($simulations['ADMIN']), 'Legacy administrator simulation must not teach staff creation.');
 echo "PASS: canonical role learning paths, lesson structure and fictional practice scenarios.\n";
