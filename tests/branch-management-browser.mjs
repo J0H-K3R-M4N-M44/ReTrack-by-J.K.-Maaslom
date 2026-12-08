@@ -48,6 +48,8 @@ try {
   await page.locator('[name=address]').fill('Sogod, Southern Leyte');
   await page.locator('[name=phone]').fill('+63 900 000 0000');
   await page.locator('[name=email]').fill('qa.branch@example.test');
+  await page.locator('[name=manager_full_name]').fill('Browser Initial Manager');
+  await page.locator('[name=manager_email]').fill('browser.initial.manager@example.test');
   await page.locator('[name=latitude]').fill('10.0100000');
   await page.locator('[name=longitude]').fill('124.0100000');
   // Bypass browser-only number constraints to exercise the server-side range validator.
@@ -61,10 +63,11 @@ try {
   await page.locator('[name=longitude]').fill('124.0100000');
   await page.screenshot({ path: 'branch-create-dialogue-1440.png', fullPage: true });
   await page.getByRole('button', { name: 'Review branch' }).click();
-  await page.getByRole('heading', { name: 'Review branch profile' }).waitFor();
+  await page.getByRole('heading', { name: 'Review branch setup' }).waitFor();
   await page.screenshot({ path: 'branch-review-dialogue-1440.png', fullPage: true });
-  await page.getByRole('button', { name: 'Save branch profile' }).click();
-  await page.getByRole('status').getByText('Branch created.').waitFor();
+  await page.getByRole('button', { name: 'Create branch and appoint manager' }).click();
+  await page.getByRole('status').getByText('Branch created and initial Branch Manager appointed.').waitFor();
+  assert(await page.locator('#branch-manager-activation-link').inputValue(), 'Initial manager activation link must be shown once.');
   await page.locator('tr').filter({ hasText: code }).waitFor();
   await page.getByRole('heading', { name: 'Branch map' }).waitFor();
   const sharedMap = page.locator('#branch-shared-map');
@@ -98,11 +101,13 @@ try {
   await page.locator('[name=branch_code]').fill(missingCode);
   await page.locator('[name=branch_name]').fill('Unmapped Branch');
   await page.locator('[name=address]').fill('Sogod, Southern Leyte');
+  await page.locator('[name=manager_full_name]').fill('Unmapped Branch Manager');
+  await page.locator('[name=manager_email]').fill('unmapped.manager@example.test');
   await page.locator('[name=latitude]').fill('');
   await page.locator('[name=longitude]').fill('');
   await page.getByRole('button', { name: 'Review branch' }).click();
-  await page.getByRole('button', { name: 'Save branch profile' }).click();
-  await page.getByRole('status').getByText('Branch created.').waitFor();
+  await page.getByRole('button', { name: 'Create branch and appoint manager' }).click();
+  await page.getByRole('status').getByText('Branch created and initial Branch Manager appointed.').waitFor();
   await page.locator('tr').filter({ hasText: missingCode }).getByText('Map location not set').waitFor();
   assert.equal(await sharedMap.getAttribute('data-branch-count'), String(initialMappedCount + 1), 'Unmapped branch must not add a marker');
   await page.screenshot({ path: 'branch-missing-coordinates-1440.png', fullPage: true });
@@ -111,11 +116,13 @@ try {
   await page.locator('[name=branch_code]').fill(secondCode);
   await page.locator('[name=branch_name]').fill('Second Mapped Branch');
   await page.locator('[name=address]').fill('Southern Leyte');
+  await page.locator('[name=manager_full_name]').fill('Second Mapped Manager');
+  await page.locator('[name=manager_email]').fill('second.mapped.manager@example.test');
   await page.locator('[name=latitude]').fill('10.0100000');
   await page.locator('[name=longitude]').fill('124.0100000');
   await page.getByRole('button', { name: 'Review branch' }).click();
-  await page.getByRole('button', { name: 'Save branch profile' }).click();
-  await page.getByRole('status').getByText('Branch created.').waitFor();
+  await page.getByRole('button', { name: 'Create branch and appoint manager' }).click();
+  await page.getByRole('status').getByText('Branch created and initial Branch Manager appointed.').waitFor();
   assert.equal(await sharedMap.getAttribute('data-branch-count'), String(initialMappedCount + 2));
   assert.equal(await page.locator('.branch-map-list li').count(), initialMappedCount + 2);
   await page.waitForFunction((expected) =>
