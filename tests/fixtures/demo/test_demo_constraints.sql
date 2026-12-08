@@ -4,7 +4,7 @@ USE repairtrack_demo;
 SET @previous_sql_mode = @@SESSION.sql_mode;
 SET SESSION sql_mode = 'STRICT_ALL_TABLES,NO_ENGINE_SUBSTITUTION';
 DROP PROCEDURE IF EXISTS test_demo_constraints;
-DELIMITER $$
+DELIMITER //
 CREATE PROCEDURE test_demo_constraints()
 BEGIN
   DECLARE error_number INT DEFAULT 0;
@@ -303,7 +303,7 @@ BEGIN
   END IF;
   SELECT 'duplicate payment idempotency key' AS test_name, 'PASS' AS result, error_number AS expected_error;
   ROLLBACK;
-END$
+END//
 DELIMITER ;
 CALL test_demo_constraints();
 DROP PROCEDURE test_demo_constraints;
