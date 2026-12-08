@@ -27,7 +27,7 @@
             <a href="#prepare">Before your visit</a>
             <a href="#questions">Questions</a>
             <a href="learn.php">Customer guide</a>
-            <a class="nav-cta" href="admin/login.php">Staff sign in <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+            <a class="nav-cta" href="admin/login.php" data-staff-login>Staff sign in <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
         </nav>
     </header>
 
@@ -194,7 +194,7 @@
                         <li><i class="fa-solid fa-check" aria-hidden="true"></i> Staff members use individual accounts and assigned branches.</li>
                         <li><i class="fa-solid fa-check" aria-hidden="true"></i> Administrators review issued records and manage staff access.</li>
                     </ul>
-                    <a class="text-link" href="admin/login.php">Go to staff sign in <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                    <a class="text-link" href="admin/login.php" data-staff-login>Go to staff sign in <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
                 </article>
             </div>
         </section>
@@ -204,7 +204,7 @@
                 <p class="eyebrow">A better check-in</p>
                 <h2 id="service-title">Start with the details that help the repair.</h2>
                 <p>An administrator can find an existing customer or add a new one, record the device and reported issue, then save a draft. Condition evidence, accessories and signed paperwork are checked before a ticket reference is issued. A draft is not yet a confirmed intake ticket.</p>
-                <a class="button button-primary" href="admin/login.php">Admin: start an intake <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                <a class="button button-primary" href="admin/login.php" data-staff-login>Admin: start an intake <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
             </div>
             <div class="service-preview reveal" aria-label="Intake flow preview">
                 <div class="preview-top"><span><i class="fa-solid fa-circle"></i><i class="fa-solid fa-circle"></i><i class="fa-solid fa-circle"></i></span><small>Repair intake</small></div>
@@ -306,6 +306,16 @@
             <a class="button button-primary" href="track.php">Track your repair <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
         </section>
     </main>
+
+    <dialog class="staff-login-dialog" id="staff-login-dialog" aria-labelledby="staff-login-title">
+        <div class="staff-login-dialog__bar">
+            <div><span class="staff-login-kicker">REPAIRTRACK · STAFF ACCESS</span><h2 id="staff-login-title">Welcome back.</h2></div>
+            <button type="button" class="staff-login-close" data-close-staff-login aria-label="Close sign in">×</button>
+        </div>
+        <p class="staff-login-intro">Sign in with your work account to continue to your assigned workspace.</p>
+        <div id="staff-login-content" aria-live="polite"><div class="staff-login-loading"><span></span> Loading secure sign-in…</div></div>
+        <p class="staff-login-footnote"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Your role and branch permissions are applied after sign-in.</p>
+    </dialog>
 
     <footer class="site-footer">
         <a class="site-brand" href="#top"><span class="brand-mark"><i class="fa-solid fa-microchip" aria-hidden="true"></i></span><span>RepairTrack</span></a>
