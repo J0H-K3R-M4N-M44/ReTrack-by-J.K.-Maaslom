@@ -3,11 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="RepairTrack keeps computer repair check-ins, service updates, and store teams in one clear place.">
+    <meta name="description" content="Follow computer repair intake, estimate decisions and service updates in one clear RepairTrack record.">
     <meta name="theme-color" content="#101d2d">
-    <title>RepairTrack | Clear updates for every repair</title>
+    <title>RepairTrack | A clearer repair experience</title>
     <link rel="stylesheet" href="css/base.css">
     <link rel="stylesheet" href="css/landing.css">
+    <link rel="stylesheet" href="css/landing-refresh.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 <body class="landing-body">
@@ -22,11 +23,12 @@
             <span aria-hidden="true">☰</span>
         </button>
         <nav class="site-nav" id="site-nav" aria-label="Main navigation">
-            <a href="track.php">Track a repair</a>
+            <a href="#services">Services</a>
             <a href="#how-it-works">How it works</a>
-            <a href="#prepare">Before your visit</a>
-            <a href="#questions">Questions</a>
+            <a href="#prepare">Visit checklist</a>
             <a href="learn.php">Customer guide</a>
+            <a href="#questions">FAQs</a>
+            <a href="track.php">Track repair</a>
             <a class="nav-cta" href="admin/login.php" data-staff-login>Staff sign in <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
         </nav>
     </header>
@@ -40,9 +42,9 @@
             <div class="hero-shade" aria-hidden="true"></div>
             <div class="hero-layout">
                 <div class="hero-content">
-                    <p class="eyebrow"><span></span> A clearer view of every repair</p>
-                    <h1 id="hero-title">A better repair experience.<br><em>From check-in to collection.</em></h1>
-                    <p class="hero-lede">Keep the device details, estimate decisions and service updates together. RepairTrack helps customers and staff follow the recorded steps from intake through collection.</p>
+                    <p class="eyebrow"><span></span> Repair updates, without the guesswork</p>
+                    <h1 id="hero-title">Your repair, clearly recorded.<br><em>From check-in to collection.</em></h1>
+                    <p class="hero-lede">One place for the details that matter: device intake, estimate decisions, service messages and recorded handoffs. Follow the updates your repair team has shared, without relying on scattered messages or guesswork.</p>
                     <div class="hero-actions">
                         <a class="button button-primary" href="track.php">Track your repair <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
                         <a class="button button-quiet" href="#how-it-works">See how it works</a>
@@ -74,7 +76,7 @@
         <section class="section rt-teardown-section" id="services" aria-labelledby="services-title">
             <div class="section-heading rt-choreo">
                 <p class="eyebrow">Interactive hardware teardown</p>
-                <h2 id="services-title">See what careful repair work involves.</h2>
+                <h2 id="services-title">Good repairs start with careful checks.</h2>
                 <p>A repair may involve several components and checks. The illustration below is a simplified view of common laptop assemblies—not a diagnostic result for any particular device.</p>
             </div>
             <div class="rt-teardown-stage" id="rt-teardown-stage" style="--scroll-p: 0;">
@@ -139,7 +141,7 @@
         <section class="section process-section" id="how-it-works" aria-labelledby="process-title">
             <div class="section-heading reveal">
                 <p class="eyebrow">A simple service path</p>
-                <h2 id="process-title">Start with an accurate check-in.</h2>
+                <h2 id="process-title">A clear process starts at the counter.</h2>
                 <p>The current intake workflow keeps the customer, device, condition and branch location together.</p>
             </div>
             <div class="process-grid">
@@ -173,7 +175,7 @@
         <section class="section audience-section" id="for-everyone" aria-labelledby="audience-title">
             <div class="section-heading reveal">
                 <p class="eyebrow">One shared record</p>
-                <h2 id="audience-title">One repair record. Two clear perspectives.</h2>
+                <h2 id="audience-title">A shared record that keeps everyone aligned.</h2>
             </div>
             <div class="audience-grid">
                 <article class="audience-card customer-card reveal">
@@ -223,7 +225,7 @@
         </section>
 
         <section class="section preparation-section" id="prepare" aria-labelledby="prepare-title">
-            <div class="section-heading reveal"><p class="eyebrow">Before your visit</p><h2 id="prepare-title">Help the team understand the problem.</h2><p>You do not need to diagnose the fault yourself. Describe what you noticed and let the team record it accurately.</p></div>
+            <div class="section-heading reveal"><p class="eyebrow">Before your visit</p><h2 id="prepare-title">A little preparation makes check-in smoother.</h2><p>You do not need to diagnose the fault yourself. Describe what you noticed and let the team record it accurately.</p></div>
             <div class="preparation-grid">
                 <article class="preparation-card reveal"><span class="step-number">01</span><h3>Bring the device</h3><p>Bring the charger or accessories related to the problem. Review the received-accessory list with the person accepting your device.</p></article>
                 <article class="preparation-card reveal"><span class="step-number">02</span><h3>Explain what happened</h3><p>Note when the issue started, error messages and anything that makes it happen again. Mention drops, liquid exposure or recent changes.</p></article>
@@ -284,7 +286,7 @@
             </div>
         </section>
         <section class="section faq-section" id="questions" aria-labelledby="questions-title">
-            <div class="section-heading reveal"><p class="eyebrow">Common questions</p><h2 id="questions-title">Know what happens next.</h2></div>
+            <div class="section-heading reveal"><p class="eyebrow">Common questions</p><h2 id="questions-title">Questions, answered plainly.</h2></div>
             <div class="faq-list">
                 <details><summary>Do I need an account to bring in a device?</summary><p>No customer account is needed for the current counter-intake workflow. An administrator records your details and links your device to the intake.</p></details>
                 <details><summary>Can I track a repair online yet?</summary><p>Yes. Ask your branch for a private tracking code, then choose Track your repair and enter the last four digits of your recorded phone number as your PIN. Your receipt number alone does not grant access. Tracking shows saved staff updates; it does not follow a courier by GPS.</p></details>
@@ -301,7 +303,7 @@
         <section class="closing-cta reveal" aria-labelledby="closing-title">
             <div>
                 <p class="eyebrow">Repair work, made easier to follow</p>
-                <h2 id="closing-title">Have a repair reference? Check its latest update.</h2>
+                <h2 id="closing-title">Already checked in? Follow the updates shared by your branch.</h2>
             </div>
             <a class="button button-primary" href="track.php">Track your repair <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
         </section>
