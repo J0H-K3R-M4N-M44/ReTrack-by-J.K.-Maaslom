@@ -70,7 +70,7 @@
                     <p class="showcase-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Illustrative workflow preview—not live ticket data.</p>
                 </aside>
             </div>
-            <a class="scroll-cue" href="#services" aria-label="Scroll to interactive hardware teardown"><span></span></a>
+            <a class="scroll-cue" href="#services" aria-label="Scroll to the repair services section"><span></span></a>
         </section>
 
         <section class="section rt-teardown-section" id="services" aria-labelledby="services-title">
