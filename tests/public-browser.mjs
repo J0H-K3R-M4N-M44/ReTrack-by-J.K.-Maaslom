@@ -23,7 +23,16 @@ try {
   assert.equal(new URL(page.url()).hash, '');
   await page.locator('input[name="portal_pin"]').fill(fixture.pin);
   await page.getByRole('button', { name: 'View repair' }).click();
-  await page.getByRole('heading', { name: 'Your repair update' }).waitFor();
+  try {
+    await page.getByRole('heading', { name: 'Your repair update' }).waitFor({ timeout: 15000 });
+  } catch (error) {
+    const alerts = await page.locator('[role="alert"]').allTextContents();
+    const visibleText = (await page.locator('body').innerText()).slice(0, 2400);
+    throw new Error(
+      'Private tracking lookup did not transition to the repair view. Alerts: ' +
+      JSON.stringify(alerts) + '. Visible page: ' + visibleText + '. ' + error.message,
+    );
+  }
   await page.getByRole('link', { name: 'Refresh updates' }).click();
   await page.getByRole('heading', { name: 'Your repair update' }).waitFor();
   const firstEstimate = page.locator('.public-estimate').first();
