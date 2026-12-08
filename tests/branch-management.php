@@ -154,4 +154,43 @@ $audit->execute([$branchId, $adminId]);
 branchCheck((int)$audit->fetchColumn() >= 4, 'Branch create/update/active audit history missing.');
 $listed = branchList($pdo, $adminId);
 branchCheck(in_array($branchId, array_map('intval', array_column($listed, 'branch_id')), true), 'Branch missing from directory.');
+// Invalid initial manager details must not leave an orphan branch.
+$rollbackCode = 'RB-' . strtoupper(bin2hex(random_bytes(3)));
+branchReject(
+    fn() => branchCreateWithManager(
+        $pdo,
+        $adminId,
+        array_replace($values, ['branch_code' => $rollbackCode]),
+        ['full_name' => 'Invalid Manager', 'email' => 'not-an-email'],
+    ),
+    'Invalid initial manager details must reject branch creation.',
+);
+$orphanCheck = $pdo->prepare('SELECT COUNT(*) FROM branches WHERE branch_code=?');
+$orphanCheck->execute([$rollbackCode]);
+branchCheck((int) $orphanCheck->fetchColumn() === 0, 'Invalid manager left an orphan branch.');
+
+// A failure after manager creation must roll back the branch, account, assignment and token.
+$failureCode = 'RF-' . strtoupper(bin2hex(random_bytes(3)));
+$failureManagerEmail = 'failure.manager.' . bin2hex(random_bytes(3)) . '@example.test';
+$pdo->exec(
+    "CREATE TRIGGER test_branch_manager_failure BEFORE INSERT ON audit_events FOR EACH ROW BEGIN IF NEW.action = 'BRANCH_MANAGER_APPOINTED' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Injected manager audit failure'; END IF; END",
+);
+try {
+    branchReject(
+        fn() => branchCreateWithManager(
+            $pdo,
+            $adminId,
+            array_replace($values, ['branch_code' => $failureCode]),
+            ['full_name' => 'Failure Manager', 'email' => $failureManagerEmail],
+        ),
+        'Manager audit failure must roll back the entire branch setup.',
+    );
+} finally {
+    $pdo->exec('DROP TRIGGER test_branch_manager_failure');
+}
+$orphanCheck->execute([$failureCode]);
+branchCheck((int) $orphanCheck->fetchColumn() === 0, 'Failed setup left an orphan branch.');
+$userCheck = $pdo->prepare('SELECT COUNT(*) FROM users WHERE email=?');
+$userCheck->execute([$failureManagerEmail]);
+branchCheck((int) $userCheck->fetchColumn() === 0, 'Failed setup left an orphan manager account.');
 echo "PASS: branch profile and coordinate validation, create/update, stale-write rejection, deactivate/reactivate and audit history.\n";
