@@ -57,6 +57,45 @@ try {
   });
   await motion.goto(url + '/index.php');
   assert.equal(videos, 0);
+
+  // Staff sign-in is an embedded overlay; the hero remains scrollable beneath it.
+  const staffOpener = motion.locator('[data-staff-login]').first();
+  await staffOpener.click();
+  const staffDialog = motion.locator('#staff-login-dialog');
+  assert.equal(await staffDialog.evaluate(el => el.open), true);
+  const loginFrame = motion.frameLocator('#staff-login-frame');
+  await loginFrame.locator('#admin-login-form').waitFor({ state: 'visible' });
+  assert.equal(await loginFrame.locator('body.login-embedded').count(), 1,
+    'Sign-in must render in embedded mode, not as a second full login page.');
+  assert.equal(await loginFrame.locator('.bg-video').count(), 0,
+    'The standalone login background must not replace the hero backdrop.');
+  const loginResponse = await motion.locator('#staff-login-frame').evaluate(frame =>
+    new Promise(resolve => {
+      if (frame.contentDocument?.readyState === 'complete') {
+        resolve(frame.contentDocument.location.href);
+        return;
+      }
+      frame.addEventListener('load', () => resolve(frame.contentDocument.location.href), { once: true });
+    })
+  );
+  assert(loginResponse.includes('embed=1'), 'The iframe must use the embedded login endpoint.');
+  await motion.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await motion.waitForTimeout(100);
+  assert((await motion.evaluate(() => window.scrollY)) > 0,
+    'The landing page must remain scrollable while the login overlay is open.');
+  assert.equal(await staffDialog.evaluate(el => el.open), true,
+    'Scrolling the hero must not dismiss the login overlay.');
+  await motion.locator('[data-close-staff-login]').click();
+  assert.equal(await staffDialog.evaluate(el => el.open), false);
+  assert.equal(await staffOpener.evaluate(el => el === document.activeElement), true,
+    'Closing the login overlay must restore focus to its opener.');
+
+  // The old direct login URL now returns to the hero and opens the same overlay.
+  await motion.goto(url + '/admin/login.php');
+  await motion.waitForURL('**/index.php?staff-login=1');
+  assert.equal(await motion.locator('#staff-login-dialog').evaluate(el => el.open), true);
+  await motion.frameLocator('#staff-login-frame').locator('#admin-login-form').waitFor({ state: 'visible' });
+  await motion.locator('[data-close-staff-login]').click();
   assert.equal(await motion.locator('.site-header').evaluate(el => getComputedStyle(el).position), 'fixed');
   assert.equal(await motion.locator('#services .process-card').first().evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(254, 243, 199)');
   await motion.screenshot({ path: site + '/home-desktop.png', fullPage: true });
