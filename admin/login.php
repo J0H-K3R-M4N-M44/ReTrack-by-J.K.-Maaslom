@@ -90,7 +90,7 @@ $csrf = csrfToken();
 
                         <div class="password-options"><span id="caps-lock" role="status" hidden>Caps Lock is on</span></div>
                         <div class="meta-row login-links">
-                            <a href="forgot_password.php">Forgot Password?</a>
+                            <a href="forgot_password.php" target="_top">Forgot Password?</a>
                         </div>
 
                         <button type="submit" class="login-btn">Login</button>
