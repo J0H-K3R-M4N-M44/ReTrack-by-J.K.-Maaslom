@@ -423,7 +423,7 @@ try {
   await visitor.locator('#tracking-code').fill(f.code);
   await visitor.locator('#portal-pin').fill(f.pin);
   await visitor.getByRole('button', { name: 'View repair' }).click();
-  assert(await visitor.getByRole('heading', { name: 'Your repair update' }).isVisible());
+  assert(await visitor.getByRole('heading', { name: 'Your repair, clearly recorded.' }).isVisible());
 
   const touchContext = await browser.newContext({
     hasTouch: true,
