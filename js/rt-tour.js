@@ -19,7 +19,9 @@
       top: auto;
       margin: 0;
       z-index: 9002;
-      width: min(410px, calc(100vw - 32px));\n      max-height: min(72vh, 620px);\n      overflow-y: auto;
+      width: min(410px, calc(100vw - 32px));
+      max-height: min(72vh, 620px);
+      overflow-y: auto;
       border: 1px solid #dbe5f2;
       border-radius: 16px;
       padding: 18px 20px;
@@ -190,7 +192,9 @@
       dlg.setAttribute('aria-modal', 'true');
 
       const stepBadge = document.createElement('div');
-      stepBadge.className = 'rt-tour-step';\n      stepBadge.setAttribute('role', 'status');\n      stepBadge.setAttribute('aria-live', 'polite');
+      stepBadge.className = 'rt-tour-step';
+      stepBadge.setAttribute('role', 'status');
+      stepBadge.setAttribute('aria-live', 'polite');
       const titleEl = document.createElement('h3');
       titleEl.className = 'rt-tour-title';
       titleEl.id = 'rt-tour-title';
