@@ -2187,3 +2187,10 @@ dialog.rt-staff-dialog::backdrop { background:transparent; }
  .closing-cta { margin:24px 16px; }
 }
 @media(prefers-reduced-motion:reduce) { .staff-login-loading span { animation:none; } }
+
+/* Override the older section-specific theme rules with the refreshed neutral cards. */
+.landing-body #services .process-card,
+.landing-body .process-card { background:#fff; color:#17243a; border:1px solid #e5eaf2; }
+.landing-body #services .process-card p,
+.landing-body .process-card p { color:#64748b; }
+.landing-body #services .process-card a { color:#1d4ed8; }
