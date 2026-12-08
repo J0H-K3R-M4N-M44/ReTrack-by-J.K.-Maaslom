@@ -140,11 +140,26 @@
       pubTitle.textContent = content.querySelector('h1')?.textContent.trim() || 'Track your repair';
       pubModal.classList.add('rt-tracking-dialog'); pubBody.scrollTop = 0;
       (content.querySelector('[aria-invalid="true"]') || content.querySelector('#tracking-code, #portal-pin') || pubClose).focus({preventScroll:true});
-      await loadScriptOnce('js/public-tracking.js', 'public-tracking');
-      await loadScriptOnce('assets/js/jsqr.min.js', 'jsqr');
-      await loadScriptOnce('js/qr-scanner.js', 'qr-scanner');
+      try { await loadScriptOnce('js/public-tracking.js', 'public-tracking'); } catch { /* Server validation remains authoritative. */ }
+      try {
+        await loadScriptOnce('assets/js/jsqr.min.js', 'jsqr');
+        await loadScriptOnce('js/qr-scanner.js', 'qr-scanner');
+      } catch {
+        content.querySelectorAll('[data-qr-scan-target]').forEach((button) => { button.hidden = true; });
+      }
       window.dispatchEvent(new Event('repairtrack:modal-content'));
-      if (content.querySelector('.public-location-map, .rt-courier-live-map')) await loadTrackingMaps();
+      if (content.querySelector('.public-location-map, .rt-courier-live-map')) {
+        try { await loadTrackingMaps(); }
+        catch {
+          content.querySelectorAll('.public-location-map, .rt-courier-live-map').forEach((map) => {
+            map.replaceChildren();
+            const fallback = document.createElement('p');
+            fallback.className = 'public-location-fallback';
+            fallback.textContent = 'Map unavailable. Use the branch directions or contact the service team for an update.';
+            map.appendChild(fallback);
+          });
+        }
+      }
     } catch (error) {
       pubBody.replaceChildren();
       const msg = document.createElement('p'); msg.className = 'public-notice'; msg.setAttribute('role','alert');
