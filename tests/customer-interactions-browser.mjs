@@ -255,7 +255,10 @@ try {
   assert.equal(await trackingDialog.locator(
     '.public-device-card[data-item-code="' + fixture.item_code + '"]'
   ).count(), 1, 'The expected private device must be present exactly once inside the modal.');
-  assert(await trackingDialog.getByRole('heading', { name: 'Messages and service requests' }).isVisible(),
+  const conversationHeadings = trackingDialog.getByRole('heading', { name: 'Messages and service requests' });
+  assert.equal(await conversationHeadings.count(), await trackingDialog.locator('.public-device-card').count(),
+    'Each device should retain its own customer conversation section inside the tracking modal.');
+  assert(await conversationHeadings.first().isVisible(),
     'Customer conversations must remain available inside the tracking modal.');
   assert.equal(new URL(modalPage.url()).pathname, '/index.php',
     'Successful tracking authentication must not navigate away from the landing page.');
