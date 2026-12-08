@@ -10,6 +10,15 @@
   top: 0;
   z-index: 100;
 }
+.tracking-page-body .tracking-site-header .site-brand {
+  min-height: 44px;
+}
+.tracking-page-body .tracking-site-header .site-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 6px;
+}
 .tracking-main {
   width: min(1320px, 100%);
   max-width: 1320px;
@@ -222,6 +231,17 @@
   outline-offset: 3px;
 }
 @media (max-width: 900px) {
+  .tracking-page-body .tracking-site-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 18px;
+  }
+  .tracking-page-body .tracking-site-header .site-nav {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px 10px;
+  }
   .tracking-main { padding-inline: 22px; }
   .tracking-main .public-grid { grid-template-columns: minmax(0,1fr); }
 }
