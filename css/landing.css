@@ -1516,7 +1516,7 @@ dialog.rt-pub-modal[open] {
 
 /* Non-blocking staff sign-in dialog and stateful loading/error animations */
 dialog.rt-staff-dialog {
-  position:fixed; inset: auto 24px 24px auto; margin:0; padding:0; width:min(520px,calc(100vw - 32px));
+  position:fixed; inset: 88px 24px auto auto; margin:0; padding:0; width:min(520px,calc(100vw - 32px));
   max-width:none; max-height:min(760px,calc(100vh - 48px)); overflow:hidden;
   border:1px solid rgb(214 169 77 / .65); border-radius:20px; background:#101d24; color:#f8fafc;
   box-shadow:0 28px 90px rgb(0 0 0 / .48); z-index:50;
@@ -1551,7 +1551,7 @@ dialog.rt-staff-dialog::backdrop { background:transparent; }
 @keyframes rtLoaderSweep { 0% { transform:translateX(-120%); } 100% { transform:translateX(280%); } }
 @keyframes rtErrorPop { 0% { transform:scale(.65); opacity:0; } 70% { transform:scale(1.08); } 100% { transform:scale(1); opacity:1; } }
 @media(max-width:600px) {
-  dialog.rt-staff-dialog { inset:auto 8px 8px 8px; width:auto; max-height:calc(100vh - 16px); border-radius:16px; }
+  dialog.rt-staff-dialog { inset:76px 8px auto auto; width:min(520px,calc(100vw - 16px)); max-height:calc(100vh - 84px); border-radius:16px; }
   .staff-dialog-stage { min-height:440px; }
   #staff-login-frame { min-height:440px; height:calc(100vh - 145px); }
 }
