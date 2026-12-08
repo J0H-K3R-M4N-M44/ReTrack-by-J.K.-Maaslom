@@ -324,3 +324,23 @@
 .staff-page .invitation {
   border-radius: 16px;
 }
+
+
+/* WP-06: expose each storage-location column name when rows stack on phones.
+   Keep the real table headers in the accessibility tree and desktop layout. */
+@media (max-width: 767px) {
+  .staff-directory .staff-table tbody td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    color: #5b3215;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+  .staff-directory .staff-table tbody td {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
