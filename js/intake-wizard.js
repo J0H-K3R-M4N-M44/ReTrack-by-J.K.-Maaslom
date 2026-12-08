@@ -1,9 +1,10 @@
-(() => {
-  const form = document.querySelector('[data-intake-wizard]');
-  if (!form) return;
+window.initIntakeWizard = (root = document) => {
+  const form = root.querySelector('[data-intake-wizard]');
+  if (!form || form.dataset.intakeInitialized === 'true') return;
+  form.dataset.intakeInitialized = 'true';
 
   const steps = [...form.querySelectorAll('[data-intake-step]')];
-  const markers = [...document.querySelectorAll('[data-step-marker]')];
+  const markers = [...root.querySelectorAll('[data-step-marker]')];
   const nextButtons = [...form.querySelectorAll('[data-step-next]')];
   const backButtons = [...form.querySelectorAll('[data-step-back]')];
   const customerSelect = form.querySelector('[name="customer_id"]');
@@ -25,10 +26,10 @@
       if (markerIndex === currentStep) marker.setAttribute('aria-current', 'step');
       else marker.removeAttribute('aria-current');
     });
-    const count = document.querySelector('[data-step-count]');
+    const count = root.querySelector('[data-step-count]');
     if (count) count.textContent = 'Step ' + (currentStep + 1) + ' of 3';
     if (focusHeading) steps[currentStep].querySelector('h2')?.focus();
-    const searchPanel = document.querySelector('.intake-search-panel');
+    const searchPanel = root.querySelector('.intake-search-panel');
     if (searchPanel) searchPanel.hidden = currentStep !== 0;
   };
 
@@ -128,4 +129,6 @@
   updateCustomerFields();
   updateContactType();
   showStep(form.dataset.startStep === "1" ? 1 : 0);
-})();
+};
+
+window.initIntakeWizard(document);
