@@ -137,7 +137,7 @@
       { selector: 'main h1', title: 'Branch & platform reports', text: 'Filter operational metrics, repair counts, and financial summaries by date.' },
     ],
     'admin/branches.php': [
-      { selector: 'main h1', title: 'Branch directory', text: 'Create, activate, and configure repair branches and coordinates.' },
+      { selector: 'main h1', title: 'Branch directory', text: 'Create a branch with its initial Branch Manager, review the branch profile, and share the one-time manager activation link privately.' },
     ],
     'admin/staff.php': [
       { selector: 'main h1', title: 'Staff accounts', text: 'Create staff accounts, assign branch roles, and issue one-use activation links.' },
