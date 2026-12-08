@@ -211,5 +211,22 @@ require __DIR__ . '/../workspace/navigation.php';
         <?php endif; ?>
     </section>
 </main>
+<script>
+document.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-copy-link]');
+    if (!button) return;
+    const input = document.getElementById('branch-manager-activation-link');
+    const status = document.querySelector('[data-copy-status]');
+    if (!input || !status) return;
+    try {
+        await navigator.clipboard.writeText(input.value);
+        status.textContent = 'Activation link copied.';
+    } catch {
+        input.focus();
+        input.select();
+        status.textContent = 'Select and copy the activation link manually.';
+    }
+});
+</script>
 </body>
 </html>
