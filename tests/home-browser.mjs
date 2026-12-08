@@ -20,7 +20,7 @@ try {
   const page = await pageFor({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   await page.goto(url + '/index.php');
   assert(
-    await page.getByRole('heading', { name: 'Help the team understand the problem.' }).isVisible()
+    await page.getByRole('heading', { name: 'A little preparation makes check-in smoother.' }).isVisible()
   );
   await page.getByText('Can I track a repair online yet?', { exact: true }).click();
   assert(
@@ -85,7 +85,7 @@ try {
   await motion.locator('#admin-login-form').waitFor({ state: 'visible' });
   assert.equal(new URL(motion.url()).pathname, '/admin/login.php');
   await motion.goto(url + '/index.php');
-  assert.equal(await motion.locator('.site-header').evaluate(el => getComputedStyle(el).position), 'fixed');
+  assert.equal(await motion.locator('.site-header').evaluate(el => getComputedStyle(el).position), 'sticky');
   assert.equal(await motion.locator('#services .process-card').first().evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)');
   await motion.screenshot({ path: site + '/home-desktop.png', fullPage: true });
   await motion.setViewportSize({ width: 390, height: 844 });
