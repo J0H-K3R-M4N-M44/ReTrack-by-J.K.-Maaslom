@@ -119,7 +119,7 @@ $rtShortcuts = array_slice($rtKeys, 0, 3);
 $rtInMore = !in_array($currentSection, $rtShortcuts, true);
 ?>
 <a class="rt-skip" href="#rt-main">Skip to content</a>
-<aside class="rt-side" data-rt-user-id="<?= (int) $workspaceUser['user_id'] ?>">
+<aside class="rt-side" data-rt-user-id="<?= (int) $workspaceUser['user_id'] ?>" data-rt-role="<?= h(rtCanonicalRole((string) $rtWorkspaceRole)) ?>">
     <div class="rt-brand"><b>RT</b><span>RepairTrack</span></div>
     <nav aria-label="Primary navigation">
         <?php foreach ($rtKeys as $rtKey) { $rtShowLink($rtKey); } ?>
