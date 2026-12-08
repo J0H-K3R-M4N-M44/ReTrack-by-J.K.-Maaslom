@@ -108,7 +108,7 @@ require __DIR__ . '/../workspace/navigation.php';
 ): ?><span id="role-error" class="field-error"><?= h(
     $errors['role'],
 ) ?></span><?php endif; ?></label>
-        <fieldset class="staff-wide" id="branches" tabindex="-1"><legend>Branch assignments</legend><p>Select the branches this person works in, then choose one home branch.</p><?php if (
+        <fieldset class="staff-wide" id="branches" tabindex="-1"><legend>Branch assignments</legend><p id="branch-assignment-hint" aria-live="polite">Select every branch this person works in, then choose one home branch. Branch Managers are limited to one branch.</p><?php if (
             isset($errors['branches'])
         ): ?><p class="field-error"><?= h(
     $errors['branches'],
@@ -216,6 +216,29 @@ document.addEventListener('DOMContentLoaded', () => {
   const radios = [...fieldset.querySelectorAll('input[type="radio"][name="default_branch"]')];
   const radioByBranch = new Map(radios.map((r) => [r.value, r]));
   const checkByBranch = new Map(checkboxes.map((c) => [c.value, c]));
+  const assignmentHint = document.getElementById('branch-assignment-hint');
+  const isSingleBranchRole = () =>
+    Boolean(roleSelect && ['BRANCH_MANAGER', 'MANAGER'].includes(roleSelect.value));
+
+  function enforceSingleBranch(preferredValue = '') {
+    if (!isSingleBranchRole()) return;
+    const selectedRadio = radios.find((radio) => radio.checked);
+    const selectedCheckbox = checkboxes.find((checkbox) => checkbox.checked);
+    const keep = preferredValue || selectedRadio?.value || selectedCheckbox?.value || '';
+    if (!keep) return;
+    checkboxes.forEach((checkbox) => {
+      checkbox.checked = checkbox.value === keep;
+    });
+    const homeRadio = radioByBranch.get(keep);
+    if (homeRadio) homeRadio.checked = true;
+  }
+
+  function syncAssignmentHint() {
+    if (!assignmentHint) return;
+    assignmentHint.textContent = isSingleBranchRole()
+      ? 'Branch Managers can access one active branch only. That branch is automatically their home branch.'
+      : 'Select every branch this person works in, then choose one home branch.';
+  }
 
   function syncHomeBranch() {
     const checked = checkboxes.filter((c) => c.checked);
@@ -238,12 +261,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   checkboxes.forEach((cb) => {
     cb.addEventListener('change', () => {
-      if (cb.checked && roleSelect && roleSelect.value === 'MANAGER') {
-        checkboxes.forEach((other) => {
-          if (other !== cb) other.checked = false;
-        });
-        const r = radioByBranch.get(cb.value);
-        if (r) r.checked = true;
+      if (cb.checked && isSingleBranchRole()) {
+        enforceSingleBranch(cb.value);
       }
       syncHomeBranch();
     });
@@ -252,10 +271,8 @@ document.addEventListener('DOMContentLoaded', () => {
   radios.forEach((r) => {
     r.addEventListener('change', () => {
       if (!r.checked) return;
-      if (roleSelect && roleSelect.value === 'MANAGER') {
-        checkboxes.forEach((cb) => {
-          cb.checked = cb.value === r.value;
-        });
+      if (isSingleBranchRole()) {
+        enforceSingleBranch(r.value);
       } else {
         const cb = checkByBranch.get(r.value);
         if (cb) cb.checked = true;
@@ -265,17 +282,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (roleSelect) {
     roleSelect.addEventListener('change', () => {
-      if (roleSelect.value === 'MANAGER') {
-        const activeRadio = radios.find((r) => r.checked);
-        const keep = activeRadio ? activeRadio.value : (checkboxes.find((c) => c.checked)?.value || '');
-        if (keep) {
-          checkboxes.forEach((cb) => { cb.checked = cb.value === keep; });
-          const r = radioByBranch.get(keep);
-          if (r) r.checked = true;
-        }
+      if (isSingleBranchRole()) {
+        enforceSingleBranch();
       }
+      syncAssignmentHint();
     });
   }
+
+  enforceSingleBranch();
+  syncAssignmentHint();
 });
 </script>
 </body></html>
