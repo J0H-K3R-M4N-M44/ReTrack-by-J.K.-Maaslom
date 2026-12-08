@@ -113,6 +113,13 @@ jobs:
           PHP
           mkdir -p "$RUNNER_TEMP/security-intake" "$RUNNER_TEMP/security-stock"
           chmod 700 "$RUNNER_TEMP/security-intake" "$RUNNER_TEMP/security-stock"
+      - name: Verify complete synthetic demo seed and constraints
+        run: |
+          set -euo pipefail
+          for fixture in check_demo_integrity.sql check_demo_extended.sql test_demo_constraints.sql; do
+            sed 's/repairtrack_demo/repairtrack_test_ci_security/g' "tests/fixtures/demo/$fixture" |
+              mysql -h 127.0.0.1 -u root repairtrack_test_ci_security
+          done
       - name: Run authentication, session and limiter security regressions
         run: |
           set -euo pipefail
