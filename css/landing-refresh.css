@@ -303,3 +303,277 @@ body.landing-body{background:var(--rt-paper);color:var(--rt-ink);font-family:Int
     margin-bottom: 18px;
   }
 }
+
+/* Refined repair journey and record sections */
+.landing-body #repair-journey {
+  padding-block: clamp(76px, 8.5vw, 112px);
+  background:
+    radial-gradient(ellipse at 8% 12%, rgba(75, 132, 225, .08), transparent 34%),
+    linear-gradient(180deg, #f7f9fd 0%, #eef3fa 100%);
+}
+.landing-body #repair-journey .section-heading {
+  max-width: 760px;
+  margin-bottom: clamp(34px, 4.5vw, 56px);
+}
+.landing-body #repair-journey .section-heading .eyebrow,
+.landing-body #repair-record .record-copy .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 12px;
+  border: 1px solid #d9e6fb;
+  border-radius: 999px;
+  background: #edf4ff;
+  color: #285fce;
+  font-size: .7rem;
+  letter-spacing: .12em;
+}
+.landing-body #repair-journey .section-heading .eyebrow::before,
+.landing-body #repair-record .record-copy .eyebrow::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #3979e4;
+  content: "";
+}
+.landing-body #repair-journey .section-heading h2 {
+  max-width: 680px;
+  margin-inline: auto;
+  font-size: clamp(2.1rem, 4.2vw, 3.35rem);
+}
+.landing-body #repair-journey .section-heading > p:last-child {
+  max-width: 680px;
+  margin-inline: auto;
+  color: #62728a;
+  line-height: 1.8;
+}
+.landing-body #repair-journey .journey-grid {
+  width: min(1240px, 100%);
+  gap: 16px;
+}
+.landing-body #repair-journey .journey-card {
+  position: relative;
+  min-height: 286px;
+  padding: 26px 23px 25px;
+  overflow: hidden;
+  border-color: #e0e8f3;
+  border-radius: 21px;
+  box-shadow: 0 12px 34px rgba(20, 39, 67, .055);
+  transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+}
+.landing-body #repair-journey .journey-card::after {
+  position: absolute;
+  right: -34px;
+  bottom: -54px;
+  width: 130px;
+  height: 130px;
+  border: 1px solid rgba(55, 112, 207, .09);
+  border-radius: 50%;
+  content: "";
+  pointer-events: none;
+}
+.landing-body #repair-journey .journey-card:hover {
+  transform: translateY(-5px);
+  border-color: #c5d8f5;
+  box-shadow: 0 20px 42px rgba(20, 55, 105, .10);
+}
+.landing-body #repair-journey .journey-index {
+  position: static;
+  min-width: 38px;
+  min-height: 30px;
+  margin-bottom: 23px;
+  border-color: #dce8fb;
+  background: #f1f6ff;
+  color: #285fce;
+  font-size: .72rem;
+}
+.landing-body #repair-journey .journey-card > i {
+  width: 48px;
+  height: 48px;
+  margin: 0 0 20px;
+  border-radius: 15px;
+  background: linear-gradient(145deg, #edf4ff, #e2edff);
+  color: #285fce;
+  font-size: 1.08rem;
+}
+.landing-body #repair-journey .journey-card h3 {
+  margin-bottom: 9px;
+  font-size: 1.02rem;
+  line-height: 1.35;
+}
+.landing-body #repair-journey .journey-card p {
+  font-size: .88rem;
+  line-height: 1.72;
+}
+.landing-body #repair-record {
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, .96fr);
+  align-items: center;
+  gap: clamp(38px, 7vw, 92px);
+  width: 100%;
+  padding-block: clamp(78px, 9vw, 120px);
+  background:
+    radial-gradient(ellipse at 88% 48%, rgba(57, 121, 228, .07), transparent 36%),
+    #fff;
+}
+.landing-body #repair-record .record-copy {
+  width: min(100%, 620px);
+  min-width: 0;
+  margin-inline: auto;
+}
+.landing-body #repair-record .record-copy h2 {
+  max-width: 580px;
+  margin: 16px 0 18px;
+  font-size: clamp(2.15rem, 4.3vw, 3.5rem);
+  line-height: 1.06;
+}
+.landing-body #repair-record .record-copy > p:not(.eyebrow) {
+  max-width: 590px;
+  color: #62728a;
+  line-height: 1.8;
+}
+.landing-body #repair-record .record-list {
+  gap: 11px;
+  margin-top: 27px;
+}
+.landing-body #repair-record .record-list li {
+  gap: 13px;
+  padding: 13px 14px;
+  border: 1px solid #e6edf6;
+  border-radius: 14px;
+  background: #fbfcfe;
+  color: #2870d8;
+}
+.landing-body #repair-record .record-list li > i {
+  display: grid;
+  width: 27px;
+  height: 27px;
+  flex: 0 0 27px;
+  place-items: center;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: #eaf2ff;
+  color: #2864cf;
+  font-size: .72rem;
+}
+.landing-body #repair-record .record-list li span {
+  min-width: 0;
+  gap: 3px;
+  color: #172b49;
+}
+.landing-body #repair-record .record-list b {
+  font-size: .9rem;
+  line-height: 1.4;
+}
+.landing-body #repair-record .record-list small {
+  color: #697991;
+  font-size: .8rem;
+  line-height: 1.55;
+}
+.landing-body #repair-record .record-panel {
+  position: relative;
+  width: min(100%, 560px);
+  min-width: 0;
+  margin-inline: auto;
+  padding: clamp(22px, 3vw, 30px);
+  overflow: hidden;
+  border: 1px solid rgba(167, 197, 241, .2);
+  border-radius: 25px;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(73, 131, 222, .24), transparent 36%),
+    linear-gradient(150deg, #1b3558 0%, #10223b 58%, #0c1a2d 100%);
+  box-shadow: 0 28px 70px rgba(13, 27, 45, .20);
+}
+.landing-body #repair-record .record-panel-head {
+  flex-wrap: wrap;
+  padding-bottom: 19px;
+  color: #e5eefb;
+  font-size: .68rem;
+  letter-spacing: .11em;
+}
+.landing-body #repair-record .record-private {
+  padding: 7px 10px;
+  border: 1px solid rgba(123, 218, 188, .24);
+  border-radius: 999px;
+  background: rgba(45, 158, 125, .12);
+  color: #9ce4cf;
+  font-size: .65rem;
+  white-space: nowrap;
+}
+.landing-body #repair-record .record-panel-row {
+  grid-template-columns: 44px minmax(0, 1fr) 14px;
+  gap: 13px;
+  padding: 19px 0;
+}
+.landing-body #repair-record .record-panel-icon {
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(157, 190, 239, .15);
+  border-radius: 13px;
+  background: rgba(113, 161, 232, .14);
+  color: #a9c7ff;
+}
+.landing-body #repair-record .record-panel-row b {
+  color: #f3f7ff;
+  font-size: .88rem;
+}
+.landing-body #repair-record .record-panel-row small {
+  color: #b2c2d8;
+  font-size: .76rem;
+  line-height: 1.5;
+}
+.landing-body #repair-record .record-panel-row > i {
+  color: #8fa8c8;
+}
+.landing-body #repair-record .record-disclaimer {
+  align-items: flex-start;
+  padding-top: 5px;
+  color: #aebed3;
+  font-size: .72rem;
+  line-height: 1.6;
+}
+.landing-body #repair-record .record-disclaimer i {
+  flex: 0 0 auto;
+  color: #9fc0ff;
+}
+@media (max-width: 1000px) {
+  .landing-body #repair-record {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 38px;
+  }
+  .landing-body #repair-record .record-copy,
+  .landing-body #repair-record .record-panel {
+    width: min(760px, 100%);
+  }
+  .landing-body #repair-journey .journey-card {
+    min-height: 260px;
+  }
+}
+@media (max-width: 600px) {
+  .landing-body #repair-journey .journey-card {
+    min-height: 0;
+    padding: 23px 21px;
+  }
+  .landing-body #repair-journey .journey-index {
+    margin-bottom: 17px;
+  }
+  .landing-body #repair-journey .journey-card > i {
+    margin-bottom: 16px;
+  }
+  .landing-body #repair-record .record-list li {
+    padding: 12px;
+  }
+  .landing-body #repair-record .record-panel {
+    padding: 21px 18px;
+    border-radius: 21px;
+  }
+  .landing-body #repair-record .record-panel-head {
+    align-items: flex-start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-body #repair-journey .journey-card {
+    transition: none;
+  }
+}
+
