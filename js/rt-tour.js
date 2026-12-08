@@ -229,7 +229,18 @@
       const render = () => {
         if (activeEl) activeEl.classList.remove('rt-tour-highlight');
         const step = steps[idx];
-        activeEl = (step.selector && document.querySelector(step.selector)) || document.querySelector('main');
+        let target = null;
+        if (step.selector) {
+          try {
+            target = [...document.querySelectorAll(step.selector)].find((element) =>
+              element.getClientRects().length > 0 &&
+              !element.closest('[hidden], [aria-hidden="true"]')
+            ) || null;
+          } catch {
+            target = null;
+          }
+        }
+        activeEl = target || document.querySelector('main') || document.body;
         if (activeEl) {
           activeEl.classList.add('rt-tour-highlight');
           activeEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -257,14 +268,26 @@
 
   function initTour() {
     const routeKey = resolveRouteKey();
-    const steps = ROUTE_TOURS[routeKey];
+    let steps = ROUTE_TOURS[routeKey] ? [...ROUTE_TOURS[routeKey]] : null;
     if (!steps || !steps.length) return;
     const storageKey = `rt.tour.${routeKey}.completed`;
+    const role = document.querySelector('[data-rt-role]')?.dataset.rtRole || '';
+    if (routeKey === 'admin/staff.php' && role === 'SUPER_ADMIN') {
+      steps = [
+        { selector: 'main h1', title: 'Global staff oversight', text: 'Review staff identities and branch assignments across the platform. Super Admin cannot create, edit, deactivate or reassign ordinary staff.' },
+        { selector: 'main', title: 'Delegate branch staffing', text: 'Ask the relevant Branch Manager to create or update ordinary staff within their own branch.' },
+      ];
+    } else if (routeKey === 'admin/staff.php' && role === 'BRANCH_MANAGER') {
+      steps = [
+        { selector: 'main h1', title: 'Manage your branch team', text: 'Create and manage Front Desk, Technician, Courier and Viewer accounts for your assigned branch.' },
+        { selector: 'main', title: 'Keep access scoped', text: 'Check each role and branch assignment. You cannot appoint another Branch Manager or grant Super Admin access.' },
+      ];
+    }
 
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'rt-tour-trigger';
-    btn.textContent = 'Interactive Tour';
+    btn.textContent = 'Interactive Tour';\n    btn.setAttribute('aria-haspopup', 'dialog');\n    btn.setAttribute('aria-label', 'Start the interactive tour for this page');
     btn.addEventListener('click', () => window.RTTour.start(steps, storageKey));
     document.body.appendChild(btn);
 
