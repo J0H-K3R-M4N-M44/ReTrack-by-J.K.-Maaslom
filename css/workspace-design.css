@@ -1445,3 +1445,41 @@ body.rt-modal-open { overflow: hidden; }
   .rt-page-modal[open] .rt-page-modal-shell { animation: rtPageModalIn .18s ease-out both; }
   @keyframes rtPageModalIn { from { opacity: 0; transform: translateY(8px) scale(.99); } to { opacity: 1; transform: none; } }
 }
+
+
+/* Customer intake is a focused, scrollable modal launched from the authorized workbench. */
+.rt-page-modal-content .intake-page {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+.rt-page-modal-content .intake-page > .rt-page-head {
+  display: none;
+}
+.rt-page-modal-content .intake-content {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+}
+.rt-page-modal-content .intake-wizard-card {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  box-shadow: none;
+}
+.rt-page-modal-content .intake-step-actions {
+  flex-wrap: wrap;
+}
+.rt-page-modal-content .intake-form,
+.rt-page-modal-content .intake-search {
+  min-width: 0;
+}
+@media (max-width: 560px) {
+  .rt-page-modal-content .intake-search {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rt-page-modal-content .intake-review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
