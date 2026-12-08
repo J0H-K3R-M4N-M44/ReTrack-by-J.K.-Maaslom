@@ -155,6 +155,8 @@ try {
   assert.equal(await trackingDialog.getAttribute('aria-labelledby'), 'rt-pub-modal-title',
     'The tracking dialog must expose its accessible title.');
   await trackingDialog.locator('#tracking-form').waitFor({ state: 'visible' });
+  assert.equal(await motion.locator('#main').count(), 1,
+    'The modal content must not duplicate the landing page main landmark ID.');
   assert.equal(await trackingDialog.locator('#tracking-code').count(), 1,
     'The full tracking credential form must render inside the landing-page modal.');
   assert.equal(await trackingDialog.locator('#portal-pin').count(), 1,
