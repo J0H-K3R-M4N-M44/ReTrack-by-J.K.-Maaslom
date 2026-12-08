@@ -231,6 +231,10 @@
       const parsed = new DOMParser().parseFromString(html, 'text/html');
       const panel = parsed.querySelector('#login-view');
       if (!panel) throw new Error('Sign-in form markup was not returned.');
+      if (panel.dataset.redirect) {
+        window.location.assign(panel.dataset.redirect);
+        return;
+      }
       const imported = document.importNode(panel, true);
       staffContent.replaceChildren(imported);
       const form = imported.querySelector('#admin-login-form');
