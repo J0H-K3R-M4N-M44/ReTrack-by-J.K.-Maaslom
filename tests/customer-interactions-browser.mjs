@@ -245,7 +245,7 @@ try {
   await trackingDialog.locator('#tracking-code').fill(code);
   await trackingDialog.locator('#portal-pin').fill(fixture.portal_pin);
   await trackingDialog.getByRole('button', { name: 'View repair' }).click();
-  await trackingDialog.getByRole('heading', { name: 'Your repair update' }).waitFor();
+  await trackingDialog.locator('h1').filter({ hasText: 'Your repair update' }).waitFor({ state: 'visible' });
   assert.equal(await trackingDialog.locator('.public-device-card').count(), 1,
     'Successful modal authentication must render the complete private repair record.');
   assert(await trackingDialog.getByRole('heading', { name: 'Messages and service requests' }).isVisible(),
