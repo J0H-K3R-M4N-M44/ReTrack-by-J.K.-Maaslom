@@ -101,6 +101,7 @@ $csrf = csrfToken();
     <script src="../js/vendor/sweetalert2.all.min.js"></script>
     <script src="../js/trans.js"></script>
     <script src="../js/login.js"></script>
+    <script src="../js/rt-tour.js" defer></script>
 </body>
 </html>
 
