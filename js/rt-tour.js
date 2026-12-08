@@ -190,7 +190,7 @@
       dlg.setAttribute('aria-modal', 'true');
 
       const stepBadge = document.createElement('div');
-      stepBadge.className = 'rt-tour-step';
+      stepBadge.className = 'rt-tour-step';\n      stepBadge.setAttribute('role', 'status');\n      stepBadge.setAttribute('aria-live', 'polite');
       const titleEl = document.createElement('h3');
       titleEl.className = 'rt-tour-title';
       titleEl.id = 'rt-tour-title';
