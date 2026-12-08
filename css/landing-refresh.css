@@ -210,3 +210,96 @@ body.landing-body{background:var(--rt-paper);color:var(--rt-ink);font-family:Int
     padding-inline: 18px;
   }
 }
+
+/* Repair journey: align the four stages with the refreshed public-site design. */
+.landing-body #repair-journey {
+  background: linear-gradient(180deg, #f4f7fb 0%, #eef3fa 100%);
+  color: var(--rt-ink);
+}
+.landing-body #repair-journey .section-heading {
+  margin-bottom: clamp(30px, 4vw, 48px);
+}
+.landing-body #repair-journey .journey-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 18px;
+  width: min(1240px, 100%);
+  max-width: 1240px;
+  margin: 0 auto;
+}
+.landing-body #repair-journey .journey-card {
+  display: flex;
+  min-width: 0;
+  min-height: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 28px 24px 26px;
+  border: 1px solid #dce5f1;
+  border-radius: 20px;
+  background: #fff;
+  color: var(--rt-ink);
+  box-shadow: 0 12px 32px rgba(20, 39, 67, .055);
+}
+.landing-body #repair-journey .journey-index {
+  top: 18px;
+  right: 18px;
+  display: inline-flex;
+  min-width: 36px;
+  min-height: 28px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+  border: 1px solid #dce8fb;
+  border-radius: 999px;
+  background: #f1f6ff;
+  color: #285fce;
+  font-size: .7rem;
+  font-weight: 850;
+  letter-spacing: .08em;
+}
+.landing-body #repair-journey .journey-card > i {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  place-items: center;
+  margin: 2px 0 24px;
+  border: 1px solid #dce8fb;
+  border-radius: 16px;
+  background: #eff5ff;
+  color: #285fce;
+  font-size: 1.15rem;
+}
+.landing-body #repair-journey .journey-card h3 {
+  margin: 0 0 10px;
+  color: #172b49;
+  font-size: 1.08rem;
+  line-height: 1.35;
+  letter-spacing: -.025em;
+}
+.landing-body #repair-journey .journey-card p {
+  margin: 0;
+  color: #617189;
+  font-size: .91rem;
+  line-height: 1.7;
+}
+@media (max-width: 1000px) {
+  .landing-body #repair-journey .journey-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 760px;
+  }
+}
+@media (max-width: 600px) {
+  .landing-body #repair-journey .journey-grid {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 520px;
+    gap: 14px;
+  }
+  .landing-body #repair-journey .journey-card {
+    padding: 24px 22px;
+  }
+  .landing-body #repair-journey .journey-card > i {
+    margin-bottom: 18px;
+  }
+}
