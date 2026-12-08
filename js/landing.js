@@ -85,51 +85,104 @@
     pubTrigger = null;
   });
 
-  document.querySelectorAll('a[href="track.php"]').forEach((link) => {
+  // Full customer tracking workflow in this dialog; the server remains authoritative.
+  let trackingBusy = false;
+  let bodyOverflowBeforeModal = '';
+  const trackingCss = document.createElement('link');
+  trackingCss.rel = 'stylesheet'; trackingCss.href = 'css/public.css'; document.head.appendChild(trackingCss);
+  function trackingUrl(value = 'track.php?modal=1') {
+    const url = new URL(value, new URL('track.php', location.href));
+    url.searchParams.set('modal', '1');
+    return url.href;
+  }
+  async function loadTrackingContent(url = 'track.php?modal=1', options = {}) {
+    if (trackingBusy) return;
+    trackingBusy = true; pubBody.setAttribute('aria-busy', 'true');
+    if (!options.keepContent) {
+      const loading = document.createElement('p'); loading.className = 'rt-tracking-loading';
+      loading.setAttribute('role', 'status'); loading.textContent = 'Loading your private repair information…';
+      pubBody.replaceChildren(loading);
+    }
+    try {
+      const response = await fetch(trackingUrl(url), {
+        credentials: 'same-origin', cache: 'no-store', ...options.fetchOptions,
+        headers: { 'X-Requested-With': 'XMLHttpRequest', ...(options.fetchOptions?.headers || {}) },
+      });
+      const parsed = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const page = parsed.querySelector('#main.public-page');
+      if (!page) throw new Error('The tracking service returned an unexpected response.');
+      const content = page.cloneNode(true);
+      content.querySelectorAll('a[href="index.php"], a[href="../index.php"]').forEach((el) => el.remove());
+      content.querySelectorAll('form').forEach((form) => {
+        form.action = trackingUrl(form.getAttribute('action') || 'track.php');
+        form.addEventListener('submit', (event) => {
+          event.preventDefault();
+          if (trackingBusy || !form.reportValidity()) return;
+          const data = new FormData(form), submitter = event.submitter;
+          if (submitter?.name) data.set(submitter.name, submitter.value);
+          loadTrackingContent(form.action, { fetchOptions: { method: (form.method || 'POST').toUpperCase(), body: data } });
+        });
+      });
+      const trackingBase = new URL('track.php', location.href);
+      content.querySelectorAll('a[href]').forEach((link) => {
+        const raw = link.getAttribute('href') || '';
+        const target = new URL(raw, trackingBase);
+        if (/^track\.php(?:$|\?)/.test(raw) || target.searchParams.has('history_page')) {
+          link.href = trackingUrl(target.searchParams.has('history_page') ? 'track.php' + target.search : target.href);
+          link.addEventListener('click', (event) => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault(); loadTrackingContent(link.href);
+          });
+        }
+      });
+      pubBody.replaceChildren(content);
+      pubBody.classList.add('rt-tracking-modal-body', 'public-body');
+      pubTitle.textContent = content.querySelector('h1')?.textContent.trim() || 'Track your repair';
+      pubModal.classList.add('rt-tracking-dialog'); pubBody.scrollTop = 0;
+      (content.querySelector('[aria-invalid="true"]') || content.querySelector('#tracking-code, #portal-pin') || pubClose).focus({preventScroll:true});
+      await loadScriptOnce('assets/js/jsqr.min.js', 'jsqr');
+      await loadScriptOnce('js/qr-scanner.js', 'qr-scanner');
+      window.dispatchEvent(new Event('repairtrack:modal-content'));
+      if (content.querySelector('.public-location-map, .rt-courier-live-map')) await loadTrackingMaps();
+    } catch (error) {
+      pubBody.replaceChildren();
+      const msg = document.createElement('p'); msg.className = 'public-notice'; msg.setAttribute('role','alert');
+      msg.textContent = error?.message || 'Tracking is temporarily unavailable. Please try again.';
+      const retry = document.createElement('button'); retry.type='button'; retry.className='public-button'; retry.textContent='Try again';
+      retry.addEventListener('click', () => loadTrackingContent()); pubBody.append(msg,retry);
+    } finally { trackingBusy = false; pubBody.removeAttribute('aria-busy'); }
+  }
+  let trackingMapsPromise = null;
+  function loadScriptOnce(src, marker) {
+    if (document.querySelector('script[data-rt-loaded="' + marker + '"]')) return Promise.resolve();
+    return new Promise((resolve,reject) => {
+      const script=document.createElement('script'); script.src=src; script.dataset.rtLoaded=marker;
+      script.onload=resolve; script.onerror=()=>reject(new Error('A tracking component could not be loaded.'));
+      document.body.appendChild(script);
+    });
+  }
+  function loadTrackingMaps() {
+    if (!trackingMapsPromise) trackingMapsPromise=(async()=>{
+      await loadScriptOnce('assets/js/leaflet.js','leaflet');
+      await loadScriptOnce('js/leaflet-offline-map.js','offline-map');
+      await loadScriptOnce('js/public-location-map.js','public-map');
+    })().catch(error=>{trackingMapsPromise=null;throw error;});
+    return trackingMapsPromise.then(()=>window.RepairTrackPublicMaps?.init(pubBody));
+  }
+  document.querySelectorAll('a[href="track.php"], a[href="./track.php"]').forEach((link) => {
     link.addEventListener('click', (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      pubTrigger = link;
-      pubTitle.textContent = 'Track your repair';
-      pubBody.replaceChildren();
-
-      const intro = document.createElement('p');
-      intro.textContent = 'Enter your private tracking code and phone PIN to view the latest updates recorded by your branch.';
-
-      const form = document.createElement('form');
-      form.action = 'track.php';
-      form.method = 'GET';
-
-      const label = document.createElement('label');
-      label.htmlFor = 'rt-modal-code';
-      const strong = document.createElement('strong');
-      strong.textContent = 'Tracking code';
-      label.appendChild(strong);
-
-      const input = document.createElement('input');
-      input.id = 'rt-modal-code';
-      input.name = 'code';
-      input.type = 'text';
-      input.placeholder = 'e.g. RT-2026-0001';
-      input.required = true;
-
-      const submitBtn = document.createElement('button');
-      submitBtn.className = 'button button-primary';
-      submitBtn.type = 'submit';
-      submitBtn.textContent = 'Check status';
-
-      const fullLink = document.createElement('a');
-      fullLink.className = 'text-link';
-      fullLink.href = 'track.php';
-      fullLink.textContent = 'Open full tracking page →';
-
-      form.append(label, input, submitBtn, fullLink);
-      pubBody.append(intro, form);
-      pubModal.showModal();
-      input.focus();
+      event.preventDefault(); pubTrigger=link; pubTitle.textContent='Track your repair';
+      pubBody.replaceChildren(); pubBody.classList.remove('rt-tracking-modal-body','public-body');
+      pubModal.classList.add('rt-tracking-dialog'); bodyOverflowBeforeModal=document.body.style.overflow;
+      document.body.style.overflow='hidden'; pubModal.showModal(); loadTrackingContent();
     });
   });
-
+  pubModal.addEventListener('close', () => {
+    document.body.style.overflow=bodyOverflowBeforeModal;
+    window.RepairTrackPublicMaps?.destroy?.();
+    pubModal.classList.remove('rt-tracking-dialog');
+  });
   document.querySelectorAll('.hero-actions a[href="#prepare"]').forEach((link) => {
     link.addEventListener('click', (event) => {
       const section = document.querySelector('#prepare');
