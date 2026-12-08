@@ -94,6 +94,7 @@ try {
   await motion.goto(url + '/admin/login.php');
   await motion.locator('#admin-login-form').waitFor({ state: 'visible' });
   assert.equal(new URL(motion.url()).pathname, '/admin/login.php');
+  await motion.goto(url + '/index.php');
   assert.equal(await motion.locator('.site-header').evaluate(el => getComputedStyle(el).position), 'fixed');
   assert.equal(await motion.locator('#services .process-card').first().evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(254, 243, 199)');
   await motion.screenshot({ path: site + '/home-desktop.png', fullPage: true });
