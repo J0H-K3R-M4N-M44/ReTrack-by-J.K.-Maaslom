@@ -25,7 +25,7 @@ require __DIR__ . '/../workspace/navigation.php';
             <h1>Customer conversations and requests</h1>
             <p><?= h($data['device']['item_code']) ?> · <?= h(dashboardDeviceLabel($data['device'])) ?></p>
         </div>
-        <a class="secondary-btn" href="device.php?id=<?= $id ?>">Back to device</a>
+        <a class="secondary-btn" href="device.php?id=<?= $id ?>" data-rt-modal-close>Back to device</a>
     </header>
     <?php if ($saved): ?><p class="staff-notice" role="status">Your reply and status update were saved.</p><?php endif; ?>
     <?php if ($error): ?><p class="field-error" role="alert"><?= h($error) ?></p><?php endif; ?>
