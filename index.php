@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="RepairTrack keeps computer repair check-ins, service updates, and store teams in one clear place.">
-    <meta name="theme-color" content="#fef3c7">
+    <meta name="theme-color" content="#101d2d">
     <title>RepairTrack | Clear updates for every repair</title>
     <link rel="stylesheet" href="css/base.css">
     <link rel="stylesheet" href="css/landing.css">
