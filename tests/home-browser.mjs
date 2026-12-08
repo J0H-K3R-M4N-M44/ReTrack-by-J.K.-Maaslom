@@ -174,6 +174,20 @@ try {
     'Opening tracking must not navigate away from the landing page.');
   assert(await trackingDialog.evaluate(el => el.getBoundingClientRect().width <= innerWidth),
     'Tracking dialog must fit the viewport.');
+  assert.equal(await motion.evaluate(() => document.body.style.overflow), 'hidden',
+    'Opening tracking must lock background scrolling.');
+  await motion.setViewportSize({ width: 390, height: 844 });
+  const mobileDialog = await trackingDialog.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    return { width: rect.width, height: rect.height, scrollable: getComputedStyle(el.querySelector('.rt-pub-modal-body')).overflowY };
+  });
+  assert(mobileDialog.width <= 390 && mobileDialog.height <= 844,
+    'The tracking dialog must fit a mobile viewport.');
+  assert.equal(mobileDialog.scrollable, 'auto',
+    'The modal body must own scrolling on mobile.');
+  await motion.keyboard.press('Tab');
+  assert(await trackingDialog.evaluate(el => el.contains(document.activeElement)),
+    'Keyboard focus must remain inside the open tracking dialog.');
   await motion.keyboard.press('Escape');
   await motion.waitForFunction(() => !document.querySelector('dialog.rt-pub-modal[open]'));
   assert.equal(new URL(motion.url()).pathname, landingPathBeforeTracking);
