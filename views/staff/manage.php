@@ -25,8 +25,15 @@ require __DIR__ . '/../workspace/navigation.php';
 ): ?><li><a href="#<?= h($key) ?>"><?= h(
     $error,
 ) ?></a></li><?php endforeach; ?></ul></div><?php endif; ?>
-<p><a href="locations.php">Manage assigned-branch storage locations</a></p>
+<?php if (!$canOverseePlatform): ?><p><a href="locations.php">Manage assigned-branch storage locations</a></p><?php endif; ?>
 <section class="dashboard-card staff-editor">
+<?php if ($canOverseePlatform): ?>
+    <h2>Read-only staff oversight</h2>
+    <p>Super Admin can review staff records across branches but cannot create, edit, deactivate, reactivate or reassign ordinary staff. Branch Managers handle staff administration within their own branch.</p>
+    <?php if (!empty($editingId) && !empty($user)): ?>
+        <dl class="staff-review"><div><dt>Name</dt><dd><?= h($user['full_name']) ?></dd></div><div><dt>Email</dt><dd><?= h($user['email']) ?></dd></div><div><dt>Role</dt><dd><?= h(staffRoles()[rtCanonicalRole((string) $user['role']) ?? $user['role']] ?? 'Unrecognized role') ?></dd></div><div><dt>Access</dt><dd><?= (int) $user['is_active'] ? 'Active' : 'Inactive' ?></dd></div></dl>
+    <?php else: ?><p>Select View from the directory to inspect an individual account.</p><?php endif; ?>
+<?php else: ?>
 <?php if ($review): ?>
     <h2><?= $action === 'deactivate'
         ? 'Deactivate this staff account?'
@@ -149,9 +156,10 @@ require __DIR__ . '/../workspace/navigation.php';
     ? 'Review deactivation'
     : 'Generate activation link' ?></button></form><?php endif; ?>
 <?php endif; ?>
+<?php endif; ?>
 </section>
 <section class="dashboard-card staff-directory"><h2>Staff directory</h2><p><?= $canOverseePlatform
-    ? 'Super Admin can manage staff across all active branches. Super Admin accounts themselves are not editable here.'
+    ? 'Super Admin has read-only visibility across all branches. Branch Managers own ordinary staff administration.'
     : 'Branch Managers can manage non-manager staff assigned exclusively to their own active branch. Shared or cross-branch accounts are not editable here.' ?></p>
 <form class="staff-filters" method="get" action="staff.php"><label for="staff-search">Search name or email<input id="staff-search" name="q" maxlength="190" value="<?= h(
     requestText($_GET, 'q'),
@@ -185,7 +193,7 @@ require __DIR__ . '/../workspace/navigation.php';
         ? 'Pending activation'
         : 'Inactive / link expired') ?></td><td><a href="staff.php?id=<?= (int) $row[
     'user_id'
-] ?>">Manage<span class="sr-only"> <?= h($row['full_name']) ?></span></a></td></tr><?php endforeach;
+] ?>"><?= $canOverseePlatform ? 'View' : 'Manage' ?><span class="sr-only"> <?= h($row['full_name']) ?></span></a></td></tr><?php endforeach;
  if (
      !$list['rows']
  ): ?><tr><td colspan="5">No staff match these filters. Add a staff member above or clear your search.</td></tr><?php endif;
