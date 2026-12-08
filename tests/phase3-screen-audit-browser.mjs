@@ -256,6 +256,15 @@ try {
           'Part-request table header contrast must meet 4.5:1 for normal text: ' +
           JSON.stringify(measurement.tableHeaderContrast));
       }
+      if (name === 'storage-locations' && width <= 767 && measurement.mobileTableLabels.length) {
+        const expectedLabels = ['Branch', 'Code', 'Location', 'Type', 'State'];
+        for (const label of expectedLabels) {
+          const cell = measurement.mobileTableLabels.find(item => item.dataLabel === label);
+          assert(cell, 'Storage location mobile table must expose the ' + label + ' field label.');
+          assert.match(cell.generatedLabel, new RegExp(label),
+            'Storage location ' + label + ' label must be visibly generated on mobile.');
+        }
+      }
       entry.widths.push(measurement);
       if (width === 390 || width === 1440) {
         await page.screenshot({ path: outDir + '/' + name + '-' + width + '.png', fullPage: true });
