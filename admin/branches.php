@@ -107,6 +107,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 } catch (DomainException $error) {
     $errors['general'] = $error->getMessage();
     $review = false;
+} catch (Throwable $error) {
+    error_log('RepairTrack branch management: ' . $error->getMessage());
+    $errors['general'] = 'Branch management is temporarily unavailable. No partial branch setup was saved.';
+    $review = false;
 }
 $list = branchList($pdo, (int) $admin['user_id']);
 $actionKeys = [];
