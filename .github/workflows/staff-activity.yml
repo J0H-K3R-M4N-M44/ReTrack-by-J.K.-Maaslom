@@ -21,6 +21,8 @@ on:
       - 'admin/*.php'
       - 'track.php'
       - 'database/*.sql'
+      - 'tests/fixtures/demo/**'
+      - 'docs/seed-counts.json'
       - 'tests/activity-browser.mjs'
       - 'tests/mvp-staff-accessibility.mjs'
       - 'tests/intake-receipt-browser.mjs'
