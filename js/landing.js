@@ -157,84 +157,122 @@
   });
 
 
-  // Non-modal staff sign-in panel: the landing page remains scrollable and interactive.
+  // Staff sign-in is fetched into the overlay; the landing page remains scrollable.
   const staffDialog = document.querySelector('#staff-login-dialog');
-  const staffFrame = document.querySelector('#staff-login-frame');
+  const staffContent = document.querySelector('#staff-login-content');
   const staffLoading = document.querySelector('#staff-login-loading');
   const staffError = document.querySelector('#staff-login-error');
   const staffClose = document.querySelector('[data-close-staff-login]');
   const staffRetry = document.querySelector('[data-retry-staff-login]');
   let staffLoadTimer = 0;
   let staffOpener = null;
-
+  let staffRequest = null;
   const showStaffError = () => {
     window.clearTimeout(staffLoadTimer);
     if (staffLoading) staffLoading.hidden = true;
     if (staffError) staffError.hidden = false;
   };
-  const loadStaffFrame = () => {
-    if (!staffFrame) return;
+  const wireStaffForm = (form) => {
+    const password = form.querySelector('#password');
+    const reveal = form.querySelector('#show-password');
+    const caps = form.querySelector('#caps-lock');
+    const message = form.querySelector('#message-area');
+    if (reveal && password) {
+      reveal.hidden = false;
+      reveal.addEventListener('click', () => {
+        const visible = password.type === 'password';
+        password.type = visible ? 'text' : 'password';
+        reveal.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+        reveal.setAttribute('aria-pressed', String(visible));
+        const icon = reveal.querySelector('i');
+        if (icon) { icon.classList.toggle('fa-eye', !visible); icon.classList.toggle('fa-eye-slash', visible); }
+      });
+      password.addEventListener('keyup', (event) => { if (caps) caps.hidden = !event.getModifierState('CapsLock'); });
+      password.addEventListener('blur', () => { if (caps) caps.hidden = true; });
+    }
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const submit = form.querySelector('[type="submit"]');
+      if (!submit || submit.disabled) return;
+      submit.disabled = true;
+      submit.textContent = 'Signing in…';
+      if (message) { message.hidden = true; message.textContent = ''; }
+      try {
+        const response = await fetch(form.action, {
+          method: 'POST', body: new FormData(form), credentials: 'same-origin', cache: 'no-store',
+          headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        const result = await response.json();
+        if (result && result.ok && typeof result.redirect === 'string') { window.location.assign(result.redirect); return; }
+        if (message) { message.textContent = result && result.message ? result.message : 'Sign-in could not be completed. Please try again.'; message.hidden = false; }
+      } catch (error) {
+        if (message) { message.textContent = 'The sign-in service could not be reached. Check the connection and try again.'; message.hidden = false; }
+      } finally {
+        if (submit.isConnected) { submit.disabled = false; submit.textContent = 'Sign in'; }
+      }
+    });
+  };
+  const loadStaffForm = async () => {
+    if (!staffContent) return;
     window.clearTimeout(staffLoadTimer);
+    if (staffRequest) staffRequest.abort();
+    staffRequest = new AbortController();
     if (staffError) staffError.hidden = true;
     if (staffLoading) staffLoading.hidden = false;
-    staffFrame.classList.remove('is-ready');
-    staffFrame.src = 'admin/login.php?embed=1';
-    staffLoadTimer = window.setTimeout(showStaffError, 18000);
+    staffContent.replaceChildren();
+    staffLoadTimer = window.setTimeout(() => { if (staffRequest) staffRequest.abort(); showStaffError(); }, 18000);
+    try {
+      const response = await fetch('admin/login.php?fragment=1', {
+        credentials: 'same-origin', cache: 'no-store', signal: staffRequest.signal,
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+      });
+      if (!response.ok) throw new Error('Sign-in form request failed.');
+      const html = await response.text();
+      const parsed = new DOMParser().parseFromString(html, 'text/html');
+      const panel = parsed.querySelector('#login-view');
+      if (!panel) throw new Error('Sign-in form markup was not returned.');
+      const imported = document.importNode(panel, true);
+      staffContent.replaceChildren(imported);
+      const form = imported.querySelector('#admin-login-form');
+      if (!form) throw new Error('Sign-in form is incomplete.');
+      wireStaffForm(form);
+      window.clearTimeout(staffLoadTimer);
+      if (staffLoading) staffLoading.hidden = true;
+      if (staffError) staffError.hidden = true;
+      const email = imported.querySelector('#email');
+      if (email) email.focus({ preventScroll: true });
+    } catch (error) { if (error.name !== 'AbortError') showStaffError(); }
+  };
+  const openStaffDialog = (link) => {
+    if (!staffDialog || !staffContent) { window.location.href = 'admin/login.php'; return; }
+    staffOpener = link;
+    if (!staffDialog.open) staffDialog.show(); // non-modal by design: page scrolling stays enabled
+    loadStaffForm();
   };
   const closeStaffDialog = () => {
     if (!staffDialog || !staffDialog.open) return;
     staffDialog.close();
     window.clearTimeout(staffLoadTimer);
-    if (staffOpener && staffOpener.isConnected) staffOpener.focus();
+    if (staffRequest) staffRequest.abort();
+    if (staffOpener && staffOpener.isConnected) staffOpener.focus({ preventScroll: true });
   };
-  document.querySelectorAll('a[href="admin/login.php"]').forEach((link) => {
-    link.setAttribute('data-staff-login', '');
+  document.querySelectorAll('a[data-staff-login]').forEach((link) => {
     link.addEventListener('click', (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      if (!staffDialog || !staffFrame) {
-        window.location.href = link.href;
-        return;
-      }
-      staffOpener = link;
-      if (!staffDialog.open) staffDialog.show();
-      loadStaffFrame();
+      event.preventDefault(); openStaffDialog(link);
     });
   });
-  if (staffFrame) {
-    staffFrame.addEventListener('load', () => {
-      if (staffFrame.src === 'about:blank') return;
-      try {
-        const path = staffFrame.contentWindow.location.pathname;
-        if (!path.endsWith('/admin/login.php')) {
-          window.location.assign(staffFrame.contentWindow.location.href);
-          return;
-        }
-        window.clearTimeout(staffLoadTimer);
-        if (staffLoading) staffLoading.hidden = true;
-        if (staffError) staffError.hidden = true;
-        staffFrame.classList.add('is-ready');
-      } catch (error) {
-        showStaffError();
-      }
-    });
-  }
   if (staffClose) staffClose.addEventListener('click', closeStaffDialog);
-  if (staffRetry) staffRetry.addEventListener('click', loadStaffFrame);
+  if (staffRetry) staffRetry.addEventListener('click', loadStaffForm);
   if (staffDialog) {
-    staffDialog.addEventListener('click', (event) => {
-      if (event.target === staffDialog) closeStaffDialog();
-    });
+    staffDialog.addEventListener('click', (event) => { if (event.target === staffDialog) closeStaffDialog(); });
     staffDialog.addEventListener('close', () => {
       window.clearTimeout(staffLoadTimer);
-      if (staffOpener && staffOpener.isConnected) staffOpener.focus();
+      if (staffRequest) staffRequest.abort();
+      if (staffOpener && staffOpener.isConnected) staffOpener.focus({ preventScroll: true });
     });
   }
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && staffDialog && staffDialog.open) closeStaffDialog();
-  });
-
-  // Direct legacy sign-in URLs now return to the hero and open the same overlay.
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && staffDialog && staffDialog.open) closeStaffDialog(); });
   if (new URLSearchParams(window.location.search).get('staff-login') === '1') {
     const signInLink = document.querySelector('[data-staff-login]');
     if (signInLink) signInLink.click();
