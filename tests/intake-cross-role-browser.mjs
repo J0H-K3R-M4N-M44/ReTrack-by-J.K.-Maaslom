@@ -121,7 +121,7 @@ try {
   await customerBefore.locator('#tracking-code').fill(fixture.privateCode);
   await customerBefore.locator('#portal-pin').fill(fixture.pin);
   await press(customerBefore, 'View repair');
-  await customerBefore.getByRole('heading', { name: 'Your repair update' }).waitFor();
+  await customerBefore.getByRole('heading', { name: 'Your repair, clearly recorded.' }).waitFor();
   assert.equal(
     (await customerBefore.locator('.public-toolbar strong').innerText()).trim(),
     fixture.ticketCode,
@@ -175,7 +175,7 @@ try {
 
   // Reuse the same authenticated customer session after technician QA.
   await customerBefore.goto(base + '/track.php');
-  await customerBefore.getByRole('heading', { name: 'Your repair update' }).waitFor();
+  await customerBefore.getByRole('heading', { name: 'Your repair, clearly recorded.' }).waitFor();
   assert.equal(
     (await customerBefore.locator('.public-toolbar strong').innerText()).trim(),
     fixture.ticketCode,
@@ -248,7 +248,7 @@ try {
   await customerAfter.locator('#tracking-code').fill(fixture.privateCode);
   await customerAfter.locator('#portal-pin').fill(fixture.pin);
   await press(customerAfter, 'View repair');
-  await customerAfter.getByRole('heading', { name: 'Your repair update' }).waitFor();
+  await customerAfter.getByRole('heading', { name: 'Your repair, clearly recorded.' }).waitFor();
   assert.equal(
     (await customerAfter.locator('.public-toolbar strong').innerText()).trim(),
     fixture.ticketCode,
