@@ -60,8 +60,11 @@ try {
     const headers = await locationTable.locator('thead th').allTextContents();
     if (width <= 600) {
       assert.equal(headers.length, 5, 'Column headers must remain in the accessibility tree.');
-      assert(labels.length === 5 && labels.every(cell => cell.generatedLabel === '""'),
-        'Audit expects the current missing mobile visual labels to be recorded, not silently pass.');
+      const expectedLabels = ['Branch', 'Code', 'Location', 'Type', 'State'];
+      assert.deepEqual(labels.map(cell => cell.dataLabel), expectedLabels,
+        'Every mobile storage-location value must expose its matching field label.');
+      assert(labels.every((cell, index) => cell.generatedLabel === '"' + expectedLabels[index] + '"'),
+        'Every mobile storage-location field label must be visibly rendered.');
       await page.screenshot({ path: outputDir + '/locations-' + width + '.png', fullPage: true });
       console.log('PHASE3_LOCATION_MOBILE_LABEL_FINDING ' + JSON.stringify({ width, headers, labels }));
     } else {
