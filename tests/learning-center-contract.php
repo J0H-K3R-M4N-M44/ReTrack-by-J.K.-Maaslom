@@ -41,5 +41,20 @@ foreach ($simulations as $role => $simulation) {
     }
 }
 
+
+$tourSource = file_get_contents(__DIR__ . '/../js/rt-tour.js');
+$navigationSource = file_get_contents(__DIR__ . '/../views/workspace/navigation.php');
+learningCheck(is_string($tourSource) && str_contains($tourSource, 'window.RTTour'), 'Interactive tour engine is missing.');
+learningCheck(is_string($navigationSource) && str_contains($navigationSource, 'js/rt-tour.js'), 'Staff navigation does not load the tour engine.');
+preg_match_all("/'([^']+\\.php)'\\s*:/", (string) $tourSource, $routeMatches);
+$tourRoutes = $routeMatches[1] ?? [];
+foreach (glob(__DIR__ . '/../admin/*.php') ?: [] as $routeFile) {
+    $route = 'admin/' . basename($routeFile);
+    learningCheck(in_array($route, $tourRoutes, true), 'Admin route has no tour: ' . $route);
+}
+foreach (['index.php', 'learn.php', 'track.php'] as $route) {
+    learningCheck(in_array($route, $tourRoutes, true), 'Public route has no tour: ' . $route);
+}
+
 learningCheck(!isset($simulations['ADMIN']), 'Legacy administrator simulation must not teach staff creation.');
 echo "PASS: canonical role learning paths, lesson structure and fictional practice scenarios.\n";
