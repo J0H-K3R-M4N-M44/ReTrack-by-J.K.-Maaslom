@@ -30,11 +30,12 @@ require __DIR__ . '/../workspace/navigation.php';
         <a class="secondary-btn" href="dashboard.php">Back to dashboard</a>
     </header>
     <?php if ($notice): ?><p role="status" class="staff-notice"><?= h($notice) ?></p><?php endif; ?>
+    <?php if (!empty($managerActivationLink)): ?><section class="dashboard-card invitation" aria-labelledby="manager-invitation-heading"><h2 id="manager-invitation-heading">Initial Branch Manager invitation created</h2><p>Share this one-time activation link privately with the appointed manager. It expires in 24 hours. The manager account remains inactive until they choose a password.</p><label for="branch-manager-activation-link">Private activation link</label><input id="branch-manager-activation-link" readonly value="<?= h($managerActivationLink) ?>"><div class="staff-actions"><button class="secondary-btn" type="button" data-copy-link>Copy link</button><span data-copy-status role="status"></span></div></section><?php endif; ?>
     <?php if ($errors): ?><section class="dashboard-card" role="alert"><h2>Check the branch details</h2>
         <?php foreach ($errors as $message): ?><p class="field-error"><?= h($message) ?></p><?php endforeach; ?>
     </section><?php endif; ?>
     <section class="dashboard-card staff-editor" aria-labelledby="branch-form-heading">
-        <h2 id="branch-form-heading"><?= $review ? 'Review branch profile' : ($branchId ? 'Edit branch profile' : 'Add a branch') ?></h2>
+        <h2 id="branch-form-heading"><?= $review ? 'Review branch setup' : ($branchId ? 'Edit branch profile' : 'Create branch and appoint manager') ?></h2>
         <?php if ($review): ?>
             <dl class="staff-review">
                 <div><dt>Code</dt><dd><?= h($values['branch_code']) ?></dd></div>
@@ -44,13 +45,14 @@ require __DIR__ . '/../workspace/navigation.php';
                 <div><dt>Email</dt><dd><?= h($values['email'] ?: 'Not provided') ?></dd></div>
                 <div><dt>Latitude</dt><dd><?= h($values['latitude'] ?: 'Not provided') ?></dd></div>
                 <div><dt>Longitude</dt><dd><?= h($values['longitude'] ?: 'Not provided') ?></dd></div>
+                <?php if (!$branchId): ?><div><dt>Initial Branch Manager</dt><dd><?= h($managerValues['full_name'] ?? '') ?> · <?= h($managerValues['email'] ?? '') ?></dd></div><?php endif; ?>
             </dl>
             <form method="post">
                 <input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
                 <input type="hidden" name="form_key" value="<?= h($key) ?>">
                 <div class="staff-actions">
                     <button class="secondary-btn" name="intent" value="edit">Edit details</button>
-                    <button class="logout-btn" name="intent" value="confirm">Save branch profile</button>
+                    <button class="logout-btn" name="intent" value="confirm"><?= $branchId ? 'Save branch profile' : 'Create branch and appoint manager' ?></button>
                 </div>
             </form>
         <?php else: ?>
@@ -81,6 +83,12 @@ require __DIR__ . '/../workspace/navigation.php';
                         aria-describedby="branch-coordinate-help">
                 </label>
                 <p id="branch-coordinate-help" class="staff-wide">Add coordinates from a verified branch location. Leave both blank if the exact location has not been confirmed.</p>
+                <?php if (!$branchId): ?>
+                    <h3 class="staff-wide">Initial Branch Manager</h3>
+                    <p class="staff-wide">The Super Admin appoints one manager during branch creation. The manager receives a one-time activation link after the branch is saved.</p>
+                    <label>Manager full name<input name="manager_full_name" required maxlength="160" autocomplete="name" value="<?= h($managerValues['full_name'] ?? '') ?>"></label>
+                    <label>Manager email<input name="manager_email" type="email" required maxlength="190" autocomplete="email" value="<?= h($managerValues['email'] ?? '') ?>"></label>
+                <?php endif; ?>
                 <div class="staff-actions staff-wide">
                     <button class="logout-btn" name="intent" value="review">Review branch</button>
                     <?php if ($branchId): ?><a class="secondary-btn" href="branches.php">Cancel editing</a><?php endif; ?>
