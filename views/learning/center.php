@@ -33,11 +33,13 @@ else: ?>
     <header class="learning-heading">
         <p><?= h($label) ?> guide</p>
         <h1>Learn RepairTrack</h1>
-        <p>Read the steps below or practice with fictional repairs. Replay whenever you like.</p>
+        <p>Follow a role-specific path, practise with fictional records, and use the manual as a reference. Practice never changes live repair data.</p>
         <nav aria-label="Learning options"><a href="#manual">Read the manual</a><a href="#practice">Try the walkthrough</a></nav>
     </header>
     <section id="practice" class="learning-card" aria-labelledby="practice-heading">
-        <h2 id="practice-heading">Practice walkthrough</h2>
+        <h2 id="practice-heading">Guided practice</h2>
+        <p class="practice-intro">Complete each scenario to unlock the next step. You can move back, restart, or leave at any time.</p>
+        <div class="practice-progress" aria-live="polite"><span id="practice-progress-label">Not started</span><progress id="practice-progress-bar" max="<?= count($steps) ?>" value="0"><?= count($steps) ?> steps</progress></div>
         <noscript><p>Enable JavaScript to try the walkthrough. The manual below is available now.</p></noscript>
         <button type="button" id="practice-start" hidden>Start practice</button>
         <?php foreach ($steps as $index => [$title, $instructions, $scenario, $correct, $other, $feedback]): ?>
@@ -77,13 +79,13 @@ else: ?>
             <?php endif; ?>
             <p class="practice-feedback" role="status" data-explanation="<?= h($feedback) ?>"></p>
             <details class="practice-hint"><summary>Show a hint</summary><p><?= h($feedback) ?></p></details>
-            <button type="button" class="practice-next" hidden><?= $index === count($steps) - 1 ? 'Finish practice' : 'Next step' ?></button>
+            <div class="practice-navigation"><button type="button" class="practice-back" hidden>Back</button><button type="button" class="practice-next" hidden><?= $index === count($steps) - 1 ? 'Finish practice' : 'Next step' ?></button></div>
         </article>
         <?php endforeach; ?>
         <p id="practice-complete" tabindex="-1" hidden>Practice complete. You can start again or use the manual as a reference.</p>
     </section>
     <section id="manual" class="learning-card" aria-labelledby="manual-heading">
-        <h2 id="manual-heading">Beginner manual</h2>
+        <h2 id="manual-heading">Role reference manual</h2>\n        <p>Use these procedures alongside the live screen. If a control is unavailable, check your role and branch assignment rather than trying another account.</p>
         <?php if ($staffGuide): ?>
             <p>Sign in with your staff account. Open <strong>Menu → Learning center</strong> to return here. Use the page search in Menu to find a destination. Trouble signing in? Start with Forgot password on the staff sign-in screen or contact your administrator.</p>
         <?php endif; ?>
