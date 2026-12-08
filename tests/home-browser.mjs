@@ -100,6 +100,20 @@ try {
   await reveal.click();
   assert.equal(await motion.locator('#password').getAttribute('type'), 'password');
   await motion.goto(url + '/index.php');
+  for (const width of [320, 360, 390, 414, 600, 760, 768, 900, 1024, 1280, 1440]) {
+    await motion.setViewportSize({ width, height: 900 });
+    assert(await motion.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'Landing page horizontal overflow at ' + width);
+    const overflowing = await motion.evaluate(() => [...document.querySelectorAll('body *')]
+      .filter(el => {
+        const r = el.getBoundingClientRect();
+        const s = getComputedStyle(el);
+        return r.width > 0 && s.position !== 'fixed' && (r.left < -1 || r.right > innerWidth + 1);
+      }).map(el => el.className?.baseVal || el.className || el.tagName).slice(0, 8));
+    assert.equal(overflowing.length, 0,
+      'Landing page elements extend beyond viewport at ' + width + ': ' + overflowing.join(', '));
+  }
+  await motion.setViewportSize({ width: 1440, height: 900 });
   assert.equal(await motion.locator('.site-header').evaluate(el => getComputedStyle(el).position), 'sticky');
   assert.equal(await motion.locator('#services .process-card').first().evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)');
   await motion.screenshot({ path: site + '/home-desktop.png', fullPage: true });
@@ -110,7 +124,7 @@ try {
   await motion.keyboard.press('Escape');
   assert.equal(await motion.locator('.menu-toggle').getAttribute('aria-expanded'), 'false');
   assert.equal(await motion.locator('.menu-toggle .sr-only').textContent(), 'Open navigation');
-  await motion.locator('a[href="track.php"]').first().click();
+  await motion.locator('.hero-actions a[href="track.php"]').click();
   assert(await motion.getByText('latest updates recorded by your branch', { exact: false }).isVisible());
   console.log('PASS: homepage FAQ, no-JS mobile navigation and reduced-motion video.');
 } finally {
