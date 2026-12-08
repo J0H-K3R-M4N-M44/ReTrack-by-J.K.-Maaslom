@@ -3791,4 +3791,21 @@ The always-on Integrity CI run [47379371261](https://github.com/J0H-K3R-M4N-M44/
 
 Phase 6 remains **open** until applicable browser workflows pass on one exact candidate SHA, the critical staff-screen matrix is covered or explicitly scoped out, and the remaining human-only limitations are documented. No production release or deployment conclusion follows from this milestone.
 
+## Owner authorization and WP-05 implementation reconciliation — 8 December 2026
 
+The 7 December owner decision in docs/owner-decisions-and-gui-overhaul-2026-12-07.md supersedes older statements in this historical audit that Phase 7 approval is still required before any implementation. WP-01 through WP-05 are authorized; WP-06 and WP-07 remain deferred. This authorization does not authorize merge, release or deployment.
+
+### New WP-05 work on the review branch
+
+- Legacy staff links now use a dark, high-contrast foreground on the light dashboard surface; ordinary text links are underlined and button-style links remain button-like.
+- Legacy staff controls now share the warm dashboard form surface, dark text, 44px minimum height, consistent radius and visible focus outline.
+- Success and validation notices use explicit high-contrast foreground/background pairs.
+- The browser audit now compares link colors with the rendered legacy page backgrounds when workspace tokens are absent. This avoids treating a standalone legacy staff page as though it used the themed workspace shell.
+
+Implementation code checkpoint: 38d4f8526035834eb9addd0a8a623d33289d5da5. Documentation update: f49250798a31afc0f3c632a6488de46fef276285.
+
+Exact-head verification is pending for the Chrome MVP dashboard, required integrity, PHP shop workflow and staff activity workflows. Do not close WP-05 until those runs finish successfully and the resulting screenshots/metrics are reconciled. Automated tests are not human usability or WCAG conformance evidence.
+
+### Explicitly outside the current authorization
+
+Storage-location mobile field-label redesign, report/ticket print page-break refinements and further data-heavy screen restructuring remain deferred with WP-06/WP-07. The prior findings remain documented and are not claimed fixed. Human UAT/accessibility sessions remain owner-waived/deferred, not passed. Online deployment remains postponed indefinitely.
