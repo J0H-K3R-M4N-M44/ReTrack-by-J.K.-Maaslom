@@ -170,9 +170,10 @@ try {
                         'expires' => time() + 1800,
                     ];
                     if (!$modalRequest) { header('Location: track.php', true, 303); exit(); }
+                } else {
+                    $error =
+                        'Tracking access could not be verified. Check your code and PIN or ask the branch for a new one.';
                 }
-                $error =
-                    'Tracking access could not be verified. Check your code and PIN or ask the branch for a new one.';
             }
         }
     } elseif (isset($_SESSION['public_tracking'])) {
