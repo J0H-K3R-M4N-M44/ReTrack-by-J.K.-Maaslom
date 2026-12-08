@@ -50,29 +50,23 @@ try {
       document.documentElement.scrollWidth - document.documentElement.clientWidth);
     assert(overflow <= 1, 'Public tracking overflow at ' + width + ': ' + overflow);
     if (width <= 600) {
-      const nav = page.locator('.public-header nav');
+      const nav = page.locator('.tracking-site-header .site-nav');
       const mobileNav = await nav.evaluate(element => ({
         flexWrap: getComputedStyle(element).flexWrap,
-        overflowX: getComputedStyle(element).overflowX,
-        linksStayOnOneLine: [...element.querySelectorAll('a')].every(link =>
-          getComputedStyle(link).whiteSpace === 'nowrap'),
         navFitsViewport: element.getBoundingClientRect().right <= innerWidth,
         fitsWithoutScrolling: element.scrollWidth <= element.clientWidth + 1,
+        linksStayWithinViewport: [...element.querySelectorAll('a')].every(link => {
+          const rect = link.getBoundingClientRect();
+          return rect.left >= 0 && rect.right <= innerWidth + 1;
+        }),
       }));
-      assert.equal(mobileNav.flexWrap, 'nowrap', 'Customer navigation should stay on one compact row');
-      assert(mobileNav.linksStayOnOneLine && mobileNav.navFitsViewport &&
-        ['auto', 'scroll'].includes(mobileNav.overflowX),
-        'Customer navigation should provide a bounded row with horizontal scrolling when needed');
-      const lastNavLink = nav.locator('a').last();
-      await lastNavLink.evaluate(link => link.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
-      assert(await lastNavLink.evaluate(link => {
-        const navRect = link.parentElement.getBoundingClientRect();
-        const linkRect = link.getBoundingClientRect();
-        return linkRect.left >= navRect.left - 1 && linkRect.right <= navRect.right + 1;
-      }), 'Last customer navigation link is not reachable by scrolling');
+      assert.equal(mobileNav.flexWrap, 'wrap', 'Customer navigation should wrap into readable rows');
+      assert(mobileNav.navFitsViewport && mobileNav.fitsWithoutScrolling &&
+        mobileNav.linksStayWithinViewport,
+        'Wrapped customer navigation should remain fully visible without horizontal scrolling');
     }
     const targets = await page.locator(
-      '.public-header a, .public-card details summary, .public-button'
+      '.tracking-site-header a, .public-card details summary, .public-button'
     ).evaluateAll(elements => elements.map(element => ({
       label: element.textContent?.trim().slice(0, 40),
       height: element.getBoundingClientRect().height,
