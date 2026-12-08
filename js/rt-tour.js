@@ -287,11 +287,12 @@
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'rt-tour-trigger';
-    btn.textContent = 'Interactive Tour';\n    btn.setAttribute('aria-haspopup', 'dialog');\n    btn.setAttribute('aria-label', 'Start the interactive tour for this page');
+    btn.textContent = 'Interactive Tour';
+    btn.setAttribute('aria-haspopup', 'dialog');\n    btn.setAttribute('aria-label', 'Start the interactive tour for this page');
     btn.addEventListener('click', () => window.RTTour.start(steps, storageKey));
     document.body.appendChild(btn);
 
-    if (routeKey === 'learn.php') {
+    if (routeKey === 'learn.php' || routeKey === 'admin/learning.php') {
       try {
         if (!localStorage.getItem(storageKey)) {
           window.RTTour.start(steps, storageKey);
