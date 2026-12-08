@@ -85,6 +85,28 @@ ensure(
     staffValidate($pdo, array_replace($values, ['role' => 'BRANCH_MANAGER']), 1) === [],
     'Super Admin can create a Branch Manager.',
 );
+$multiBranchManagerValues = array_replace($values, [
+    'email' => 'multi.branch.manager.' . bin2hex(random_bytes(3)) . '@example.test',
+    'role' => 'BRANCH_MANAGER',
+    'branches' => [$branchId, $otherBranchId],
+    'default_branch' => (string) $branchId,
+]);
+ensure(
+    staffValidate($pdo, $multiBranchManagerValues, 1) !== [],
+    'Super Admin cannot assign a Branch Manager to multiple branches.',
+);
+$createdBranchManagerValues = array_replace($values, [
+    'email' => 'created.branch.manager.' . bin2hex(random_bytes(3)) . '@example.test',
+    'role' => 'BRANCH_MANAGER',
+]);
+$createdBranchManager = staffCreate($pdo, 1, $createdBranchManagerValues);
+$createdBranchManagerRecord = staffLoad($pdo, $createdBranchManager['user_id'], 1);
+ensure(
+    count($createdBranchManagerRecord['assignments']) === 1 &&
+    (int) $createdBranchManagerRecord['assignments'][0]['branch_id'] === $branchId &&
+    (int) $createdBranchManagerRecord['assignments'][0]['is_default'] === 1,
+    'Created Branch Manager must receive exactly one assignment, marked as home branch.',
+);
 ensure(
     staffValidate($pdo, array_replace($values, ['role' => 'SUPER_ADMIN']), 1) !== [],
     'Super Admin cannot create another Super Admin.',
