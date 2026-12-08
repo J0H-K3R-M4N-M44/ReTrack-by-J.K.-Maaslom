@@ -83,7 +83,7 @@ ensure($values['email'] === 'staff.test@example.test', 'Email normalized');
 ensure(staffValidate($pdo, $values, 1) === [], 'Valid staff fields');
 ensure(
     staffValidate($pdo, array_replace($values, ['role' => 'BRANCH_MANAGER']), 1) === [],
-    'Super Admin can create a Branch Manager.',
+    'Branch setup can validate the initial Branch Manager role.',
 );
 $multiBranchManagerValues = array_replace($values, [
     'email' => 'multi.branch.manager.' . bin2hex(random_bytes(3)) . '@example.test',
