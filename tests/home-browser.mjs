@@ -64,6 +64,37 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: site + '/learn-public-mobile.png', fullPage: true });
 
+  // Exercise the JavaScript-enhanced customer lessons and route tour. These
+  // fictional practice actions must not navigate or submit to the live app.
+  const learning = await pageFor({ viewport: { width: 390, height: 844 } });
+  await learning.goto(url + '/learn.php');
+  const tour = learning.locator('dialog.rt-tour-card');
+  await tour.waitFor({ state: 'visible' });
+  await tour.getByRole('button', { name: 'Next' }).click();
+  await tour.getByRole('button', { name: 'Next' }).click();
+  await tour.getByRole('button', { name: 'Finish' }).click();
+  await tour.waitFor({ state: 'detached' });
+  assert(await learning.getByRole('button', { name: 'Interactive Tour' }).isVisible());
+
+  const learningUrl = learning.url();
+  await learning.getByRole('button', { name: 'Start practice' }).click();
+  await learning.getByLabel('Tracking code').fill('A3F90');
+  await learning.getByLabel('Portal PIN').fill('2468');
+  await learning.locator('.practice-form button[type="submit"]').click();
+  await learning.locator('.practice-result').waitFor({ state: 'visible' });
+  await learning.locator('.practice-next').click();
+  await learning.locator('.practice-step:not([hidden]) [data-answer="correct"]').click();
+  await learning.locator('.practice-step:not([hidden]) .practice-next').click();
+  await learning.locator('.practice-step:not([hidden]) .practice-back').click();
+  assert(await learning.locator('.practice-step:not([hidden]) h3').getByText('Read each device separately').isVisible());
+  await learning.locator('.practice-step:not([hidden]) .practice-next').click();
+  await learning.locator('.practice-step:not([hidden]) [data-answer="correct"]').click();
+  await learning.locator('.practice-step:not([hidden]) .practice-next').click();
+  await learning.locator('#practice-complete').waitFor({ state: 'visible' });
+  assert.equal(await learning.locator('#practice-progress-label').textContent(), 'All steps complete');
+  assert.equal(learning.url(), learningUrl, 'Fictional learning practice must not navigate or submit live data.');
+  await learning.close();
+
   const motion = await pageFor({
     reducedMotion: 'reduce',
     viewport: { width: 1440, height: 1000 },
