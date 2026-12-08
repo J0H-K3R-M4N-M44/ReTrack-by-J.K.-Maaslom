@@ -3823,3 +3823,18 @@ Verification evidence:
 WP-01 drawer focus and WP-02 network/error behavior were preserved and passed their controlled browser regression matrix; no unnecessary rewrite was made. WP-03 contrast, WP-04 narrow-screen and WP-05 staff visual-consistency changes passed the exact-code Chrome suite. The 8 December follow-up fixed the low-contrast standalone part-request links and standardized legacy staff form controls, focus indicators, success notices and validation feedback.
 
 **Closeout boundary:** WP-01–WP-05 implementation and automated regression are closed. This does not close the entire GUI audit or imply human acceptance. Human UAT/accessibility review remains owner-waived/deferred, not passed; automated tests do not establish WCAG conformance. WP-06/WP-07 findings—including storage-location mobile labels, report/ticket print refinements and further data-heavy-screen work—remain deferred. Online deployment remains postponed indefinitely. PR #66 remains draft/unmerged.
+
+
+## WP-06/WP-07 owner approval and implementation update — 8 December 2026
+
+The owner approved both deferred packages on 8 December 2026; the decision is recorded in PR #66 comment 7504800439. This supersedes the earlier statement that WP-06/WP-07 remain deferred. Approval does not authorize merge, release or deployment.
+
+### WP-06 — Storage-location mobile labels
+
+`views/staff/locations.php` now supplies explicit Branch, Code, Location, Type and State data labels on the table cells. `css/staff.css` exposes those labels on narrow screens while retaining the actual table header semantics and desktop presentation. `tests/phase3-screen-audit-browser.mjs` now checks all five labels at mobile widths. The storage-location form and server-side behavior are unchanged.
+
+### WP-07 — Report and ticket/receipt printing
+
+`css/reports.css` now provides A4 print margins, hides workspace navigation/filter/pagination controls, preserves report content and repeats daily table headers. `css/issuance.css` now provides print-safe ticket/receipt surfaces, device-detail layout, page-break handling and QR retention while excluding screen-only actions. Report browser tests assert print-only visibility and repeated headers; ticket QR browser tests generate a PDF and assert the output is non-empty while preserving the separate PIN invariant.
+
+**Status:** implementation edits and regression-test changes are committed; exact-head CI, screenshot/PDF artifact inspection and final closeout remain pending. A non-empty PDF is not proof of optimal visual pagination. Human print review/accessibility review remains waived/deferred, not passed; no WCAG conformance claim is made. Online deployment remains postponed indefinitely and PR #66 remains draft/unmerged.
