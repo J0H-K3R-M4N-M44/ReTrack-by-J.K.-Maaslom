@@ -8,7 +8,7 @@
   const content = dialog.querySelector('[data-rt-modal-content]');
   const status = dialog.querySelector('[data-rt-modal-status]');
   const closeButton = dialog.querySelector('[data-rt-modal-close]');
-  const modalPaths = new Set(['activity.php', 'audit-history.php', 'mail_outbox.php', 'customer-interactions.php', 'intake_create.php']);
+  const modalPaths = new Set(['audit-history.php', 'mail_outbox.php', 'customer-interactions.php', 'intake_create.php']);
   let opener = null;
   let currentUrl = null;
   let controller = null;
