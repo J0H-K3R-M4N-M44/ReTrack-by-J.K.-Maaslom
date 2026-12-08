@@ -468,7 +468,7 @@ jobs:
     timeout-minutes: 8
     env:
       MYSQL_PWD: root
-      REPAIRTRACK_TEST_URL: http://127.0.0.1:8745
+      REPAIRTRACK_TEST_URL: http://127.0.0.1:8742
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -493,7 +493,7 @@ jobs:
               'migration_password' => getenv('MYSQL_PWD'),
               'intake_storage_path' => getenv('RUNNER_TEMP') . '/intake-modal-evidence',
               'intake_hmac_key' => str_repeat('ab', 32),
-              'app_url' => 'http://127.0.0.1:8745',
+              'app_url' => 'http://127.0.0.1:8742',
           ];
           PHP
           php -l admin/intake_create.php
@@ -509,7 +509,7 @@ jobs:
           set -euo pipefail
           npm install --no-save --package-lock=false playwright-core@1.56.1
           export REPAIRTRACK_TEST_SITE="$GITHUB_WORKSPACE"
-          php -d session.save_path="$RUNNER_TEMP/intake-modal-sessions" -S 127.0.0.1:8745 > "$RUNNER_TEMP/intake-modal-server.log" 2>&1 &
+          php -d session.save_path="$RUNNER_TEMP/intake-modal-sessions" -S 127.0.0.1:8742 > "$RUNNER_TEMP/intake-modal-server.log" 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null "$REPAIRTRACK_TEST_URL/admin/login.php"
