@@ -265,3 +265,19 @@
   color: #1c0d02;
   background: #fef3c7;
 }
+
+/* Accessible link treatment for legacy staff pages that do not mount the
+   themed .rt-layout shell (notably the part-request workflow). */
+.staff-page a {
+  color: #854d0e;
+}
+.staff-page a:not(.secondary-btn):not(.logout-btn) {
+  text-decoration-line: underline;
+  text-decoration-color: currentColor;
+  text-decoration-thickness: .08em;
+  text-underline-offset: .16em;
+}
+.staff-page .secondary-btn {
+  color: #854d0e;
+  border-color: #a16207;
+}
