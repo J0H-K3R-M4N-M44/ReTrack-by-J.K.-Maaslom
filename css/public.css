@@ -581,3 +581,24 @@
 .rt-qr-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .rt-qr-video { width: 100%; border-radius: 8px; background: #000; max-height: 300px; object-fit: cover; }
 .rt-qr-status { margin: 0; font-size: .9rem; color: #5b3215; }
+
+
+/* Public tracking layouts: let content reflow while maps and data tables stay contained. */
+.public-page, .public-main, .public-card, .public-section, .public-location-section {
+  min-width: 0;
+  max-width: 100%;
+}
+.public-page :is(img, video, iframe, canvas, svg) { max-width: 100%; }
+.public-page :is(h1,h2,h3,h4,p,a,li,dt,dd,span,strong,small) { overflow-wrap: anywhere; }
+.public-location-map { width: 100%; max-width: 100%; }
+.public-page .public-table-wrap { max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; }
+@media (max-width: 600px) {
+  .public-page :is(.public-grid, .public-summary, .public-details) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .public-page .public-card { padding: 14px; }
+}
+@media (max-width: 420px) {
+  .public-page { padding-inline: 10px; }
+  .public-page :is(button, .public-button, a.button) { max-width: 100%; }
+}
