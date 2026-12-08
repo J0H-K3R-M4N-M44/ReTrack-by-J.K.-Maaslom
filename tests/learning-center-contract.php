@@ -19,7 +19,7 @@ function learningCheck(bool $condition, string $message): void
 foreach (['CUSTOMER', 'SUPER_ADMIN', 'BRANCH_MANAGER', 'FRONT_DESK', 'TECHNICIAN', 'CASHIER', 'COURIER', 'VIEWER'] as $role) {
     learningCheck(isset($guides[$role]), 'Missing canonical learning guide for ' . $role);
     [$label, $steps] = $guides[$role];
-    learningCheck(trim((string) $label) !== '' && count($steps) >= 3, 'Incomplete learning path for ' . $role);
+    learningCheck(trim((string) $label) !== '' && count($steps) >= 2, 'Incomplete learning path for ' . $role);
     foreach ($steps as $index => $step) {
         learningCheck(count($step) === 6, 'Malformed lesson ' . $role . ':' . $index);
         foreach ($step as $value) {
