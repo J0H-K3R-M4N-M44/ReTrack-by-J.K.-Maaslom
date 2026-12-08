@@ -7,6 +7,7 @@ startAppSession();
 header('Cache-Control: no-store, private');
 header('Referrer-Policy: no-referrer');
 header('X-Robots-Tag: noindex, nofollow');
+$modalRequest = requestText($_GET, 'modal') === '1';
 $repair = null;
 $error = '';
 $errorField = '';
