@@ -115,21 +115,29 @@ try {
   }));
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.screenshot({ path: site + '/staff-mail-outbox-desktop.png', fullPage: true });
-  await page.goto(url + '/admin/dashboard.php');
-  await page.getByRole('link', { name: 'Staff accounts', exact: true }).first().click();
-  const assignmentBoxes = page.locator('[name="branches[]"]');
+
+  // The staff assignment interaction needs JavaScript enabled; keep it separate
+  // from the no-JS mail-outbox rendering check above.
+  const assignmentPage = await pageFor();
+  await login(assignmentPage, 'admin@example.test', 'DemoRepair2026!');
+  await assignmentPage.waitForURL('**/dashboard.php');
+  await assignmentPage.goto(url + '/admin/staff.php');
+  const assignmentBoxes = assignmentPage.locator('[name="branches[]"]');
   if (await assignmentBoxes.count() > 1) {
-    await page.locator('#role').selectOption('BRANCH_MANAGER');
+    await assignmentPage.locator('#role').selectOption('BRANCH_MANAGER');
     await assignmentBoxes.nth(0).check();
     await assignmentBoxes.nth(1).check();
     assert.equal(await assignmentBoxes.nth(0).isChecked(), false,
       'Branch Manager role must remove the previously selected branch.');
     assert.equal(await assignmentBoxes.nth(1).isChecked(), true,
       'Branch Manager role must retain only the newly selected branch.');
-    assert((await page.locator('#branch-assignment-hint').textContent()).includes('one active branch'),
+    assert((await assignmentPage.locator('#branch-assignment-hint').textContent()).includes('one active branch'),
       'Branch Manager assignment guidance must explain its single-branch limit.');
-    await page.locator('#role').selectOption('TECHNICIAN');
   }
+  await assignmentPage.context().close();
+
+  await page.goto(url + '/admin/dashboard.php');
+  await page.getByRole('link', { name: 'Staff accounts', exact: true }).first().click();
   await page.getByRole('button', { name: 'Review staff details' }).click();
   assert(await page.locator('[role=alert]').isVisible());
   await page.locator('#full_name').fill('Browser Staff');
