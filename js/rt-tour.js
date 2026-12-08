@@ -5,10 +5,10 @@
     .rt-tour-highlight {
       position: relative;
       z-index: 9001 !important;
-      outline: 3px solid #f59e0b !important;
+      outline: 3px solid #2563eb !important;
       outline-offset: 6px;
       border-radius: 12px;
-      box-shadow: 0 0 0 9999px rgb(28 13 2 / .56);
+      box-shadow: 0 0 0 9999px rgb(15 23 42 / .48);
       transition: outline-color 0.25s ease;
     }
     dialog.rt-tour-card {
@@ -19,30 +19,30 @@
       top: auto;
       margin: 0;
       z-index: 9002;
-      width: min(390px, calc(100vw - 32px));
-      border: 1px solid #b7791f;
+      width: min(410px, calc(100vw - 32px));\n      max-height: min(72vh, 620px);\n      overflow-y: auto;
+      border: 1px solid #dbe5f2;
       border-radius: 16px;
       padding: 18px 20px;
-      background: #fffbeb;
-      color: #1c0d02;
-      box-shadow: 0 24px 56px rgb(28 13 2 / .36);
+      background: #ffffff;
+      color: #17243a;
+      box-shadow: 0 24px 56px rgb(15 23 42 / .24);
       font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     }
-    .rt-tour-step { font-size: .78rem; font-weight: 700; color: #a16207; text-transform: uppercase; letter-spacing: .04em; }
-    .rt-tour-title { margin: 4px 0 6px; font-size: 1.1rem; color: #1c0d02; }
-    .rt-tour-copy { margin: 0 0 16px; font-size: .92rem; color: #5b3215; line-height: 1.5; }
+    .rt-tour-step { font-size: .78rem; font-weight: 700; color: #285fce; text-transform: uppercase; letter-spacing: .04em; }
+    .rt-tour-title { margin: 4px 0 6px; font-size: 1.1rem; color: #17243a; }
+    .rt-tour-copy { margin: 0 0 16px; font-size: .92rem; color: #62728a; line-height: 1.5; }
     .rt-tour-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
     .rt-tour-btn {
-      min-height: 40px; padding: 8px 14px; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer;
-      border: 1px solid #b7791f; background: #fff; color: #451a03;
+      min-height: 44px; padding: 8px 14px; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer;
+      border: 1px solid #dbe5f2; background: #fff; color: #17243a;
     }
-    .rt-tour-btn.is-primary { background: #a16207; color: #fff; border-color: #a16207; }
+    .rt-tour-btn.is-primary { background: #285fce; color: #fff; border-color: #285fce; }
     .rt-tour-trigger {
       position: fixed; bottom: 20px; right: 20px; z-index: 8999;
-      min-height: 44px; padding: 10px 16px; border-radius: 999px;
-      border: 1px solid #b7791f; background: #451a03; color: #fef3c7;
+      min-height: 46px; padding: 10px 16px; border-radius: 999px;
+      border: 1px solid #dbe5f2; background: #17243a; color: #ffffff;
       font: inherit; font-weight: 600; cursor: pointer;
-      box-shadow: 0 12px 28px rgb(28 13 2 / .28);
+      box-shadow: 0 12px 28px rgb(15 23 42 / .22);
     }
     @media (max-width: 767px) {
       .rt-tour-trigger { bottom: 78px; right: 14px; }
