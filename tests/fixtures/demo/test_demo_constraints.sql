@@ -148,8 +148,162 @@ BEGIN
   END IF;
   SELECT 'required name missing' AS test_name, 'PASS' AS result, error_number AS expected_error;
 
+
+  -- Expected rejection: negative repair part request.
+  SAVEPOINT invalid_write;
+  SET error_number = 0;
+  BEGIN
+    DECLARE CONTINUE HANDLER FOR SQLEXCEPTION, SQLWARNING
+      GET DIAGNOSTICS CONDITION 1 error_number = MYSQL_ERRNO;
+    INSERT INTO repair_part_requests (ticket_device_id,branch_id,part_description,quantity,reason,requested_by_user_id) VALUES (2,1,'Invalid part',-1,'Negative quantity',2);
+  END;
+  ROLLBACK TO SAVEPOINT invalid_write;
+  IF error_number NOT IN (3819, 4025) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FAIL: negative repair part request was not rejected as expected.';
+  END IF;
+  SELECT 'negative repair part request' AS test_name, 'PASS' AS result, error_number AS expected_error;
+
+  -- Expected rejection: zero stock reservation.
+  SAVEPOINT invalid_write;
+  SET error_number = 0;
+  BEGIN
+    DECLARE CONTINUE HANDLER FOR SQLEXCEPTION, SQLWARNING
+      GET DIAGNOSTICS CONDITION 1 error_number = MYSQL_ERRNO;
+    INSERT INTO stock_reservations (quote_item_id,branch_id,part_id,quantity,reserved_by) VALUES (2,1,1,0,2);
+  END;
+  ROLLBACK TO SAVEPOINT invalid_write;
+  IF error_number NOT IN (3819, 4025) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FAIL: zero stock reservation was not rejected as expected.';
+  END IF;
+  SELECT 'zero stock reservation' AS test_name, 'PASS' AS result, error_number AS expected_error;
+
+  -- Expected rejection: negative stocktake opening balance.
+  SAVEPOINT invalid_write;
+  SET error_number = 0;
+  BEGIN
+    DECLARE CONTINUE HANDLER FOR SQLEXCEPTION, SQLWARNING
+      GET DIAGNOSTICS CONDITION 1 error_number = MYSQL_ERRNO;
+    UPDATE inventory_stocktake_lines SET opening_on_hand=-1 WHERE stocktake_id=1 AND part_id=1;
+  END;
+  ROLLBACK TO SAVEPOINT invalid_write;
+  IF error_number NOT IN (3819, 4025) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FAIL: negative stocktake opening balance was not rejected as expected.';
+  END IF;
+  SELECT 'negative stocktake opening balance' AS test_name, 'PASS' AS result, error_number AS expected_error;
+
+  -- Expected rejection: stocktake signed without reviewer.
+  SAVEPOINT invalid_write;
+  SET error_number = 0;
+  BEGIN
+    DECLARE CONTINUE HANDLER FOR SQLEXCEPTION, SQLWARNING
+      GET DIAGNOSTICS CONDITION 1 error_number = MYSQL_ERRNO;
+    UPDATE inventory_stocktakes SET status='SIGNED_OFF' WHERE stocktake_id=1;
+  END;
+  ROLLBACK TO SAVEPOINT invalid_write;
+  IF error_number NOT IN (3819, 4025) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FAIL: stocktake signed without reviewer was not rejected as expected.';
+  END IF;
+  SELECT 'stocktake signed without reviewer' AS test_name, 'PASS' AS result, error_number AS expected_error;
+
+  -- Expected rejection: quarantine release without movement.
+  SAVEPOINT invalid_write;
+  SET error_number = 0;
+  BEGIN
+    DECLARE CONTINUE HANDLER FOR SQLEXCEPTION, SQLWARNING
+      GET DIAGNOSTICS CONDITION 1 error_number = MYSQL_ERRNO;
+    INSERT INTO stock_quarantine_dispositions (quarantine_id,decision,release_movement_id,approved_by_user_id,reason,approved_at) VALUES (1,'RELEASE',NULL,2,'Invalid release',UTC_TIMESTAMP());
+  END;
+  ROLLBACK TO SAVEPOINT invalid_write;
+  IF error_number NOT IN (3819, 4025) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FAIL: quarantine release without movement was not rejected as expected.';
+  END IF;
+  SELECT 'quarantine release without movement' AS test_name, 'PASS' AS result, error_number AS expected_error;
+
+  -- Expected rejection: failed delivery attempt with cash.
+  SAVEPOINT invalid_write;
+  SET error_number = 0;
+  BEGIN
+    DECLARE CONTINUE HANDLER FOR SQLEXCEPTION, SQLWARNING
+      GET DIAGNOSTICS CONDITION 1 error_number = MYSQL_ERRNO;
+    INSERT INTO delivery_attempts (delivery_run_id,attempt_no,outcome,note,condition_confirmed,cash_received,recorded_by_user_id,attempted_at) VALUES (1,99,'CUSTOMER_UNAVAILABLE','Invalid cash on failed attempt',0,100,5,UTC_TIMESTAMP());
+  END;
+  ROLLBACK TO SAVEPOINT invalid_write;
+  IF error_number NOT IN (3819, 4025) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FAIL: failed delivery attempt with cash was not rejected as expected.';
+  END IF;
+  SELECT 'failed delivery attempt with cash' AS test_name, 'PASS' AS result, error_number AS expected_error;
+
+  -- Expected rejection: zero-value payment.
+  SAVEPOINT invalid_write;
+  SET error_number = 0;
+  BEGIN
+    DECLARE CONTINUE HANDLER FOR SQLEXCEPTION, SQLWARNING
+      GET DIAGNOSTICS CONDITION 1 error_number = MYSQL_ERRNO;
+    INSERT INTO repair_bill_payments (bill_id,payment_method,amount,request_key,received_by_user_id,received_at) VALUES (1,'COUNTER_CASH',0,REPEAT('g',64),2,UTC_TIMESTAMP());
+  END;
+  ROLLBACK TO SAVEPOINT invalid_write;
+  IF error_number NOT IN (3819, 4025) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FAIL: zero-value payment was not rejected as expected.';
+  END IF;
+  SELECT 'zero-value payment' AS test_name, 'PASS' AS result, error_number AS expected_error;
+
+  -- Expected rejection: void request with amount.
+  SAVEPOINT invalid_write;
+  SET error_number = 0;
+  BEGIN
+    DECLARE CONTINUE HANDLER FOR SQLEXCEPTION, SQLWARNING
+      GET DIAGNOSTICS CONDITION 1 error_number = MYSQL_ERRNO;
+    INSERT INTO repair_bill_exception_requests (bill_id,branch_id,action_type,requested_amount,reason,bill_version_hash,request_key,requested_by_user_id,requested_at) VALUES (1,1,'VOID',100,'Invalid void amount',REPEAT('h',64),REPEAT('i',64),2,UTC_TIMESTAMP());
+  END;
+  ROLLBACK TO SAVEPOINT invalid_write;
+  IF error_number NOT IN (3819, 4025) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FAIL: void request with amount was not rejected as expected.';
+  END IF;
+  SELECT 'void request with amount' AS test_name, 'PASS' AS result, error_number AS expected_error;
+
+  -- Expected rejection: zero acquisition cost.
+  SAVEPOINT invalid_write;
+  SET error_number = 0;
+  BEGIN
+    DECLARE CONTINUE HANDLER FOR SQLEXCEPTION, SQLWARNING
+      GET DIAGNOSTICS CONDITION 1 error_number = MYSQL_ERRNO;
+    INSERT INTO part_acquisition_cost_records (branch_id,part_id,unit_cost_php,source_type,supplier_name,document_reference,document_date,explanation,prepared_by_user_id,prepared_at) VALUES (1,1,0,'SUPPLIER_INVOICE','Demo Supplier','INVALID-COST',CURDATE(),'Invalid zero cost',2,UTC_TIMESTAMP());
+  END;
+  ROLLBACK TO SAVEPOINT invalid_write;
+  IF error_number NOT IN (3819, 4025) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FAIL: zero acquisition cost was not rejected as expected.';
+  END IF;
+  SELECT 'zero acquisition cost' AS test_name, 'PASS' AS result, error_number AS expected_error;
+
+  -- Expected rejection: duplicate active stocktake.
+  SAVEPOINT invalid_write;
+  SET error_number = 0;
+  BEGIN
+    DECLARE CONTINUE HANDLER FOR SQLEXCEPTION, SQLWARNING
+      GET DIAGNOSTICS CONDITION 1 error_number = MYSQL_ERRNO;
+    INSERT INTO inventory_stocktakes (branch_id,period_ym,status,opened_by_user_id,opened_at) VALUES (1,'2026-12','OPEN',2,UTC_TIMESTAMP());
+  END;
+  ROLLBACK TO SAVEPOINT invalid_write;
+  IF error_number NOT IN (1062) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FAIL: duplicate active stocktake was not rejected as expected.';
+  END IF;
+  SELECT 'duplicate active stocktake' AS test_name, 'PASS' AS result, error_number AS expected_error;
+
+  -- Expected rejection: duplicate payment idempotency key.
+  SAVEPOINT invalid_write;
+  SET error_number = 0;
+  BEGIN
+    DECLARE CONTINUE HANDLER FOR SQLEXCEPTION, SQLWARNING
+      GET DIAGNOSTICS CONDITION 1 error_number = MYSQL_ERRNO;
+    INSERT INTO repair_bill_payments (bill_id,payment_method,amount,request_key,received_by_user_id,received_at) VALUES (1,'COUNTER_CASH',100,REPEAT('d',64),2,UTC_TIMESTAMP());
+  END;
+  ROLLBACK TO SAVEPOINT invalid_write;
+  IF error_number NOT IN (1062) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FAIL: duplicate payment idempotency key was not rejected as expected.';
+  END IF;
+  SELECT 'duplicate payment idempotency key' AS test_name, 'PASS' AS result, error_number AS expected_error;
   ROLLBACK;
-END$$
+END$
 DELIMITER ;
 CALL test_demo_constraints();
 DROP PROCEDURE test_demo_constraints;
