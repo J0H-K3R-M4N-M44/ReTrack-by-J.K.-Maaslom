@@ -34,24 +34,38 @@
     <div class="scroll-progress" aria-hidden="true"><span></span></div>
 
     <main id="main">
-        <section class="hero rt-hero-dark" id="top" aria-labelledby="hero-title">
+        <section class="hero rt-hero-dark rt-hero-premium" id="top" aria-labelledby="hero-title">
             <div class="hero-blueprint" aria-hidden="true"></div>
             <div class="hero-css-art" aria-hidden="true"><span></span><span></span><span></span></div>
             <div class="hero-shade" aria-hidden="true"></div>
-            <div class="hero-content">
-                <p class="eyebrow"><span></span> One repair, one clear record</p>
-                <h1 id="hero-title">Know where every repair stands.</h1>
-                <p class="hero-lede">Follow your device from check-in to collection. View the latest repair stage, confirmed custody and updates from your service team.</p>
-                <div class="hero-actions">
-                    <a class="button button-primary" href="track.php">Track your repair <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
-                    <a class="button button-quiet" href="#prepare">Before your visit</a>
+            <div class="hero-layout">
+                <div class="hero-content">
+                    <p class="eyebrow"><span></span> Repair visibility, without the guesswork</p>
+                    <h1 id="hero-title">Every repair.<br><em>One clear picture.</em></h1>
+                    <p class="hero-lede">From check-in to collection, keep the repair record, estimate decisions and service updates in one place. Know what has been recorded—and what happens next.</p>
+                    <div class="hero-actions">
+                        <a class="button button-primary" href="track.php">Track your repair <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                        <a class="button button-quiet" href="#how-it-works">See how it works</a>
+                    </div>
+                    <div class="hero-trust" aria-label="Key capabilities">
+                        <span><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Private code + PIN</span>
+                        <span><i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i> Itemized estimate decisions</span>
+                        <span><i class="fa-solid fa-code-branch" aria-hidden="true"></i> Branch custody history</span>
+                    </div>
+                    <div class="hero-meta"><span class="live-dot"></span> A shared record for customers and repair teams</div>
                 </div>
-                <div class="hero-trust" aria-label="Key capabilities">
-                    <span><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Private code + PIN access</span>
-                    <span><i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i> Itemized quote approvals</span>
-                    <span><i class="fa-solid fa-code-branch" aria-hidden="true"></i> Multi-branch custody log</span>
-                </div>
-                <div class="hero-meta"><span class="live-dot"></span> Built for repair teams with one shop or many</div>
+                <aside class="hero-showcase" aria-label="Illustration of a repair record">
+                    <div class="showcase-glow" aria-hidden="true"></div>
+                    <div class="showcase-top"><span class="showcase-mark"><i class="fa-solid fa-microchip" aria-hidden="true"></i></span><span>REPAIR RECORD <b>OVERVIEW</b></span><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></div>
+                    <div class="showcase-device"><div class="device-screen"><span class="device-camera"></span><i class="fa-solid fa-laptop" aria-hidden="true"></i><small>DEVICE INTAKE</small></div><div class="device-base"></div></div>
+                    <div class="showcase-ticket"><div><small>REPAIR JOURNEY</small><strong>One device. Clear handoffs.</strong></div><span class="showcase-lock"><i class="fa-solid fa-lock" aria-hidden="true"></i> Private</span></div>
+                    <div class="showcase-timeline" aria-hidden="true">
+                        <div class="timeline-step is-complete"><span><i class="fa-solid fa-check"></i></span><div><b>Checked in</b><small>Device and condition recorded</small></div><i class="fa-solid fa-check timeline-check"></i></div>
+                        <div class="timeline-step is-current"><span><i class="fa-solid fa-clipboard-check"></i></span><div><b>Estimate review</b><small>Itemized decision through tracking</small></div><i class="fa-solid fa-circle-dot timeline-check"></i></div>
+                        <div class="timeline-step"><span><i class="fa-solid fa-screwdriver-wrench"></i></span><div><b>Repair and QA</b><small>Progress recorded by the team</small></div><i class="fa-regular fa-circle timeline-check"></i></div>
+                    </div>
+                    <p class="showcase-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Illustrative workflow preview—not live ticket data.</p>
+                </aside>
             </div>
             <a class="scroll-cue" href="#services" aria-label="Scroll to interactive hardware teardown"><span></span></a>
         </section>
