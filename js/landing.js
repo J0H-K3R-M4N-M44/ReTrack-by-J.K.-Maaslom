@@ -178,7 +178,7 @@
     if (staffError) staffError.hidden = true;
     if (staffLoading) staffLoading.hidden = false;
     staffFrame.classList.remove('is-ready');
-    staffFrame.src = 'admin/login.php';
+    staffFrame.src = 'admin/login.php?embed=1';
     staffLoadTimer = window.setTimeout(showStaffError, 18000);
   };
   const closeStaffDialog = () => {
@@ -233,6 +233,12 @@
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && staffDialog && staffDialog.open) closeStaffDialog();
   });
+
+  // Direct legacy sign-in URLs now return to the hero and open the same overlay.
+  if (new URLSearchParams(window.location.search).get('staff-login') === '1') {
+    const signInLink = document.querySelector('[data-staff-login]');
+    if (signInLink) signInLink.click();
+  }
 
   // Interactive 3-step intake preview on landing page
   const previewSteps = document.querySelectorAll('[data-preview-step]');
