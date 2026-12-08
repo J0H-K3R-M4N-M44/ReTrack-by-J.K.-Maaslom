@@ -64,8 +64,10 @@ try {
   await page.emulateMedia({ media: 'print' });
   assert(await qrPanel.isVisible(), 'The QR panel must remain visible in print mode.');
   for (const selector of ['.issuance-heading .no-print', '.issuance-actions.no-print']) {
-    assert.equal(await page.locator(selector).evaluate(el => getComputedStyle(el).display), 'none',
-      'Ticket print must hide screen-only control ' + selector);
+    const displays = await page.locator(selector).evaluateAll(elements =>
+      elements.map(el => getComputedStyle(el).display));
+    assert(displays.length > 0 && displays.every(display => display === 'none'),
+      'Ticket print must hide every screen-only control matching ' + selector);
   }
   const receiptPdf = screenshots + '/ticket-receipt-print.pdf';
   await page.pdf({ path: receiptPdf, format: 'A4', printBackground: true });
