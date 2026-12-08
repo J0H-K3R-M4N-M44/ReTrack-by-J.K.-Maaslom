@@ -106,7 +106,7 @@ $rtSymbols = [
 $rtShowLink = static function ($rtKey) use ($rtNavigation, $currentSection, $rtSymbols) {
     [$rtLabel, $rtUrl, $rtIcon] = $rtNavigation[$rtKey];
     ?>
-    <a href="<?= h($rtUrl) ?>" title="<?= h($rtLabel) ?>" aria-label="<?= h($rtLabel) ?>" data-tooltip="<?= h($rtLabel) ?>" <?= $rtKey === $currentSection ? 'aria-current="page"' : '' ?>>
+    <a href="<?= h($rtUrl) ?>" title="<?= h($rtLabel) ?>" aria-label="<?= h($rtLabel) ?>" data-tooltip="<?= h($rtLabel) ?>" <?= in_array($rtKey, ['audit-history', 'activity', 'mail-outbox'], true) ? 'data-rt-modal-link' : '' ?> <?= $rtKey === $currentSection ? 'aria-current="page"' : '' ?>>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="<?= $rtSymbols[$rtIcon] ?>"/></svg>
         <span><?= h($rtLabel) ?></span>
     </a>
@@ -151,7 +151,7 @@ $rtInMore = !in_array($currentSection, $rtShortcuts, true);
 <header class="rt-top">
     <span>Workspace <b>/ <?= h($rtNavigation[$currentSection][0] ?? 'Repair operations') ?></b></span>
     <?php if (array_sum($rtActivityCounts) > 0): ?>
-        <a class="rt-unread" href="activity.php"
+        <a class="rt-unread" href="activity.php" data-rt-modal-link
             aria-label="Open staff activity. Unread counts are available by category.">
             Staff activity
         </a>
@@ -192,5 +192,18 @@ $rtInMore = !in_array($currentSection, $rtShortcuts, true);
     <?php foreach ($rtKeys as $rtKey) { $rtShowLink($rtKey); } ?>
 </nav>
 </noscript>
+
+<dialog class="rt-page-modal" id="rt-page-modal" aria-labelledby="rt-page-modal-title">
+    <div class="rt-page-modal-shell">
+        <header class="rt-page-modal-head">
+            <div><p class="eyebrow">RepairTrack workspace</p><h2 id="rt-page-modal-title">Workspace details</h2></div>
+            <button type="button" class="rt-page-modal-close" data-rt-modal-close aria-label="Close dialog">×</button>
+        </header>
+        <div class="rt-page-modal-status" data-rt-modal-status role="status" aria-live="polite" hidden></div>
+        <div class="rt-page-modal-content" data-rt-modal-content></div>
+    </div>
+</dialog>
+
 <script src="../js/workspace-drawer.js" defer></script>
+<script src="../js/workspace-modal.js" defer></script>
 <script src="../js/rt-tour.js" defer></script>
