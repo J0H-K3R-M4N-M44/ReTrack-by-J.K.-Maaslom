@@ -545,3 +545,15 @@ body.landing-body{background:var(--rt-paper);color:var(--rt-ink);font-family:Int
 
 /* Keep hero trust chips contained at narrow phone widths. */
 .landing-body .hero-trust span { min-width: 0; max-width: 100%; flex-wrap: wrap; white-space: normal; overflow-wrap: anywhere; }
+
+
+/* Keep the closing call-to-action inside the viewport at tablet widths. */
+@media (max-width: 900px) {
+  .landing-body .closing-cta {
+    box-sizing: border-box;
+    width: calc(100vw - 40px);
+    max-width: calc(100vw - 40px);
+    margin-left: 20px;
+    margin-right: 20px;
+  }
+}
