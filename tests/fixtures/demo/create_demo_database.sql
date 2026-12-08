@@ -676,3 +676,662 @@ CREATE TABLE IF NOT EXISTS password_reset_tokens (
   CONSTRAINT fk_password_reset_user
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
+
+-- Extended current-schema coverage (generated from database/schema.sql).
+-- Keep this snapshot aligned with the authoritative schema.
+CREATE TABLE IF NOT EXISTS repair_qa_reviews (
+  review_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  ticket_device_id BIGINT UNSIGNED NOT NULL,
+  reviewer_user_id BIGINT UNSIGNED NOT NULL,
+  result ENUM('PASS','FAIL') NOT NULL,
+  review_note TEXT NULL,
+  created_at DATETIME NOT NULL,
+  PRIMARY KEY (review_id),
+  KEY idx_qa_device_time (ticket_device_id, created_at),
+  CONSTRAINT fk_qa_device FOREIGN KEY (ticket_device_id) REFERENCES ticket_devices(ticket_device_id),
+  CONSTRAINT fk_qa_reviewer FOREIGN KEY (reviewer_user_id) REFERENCES users(user_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS repair_part_requests (
+  part_request_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  ticket_device_id BIGINT UNSIGNED NOT NULL,
+  branch_id BIGINT UNSIGNED NOT NULL,
+  part_description VARCHAR(160) NOT NULL,
+  quantity DECIMAL(7,3) NOT NULL,
+  reason VARCHAR(500) NOT NULL,
+  status ENUM('OPEN','ACKNOWLEDGED','DECLINED','RESOLVED') NOT NULL DEFAULT 'OPEN',
+  requested_by_user_id BIGINT UNSIGNED NOT NULL,
+  reviewed_by_user_id BIGINT UNSIGNED NULL,
+  review_note VARCHAR(500) NULL,
+  reviewed_at DATETIME NULL,
+  resolved_by_user_id BIGINT UNSIGNED NULL,
+  resolution_note VARCHAR(500) NULL,
+  resolved_at DATETIME NULL,
+  version_no INT UNSIGNED NOT NULL DEFAULT 1,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (part_request_id),
+  KEY idx_part_request_device (ticket_device_id, created_at),
+  KEY idx_part_request_branch (branch_id, status, created_at),
+  CONSTRAINT fk_part_request_device FOREIGN KEY (ticket_device_id) REFERENCES ticket_devices(ticket_device_id),
+  CONSTRAINT fk_part_request_branch FOREIGN KEY (branch_id) REFERENCES branches(branch_id),
+  CONSTRAINT fk_part_request_requester FOREIGN KEY (requested_by_user_id) REFERENCES users(user_id),
+  CONSTRAINT fk_part_request_reviewer FOREIGN KEY (reviewed_by_user_id) REFERENCES users(user_id),
+  CONSTRAINT fk_part_request_resolver FOREIGN KEY (resolved_by_user_id) REFERENCES users(user_id),
+  CONSTRAINT chk_part_request_quantity CHECK (quantity > 0),
+  CONSTRAINT chk_part_request_status CHECK (
+    (status = 'OPEN' AND reviewed_by_user_id IS NULL AND reviewed_at IS NULL
+      AND resolved_at IS NULL AND resolved_by_user_id IS NULL)
+    OR (status IN ('ACKNOWLEDGED','DECLINED') AND reviewed_by_user_id IS NOT NULL
+      AND reviewed_at IS NOT NULL AND resolved_at IS NULL AND resolved_by_user_id IS NULL)
+    OR (status = 'RESOLVED' AND reviewed_by_user_id IS NOT NULL
+      AND reviewed_at IS NOT NULL AND resolved_by_user_id IS NOT NULL AND resolved_at IS NOT NULL)
+  )
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS repair_bill_changes (
+  bill_change_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  bill_id BIGINT UNSIGNED NOT NULL,
+  change_type ENUM('CORRECTION','REFUND') NOT NULL,
+  amount DECIMAL(12,2) NOT NULL,
+  reason VARCHAR(500) NOT NULL,
+  actor_user_id BIGINT UNSIGNED NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (bill_change_id),
+  KEY idx_bill_changes_bill (bill_id, bill_change_id),
+  CONSTRAINT fk_bill_changes_bill FOREIGN KEY (bill_id) REFERENCES repair_bills (bill_id),
+  CONSTRAINT fk_bill_changes_actor FOREIGN KEY (actor_user_id) REFERENCES users (user_id),
+  CONSTRAINT chk_bill_changes_amount CHECK (amount >= 0 AND (change_type = 'CORRECTION' OR amount > 0))
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS staff_activity_reads (
+  user_id BIGINT UNSIGNED NOT NULL,
+  event_group ENUM('repairs','payments','pickups') NOT NULL,
+  event_id BIGINT UNSIGNED NOT NULL,
+  PRIMARY KEY (user_id, event_group, event_id),
+  FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS stock_reservations (
+  reservation_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  quote_item_id BIGINT UNSIGNED NOT NULL,
+  branch_id BIGINT UNSIGNED NOT NULL,
+  part_id BIGINT UNSIGNED NOT NULL,
+  quantity DECIMAL(12,3) NOT NULL,
+  reserved_by BIGINT UNSIGNED NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_stock_hold_item (quote_item_id),
+  KEY idx_stock_hold_shelf (branch_id, part_id),
+  FOREIGN KEY (quote_item_id) REFERENCES repair_quote_items(quote_item_id),
+  FOREIGN KEY (branch_id, part_id) REFERENCES branch_inventory(branch_id, part_id),
+  FOREIGN KEY (reserved_by) REFERENCES users(user_id),
+  CHECK (quantity > 0)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS stock_quarantines (
+  quarantine_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  branch_id BIGINT UNSIGNED NOT NULL,
+  part_id BIGINT UNSIGNED NOT NULL,
+  quantity DECIMAL(12,3) NOT NULL,
+  source_type ENUM('SHELF','INSTALLATION') NOT NULL,
+  adjustment_movement_id BIGINT UNSIGNED NULL,
+  original_use_movement_id BIGINT UNSIGNED NULL,
+  ticket_device_id BIGINT UNSIGNED NULL,
+  reason VARCHAR(500) NOT NULL,
+  recorded_by_user_id BIGINT UNSIGNED NOT NULL,
+  created_at DATETIME NOT NULL,
+  PRIMARY KEY (quarantine_id),
+  UNIQUE KEY uq_stock_quarantine_shelf_movement (adjustment_movement_id),
+  UNIQUE KEY uq_stock_quarantine_original_use (original_use_movement_id),
+  KEY idx_quarantine_branch_part (branch_id, part_id, created_at),
+  KEY idx_quarantine_ticket (ticket_device_id),
+  CONSTRAINT fk_quarantine_branch_part FOREIGN KEY (branch_id, part_id) REFERENCES branch_inventory(branch_id, part_id),
+  CONSTRAINT fk_quarantine_adjustment FOREIGN KEY (adjustment_movement_id) REFERENCES inventory_transactions(inventory_transaction_id),
+  CONSTRAINT fk_quarantine_original_use FOREIGN KEY (original_use_movement_id) REFERENCES inventory_transactions(inventory_transaction_id),
+  CONSTRAINT fk_quarantine_ticket FOREIGN KEY (ticket_device_id) REFERENCES ticket_devices(ticket_device_id),
+  CONSTRAINT fk_quarantine_recorder FOREIGN KEY (recorded_by_user_id) REFERENCES users(user_id),
+  CONSTRAINT chk_quarantine_positive CHECK (quantity > 0),
+  CONSTRAINT chk_quarantine_source CHECK (
+    (source_type = 'SHELF' AND adjustment_movement_id IS NOT NULL
+      AND original_use_movement_id IS NULL AND ticket_device_id IS NULL)
+    OR (source_type = 'INSTALLATION' AND adjustment_movement_id IS NULL
+      AND original_use_movement_id IS NOT NULL AND ticket_device_id IS NOT NULL)
+  )
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS stock_quarantine_dispositions (
+  disposition_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  quarantine_id BIGINT UNSIGNED NOT NULL,
+  decision ENUM('RELEASE','SCRAP') NOT NULL,
+  release_movement_id BIGINT UNSIGNED NULL,
+  approved_by_user_id BIGINT UNSIGNED NOT NULL,
+  reason VARCHAR(500) NOT NULL,
+  approved_at DATETIME NOT NULL,
+  PRIMARY KEY (disposition_id),
+  UNIQUE KEY uq_quarantine_final_decision (quarantine_id),
+  UNIQUE KEY uq_quarantine_release_movement (release_movement_id),
+  CONSTRAINT fk_disposition_quarantine FOREIGN KEY (quarantine_id) REFERENCES stock_quarantines(quarantine_id),
+  CONSTRAINT fk_disposition_movement FOREIGN KEY (release_movement_id) REFERENCES inventory_transactions(inventory_transaction_id),
+  CONSTRAINT fk_disposition_approver FOREIGN KEY (approved_by_user_id) REFERENCES users(user_id),
+  CONSTRAINT chk_disposition_release_movement CHECK (
+    (decision = 'RELEASE' AND release_movement_id IS NOT NULL)
+    OR (decision = 'SCRAP' AND release_movement_id IS NULL)
+  )
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS stock_count_reviews (
+  stock_count_review_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  branch_id BIGINT UNSIGNED NOT NULL,
+  part_id BIGINT UNSIGNED NOT NULL,
+  expected_on_hand DECIMAL(12,3) NOT NULL,
+  expected_reserved DECIMAL(12,3) NOT NULL,
+  expected_movement_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  target_on_hand DECIMAL(12,3) NOT NULL,
+  reason VARCHAR(500) NOT NULL,
+  requested_by_user_id BIGINT UNSIGNED NOT NULL,
+  status ENUM('PENDING','APPROVED','REJECTED','CANCELLED') NOT NULL DEFAULT 'PENDING',
+  reviewed_by_user_id BIGINT UNSIGNED NULL,
+  reviewed_at DATETIME NULL,
+  review_reason VARCHAR(500) NULL,
+  adjustment_movement_id BIGINT UNSIGNED NULL,
+  created_at DATETIME NOT NULL,
+  pending_part_id BIGINT UNSIGNED GENERATED ALWAYS AS (
+    CASE WHEN status = 'PENDING' THEN part_id ELSE NULL END
+  ) STORED,
+  PRIMARY KEY (stock_count_review_id),
+  UNIQUE KEY uq_pending_stock_count (branch_id, pending_part_id),
+  UNIQUE KEY uq_stock_count_adjustment (adjustment_movement_id),
+  KEY idx_stock_count_branch_status (branch_id, status, created_at),
+  CONSTRAINT fk_stock_count_branch_part FOREIGN KEY (branch_id,part_id) REFERENCES branch_inventory(branch_id,part_id),
+  CONSTRAINT fk_stock_count_requester FOREIGN KEY (requested_by_user_id) REFERENCES users(user_id),
+  CONSTRAINT fk_stock_count_reviewer FOREIGN KEY (reviewed_by_user_id) REFERENCES users(user_id),
+  CONSTRAINT fk_stock_count_movement FOREIGN KEY (adjustment_movement_id) REFERENCES inventory_transactions(inventory_transaction_id),
+  CONSTRAINT chk_stock_count_nonnegative CHECK (expected_on_hand >= 0
+    AND expected_reserved >= 0 AND target_on_hand >= 0)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS stock_transfer_loss_cases (
+  loss_case_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  inventory_transfer_item_id BIGINT UNSIGNED NOT NULL,
+  missing_audit_event_id BIGINT UNSIGNED NOT NULL,
+  received_at_report DECIMAL(12,3) NOT NULL,
+  missing_quantity DECIMAL(12,3) NOT NULL,
+  evidence_reference VARCHAR(160) NOT NULL,
+  report_reason VARCHAR(500) NOT NULL,
+  reported_by_user_id BIGINT UNSIGNED NOT NULL,
+  reported_at DATETIME NOT NULL,
+  status ENUM('PENDING','APPROVED','REJECTED') NOT NULL DEFAULT 'PENDING',
+  reviewed_by_user_id BIGINT UNSIGNED NULL,
+  reviewed_at DATETIME NULL,
+  review_reason VARCHAR(500) NULL,
+  active_item_id BIGINT UNSIGNED GENERATED ALWAYS AS (
+    CASE WHEN status IN ('PENDING','APPROVED') THEN inventory_transfer_item_id ELSE NULL END
+  ) STORED,
+  PRIMARY KEY (loss_case_id),
+  UNIQUE KEY uq_active_transfer_loss (active_item_id),
+  KEY idx_loss_item_time (inventory_transfer_item_id, reported_at),
+  KEY idx_loss_status_time (status, reported_at),
+  CONSTRAINT fk_loss_transfer_item FOREIGN KEY (inventory_transfer_item_id)
+    REFERENCES inventory_transfer_items(inventory_transfer_item_id),
+  CONSTRAINT fk_loss_missing_event FOREIGN KEY (missing_audit_event_id)
+    REFERENCES audit_events(audit_event_id),
+  CONSTRAINT fk_loss_reported_by FOREIGN KEY (reported_by_user_id)
+    REFERENCES users(user_id),
+  CONSTRAINT fk_loss_reviewed_by FOREIGN KEY (reviewed_by_user_id)
+    REFERENCES users(user_id),
+  CONSTRAINT chk_loss_positive CHECK (missing_quantity > 0),
+  CONSTRAINT chk_loss_received_nonnegative CHECK (received_at_report >= 0)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS stock_transfer_recoveries (
+  recovery_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  loss_case_id BIGINT UNSIGNED NOT NULL,
+  quantity DECIMAL(12,3) NOT NULL,
+  expected_received_quantity DECIMAL(12,3) NOT NULL,
+  evidence_reference VARCHAR(160) NOT NULL,
+  report_reason VARCHAR(500) NOT NULL,
+  reported_by_user_id BIGINT UNSIGNED NOT NULL,
+  reported_at DATETIME NOT NULL,
+  status ENUM('PENDING','APPROVED','REJECTED') NOT NULL DEFAULT 'PENDING',
+  reviewed_by_user_id BIGINT UNSIGNED NULL,
+  reviewed_at DATETIME NULL,
+  review_reason VARCHAR(500) NULL,
+  movement_id BIGINT UNSIGNED NULL,
+  pending_case_id BIGINT UNSIGNED GENERATED ALWAYS AS (
+    CASE WHEN status='PENDING' THEN loss_case_id ELSE NULL END
+  ) STORED,
+  PRIMARY KEY (recovery_id),
+  UNIQUE KEY uq_pending_transfer_recovery (pending_case_id),
+  UNIQUE KEY uq_transfer_recovery_movement (movement_id),
+  KEY idx_recovery_case_time (loss_case_id, reported_at),
+  KEY idx_recovery_status_time (status, reported_at),
+  CONSTRAINT fk_recovery_loss_case FOREIGN KEY (loss_case_id)
+    REFERENCES stock_transfer_loss_cases(loss_case_id),
+  CONSTRAINT fk_recovery_reporter FOREIGN KEY (reported_by_user_id)
+    REFERENCES users(user_id),
+  CONSTRAINT fk_recovery_reviewer FOREIGN KEY (reviewed_by_user_id)
+    REFERENCES users(user_id),
+  CONSTRAINT fk_recovery_movement FOREIGN KEY (movement_id)
+    REFERENCES inventory_transactions(inventory_transaction_id),
+  CONSTRAINT chk_recovery_positive CHECK (quantity > 0),
+  CONSTRAINT chk_recovery_expected_nonnegative CHECK (expected_received_quantity >= 0),
+  CONSTRAINT chk_recovery_approved_movement CHECK (
+    (status='APPROVED' AND movement_id IS NOT NULL AND reviewed_by_user_id IS NOT NULL)
+    OR (status IN ('PENDING','REJECTED') AND movement_id IS NULL)
+  )
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS stock_transfer_evidence (
+  evidence_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  loss_case_id BIGINT UNSIGNED NULL,
+  recovery_id BIGINT UNSIGNED NULL,
+  stored_name VARCHAR(52) NOT NULL,
+  original_filename VARCHAR(150) NOT NULL,
+  mime_type ENUM('image/jpeg','image/png','application/pdf') NOT NULL,
+  file_bytes INT UNSIGNED NOT NULL,
+  sha256 CHAR(64) NOT NULL,
+  uploaded_by_user_id BIGINT UNSIGNED NOT NULL,
+  uploaded_at DATETIME NOT NULL,
+  PRIMARY KEY (evidence_id),
+  UNIQUE KEY uq_stock_evidence_stored_name (stored_name),
+  KEY idx_stock_evidence_loss (loss_case_id, uploaded_at),
+  KEY idx_stock_evidence_recovery (recovery_id, uploaded_at),
+  CONSTRAINT fk_stock_evidence_loss FOREIGN KEY (loss_case_id)
+    REFERENCES stock_transfer_loss_cases(loss_case_id),
+  CONSTRAINT fk_stock_evidence_recovery FOREIGN KEY (recovery_id)
+    REFERENCES stock_transfer_recoveries(recovery_id),
+  CONSTRAINT fk_stock_evidence_user FOREIGN KEY (uploaded_by_user_id)
+    REFERENCES users(user_id),
+  CONSTRAINT chk_stock_evidence_one_case CHECK (
+    (loss_case_id IS NOT NULL AND recovery_id IS NULL)
+    OR (loss_case_id IS NULL AND recovery_id IS NOT NULL)
+  ),
+  CONSTRAINT chk_stock_evidence_size CHECK (file_bytes > 0 AND file_bytes <= 5242880)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS part_acquisition_cost_records (
+  cost_record_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  branch_id BIGINT UNSIGNED NOT NULL,
+  part_id BIGINT UNSIGNED NOT NULL,
+  unit_cost_php DECIMAL(12,2) NOT NULL,
+  source_type ENUM('SUPPLIER_INVOICE','PURCHASE_RECEIPT','OTHER_VERIFIED') NOT NULL,
+  supplier_name VARCHAR(120) NOT NULL,
+  document_reference VARCHAR(160) NOT NULL,
+  document_date DATE NOT NULL,
+  explanation VARCHAR(500) NOT NULL,
+  prepared_by_user_id BIGINT UNSIGNED NOT NULL,
+  prepared_at DATETIME NOT NULL,
+  status ENUM('PENDING','APPROVED','REJECTED') NOT NULL DEFAULT 'PENDING',
+  reviewed_by_user_id BIGINT UNSIGNED NULL,
+  reviewed_at DATETIME NULL,
+  review_reason VARCHAR(500) NULL,
+  pending_branch_id BIGINT UNSIGNED GENERATED ALWAYS AS (
+    CASE WHEN status='PENDING' THEN branch_id ELSE NULL END
+  ) STORED,
+  pending_part_id BIGINT UNSIGNED GENERATED ALWAYS AS (
+    CASE WHEN status='PENDING' THEN part_id ELSE NULL END
+  ) STORED,
+  PRIMARY KEY (cost_record_id),
+  UNIQUE KEY uq_pending_part_acquisition_cost (pending_branch_id,pending_part_id),
+  KEY idx_part_acquisition_history (branch_id,part_id,cost_record_id),
+  KEY idx_part_acquisition_status (status,prepared_at),
+  CONSTRAINT fk_part_cost_branch FOREIGN KEY (branch_id) REFERENCES branches(branch_id),
+  CONSTRAINT fk_part_cost_part FOREIGN KEY (part_id) REFERENCES parts(part_id),
+  CONSTRAINT fk_part_cost_preparer FOREIGN KEY (prepared_by_user_id) REFERENCES users(user_id),
+  CONSTRAINT fk_part_cost_reviewer FOREIGN KEY (reviewed_by_user_id) REFERENCES users(user_id),
+  CONSTRAINT chk_part_cost_positive CHECK (unit_cost_php > 0 AND unit_cost_php <= 1000000),
+  CONSTRAINT chk_part_cost_decision CHECK (
+    (status='PENDING' AND reviewed_by_user_id IS NULL AND reviewed_at IS NULL)
+    OR (status IN ('APPROVED','REJECTED') AND reviewed_by_user_id IS NOT NULL AND reviewed_at IS NOT NULL)
+  )
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS stock_transfer_loss_valuations (
+  valuation_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  loss_case_id BIGINT UNSIGNED NOT NULL,
+  revision_no INT UNSIGNED NOT NULL,
+  remaining_quantity DECIMAL(12,3) NOT NULL,
+  unit_cost_php DECIMAL(12,2) NOT NULL,
+  exposure_php DECIMAL(15,2) NOT NULL,
+  cost_basis ENUM('SUPPLIER_INVOICE','PURCHASE_RECEIPT','VERIFIED_COST_RECORD','OTHER_VERIFIED') NOT NULL,
+  cost_reference VARCHAR(160) NOT NULL,
+  part_acquisition_cost_id BIGINT UNSIGNED NULL,
+  report_reason VARCHAR(500) NOT NULL,
+  prepared_by_user_id BIGINT UNSIGNED NOT NULL,
+  prepared_at DATETIME NOT NULL,
+  status ENUM('PENDING','APPROVED','REJECTED') NOT NULL DEFAULT 'PENDING',
+  reviewed_by_user_id BIGINT UNSIGNED NULL,
+  reviewed_at DATETIME NULL,
+  review_reason VARCHAR(500) NULL,
+  currency CHAR(3) NOT NULL DEFAULT 'PHP',
+  pending_loss_case_id BIGINT UNSIGNED GENERATED ALWAYS AS (
+    CASE WHEN status='PENDING' THEN loss_case_id ELSE NULL END
+  ) STORED,
+  PRIMARY KEY (valuation_id),
+  UNIQUE KEY uq_loss_valuation_revision (loss_case_id, revision_no),
+  UNIQUE KEY uq_pending_loss_valuation (pending_loss_case_id),
+  KEY idx_loss_valuation_latest (loss_case_id, valuation_id),
+  KEY idx_loss_valuation_status (status, prepared_at),
+  CONSTRAINT fk_loss_valuation_case FOREIGN KEY (loss_case_id)
+    REFERENCES stock_transfer_loss_cases(loss_case_id),
+  CONSTRAINT fk_loss_valuation_preparer FOREIGN KEY (prepared_by_user_id)
+    REFERENCES users(user_id),
+  CONSTRAINT fk_loss_valuation_reviewer FOREIGN KEY (reviewed_by_user_id)
+    REFERENCES users(user_id),
+  KEY idx_loss_valuation_part_cost (part_acquisition_cost_id),
+  CONSTRAINT fk_loss_valuation_part_cost FOREIGN KEY (part_acquisition_cost_id)
+    REFERENCES part_acquisition_cost_records(cost_record_id),
+  CONSTRAINT chk_loss_valuation_remaining CHECK (remaining_quantity >= 0),
+  CONSTRAINT chk_loss_valuation_cost CHECK (unit_cost_php > 0 AND unit_cost_php <= 1000000),
+  CONSTRAINT chk_loss_valuation_exposure CHECK (exposure_php >= 0),
+  CONSTRAINT chk_loss_valuation_currency CHECK (currency='PHP'),
+  CONSTRAINT chk_loss_valuation_review_state CHECK (
+    (status='PENDING' AND reviewed_by_user_id IS NULL AND reviewed_at IS NULL)
+    OR (status IN ('APPROVED','REJECTED') AND reviewed_by_user_id IS NOT NULL
+      AND reviewed_at IS NOT NULL)
+  )
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS inventory_stocktakes (
+  stocktake_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  branch_id BIGINT UNSIGNED NOT NULL,
+  period_ym CHAR(7) NOT NULL,
+  status ENUM('OPEN','PENDING','SIGNED_OFF','CANCELLED') NOT NULL DEFAULT 'OPEN',
+  opened_by_user_id BIGINT UNSIGNED NOT NULL,
+  opened_at DATETIME NOT NULL,
+  submitted_at DATETIME NULL,
+  signed_by_user_id BIGINT UNSIGNED NULL,
+  signed_at DATETIME NULL,
+  decision_note VARCHAR(500) NULL,
+  active_branch_id BIGINT UNSIGNED GENERATED ALWAYS AS (
+    CASE WHEN status IN ('OPEN','PENDING') THEN branch_id ELSE NULL END
+  ) STORED,
+  PRIMARY KEY (stocktake_id),
+  UNIQUE KEY uq_active_stocktake_branch (active_branch_id),
+  KEY idx_stocktake_branch_period (branch_id,period_ym,stocktake_id),
+  CONSTRAINT fk_stocktake_branch FOREIGN KEY (branch_id) REFERENCES branches(branch_id),
+  CONSTRAINT fk_stocktake_opener FOREIGN KEY (opened_by_user_id) REFERENCES users(user_id),
+  CONSTRAINT fk_stocktake_signer FOREIGN KEY (signed_by_user_id) REFERENCES users(user_id),
+  CONSTRAINT chk_stocktake_period CHECK (period_ym REGEXP '^[0-9]{4}-(0[1-9]|1[0-2])$'),
+  CONSTRAINT chk_stocktake_signed CHECK (
+    (status='SIGNED_OFF' AND signed_by_user_id IS NOT NULL AND signed_at IS NOT NULL)
+    OR (status<>'SIGNED_OFF' AND signed_by_user_id IS NULL AND signed_at IS NULL)
+  )
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS inventory_stocktake_lines (
+  stocktake_id BIGINT UNSIGNED NOT NULL,
+  part_id BIGINT UNSIGNED NOT NULL,
+  opening_on_hand DECIMAL(12,3) NOT NULL,
+  opening_reserved DECIMAL(12,3) NOT NULL,
+  opening_movement_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  counted_on_hand DECIMAL(12,3) NULL,
+  counted_expected_on_hand DECIMAL(12,3) NULL,
+  counted_reserved DECIMAL(12,3) NULL,
+  counted_movement_id BIGINT UNSIGNED NULL,
+  counted_by_user_id BIGINT UNSIGNED NULL,
+  counted_at DATETIME NULL,
+  count_note VARCHAR(500) NULL,
+  PRIMARY KEY (stocktake_id,part_id),
+  KEY idx_stocktake_lines_part (part_id,stocktake_id),
+  CONSTRAINT fk_stocktake_line_batch FOREIGN KEY (stocktake_id)
+    REFERENCES inventory_stocktakes(stocktake_id),
+  CONSTRAINT fk_stocktake_line_part FOREIGN KEY (part_id) REFERENCES parts(part_id),
+  CONSTRAINT fk_stocktake_line_counter FOREIGN KEY (counted_by_user_id)
+    REFERENCES users(user_id),
+  CONSTRAINT chk_stocktake_opening_nonnegative CHECK (
+    opening_on_hand>=0 AND opening_reserved>=0
+  ),
+  CONSTRAINT chk_stocktake_count_complete CHECK (
+    (counted_on_hand IS NULL AND counted_expected_on_hand IS NULL
+      AND counted_reserved IS NULL AND counted_movement_id IS NULL
+      AND counted_by_user_id IS NULL AND counted_at IS NULL AND count_note IS NULL)
+    OR (counted_on_hand>=0 AND counted_expected_on_hand>=0 AND counted_reserved>=0
+      AND counted_movement_id IS NOT NULL AND counted_by_user_id IS NOT NULL
+      AND counted_at IS NOT NULL AND count_note IS NOT NULL)
+  )
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS customer_interaction_threads (
+  thread_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  ticket_device_id BIGINT UNSIGNED NOT NULL,
+  thread_type ENUM('CONVERSATION','UPGRADE','CUSTOMIZATION','CANCELLATION') NOT NULL,
+  subject VARCHAR(160) NOT NULL,
+  request_category ENUM('MEMORY','STORAGE','BATTERY','DISPLAY','COOLING','NETWORK','SOFTWARE','OTHER') NULL,
+  status ENUM('OPEN','IN_REVIEW','APPROVED','DECLINED','WITHDRAWN','RESOLVED') NOT NULL DEFAULT 'OPEN',
+  opened_by ENUM('CUSTOMER','STAFF') NOT NULL DEFAULT 'CUSTOMER',
+  opened_by_user_id BIGINT UNSIGNED NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (thread_id),
+  KEY idx_customer_threads_device (ticket_device_id, created_at),
+  KEY idx_customer_threads_status (status, updated_at),
+  CONSTRAINT fk_customer_thread_device FOREIGN KEY (ticket_device_id)
+    REFERENCES ticket_devices(ticket_device_id),
+  CONSTRAINT fk_customer_thread_opener FOREIGN KEY (opened_by_user_id)
+    REFERENCES users(user_id),
+  CONSTRAINT chk_customer_thread_opener CHECK (
+    (opened_by='CUSTOMER' AND opened_by_user_id IS NULL)
+    OR (opened_by='STAFF' AND opened_by_user_id IS NOT NULL)
+  )
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS customer_interaction_messages (
+  message_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  thread_id BIGINT UNSIGNED NOT NULL,
+  sender_type ENUM('CUSTOMER','STAFF','SYSTEM') NOT NULL,
+  sender_user_id BIGINT UNSIGNED NULL,
+  message_body TEXT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (message_id),
+  KEY idx_customer_messages_thread (thread_id, created_at, message_id),
+  KEY idx_customer_messages_sender (sender_user_id, created_at),
+  CONSTRAINT fk_customer_message_thread FOREIGN KEY (thread_id)
+    REFERENCES customer_interaction_threads(thread_id) ON DELETE CASCADE,
+  CONSTRAINT fk_customer_message_sender FOREIGN KEY (sender_user_id)
+    REFERENCES users(user_id),
+  CONSTRAINT chk_customer_message_sender CHECK (
+    (sender_type='STAFF' AND sender_user_id IS NOT NULL)
+    OR (sender_type IN ('CUSTOMER','SYSTEM') AND sender_user_id IS NULL)
+  ),
+  CONSTRAINT chk_customer_message_body CHECK (
+    CHAR_LENGTH(TRIM(message_body)) BETWEEN 1 AND 2000
+  )
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS delivery_runs (
+  delivery_run_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  run_code CHAR(16) NOT NULL,
+  branch_id BIGINT UNSIGNED NOT NULL,
+  courier_user_id BIGINT UNSIGNED NOT NULL,
+  ticket_id BIGINT UNSIGNED NOT NULL,
+  bill_id BIGINT UNSIGNED NOT NULL,
+  destination_address VARCHAR(500) NOT NULL,
+  recipient_name VARCHAR(160) NOT NULL,
+  recipient_phone VARCHAR(40) NOT NULL,
+  delivery_note VARCHAR(500) NULL,
+  run_status ENUM('ASSIGNED','DISPATCHED','IN_PROGRESS','COMPLETED','RETURNED','CANCELLED') NOT NULL DEFAULT 'ASSIGNED',
+  assigned_by_user_id BIGINT UNSIGNED NOT NULL,
+  assigned_at DATETIME NOT NULL,
+  dispatched_at DATETIME NULL,
+  returned_at DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  active_ticket_id BIGINT UNSIGNED GENERATED ALWAYS AS (
+    CASE WHEN run_status NOT IN ('COMPLETED','RETURNED','CANCELLED') THEN ticket_id ELSE NULL END
+  ) STORED,
+  PRIMARY KEY (delivery_run_id),
+  UNIQUE KEY uq_delivery_run_code (run_code),
+  UNIQUE KEY uq_active_delivery_ticket (active_ticket_id),
+  KEY idx_delivery_run_courier (courier_user_id, run_status, assigned_at),
+  KEY idx_delivery_run_branch (branch_id, run_status, assigned_at),
+  CONSTRAINT fk_delivery_run_branch FOREIGN KEY (branch_id) REFERENCES branches(branch_id),
+  CONSTRAINT fk_delivery_run_courier FOREIGN KEY (courier_user_id) REFERENCES users(user_id),
+  CONSTRAINT fk_delivery_run_ticket FOREIGN KEY (ticket_id) REFERENCES repair_tickets(ticket_id),
+  CONSTRAINT fk_delivery_run_bill FOREIGN KEY (bill_id) REFERENCES repair_bills(bill_id),
+  CONSTRAINT fk_delivery_run_assigner FOREIGN KEY (assigned_by_user_id) REFERENCES users(user_id),
+  CONSTRAINT chk_delivery_run_destination CHECK (
+    CHAR_LENGTH(TRIM(destination_address)) > 0 AND CHAR_LENGTH(TRIM(recipient_name)) > 0
+    AND CHAR_LENGTH(TRIM(recipient_phone)) > 0
+  )
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS delivery_run_items (
+  delivery_run_item_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  delivery_run_id BIGINT UNSIGNED NOT NULL,
+  ticket_device_id BIGINT UNSIGNED NOT NULL,
+  item_status ENUM('OPEN','DELIVERED','RETURNED','CANCELLED') NOT NULL DEFAULT 'OPEN',
+  delivered_at DATETIME NULL,
+  returned_at DATETIME NULL,
+  active_ticket_device_id BIGINT UNSIGNED GENERATED ALWAYS AS (
+    CASE WHEN item_status = 'OPEN' THEN ticket_device_id ELSE NULL END
+  ) STORED,
+  PRIMARY KEY (delivery_run_item_id),
+  UNIQUE KEY uq_delivery_run_device (delivery_run_id, ticket_device_id),
+  UNIQUE KEY uq_active_delivery_device (active_ticket_device_id),
+  KEY idx_delivery_run_item_status (delivery_run_id, item_status),
+  CONSTRAINT fk_delivery_item_run FOREIGN KEY (delivery_run_id) REFERENCES delivery_runs(delivery_run_id),
+  CONSTRAINT fk_delivery_item_device FOREIGN KEY (ticket_device_id) REFERENCES ticket_devices(ticket_device_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS delivery_attempts (
+  delivery_attempt_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  delivery_run_id BIGINT UNSIGNED NOT NULL,
+  attempt_no SMALLINT UNSIGNED NOT NULL,
+  outcome ENUM('DELIVERED','CUSTOMER_UNAVAILABLE','ADDRESS_ISSUE','CUSTOMER_DECLINED','OTHER_EXCEPTION') NOT NULL,
+  note VARCHAR(500) NULL,
+  public_summary VARCHAR(240) NULL,
+  recipient_name VARCHAR(160) NULL,
+  recipient_relationship ENUM('CUSTOMER','AUTHORIZED_REPRESENTATIVE') NULL,
+  condition_confirmed TINYINT(1) NOT NULL DEFAULT 0,
+  cash_received DECIMAL(12,2) NULL,
+  recorded_by_user_id BIGINT UNSIGNED NOT NULL,
+  attempted_at DATETIME NOT NULL,
+  PRIMARY KEY (delivery_attempt_id),
+  UNIQUE KEY uq_delivery_attempt_number (delivery_run_id, attempt_no),
+  KEY idx_delivery_attempt_time (attempted_at),
+  CONSTRAINT fk_delivery_attempt_run FOREIGN KEY (delivery_run_id) REFERENCES delivery_runs(delivery_run_id),
+  CONSTRAINT fk_delivery_attempt_recorder FOREIGN KEY (recorded_by_user_id) REFERENCES users(user_id),
+  CONSTRAINT chk_delivery_attempt_handover CHECK (
+    (outcome = 'DELIVERED' AND recipient_name IS NOT NULL AND recipient_relationship IS NOT NULL
+      AND condition_confirmed = 1 AND cash_received > 0)
+    OR (outcome <> 'DELIVERED' AND recipient_name IS NULL AND recipient_relationship IS NULL
+      AND condition_confirmed = 0 AND cash_received IS NULL)
+  )
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS delivery_cash_remittances (
+  remittance_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  delivery_run_id BIGINT UNSIGNED NOT NULL,
+  courier_user_id BIGINT UNSIGNED NOT NULL,
+  expected_amount DECIMAL(12,2) NOT NULL,
+  counted_amount DECIMAL(12,2) NULL,
+  variance_reason VARCHAR(500) NULL,
+  remittance_status ENUM('PENDING','RECEIVED','REVIEWED') NOT NULL DEFAULT 'PENDING',
+  received_by_user_id BIGINT UNSIGNED NULL,
+  received_at DATETIME NULL,
+  reviewed_by_user_id BIGINT UNSIGNED NULL,
+  reviewed_at DATETIME NULL,
+  created_at DATETIME NOT NULL,
+  PRIMARY KEY (remittance_id),
+  UNIQUE KEY uq_delivery_run_remittance (delivery_run_id),
+  KEY idx_remittance_status (remittance_status, created_at),
+  CONSTRAINT fk_remittance_run FOREIGN KEY (delivery_run_id) REFERENCES delivery_runs(delivery_run_id),
+  CONSTRAINT fk_remittance_courier FOREIGN KEY (courier_user_id) REFERENCES users(user_id),
+  CONSTRAINT fk_remittance_receiver FOREIGN KEY (received_by_user_id) REFERENCES users(user_id),
+  CONSTRAINT fk_remittance_reviewer FOREIGN KEY (reviewed_by_user_id) REFERENCES users(user_id),
+  CONSTRAINT chk_remittance_amounts CHECK (
+    expected_amount >= 0 AND (counted_amount IS NULL OR counted_amount >= 0)
+  ),
+  CONSTRAINT chk_remittance_receipt CHECK (
+    (remittance_status = 'PENDING' AND counted_amount IS NULL
+      AND received_by_user_id IS NULL AND received_at IS NULL)
+    OR (remittance_status IN ('RECEIVED','REVIEWED') AND counted_amount IS NOT NULL
+      AND received_by_user_id IS NOT NULL AND received_at IS NOT NULL)
+  ),
+  CONSTRAINT chk_remittance_review CHECK (
+    (remittance_status = 'REVIEWED' AND reviewed_by_user_id IS NOT NULL AND reviewed_at IS NOT NULL)
+    OR (remittance_status <> 'REVIEWED' AND reviewed_by_user_id IS NULL AND reviewed_at IS NULL)
+  )
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS delivery_remittance_resolutions (
+  resolution_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  remittance_id BIGINT UNSIGNED NOT NULL,
+  decision ENUM('VARIANCE_ACCEPTED','FOLLOW_UP_REQUIRED','REPAYMENT_CONFIRMED') NOT NULL,
+  decision_note VARCHAR(500) NOT NULL,
+  decided_by_user_id BIGINT UNSIGNED NOT NULL,
+  decided_at DATETIME NOT NULL,
+  PRIMARY KEY (resolution_id),
+  UNIQUE KEY uq_remittance_resolution (remittance_id),
+  CONSTRAINT fk_remittance_resolution_record FOREIGN KEY (remittance_id)
+    REFERENCES delivery_cash_remittances(remittance_id),
+  CONSTRAINT fk_remittance_resolution_manager FOREIGN KEY (decided_by_user_id)
+    REFERENCES users(user_id),
+  CONSTRAINT chk_remittance_resolution_note CHECK (CHAR_LENGTH(TRIM(decision_note)) BETWEEN 1 AND 500)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS courier_locations (
+  location_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  ticket_id BIGINT UNSIGNED NOT NULL,
+  delivery_run_id BIGINT UNSIGNED NULL,
+  user_id BIGINT UNSIGNED NOT NULL,
+  latitude DECIMAL(10,7) NOT NULL,
+  longitude DECIMAL(10,7) NOT NULL,
+  accuracy_meters DECIMAL(8,2) NULL,
+  recorded_at DATETIME NOT NULL,
+  PRIMARY KEY (location_id),
+  UNIQUE KEY uq_courier_locations_ticket (ticket_id),
+  KEY idx_courier_locations_run (delivery_run_id),
+  KEY idx_courier_locations_user (user_id),
+  KEY idx_courier_locations_time (recorded_at),
+  CONSTRAINT fk_courier_loc_ticket FOREIGN KEY (ticket_id) REFERENCES repair_tickets(ticket_id),
+  CONSTRAINT fk_courier_loc_run FOREIGN KEY (delivery_run_id) REFERENCES delivery_runs(delivery_run_id),
+  CONSTRAINT fk_courier_loc_user FOREIGN KEY (user_id) REFERENCES users(user_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS repair_bill_exception_requests (
+  request_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  bill_id BIGINT UNSIGNED NOT NULL,
+  branch_id BIGINT UNSIGNED NOT NULL,
+  action_type ENUM('VOID','CORRECTION','REFUND') NOT NULL,
+  requested_amount DECIMAL(12,2) NULL,
+  reason VARCHAR(500) NOT NULL,
+  bill_version_hash CHAR(64) NOT NULL,
+  request_key CHAR(64) NOT NULL,
+  status ENUM('PENDING','APPROVED','REJECTED','STALE') NOT NULL DEFAULT 'PENDING',
+  requested_by_user_id BIGINT UNSIGNED NOT NULL,
+  decided_by_user_id BIGINT UNSIGNED NULL,
+  decision_reason VARCHAR(500) NULL,
+  requested_at DATETIME NOT NULL,
+  decided_at DATETIME NULL,
+  executed_at DATETIME NULL,
+  result_bill_change_id BIGINT UNSIGNED NULL,
+  PRIMARY KEY (request_id),
+  UNIQUE KEY uq_bill_exception_request_key (request_key),
+  UNIQUE KEY uq_bill_exception_result_change (result_bill_change_id),
+  KEY idx_bill_exception_pending (bill_id, status, request_id),
+  KEY idx_bill_exception_branch_status (branch_id, status, requested_at),
+  KEY idx_bill_exception_requester (requested_by_user_id, requested_at),
+  KEY idx_bill_exception_decider (decided_by_user_id, decided_at),
+  CONSTRAINT fk_bill_exception_bill FOREIGN KEY (bill_id) REFERENCES repair_bills (bill_id),
+  CONSTRAINT fk_bill_exception_branch FOREIGN KEY (branch_id) REFERENCES branches (branch_id),
+  CONSTRAINT fk_bill_exception_requester FOREIGN KEY (requested_by_user_id) REFERENCES users (user_id),
+  CONSTRAINT fk_bill_exception_decider FOREIGN KEY (decided_by_user_id) REFERENCES users (user_id),
+  CONSTRAINT fk_bill_exception_result_change FOREIGN KEY (result_bill_change_id) REFERENCES repair_bill_changes (bill_change_id),
+  CONSTRAINT chk_bill_exception_amount CHECK (
+    (action_type = 'VOID' AND requested_amount IS NULL) OR
+    (action_type IN ('CORRECTION','REFUND') AND requested_amount IS NOT NULL AND requested_amount > 0)
+  ),
+  CONSTRAINT chk_bill_exception_decision CHECK (
+    (status = 'PENDING' AND decided_by_user_id IS NULL AND decided_at IS NULL AND executed_at IS NULL
+      AND decision_reason IS NULL AND result_bill_change_id IS NULL) OR
+    (status IN ('APPROVED','REJECTED','STALE') AND decided_by_user_id IS NOT NULL AND decided_at IS NOT NULL)
+  ),
+  CONSTRAINT chk_bill_exception_execution CHECK (
+    (status = 'APPROVED' AND executed_at IS NOT NULL AND
+      ((action_type = 'VOID' AND result_bill_change_id IS NULL) OR
+       (action_type IN ('CORRECTION','REFUND') AND result_bill_change_id IS NOT NULL))) OR
+    (status <> 'APPROVED' AND executed_at IS NULL AND result_bill_change_id IS NULL)
+  )
+) ENGINE=InnoDB;
