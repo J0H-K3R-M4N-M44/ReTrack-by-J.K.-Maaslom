@@ -1,4 +1,5 @@
 /* Standalone customer tracking page — shares the landing page's slate/blue visual system. */
+html { scroll-behavior: auto; }
 .tracking-page-body {
   min-height: 100vh;
   overflow-x: clip;
