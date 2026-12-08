@@ -27,7 +27,7 @@
             <a href="#prepare">Before your visit</a>
             <a href="#questions">Questions</a>
             <a href="learn.php">Customer guide</a>
-            <a class="nav-cta" href="#staff-login-dialog" data-staff-login data-staff-login>Staff sign in <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+            <a class="nav-cta" href="admin/login.php" data-staff-login data-staff-login>Staff sign in <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
         </nav>
     </header>
 
@@ -192,7 +192,7 @@
                         <li><i class="fa-solid fa-check" aria-hidden="true"></i> Staff members use individual accounts and assigned branches.</li>
                         <li><i class="fa-solid fa-check" aria-hidden="true"></i> Administrators review issued records and manage staff access.</li>
                     </ul>
-                    <a class="text-link" href="#staff-login-dialog" data-staff-login>Go to staff sign in <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                    <a class="text-link" href="admin/login.php" data-staff-login>Go to staff sign in <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
                 </article>
             </div>
         </section>
@@ -202,7 +202,7 @@
                 <p class="eyebrow">A better check-in</p>
                 <h2 id="service-title">Start with the details that help the repair.</h2>
                 <p>An administrator can find an existing customer or add a new one, record the device and reported issue, then save a draft. Condition evidence, accessories and signed paperwork are checked before a ticket reference is issued. A draft is not yet a confirmed intake ticket.</p>
-                <a class="button button-primary" href="#staff-login-dialog" data-staff-login>Admin: start an intake <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                <a class="button button-primary" href="admin/login.php" data-staff-login>Admin: start an intake <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
             </div>
             <div class="service-preview reveal" aria-label="Intake flow preview">
                 <div class="preview-top"><span><i class="fa-solid fa-circle"></i><i class="fa-solid fa-circle"></i><i class="fa-solid fa-circle"></i></span><small>Repair intake</small></div>
