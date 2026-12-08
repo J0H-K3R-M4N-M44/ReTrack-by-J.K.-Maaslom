@@ -90,12 +90,10 @@ try {
   assert.equal(await staffOpener.evaluate(el => el === document.activeElement), true,
     'Closing the login overlay must restore focus to its opener.');
 
-  // The old direct login URL now returns to the hero and opens the same overlay.
+  // Keep direct login available as a no-JS/auth-redirect fallback.
   await motion.goto(url + '/admin/login.php');
-  await motion.waitForURL('**/index.php?staff-login=1');
-  assert.equal(await motion.locator('#staff-login-dialog').evaluate(el => el.open), true);
-  await motion.frameLocator('#staff-login-frame').locator('#admin-login-form').waitFor({ state: 'visible' });
-  await motion.locator('[data-close-staff-login]').click();
+  await motion.locator('#admin-login-form').waitFor({ state: 'visible' });
+  assert.equal(new URL(motion.url()).pathname, '/admin/login.php');
   assert.equal(await motion.locator('.site-header').evaluate(el => getComputedStyle(el).position), 'fixed');
   assert.equal(await motion.locator('#services .process-card').first().evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(254, 243, 199)');
   await motion.screenshot({ path: site + '/home-desktop.png', fullPage: true });
