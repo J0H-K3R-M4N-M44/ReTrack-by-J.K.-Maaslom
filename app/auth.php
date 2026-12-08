@@ -7,13 +7,16 @@ require_once __DIR__ . '/login_throttle.php';
 require_once __DIR__ . '/authorization/policy.php';
 
 // Start the staff session and expire it after 30 minutes without activity.
-function startAppSession(): void
+function startAppSession(bool $allowSameOriginFrame = false): void
 {
     // Apply safe defaults to every session-backed application response, including
     // public account-recovery and customer-tracking pages. Sensitive routes may
     // strengthen Referrer-Policy to no-referrer.
     header('X-Content-Type-Options: nosniff');
-    header('X-Frame-Options: DENY');
+    header('X-Frame-Options: ' . ($allowSameOriginFrame ? 'SAMEORIGIN' : 'DENY'));
+    if ($allowSameOriginFrame) {
+        header("Content-Security-Policy: frame-ancestors 'self'");
+    }
     header('Referrer-Policy: strict-origin-when-cross-origin');
     header('Cache-Control: no-store, private');
 
