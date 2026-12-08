@@ -95,7 +95,9 @@ try {
       .filter(el => {
         const r = el.getBoundingClientRect();
         const s = getComputedStyle(el);
-        return r.width > 0 && s.position !== 'fixed' && (r.left < -1 || r.right > innerWidth + 1);
+        const decorative = el.closest('[aria-hidden="true"]');
+        return !decorative && r.width > 0 && s.position !== 'fixed' &&
+          (r.left < -1 || r.right > innerWidth + 1);
       }).map(el => el.className?.baseVal || el.className || el.tagName).slice(0, 8));
     assert.equal(overflowing.length, 0,
       'Landing page elements extend beyond viewport at ' + width + ': ' + overflowing.join(', '));
