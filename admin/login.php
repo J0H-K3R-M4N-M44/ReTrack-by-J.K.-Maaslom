@@ -1,7 +1,8 @@
 <?php
 require_once __DIR__ . '/../app/auth.php';
-$isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
-startAppSession($isEmbed);
+$isFragment = isset($_GET['fragment']) && $_GET['fragment'] === '1';
+$isEmbed = false; // Legacy standalone layout only; the landing overlay uses a same-origin fragment.
+startAppSession();
 header('Cache-Control: no-store, private');
 
 
@@ -23,6 +24,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 header('Retry-After: 900');
                 $errorMessage = 'Too many sign-in attempts. Please wait 15 minutes.';
             } elseif (loginAccount($email, requestText($_POST, 'password'))) {
+                if ($isFragment) {
+                    header('Content-Type: application/json; charset=UTF-8');
+                    echo json_encode(['ok' => true, 'redirect' => accountHome()], JSON_THROW_ON_ERROR);
+                    exit();
+                }
                 header('Location: ' . accountHome(), true, 303);
                 exit();
             } else {
@@ -36,6 +42,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 $csrf = csrfToken();
+if ($isFragment && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    header('Content-Type: application/json; charset=UTF-8');
+    echo json_encode(['ok' => false, 'message' => $errorMessage !== '' ? $errorMessage : 'Sign-in could not be completed.'], JSON_THROW_ON_ERROR);
+    exit();
+}
+if ($isFragment) {
+    header('Content-Type: text/html; charset=UTF-8');
+    ?>
+    <section class="login-panel" id="login-view" aria-labelledby="login-title">
+        <h2 id="login-title">Staff sign in</h2>
+        <p class="login-help">Use your work email. Your account opens the workspace for your assigned role.</p>
+        <div class="error-box" id="message-area" role="alert" hidden></div>
+        <form id="admin-login-form" action="admin/login.php?fragment=1" method="POST" autocomplete="on">
+            <input type="hidden" name="csrf_token" value="<?= h($csrf) ?>">
+            <label class="field-label" for="email">Work email</label>
+            <div class="input-wrap"><i class="fa-regular fa-user" aria-hidden="true"></i><input type="email" id="email" name="email" placeholder="name@company.com" autocomplete="username" required></div>
+            <label class="field-label" for="password">Password</label>
+            <div class="input-wrap password-input-wrap"><i class="fa-solid fa-lock" aria-hidden="true"></i><input type="password" id="password" name="password" placeholder="Password" autocomplete="current-password" required><button type="button" class="password-toggle" id="show-password" aria-label="Show password" aria-controls="password" aria-pressed="false" hidden><i class="fa-regular fa-eye" aria-hidden="true"></i></button></div>
+            <div class="password-options"><span id="caps-lock" role="status" hidden>Caps Lock is on</span></div>
+            <div class="meta-row login-links"><a href="admin/forgot_password.php">Forgot password?</a></div>
+            <button type="submit" class="login-btn">Sign in</button>
+        </form>
+        <p class="staff-form-security"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Protected by your staff account and sign-in safeguards.</p>
+    </section>
+    <?php
+    exit();
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
