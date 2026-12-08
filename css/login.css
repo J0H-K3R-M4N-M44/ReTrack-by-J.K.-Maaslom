@@ -535,3 +535,38 @@ body {
   outline: 3px solid #a16207;
   outline-offset: 3px;
 }
+
+
+/* Unified RepairTrack sign-in visual system; authentication markup and behavior stay unchanged. */
+.login-page { display:block; overflow-y:auto; min-height:100vh; color:#17243a; background:#0f1d31; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; }
+.login-page .bg-video { position:fixed; inset:0; width:100%; height:100%; object-fit:cover; filter:brightness(.43) saturate(.72); }
+.login-page .video-overlay { background:linear-gradient(115deg,rgba(9,22,41,.88),rgba(15,39,69,.68) 55%,rgba(18,47,83,.38)); }
+.login-page .login-scene { min-height:100vh; align-items:center; justify-content:flex-end; padding:clamp(20px,6vw,88px); }
+.login-page .login-shell { width:min(470px,100%); margin-left:auto; }
+.login-page .brand-wrap { text-align:left; margin-bottom:20px; }
+.login-page .brand-tag { padding:0; border:0; background:transparent; color:#a9c2ff; font-size:.68rem; letter-spacing:.16em; }
+.login-page .brand-title { color:#fff; font-size:2rem; letter-spacing:-.045em; text-shadow:none; }
+.login-page .login-panel { padding:34px; border:1px solid rgb(255 255 255 / 75%); border-radius:24px; background:#fff; box-shadow:0 30px 90px rgb(0 0 0 / 28%); color:#17243a; backdrop-filter:none; animation:none; }
+.login-page .login-panel::before { display:none; }
+.login-page .login-panel h2 { margin:0 0 8px; color:#17243a; text-align:left; font-size:1.8rem; letter-spacing:-.04em; }
+.login-page .login-help { margin:0 0 24px; color:#64748b; line-height:1.6; }
+.login-page .field-label { color:#334155; font-size:.82rem; font-weight:700; letter-spacing:0; }
+.login-page .input-wrap { min-height:54px; margin-bottom:18px; border:1px solid #dbe3ee; border-radius:12px; background:#f8fafc; box-shadow:none; }
+.login-page .input-wrap:hover,.login-page .input-wrap:focus-within { transform:none; border-color:#2563eb; box-shadow:0 0 0 3px rgb(37 99 235 / 12%); }
+.login-page .input-wrap i { color:#64748b; text-shadow:none; }
+.login-page .input-wrap input { color:#17243a; font-size:1rem; text-shadow:none; }
+.login-page .input-wrap input::placeholder { color:#94a3b8; }
+.login-page .input-wrap:hover input,.login-page .input-wrap:focus-within input { color:#17243a; font-size:1rem; text-shadow:none; }
+.login-page .meta-row { margin:0 0 16px; }
+.login-page .meta-row a,.login-page .login-back-link,.login-page .password-options button { color:#1d4ed8; }
+.login-page .login-btn { min-height:52px; border-radius:999px; background:#2563eb; color:#fff; box-shadow:0 10px 24px rgb(37 99 235 / 20%); }
+.login-page .login-btn:hover { background:#1d4ed8; }
+.login-page .password-toggle { color:#475569; }
+.login-page #caps-lock { color:#b45309; }
+.login-page :is(a,button,input):focus-visible { outline:3px solid #2563eb; outline-offset:3px; }
+@media(max-width:600px) {
+ .login-page .login-scene { justify-content:center; padding:20px; }
+ .login-page .login-shell { margin:0 auto; }
+ .login-page .brand-wrap { text-align:center; }
+ .login-page .login-panel { padding:28px 22px; }
+}
