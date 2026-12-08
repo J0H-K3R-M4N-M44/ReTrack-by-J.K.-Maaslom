@@ -87,7 +87,7 @@ try {
     assert.equal(await page.locator('[name="extra_devices[0][model]"]').inputValue(), 'Second laptop');
     assert.equal(new URL(page.url()).search, '');
     if (javaScriptEnabled) {
-      await page.locator('#rt-page-modal [data-rt-modal-close]').click();
+      await page.locator('#rt-page-modal button[data-rt-modal-close]').click();
       assert.equal(await page.locator('#rt-page-modal').evaluate(element => element.open), false,
         'Intake modal close button must close the dialog.');
       assert.equal(await intakeOpener.evaluate(element => element === document.activeElement), true,
