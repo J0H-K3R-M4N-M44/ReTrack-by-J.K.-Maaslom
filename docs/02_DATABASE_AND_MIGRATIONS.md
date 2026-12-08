@@ -81,7 +81,7 @@ Actual MySQL grants, trigger DEFINER identities, database host/version, backup e
 
 # Database demo and integrity checks
 
-This fixture inserts **990 fictional rows across all 57 tables in the current `database/schema.sql`**. It creates and uses **`repairtrack_demo`**, leaving the existing `repairtrack` database and its accounts untouched. The demo snapshot now includes all 24 operational tables added after the original 33-table fixture; the application schema itself is unchanged.
+This fixture inserts **993 fictional rows across all 58 tables in the current `database/schema.sql`**. It creates and uses **`repairtrack_demo`**, leaving the existing `repairtrack` database and its accounts untouched. The demo snapshot now includes all 24 operational tables added after the original 33-table fixture; the application schema itself is unchanged.
 
 ## Files and import order
 
@@ -90,7 +90,7 @@ This fixture inserts **990 fictional rows across all 57 tables in the current `d
 | `tests/fixtures/demo/create_demo_database.sql` | Creates the empty, separate demo database using a snapshot of the current schema and password-reset table. |
 | `tests/fixtures/demo/seed_demo.sql` | Inserts connected sample records in one transaction. Refuses to seed any nonempty table. |
 | `tests/fixtures/demo/check_demo_integrity.sql` | Read-only table counts and original relationship/business-consistency checks. |
-| `tests/fixtures/demo/check_demo_extended.sql` | Read-only expected counts for all 24 extended tables plus 16 cross-module relationship/state checks. |
+| `tests/fixtures/demo/check_demo_extended.sql` | Read-only expected counts for all 25 newly populated/current-coverage tables plus 17 cross-module relationship/state checks. |
 | `tests/fixtures/demo/test_demo_constraints.sql` | Nine intentionally invalid writes that must be rejected; all row changes are rolled back. |
 | `docs/seed-counts.json` | Expected row counts immediately after a successful seed. |
 | `assets/demo/` | Two clearly marked SVG placeholders referenced by photo and acknowledgment records. |
