@@ -8,7 +8,7 @@ SET @seed_start = DATE_SUB(@seed_now, INTERVAL 14 DAY);
 -- One transaction: either all sample rows are inserted, or none are.
 -- A rerun is deliberately rejected instead of silently overwriting test changes.
 DROP PROCEDURE IF EXISTS seed_repairtrack_demo;
-DELIMITER $$
+DELIMITER //
 CREATE PROCEDURE seed_repairtrack_demo()
 BEGIN
   DECLARE EXIT HANDLER FOR SQLEXCEPTION
@@ -5181,7 +5181,7 @@ BEGIN
      REPEAT('b',64),REPEAT('c',64),'PENDING',@demo_cashier,DATE_ADD(@seed_start,INTERVAL 12 DAY));
 
   COMMIT;
-END$
+END//
 DELIMITER ;
 CALL seed_repairtrack_demo();
 DROP PROCEDURE seed_repairtrack_demo;
