@@ -91,8 +91,12 @@ try {
   await motion.setViewportSize({ width: 390, height: 844 });
   await motion.locator('.menu-toggle').click();
   assert.equal(await motion.locator('.menu-toggle').getAttribute('aria-expanded'), 'true');
+  assert.equal(await motion.locator('.menu-toggle .sr-only').textContent(), 'Close navigation');
   await motion.keyboard.press('Escape');
   assert.equal(await motion.locator('.menu-toggle').getAttribute('aria-expanded'), 'false');
+  assert.equal(await motion.locator('.menu-toggle .sr-only').textContent(), 'Open navigation');
+  await motion.locator('a[href="track.php"]').first().click();
+  assert(await motion.getByText('latest updates recorded by your branch', { exact: false }).isVisible());
   console.log('PASS: homepage FAQ, no-JS mobile navigation and reduced-motion video.');
 } finally {
   await browser.close();
