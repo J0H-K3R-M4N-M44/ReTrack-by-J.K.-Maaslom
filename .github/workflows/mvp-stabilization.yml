@@ -25,6 +25,7 @@ on:
       - 'views/public/tracking.php'
       - 'track.php'
       - 'css/public.css'
+      - 'css/tracking-page.css'
       - 'tests/quotes-browser.mjs'
       - 'tests/public-browser.mjs'
       - 'tests/quotes.php'
