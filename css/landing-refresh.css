@@ -548,7 +548,7 @@ body.landing-body{background:var(--rt-paper);color:var(--rt-ink);font-family:Int
 
 
 /* Keep the closing call-to-action inside the viewport at tablet widths. */
-@media (max-width: 900px) {
+@media (max-width: 1200px) {
   .landing-body .closing-cta {
     box-sizing: border-box;
     width: calc(100vw - 40px);
