@@ -132,7 +132,7 @@ try {
     return {
       heading: document.querySelector('h1')?.innerText.trim() || '',
       dailyRows: document.querySelectorAll('#daily tbody tr').length,
-      chartPoints: document.querySelectorAll('.report-point').length,
+      chartPoints: document.querySelectorAll('.report-point').length,\n      dailyHeaderDisplay: getComputedStyle(document.querySelector('#daily thead')).display,
       surfaces: Object.fromEntries(selectors.map(selector => {
         const element = document.querySelector(selector);
         if (!element) return [selector, null];
