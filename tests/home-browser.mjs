@@ -82,7 +82,7 @@ try {
   await learning.getByLabel('Portal PIN').fill('2468');
   await learning.locator('.practice-form button[type="submit"]').click();
   await learning.locator('.practice-result').waitFor({ state: 'visible' });
-  await learning.locator('.practice-next').click();
+  await learning.locator('.practice-step:not([hidden]) .practice-next').click();
   await learning.locator('.practice-step:not([hidden]) [data-answer="correct"]').click();
   await learning.locator('.practice-step:not([hidden]) .practice-next').click();
   await learning.locator('.practice-step:not([hidden]) .practice-back').click();
