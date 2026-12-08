@@ -152,6 +152,8 @@ try {
   await motion.locator('.hero-actions a[href="track.php"]').click();
   const trackingDialog = motion.locator('dialog.rt-pub-modal[open]');
   await trackingDialog.waitFor({ state: 'visible' });
+  assert.equal(await trackingDialog.getAttribute('aria-labelledby'), 'rt-pub-modal-title',
+    'The tracking dialog must expose its accessible title.');
   await trackingDialog.locator('#tracking-form').waitFor({ state: 'visible' });
   assert.equal(await trackingDialog.locator('#tracking-code').count(), 1,
     'The full tracking credential form must render inside the landing-page modal.');
