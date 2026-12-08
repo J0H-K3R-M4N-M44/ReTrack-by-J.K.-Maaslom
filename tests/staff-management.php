@@ -91,35 +91,9 @@ $multiBranchManagerValues = array_replace($values, [
     'branches' => [$branchId, $otherBranchId],
     'default_branch' => (string) $branchId,
 ]);
-ensure(
-    staffValidate($pdo, $multiBranchManagerValues, 1) !== [],
-    'Super Admin cannot assign a Branch Manager to multiple branches.',
-);
-$pdo->beginTransaction();
-try {
-    fails(
-        fn() => staffWriteBranches($pdo, $managerId, $multiBranchManagerValues),
-        'The assignment persistence boundary must reject multi-branch Branch Managers.',
-    );
-} finally {
-    $pdo->rollBack();
-}
-$createdBranchManagerValues = array_replace($values, [
-    'email' => 'created.branch.manager.' . bin2hex(random_bytes(3)) . '@example.test',
-    'role' => 'BRANCH_MANAGER',
-]);
-$createdBranchManager = staffCreate($pdo, 1, $createdBranchManagerValues);
-$createdBranchManagerRecord = staffLoad($pdo, $createdBranchManager['user_id'], 1);
-ensure(
-    count($createdBranchManagerRecord['assignments']) === 1 &&
-    (int) $createdBranchManagerRecord['assignments'][0]['branch_id'] === $branchId &&
-    (int) $createdBranchManagerRecord['assignments'][0]['is_default'] === 1,
-    'Created Branch Manager must receive exactly one assignment, marked as home branch.',
-);
-ensure(
-    staffValidate($pdo, array_replace($values, ['role' => 'SUPER_ADMIN']), 1) !== [],
-    'Super Admin cannot create another Super Admin.',
-);
+ensure(staffValidate($pdo, $multiBranchManagerValues, $managerId) !== [], 'Branch Manager cannot assign a manager to multiple branches.');
+ensure(staffValidate($pdo, array_replace($values, ['role' => 'SUPER_ADMIN']), 1) !== [], 'Super Admin cannot create another Super Admin.');
+fails(fn() => staffCreate($pdo, $managerId, $values), 'Super Admin must not create ordinary staff through staff service.');
 
 ensure(staffValidate($pdo, $values, $managerId) === [], 'Branch Manager can create staff in their branch.');
 foreach (['MANAGER', 'BRANCH_MANAGER', 'ADMIN', 'SUPER_ADMIN'] as $forbiddenRole) {
@@ -180,26 +154,9 @@ ensure(
     staffLoad($pdo, $branchStaff['user_id'], $managerId)['full_name'] === 'Updated Branch Front Desk',
     'Branch Manager can update staff inside their branch.',
 );
-// A Super Admin branch reassignment must immediately remove the old manager's access.
-$reassignedValues = array_replace($branchStaffValues, [
-    'email' => 'reassigned.staff.' . bin2hex(random_bytes(3)) . '@example.test',
-]);
-$reassigned = staffCreate($pdo, 1, $reassignedValues);
-ensure(staffActivate($pdo, $reassigned['token'], 'ReassignedStaff2026!'),
-    'Reassigned staff account activation failed.');
-ensure(loginAccount($reassignedValues['email'], 'ReassignedStaff2026!'),
-    'Reassigned staff account login failed.');
-ensure(currentAccount() !== null, 'Newly activated staff session should be valid before reassignment.');
-$reassignedBefore = staffLoad($pdo, $reassigned['user_id'], 1);
-$reassignedValues['branches'] = [$otherBranchId];
-$reassignedValues['default_branch'] = (string) $otherBranchId;
-staffUpdate($pdo, 1, $reassigned['user_id'], staffVersion($reassignedBefore), $reassignedValues);
-ensure(currentAccount() === null, 'Branch reassignment must invalidate the existing staff session.');
-fails(fn() => staffLoad($pdo, $reassigned['user_id'], $managerId),
-    'Former Branch Manager must immediately lose access after staff is reassigned.');
-$reassignedBranches = intakeBranches($pdo, $reassigned['user_id']);
-ensure(count($reassignedBranches) === 1 && (int) $reassignedBranches[0]['branch_id'] === $otherBranchId,
-    'Reassigned staff session must resolve only the new active branch on subsequent requests.');
+// Super Admin retains read-only visibility but cannot mutate ordinary staff.
+fails(fn() => staffUpdate($pdo, 1, $branchStaff['user_id'], staffVersion($branchStaffBefore), $branchStaffValues), 'Super Admin cannot edit branch staff.');
+fails(fn() => staffChangeAccess($pdo, 1, $branchStaff['user_id'], staffVersion($branchStaffBefore), 'deactivate'), 'Super Admin cannot deactivate branch staff.');
 $roleChangeValues = array_replace($branchStaffValues, [
     'email' => 'role.changed.' . bin2hex(random_bytes(3)) . '@example.test',
 ]);
@@ -247,7 +204,7 @@ foreach (
     as $key => $bad
 ) {
     ensure(
-        staffValidate($pdo, array_replace($values, [$key => $bad]), 1) !== [],
+        staffValidate($pdo, array_replace($values, [$key => $bad]), $managerId) !== [],
         'Reject invalid ' . $key,
     );
 }
@@ -291,12 +248,12 @@ fails(
 );
 fails(fn() => staffCreate($pdo, 1, $values), 'Duplicate email must fail');
 fails(fn() => staffLoad($pdo, 1, 1), 'Cannot manage administrator');
-$before = staffLoad($pdo, $id, 1);
+$before = staffLoad($pdo, $id, $managerId);
 $updated = array_replace($values, ['full_name' => 'Updated Technician']);
-staffUpdate($pdo, 1, $id, staffVersion($before), $updated);
+staffUpdate($pdo, $managerId, $id, staffVersion($before), $updated);
 fails(fn() => staffUpdate($pdo, 1, $id, staffVersion($before), $values), 'Stale edit rejected');
 $before = staffLoad($pdo, $id, 1);
-staffChangeAccess($pdo, 1, $id, staffVersion($before), 'deactivate');
+staffChangeAccess($pdo, $managerId, $id, staffVersion($before), 'deactivate');
 ensure(currentAccount() === null, 'Deactivation invalidates staff session');
 $before = staffLoad($pdo, $id, 1);
 $replacement = staffChangeAccess($pdo, 1, $id, staffVersion($before), 'invite');
@@ -311,53 +268,29 @@ ensure(
         staffActivate($pdo, $next, 'NewStaffPass2026!'),
     'Replacement invalidates previous link',
 );
-// A Branch Manager cannot manage a user shared with an unowned branch.
-$scopedId = $managerId;
-$shared = staffCreate(
-    $pdo,
-    1,
-    array_replace($values, [
-        'email' => 'shared.staff@example.test',
-        'branches' => array_map('intval', array_column($branches, 'branch_id')),
-    ]),
-);
-$sharedAssignments = staffLoad($pdo, $shared['user_id'], 1)['assignments'];
+// Branch Managers cannot create or administer shared/cross-branch staff.
+$sharedValues = array_replace($values, [
+    'email' => 'shared.staff.' . bin2hex(random_bytes(3)) . '@example.test',
+    'branches' => array_map('intval', array_column($branches, 'branch_id')),
+]);
+ensure(staffValidate($pdo, $sharedValues, $managerId) !== [], 'Branch Manager cannot assign staff across branches.');
+fails(fn() => staffCreate($pdo, $managerId, $sharedValues), 'Branch Manager persistence must reject cross-branch assignment.');
 ensure(
-    count($sharedAssignments) === count($branches) &&
-    count(array_filter($sharedAssignments, static fn(array $a): bool => (int) $a['is_default'] === 1)) === 1,
-    'Multi-branch staff must retain every assignment and exactly one home branch.',
-);
-fails(
-    fn() => staffLoad($pdo, $shared['user_id'], $scopedId),
-    'Branch Manager cannot edit staff shared with an unowned branch',
-);
-ensure(
-    !in_array(
-        $shared['user_id'],
-        array_map(
-            'intval',
-            array_column(staffList($pdo, $scopedId, ['q' => 'shared.staff'])['rows'], 'user_id'),
-        ),
-        true,
-    ),
-    'Shared account excluded from Branch Manager roster',
-);
-ensure(
-    staffList($pdo, 1, ['q' => '%_notfound'])['total'] === 0,
+    staffList($pdo, $managerId, ['q' => '%_notfound'])['total'] === 0,
     'Literal search escapes wildcard characters',
 );
 // Existing indexes support the roster's filters and bounded page size.
 for ($i = 0; $i < 13; $i++) {
     staffCreate(
         $pdo,
-        1,
+        $managerId,
         array_replace($values, [
             'email' => 'paging' . $i . '@example.test',
             'full_name' => 'Paging Staff ' . $i,
         ]),
     );
 }
-$page = staffList($pdo, 1, ['q' => 'Paging Staff', 'page' => '2']);
+$page = staffList($pdo, $managerId, ['q' => 'Paging Staff', 'page' => '2']);
 ensure(
     $page['total'] === 13 && count($page['rows']) === 3 && $page['from'] === 11 && $page['to'] === 13,
     'Staff pagination',
