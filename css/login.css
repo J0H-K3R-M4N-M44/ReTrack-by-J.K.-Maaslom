@@ -537,71 +537,223 @@ body {
 }
 
 
-/* Unified RepairTrack sign-in visual system; authentication markup and behavior stay unchanged. */
-.login-page { display:block; overflow-y:auto; min-height:100vh; color:#17243a; background:#0f1d31; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; }
-.login-page .bg-video { position:fixed; inset:0; width:100%; height:100%; object-fit:cover; filter:brightness(.43) saturate(.72); }
-.login-page .video-overlay { background:linear-gradient(115deg,rgba(9,22,41,.88),rgba(15,39,69,.68) 55%,rgba(18,47,83,.38)); }
-.login-page .login-scene { min-height:100vh; align-items:center; justify-content:flex-end; padding:clamp(20px,6vw,88px); }
-.login-page .login-shell { width:min(470px,100%); margin-left:auto; }
-.login-page .brand-wrap { text-align:left; margin-bottom:20px; }
-.login-page .brand-tag { padding:0; border:0; background:transparent; color:#a9c2ff; font-size:.68rem; letter-spacing:.16em; }
-.login-page .brand-title { color:#fff; font-size:2rem; letter-spacing:-.045em; text-shadow:none; }
-.login-page .login-panel { padding:34px; border:1px solid rgb(255 255 255 / 75%); border-radius:24px; background:#fff; box-shadow:0 30px 90px rgb(0 0 0 / 28%); color:#17243a; backdrop-filter:none; animation:none; }
-.login-page .login-panel::before { display:none; }
-.login-page .login-panel h2 { margin:0 0 8px; color:#17243a; text-align:left; font-size:1.8rem; letter-spacing:-.04em; }
-.login-page .login-help { margin:0 0 24px; color:#64748b; line-height:1.6; }
-.login-page .field-label { color:#334155; font-size:.82rem; font-weight:700; letter-spacing:0; }
-.login-page .input-wrap { min-height:54px; margin-bottom:18px; border:1px solid #dbe3ee; border-radius:12px; background:#f8fafc; box-shadow:none; }
-.login-page .input-wrap:hover,.login-page .input-wrap:focus-within { transform:none; border-color:#2563eb; box-shadow:0 0 0 3px rgb(37 99 235 / 12%); }
-.login-page .input-wrap i { color:#64748b; text-shadow:none; }
-.login-page .input-wrap input { color:#17243a; font-size:1rem; text-shadow:none; }
-.login-page .input-wrap input::placeholder { color:#94a3b8; }
-.login-page .input-wrap:hover input,.login-page .input-wrap:focus-within input { color:#17243a; font-size:1rem; text-shadow:none; }
-.login-page .meta-row { margin:0 0 16px; }
-.login-page .meta-row a,.login-page .login-back-link,.login-page .password-options button { color:#1d4ed8; }
-.login-page .login-btn { min-height:52px; border-radius:999px; background:#2563eb; color:#fff; box-shadow:0 10px 24px rgb(37 99 235 / 20%); }
-.login-page .login-btn:hover { background:#1d4ed8; }
-.login-page .password-toggle { color:#475569; }
-.login-page #caps-lock { color:#b45309; }
-.login-page :is(a,button,input):focus-visible { outline:3px solid #2563eb; outline-offset:3px; }
-@media(max-width:600px) {
- .login-page .login-scene { justify-content:center; padding:20px; }
- .login-page .login-shell { margin:0 auto; }
- .login-page .brand-wrap { text-align:center; }
- .login-page .login-panel { padding:28px 22px; }
-}
 
-/* Standalone staff sign-in refresh. The same form is also embedded in the landing dialog. */
-body.login-page{min-height:100svh;display:grid;place-items:center;overflow-x:hidden;overflow-y:auto;padding:32px 18px;background:#0d1b2d;color:#17243a;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-.login-page .bg-video{filter:saturate(.72) contrast(1.04) brightness(.48);object-position:center}
-.login-page .video-overlay{background:linear-gradient(105deg,rgba(7,17,31,.88),rgba(12,29,51,.68) 55%,rgba(13,27,45,.78))}
-.login-page .login-scene{width:min(1060px,100%);padding:clamp(12px,3vw,32px)}
-.login-page .login-shell{display:grid;grid-template-columns:minmax(0,.85fr) minmax(360px,1fr);align-items:center;gap:clamp(30px,6vw,78px);width:100%;margin:auto}
-.login-page .brand-wrap{margin:0;text-align:left}
-.login-page .brand-tag{padding:8px 13px;border:1px solid rgba(160,194,245,.35);background:rgba(80,130,205,.13);color:#b8d2ff;font-size:.68rem;font-weight:800;letter-spacing:.14em}
-.login-page .brand-title{max-width:480px;color:#fff;font-size:clamp(2.8rem,6vw,5.2rem);font-weight:850;letter-spacing:-.065em;text-shadow:none}
-.login-page .brand-wrap:after{display:block;max-width:390px;margin-top:22px;color:#c0ccdc;font-size:1.03rem;line-height:1.75;content:"A focused workspace for repair teams. Sign in to continue to the tools and records assigned to your role."}
-.login-page .login-content{overflow:visible}
-.login-page .login-panel{width:100%;max-width:480px;padding:clamp(26px,4vw,42px);border:1px solid #e2e9f2;border-radius:26px;background:#fff;color:#17243a;box-shadow:0 30px 90px rgba(0,0,0,.3);backdrop-filter:none}
-.login-page .login-panel:before{display:none}
-.login-page .login-panel h2{margin:0 0 8px;color:#17243a;text-align:left;font-size:2rem;font-weight:800;letter-spacing:-.05em}
-.login-page .login-help{margin:0 0 24px;color:#64748b;line-height:1.6}
-.login-page .error-box{margin:0 0 18px;padding:12px 14px;border:1px solid #fecaca;border-radius:12px;background:#fff1f2;color:#9f1239}
-.login-page .field-label{margin:0 0 7px;color:#34445a;font-size:.82rem;font-weight:750;letter-spacing:0}
-.login-page .input-wrap{min-height:54px;margin:0 0 18px;padding:0 14px;border:1px solid #dbe4ef;border-radius:13px;background:#f7f9fc;box-shadow:none;transform:none}
-.login-page .input-wrap:hover,.login-page .input-wrap:focus-within{transform:none;border-color:#3475df;box-shadow:0 0 0 4px rgba(52,117,223,.12)}
-.login-page .input-wrap i{color:#718198;text-shadow:none}
-.login-page .input-wrap:hover i,.login-page .input-wrap:focus-within i{color:#2864cf;text-shadow:none}
-.login-page .input-wrap input,.login-page .input-wrap:hover input,.login-page .input-wrap:focus-within input{color:#17243a;font-size:1rem;text-shadow:none}
-.login-page .input-wrap input::placeholder{color:#97a4b5}
-.login-page .input-wrap:hover input::placeholder,.login-page .input-wrap:focus-within input::placeholder{opacity:1}
-.login-page .password-toggle{border:0;background:transparent;color:#53657d;cursor:pointer}
-.login-page .meta-row{margin:0 0 16px;color:#64748b;font-size:.82rem}
-.login-page .meta-row a{color:#245bbd}
-.login-page .login-links{gap:8px 16px}
-.login-page .login-links a{min-height:40px}
-.login-page .login-btn{min-height:54px;margin-top:4px;border:0;border-radius:999px;background:#2864cf;color:#fff;font-weight:800;box-shadow:0 10px 24px rgba(40,100,207,.2)}
-.login-page .login-btn:hover{transform:translateY(-1px);background:#1747a6;box-shadow:0 14px 28px rgba(40,100,207,.25)}
-.login-page :is(a,button,input):focus-visible{outline:3px solid #3475df;outline-offset:3px}
-@media(max-width:760px){body.login-page{padding:18px 12px}.login-page .login-shell{grid-template-columns:1fr;gap:22px;max-width:500px}.login-page .brand-wrap{text-align:center}.login-page .brand-title{font-size:2.5rem}.login-page .brand-wrap:after{max-width:440px;margin:12px auto 0;font-size:.9rem}.login-page .brand-tag{margin-bottom:8px}.login-page .login-panel{padding:26px 22px;border-radius:22px}}
-@media(prefers-reduced-motion:reduce){.login-page *{transition:none!important}}
+/* Final RepairTrack staff sign-in system. Authentication styles/behavior remain separate. */
+body.login-page {
+  display: grid;
+  min-height: 100svh;
+  padding: 28px 18px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  place-items: center;
+  background: #0d1b2d;
+  color: #17243a;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.login-page .bg-video {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  filter: saturate(.72) contrast(1.04) brightness(.46);
+}
+.login-page .video-overlay {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(108deg, rgba(7,17,31,.9), rgba(12,29,51,.72) 56%, rgba(13,27,45,.64));
+}
+.login-page .login-scene {
+  position: relative;
+  z-index: 1;
+  width: min(1060px, 100%);
+  min-height: 0;
+  padding: clamp(12px, 3vw, 32px);
+}
+.login-page .login-shell {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(360px, 1fr);
+  align-items: center;
+  gap: clamp(30px, 6vw, 78px);
+  width: 100%;
+  margin: auto;
+}
+.login-page .brand-wrap {
+  margin: 0;
+  text-align: left;
+}
+.login-page .brand-tag {
+  display: inline-flex;
+  padding: 8px 13px;
+  border: 1px solid rgba(160,194,245,.35);
+  border-radius: 999px;
+  background: rgba(80,130,205,.13);
+  color: #b8d2ff;
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.login-page .brand-title {
+  max-width: 480px;
+  margin: 18px 0 0;
+  color: #fff;
+  font-size: clamp(2.8rem, 6vw, 5.2rem);
+  font-weight: 850;
+  letter-spacing: -.065em;
+  line-height: 1;
+  text-shadow: none;
+}
+.login-page .brand-wrap::after {
+  display: block;
+  max-width: 390px;
+  margin-top: 22px;
+  color: #c0ccdc;
+  font-size: 1.03rem;
+  line-height: 1.75;
+  content: "A focused workspace for repair teams. Sign in to continue to the tools and records assigned to your role.";
+}
+.login-page .login-content { overflow: visible; }
+.login-page .login-panel {
+  width: 100%;
+  max-width: 480px;
+  padding: clamp(26px, 4vw, 42px);
+  border: 1px solid #e2e9f2;
+  border-radius: 26px;
+  background: #fff;
+  color: #17243a;
+  box-shadow: 0 30px 90px rgba(0,0,0,.3);
+  backdrop-filter: none;
+  animation: none;
+}
+.login-page .login-panel::before { display: none; }
+.login-page .login-panel h2 {
+  margin: 0 0 8px;
+  color: #17243a;
+  text-align: left;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -.05em;
+}
+.login-page .login-help {
+  margin: 0 0 24px;
+  color: #64748b;
+  line-height: 1.6;
+}
+.login-page .error-box {
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  background: #fff1f2;
+  color: #9f1239;
+}
+.login-page .field-label {
+  margin: 0 0 7px;
+  color: #34445a;
+  font-size: .82rem;
+  font-weight: 750;
+  letter-spacing: 0;
+}
+.login-page .input-wrap {
+  min-height: 54px;
+  margin: 0 0 18px;
+  padding: 0 14px;
+  border: 1px solid #dbe4ef;
+  border-radius: 13px;
+  background: #f7f9fc;
+  box-shadow: none;
+  transform: none;
+}
+.login-page .input-wrap:hover,
+.login-page .input-wrap:focus-within {
+  transform: none;
+  border-color: #3475df;
+  box-shadow: 0 0 0 4px rgba(52,117,223,.12);
+}
+.login-page .input-wrap i { color: #718198; text-shadow: none; }
+.login-page .input-wrap:hover i,
+.login-page .input-wrap:focus-within i { color: #2864cf; text-shadow: none; }
+.login-page .input-wrap input,
+.login-page .input-wrap:hover input,
+.login-page .input-wrap:focus-within input {
+  min-width: 0;
+  color: #17243a;
+  font-size: 1rem;
+  text-shadow: none;
+}
+.login-page .input-wrap input::placeholder { color: #97a4b5; }
+.login-page .password-input-wrap { padding-right: 8px; }
+.login-page .password-toggle {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  width: 42px;
+  min-width: 42px;
+  min-height: 42px;
+  flex: 0 0 42px;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #53657d;
+  cursor: pointer;
+}
+.login-page .password-toggle:hover { background: #edf3fc; color: #245bbd; }
+.login-page .password-toggle[hidden] { display: none; }
+.login-page .meta-row {
+  margin: 0 0 16px;
+  color: #64748b;
+  font-size: .82rem;
+}
+.login-page .meta-row a,
+.login-page .login-back-link,
+.login-page .password-options button { color: #245bbd; }
+.login-page .login-links { gap: 8px 16px; }
+.login-page .login-links a { min-height: 40px; }
+.login-page .password-options { min-height: 0; margin: -10px 0 12px; }
+.login-page .login-btn {
+  min-height: 54px;
+  margin-top: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: #2864cf;
+  color: #fff;
+  font-weight: 800;
+  box-shadow: 0 10px 24px rgba(40,100,207,.2);
+}
+.login-page .login-btn:hover {
+  transform: translateY(-1px);
+  background: #1747a6;
+  box-shadow: 0 14px 28px rgba(40,100,207,.25);
+}
+.login-page #caps-lock { color: #a45a0a; font-weight: 650; }
+.login-page :is(a, button, input):focus-visible { outline: 3px solid #3475df; outline-offset: 3px; }
+@media (max-width: 760px) {
+  body.login-page { padding: 18px 12px; }
+  .login-page .login-shell {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    max-width: 500px;
+  }
+  .login-page .brand-wrap { text-align: center; }
+  .login-page .brand-title { font-size: 2.5rem; }
+  .login-page .brand-wrap::after {
+    max-width: 440px;
+    margin: 12px auto 0;
+    font-size: .9rem;
+  }
+  .login-page .brand-tag { margin-bottom: 8px; }
+  .login-page .login-panel { padding: 26px 22px; border-radius: 22px; }
+}
+@media (max-width: 380px) {
+  .login-page .login-panel { padding: 24px 18px; }
+  .login-page .login-links { align-items: flex-start; flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-page *, .login-page *::before, .login-page *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
