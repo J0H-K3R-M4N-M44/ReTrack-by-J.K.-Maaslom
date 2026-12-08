@@ -99,7 +99,9 @@
   }
   async function loadTrackingContent(url = 'track.php?modal=1', options = {}) {
     if (trackingBusy) return;
-    trackingBusy = true; pubBody.setAttribute('aria-busy', 'true');
+    trackingBusy = true;
+    window.RepairTrackPublicMaps?.destroy?.();
+    pubBody.setAttribute('aria-busy', 'true');
     if (!options.keepContent) {
       const loading = document.createElement('p'); loading.className = 'rt-tracking-loading';
       loading.setAttribute('role', 'status'); loading.textContent = 'Loading your private repair information…';
@@ -202,6 +204,7 @@
   });
   pubModal.addEventListener('close', () => {
     document.body.style.overflow=bodyOverflowBeforeModal;
+    window.dispatchEvent(new Event('repairtrack:modal-close'));
     window.RepairTrackPublicMaps?.destroy?.();
     pubModal.classList.remove('rt-tracking-dialog');
   });
