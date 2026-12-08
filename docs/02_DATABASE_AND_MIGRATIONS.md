@@ -91,7 +91,7 @@ This fixture inserts **994 fictional rows across all 58 tables in the current `d
 | `tests/fixtures/demo/seed_demo.sql` | Inserts connected sample records in one transaction. Refuses to seed any nonempty table. |
 | `tests/fixtures/demo/check_demo_integrity.sql` | Read-only table counts and original relationship/business-consistency checks. |
 | `tests/fixtures/demo/check_demo_extended.sql` | Read-only expected counts for all 25 newly populated/current-coverage tables plus 17 cross-module relationship/state checks. |
-| `tests/fixtures/demo/test_demo_constraints.sql` | Nine intentionally invalid writes that must be rejected; all row changes are rolled back. |
+| `tests/fixtures/demo/test_demo_constraints.sql` | Twenty intentionally invalid writes that must be rejected; all row changes are rolled back. |
 | `docs/seed-counts.json` | Expected row counts immediately after a successful seed. |
 | `assets/demo/` | Two clearly marked SVG placeholders referenced by photo and acknowledgment records. |
 
@@ -165,7 +165,7 @@ Foreign keys check that referenced rows exist. UNIQUE constraints reject duplica
 
 Some cross-table rules are **not enforced by the schema itself**. For example, a quote header can be changed without updating its line totals. The read-only report detects this mismatch, but the application must prevent it using validation and transactions. Other checks compare stock ledgers, bill totals, customer/device ownership, status chains, custody locations, transfer routes and simulated notification settings.
 
-The negative tests cover duplicate branch codes, orphan contacts, negative stock, zero quote quantities, incomplete issued tickets, same-branch transfers, accepted acknowledgments without signatures, invalid roles and missing required names. They verify these rejection cases; they do not prove that every possible invalid database state is blocked.
+The 20 negative tests cover duplicate branch/payment keys, orphan contacts, negative stock, zero quote/reservation/payment quantities, incomplete issued tickets, same-branch transfers, unsigned acknowledgments, invalid roles, missing required names, invalid part requests, stocktake states, quarantine release, failed-delivery cash, bill-exception amounts and zero acquisition costs. They verify these rejection cases; they do not prove that every possible invalid database state is blocked.
 
 ## Repeat imports and rollback
 
