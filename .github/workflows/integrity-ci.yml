@@ -53,6 +53,39 @@ jobs:
           php -l tests/demo-seeder-contract.php
           php tests/demo-seeder-contract.php
 
+  demo-seeder-regression:
+    name: Automated isolated demo database seeder
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      MYSQL_PWD: root
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure disposable setup credentials
+        run: |
+          set -euo pipefail
+          sudo systemctl start mysql
+          cat > config/config.php <<'PHP'
+          <?php
+          return [
+              'host' => '127.0.0.1',
+              'database' => 'repairtrack_demo',
+              'username' => 'root',
+              'password' => getenv('MYSQL_PWD'),
+              'migration_username' => 'root',
+              'migration_password' => getenv('MYSQL_PWD'),
+              'setup_username' => 'root',
+              'setup_password' => getenv('MYSQL_PWD'),
+          ];
+          PHP
+      - name: Run the PHP seeder end to end
+        run: |
+          set -euo pipefail
+          php -l tools/seed_demo.php
+          php -l tests/demo-seeder-contract.php
+          php tests/demo-seeder-contract.php
+          php tools/seed.php
+
   fresh-schema-regression:
     name: Fresh schema, constraints, rollback and audit triggers
     runs-on: ubuntu-24.04
