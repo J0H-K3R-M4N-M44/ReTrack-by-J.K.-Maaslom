@@ -116,6 +116,7 @@
       const page = parsed.querySelector('#main.public-page');
       if (!page) throw new Error('The tracking service returned an unexpected response.');
       const content = page.cloneNode(true);
+      content.id = 'rt-tracking-main';
       content.querySelectorAll('a[href="index.php"], a[href="../index.php"]').forEach((el) => el.remove());
       content.querySelectorAll('form').forEach((form) => {
         form.action = trackingUrl(form.getAttribute('action') || 'track.php');
