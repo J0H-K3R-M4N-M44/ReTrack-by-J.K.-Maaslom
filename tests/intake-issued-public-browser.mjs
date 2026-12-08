@@ -56,7 +56,7 @@ try {
   await page.locator('#tracking-code').fill(privateCode);
   await page.locator('#portal-pin').fill(fixture.pin);
   await page.getByRole('button', { name: 'View repair', exact: true }).click();
-  await page.getByRole('heading', { name: 'Your repair update' }).waitFor();
+  await page.getByRole('heading', { name: 'Your repair, clearly recorded.' }).waitFor();
   assert((await page.locator('body').innerText()).toUpperCase().includes('RECEIVED'),
     'Customer tracking did not show the newly issued ticket');
   assert.equal((await page.locator('.public-toolbar strong').innerText()).trim(), receiptCode,
