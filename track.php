@@ -20,8 +20,7 @@ try {
             $error = 'This form expired. Please enter your tracking code again.';
         } elseif (($action = requestText($_POST, 'action')) === 'close') {
             unset($_SESSION['public_tracking']);
-            header('Location: track.php', true, 303);
-            exit();
+            if (!$modalRequest) { header('Location: track.php', true, 303); exit(); }
         } elseif (in_array($action, ['approve_quote', 'decline_quote'], true)) {
             $access = $_SESSION['public_tracking'] ?? null;
             if (!is_array($access) || (int) ($access['expires'] ?? 0) <= time()) {
@@ -48,8 +47,8 @@ try {
                     $_SESSION['public_tracking_notice'] = $decision === 'APPROVED'
                         ? 'Your approval was saved for this estimate. The branch can arrange the next repair step.'
                         : 'Your decline was saved for this estimate. Contact the branch to discuss next steps.';
-                    header('Location: track.php', true, 303);
-                    exit();
+                    if ($modalRequest) { $notice = (string) ($_SESSION['public_tracking_notice'] ?? ''); unset($_SESSION['public_tracking_notice']); }
+                    else { header('Location: track.php', true, 303); exit(); }
                 } catch (DomainException $problem) {
                     $error = $problem->getMessage();
                 }
@@ -127,8 +126,7 @@ try {
                             $_SESSION['public_tracking_notice'] = 'Your request was withdrawn. This did not cancel the repair ticket.';
                         }
                     }
-                    header('Location: track.php', true, 303);
-                    exit();
+                    if (!$modalRequest) { header('Location: track.php', true, 303); exit(); }
                 } catch (DomainException $problem) {
                     $error = $problem->getMessage();
                     $repair = publicRepair(
@@ -136,6 +134,11 @@ try {
                         (string) $access['token'],
                         (string) ($access['pin'] ?? ''),
                     );
+                }
+                if ($modalRequest && $error === '') {
+                    $notice = (string) ($_SESSION['public_tracking_notice'] ?? '');
+                    unset($_SESSION['public_tracking_notice']);
+                    $repair = publicRepair(getPDO(), (string) $access['token'], (string) ($access['pin'] ?? ''));
                 }
                 }
             }
@@ -165,8 +168,7 @@ try {
                         'pin' => $pin,
                         'expires' => time() + 1800,
                     ];
-                    header('Location: track.php', true, 303);
-                    exit();
+                    if (!$modalRequest) { header('Location: track.php', true, 303); exit(); }
                 }
                 $error =
                     'Tracking access could not be verified. Check your code and PIN or ask the branch for a new one.';
