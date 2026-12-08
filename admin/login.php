@@ -1,7 +1,6 @@
 <?php
 require_once __DIR__ . '/../app/auth.php';
 $isFragment = isset($_GET['fragment']) && $_GET['fragment'] === '1';
-$isEmbed = false; // Legacy standalone layout only; the landing overlay uses a same-origin fragment.
 startAppSession();
 header('Cache-Control: no-store, private');
 
@@ -87,15 +86,13 @@ if ($isFragment) {
     <link rel="stylesheet" href="../css/login.css">
     <link rel="stylesheet" href="../css/alerts.css">
 </head>
-<body class="page-fade login-page<?= $isEmbed ? ' login-embedded' : '' ?>">
-    <?php if (!$isEmbed): ?>
+<body class="page-fade login-page">
     <img class="bg-video" src="../assets/login-bg.jpg" alt="" aria-hidden="true" onerror="this.onerror=null;this.src='../assets/hero-workshop.jpg';">
     <div class="video-overlay"></div>
-    <?php endif; ?>
 
     <div class="login-scene">
         <div class="login-shell">
-            <div class="brand-wrap"<?= $isEmbed ? ' hidden' : '' ?>>
+            <div class="brand-wrap">
                 <div class="brand-tag">RepairTrack staff access</div>
                 <h1 class="brand-title">RepairTrack</h1>
             </div>
@@ -129,10 +126,8 @@ if ($isFragment) {
 
                         <div class="password-options"><span id="caps-lock" role="status" hidden>Caps Lock is on</span></div>
                         <div class="meta-row login-links">
-                            <?php if (!$isEmbed): ?>
                             <a class="login-back-link" href="../index.php"><span aria-hidden="true">&larr;</span> Back to home</a>
-                            <?php endif; ?>
-                            <a href="forgot_password.php"<?= $isEmbed ? ' target="_top"' : '' ?>>Forgot Password?</a>
+                            <a href="forgot_password.php">Forgot Password?</a>
                         </div>
 
                         <button type="submit" class="login-btn">Login</button>
