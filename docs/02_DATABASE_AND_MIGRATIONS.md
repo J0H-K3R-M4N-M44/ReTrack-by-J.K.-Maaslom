@@ -81,7 +81,7 @@ Actual MySQL grants, trigger DEFINER identities, database host/version, backup e
 
 # Database demo and integrity checks
 
-This fixture inserts **963 fictional rows into all 33 existing tables**: the 32-table schema plus `password_reset_tokens`. It creates and uses **`repairtrack_demo`**, leaving the existing `repairtrack` database and its accounts untouched. No tables or columns have been added to the application schema.
+This fixture inserts **990 fictional rows across all 57 tables in the current `database/schema.sql`**. It creates and uses **`repairtrack_demo`**, leaving the existing `repairtrack` database and its accounts untouched. The demo snapshot now includes all 24 operational tables added after the original 33-table fixture; the application schema itself is unchanged.
 
 ## Files and import order
 
@@ -89,12 +89,13 @@ This fixture inserts **963 fictional rows into all 33 existing tables**: the 32-
 | --- | --- |
 | `tests/fixtures/demo/create_demo_database.sql` | Creates the empty, separate demo database using a snapshot of the current schema and password-reset table. |
 | `tests/fixtures/demo/seed_demo.sql` | Inserts connected sample records in one transaction. Refuses to seed any nonempty table. |
-| `tests/fixtures/demo/check_demo_integrity.sql` | Read-only table counts and 141 relationship/business-consistency checks. |
+| `tests/fixtures/demo/check_demo_integrity.sql` | Read-only table counts and original relationship/business-consistency checks. |
+| `tests/fixtures/demo/check_demo_extended.sql` | Read-only expected counts for all 24 extended tables plus 16 cross-module relationship/state checks. |
 | `tests/fixtures/demo/test_demo_constraints.sql` | Nine intentionally invalid writes that must be rejected; all row changes are rolled back. |
 | `docs/seed-counts.json` | Expected row counts immediately after a successful seed. |
 | `assets/demo/` | Two clearly marked SVG placeholders referenced by photo and acknowledgment records. |
 
-The schema snapshot excludes the source schema's three minimal demo-branch inserts so the seed can check for empty tables. Refresh it when `database/schema.sql` or `database/migrations/password_reset.sql` changes. The seed matches the current broad schema, not the proposed smaller rebuild.
+The schema snapshot excludes the source schema's minimal demo-branch inserts so the seed can check for empty tables. The extended snapshot is synchronized to the current `database/schema.sql`, including QA, part requests, bill corrections, staff activity reads, stock reservations/quarantine/counting/loss valuation, customer conversations, delivery/remittance, courier locations and bill exception approvals. Refresh it whenever `database/schema.sql` changes. The seed refuses non-empty core tables and inserts synthetic rows in a transaction.
 
 ## Run with XAMPP and Git Bash
 
@@ -116,12 +117,13 @@ Enter your local MySQL password. If your local root account has no password, pre
 SOURCE C:/xampp/htdocs/qwert/tests/fixtures/demo/create_demo_database.sql;
 SOURCE C:/xampp/htdocs/qwert/tests/fixtures/demo/seed_demo.sql;
 SOURCE C:/xampp/htdocs/qwert/tests/fixtures/demo/check_demo_integrity.sql;
+SOURCE C:/xampp/htdocs/qwert/tests/fixtures/demo/check_demo_extended.sql;
 SOURCE C:/xampp/htdocs/qwert/tests/fixtures/demo/test_demo_constraints.sql;
 ```
 
 Run each command separately. Stop if a file reports an error. Do not use a client's `--force` option to ignore errors. The client account needs permission to create the demo database, tables and stored procedures. MySQL Workbench can also open and execute these SQL files in the same order.
 
-The read-only report should show the expected counts and **141 PASS results with zero violations** immediately after seeding. Each constraint test should report PASS and the expected error number; the intentional errors are handled inside the test procedure.
+Both read-only reports should show the expected initial row counts and zero relationship violations immediately after seeding. The extended report verifies every newly added operational table and cross-module links. Each constraint test should report PASS and the expected error number; the intentional errors are handled inside the test procedure.
 
 ## View the data in the PHP application
 
