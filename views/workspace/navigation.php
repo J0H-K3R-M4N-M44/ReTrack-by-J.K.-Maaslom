@@ -78,6 +78,8 @@ if (rtRoleHasCapability($rtWorkspaceRole, 'locations.manage') ||
     $rtNavigation['parts-transfers'] = ['Parts transfers', 'parts_transfers.php', 'parts'];
     $rtNavigation['stocktaking'] = ['Monthly stocktaking', 'stocktaking.php', 'stocktaking'];
     $rtNavigation['acquisition-costs'] = ['Supplier acquisition costs', 'acquisition_costs.php', 'costs'];
+}
+if (rtRoleHasCapability($rtWorkspaceRole, 'platform.audit.view')) {
     $rtNavigation['mail-outbox'] = ['Email outbox', 'mail_outbox.php', 'mail'];
 }
 $rtNavigation['learning'] = ['Learning center', 'learning.php', 'learning'];
