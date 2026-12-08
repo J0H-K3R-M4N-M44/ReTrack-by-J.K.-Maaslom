@@ -24,7 +24,7 @@ try {
   await page.locator('input[name="portal_pin"]').fill(fixture.pin);
   await page.getByRole('button', { name: 'View repair' }).click();
   try {
-    await page.getByRole('heading', { name: 'Your repair update' }).waitFor({ timeout: 15000 });
+    await page.getByRole('heading', { name: 'Your repair, clearly recorded.' }).waitFor({ timeout: 15000 });
   } catch (error) {
     const alerts = await page.locator('[role="alert"]').allTextContents();
     const visibleText = (await page.locator('body').innerText()).slice(0, 2400);
@@ -34,7 +34,7 @@ try {
     );
   }
   await page.getByRole('link', { name: 'Refresh updates' }).click();
-  await page.getByRole('heading', { name: 'Your repair update' }).waitFor();
+  await page.getByRole('heading', { name: 'Your repair, clearly recorded.' }).waitFor();
   const firstEstimate = page.locator('.public-estimate').first();
   assert(await firstEstimate.getByRole('heading', { name: 'Current shared estimate' }).isVisible());
   assert((await firstEstimate.innerText()).includes('99.00'));
@@ -182,7 +182,7 @@ try {
   await visitor.locator('#tracking-code').fill(fixture.code);
   await visitor.locator('#portal-pin').fill(fixture.pin);
   await visitor.getByRole('button', { name: 'View repair' }).click();
-  assert(await visitor.getByRole('heading', { name: 'Your repair update' }).isVisible());
+  assert(await visitor.getByRole('heading', { name: 'Your repair, clearly recorded.' }).isVisible());
   assert((await visitor.locator('.public-estimate').first().innerText()).includes('99.00'));
 
   // Exercise every customer-facing POST action through the real HTTP controller.
@@ -205,7 +205,7 @@ try {
     }
   }
   await visitor.reload();
-  assert(await visitor.getByRole('heading', { name: 'Your repair update' }).isVisible(),
+  assert(await visitor.getByRole('heading', { name: 'Your repair, clearly recorded.' }).isVisible(),
     'Rejected CSRF requests must not clear the authenticated customer session');
 
   await page.goto(url + '/admin/login.php');
