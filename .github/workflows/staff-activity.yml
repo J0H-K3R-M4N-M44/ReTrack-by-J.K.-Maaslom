@@ -24,6 +24,7 @@ on:
       - 'tests/activity-browser.mjs'
       - 'tests/mvp-staff-accessibility.mjs'
       - 'tests/intake-receipt-browser.mjs'
+      - 'tests/tracking-qr-browser.mjs'
       - 'tests/ticket-issuance-browser.mjs'
       - 'tests/intake-issued-public-browser.mjs'
       - 'tests/intake-cross-role-browser.mjs'
