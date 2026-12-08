@@ -58,27 +58,14 @@ try {
   await motion.goto(url + '/index.php');
   assert.equal(videos, 0);
 
-  // Staff sign-in is fetched directly into the landing overlay; the hero stays scrollable.
-  const staffOpener = motion.locator('[data-staff-login]').first();
+  // Staff sign-in links leave the landing page and use the canonical login route.
+  assert.equal(await motion.locator('#staff-login-dialog').count(), 0,
+    'The landing page must not render a staff login modal.');
+  const staffOpener = motion.locator('a[href="admin/login.php"]').first();
   await staffOpener.click();
-  const staffDialog = motion.locator('#staff-login-dialog');
-  assert.equal(await staffDialog.evaluate(el => el.open), true);
-  await motion.locator('#staff-login-content #admin-login-form').waitFor({ state: 'visible' });
-  assert.equal(await motion.locator('#staff-login-frame').count(), 0,
-    'Staff sign-in must not be nested in an iframe or another login page.');
-  assert.equal(await motion.locator('#staff-login-content #login-view').count(), 1);
-  assert((await motion.locator('#staff-login-content #admin-login-form').getAttribute('action'))
-    .includes('fragment=1'), 'The overlay must use the same-origin fragment endpoint.');
-  await motion.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await motion.waitForTimeout(100);
-  assert((await motion.evaluate(() => window.scrollY)) > 0,
-    'The landing page must remain scrollable while the sign-in overlay is open.');
-  assert.equal(await staffDialog.evaluate(el => el.open), true,
-    'Scrolling the hero must not dismiss the sign-in overlay.');
-  await motion.locator('[data-close-staff-login]').click();
-  assert.equal(await staffDialog.evaluate(el => el.open), false);
-  assert.equal(await staffOpener.evaluate(el => el === document.activeElement), true,
-    'Closing the sign-in overlay must restore focus to its opener.');
+  await motion.locator('#admin-login-form').waitFor({ state: 'visible' });
+  assert.equal(new URL(motion.url()).pathname, '/admin/login.php',
+    'Staff sign-in must navigate to the standalone login page.');
 
   // Keep direct login available as a no-JS/auth-redirect fallback.
   await motion.goto(url + '/admin/login.php');
