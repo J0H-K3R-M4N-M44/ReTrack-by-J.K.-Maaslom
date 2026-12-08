@@ -155,11 +155,7 @@ $rtInMore = !in_array($currentSection, $rtShortcuts, true);
     <?php if (activityGroups($rtWorkspaceRole)): ?>
         <a class="rt-unread" href="activity.php" data-rt-modal-link
             aria-label="Open staff activity. Unread counts are available by category.">
-            Staff activity<?php if (array_sum($rtActivityCounts) > 0): ?>
-                <span class="rt-unread-count" aria-label="<?= (int) array_sum($rtActivityCounts) ?> unread">
-                    <?= (int) array_sum($rtActivityCounts) ?>
-                </span>
-            <?php endif; ?>
+            Staff activity
         </a>
     <?php endif; ?>
     <details id="rt-menu">
