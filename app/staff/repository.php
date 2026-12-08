@@ -266,11 +266,11 @@ function staffLockActor(PDO $pdo, int $actorId): void
 
 function staffWriteBranches(PDO $pdo, int $userId, array $values): void
 {
-    // Keep the persistence boundary safe even if a future caller skips the form validator.
+    // Enforce assignment shape even if a future caller skips the form validator.
     $branches = array_values(array_unique(array_map('intval', $values['branches'] ?? [])));
     sort($branches);
     $defaultBranch = (int) ($values['default_branch'] ?? 0);
-    if (!$branches || in_array(0, $branches, true) ||
+    if (!$branches || min($branches) < 1 ||
         !in_array($defaultBranch, $branches, true)) {
         throw new DomainException('Choose at least one valid branch and exactly one home branch.');
     }
