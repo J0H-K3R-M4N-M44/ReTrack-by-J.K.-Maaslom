@@ -101,11 +101,12 @@ require __DIR__ . '/../workspace/navigation.php';
         <p>Branch records are retained for historical tickets and audit records. Deactivation is blocked while open tickets or active staff assignments remain.</p>
         <div class="staff-table-wrap" tabindex="0" aria-label="Branch directory, scroll horizontally on small screens" style="max-width:100%; overflow-x:auto; overflow-y:hidden">
             <table class="staff-table">
-                <thead><tr><th scope="col">Branch</th><th scope="col">Contact</th><th scope="col">Active staff</th><th scope="col">Open tickets</th><th scope="col">State</th><th scope="col">Actions</th></tr></thead>
+                <thead><tr><th scope="col">Branch</th><th scope="col">Branch Manager</th><th scope="col">Contact</th><th scope="col">Active staff</th><th scope="col">Open tickets</th><th scope="col">State</th><th scope="col">Actions</th></tr></thead>
                 <tbody>
                 <?php foreach ($list as $row): $rowKey = $actionKeys[(int)$row['branch_id']]; ?>
                     <tr>
                         <td data-label="Branch"><strong><?= h($row['branch_name']) ?></strong><br><small><?= h($row['branch_code']) ?></small></td>
+                        <td data-label="Branch Manager"><?php if (!empty($row['branch_manager_name'])): ?><strong><?= h($row['branch_manager_name']) ?></strong><br><small><?= h($row['branch_manager_email']) ?></small><br><small><?= (int) $row['branch_manager_active'] ? 'Active' : 'Pending activation / inactive' ?></small><?php else: ?>Not appointed<?php endif; ?></td>
                         <td data-label="Contact and map"><?= h($row['address'] ?: 'No address') ?><br><?= h($row['phone'] ?: '') ?><br><?= h($row['email'] ?: '') ?><br><?= $row['latitude'] !== null && $row['longitude'] !== null ? h($row['latitude'] . ', ' . $row['longitude']) : 'Map location not set' ?></td>
                         <td data-label="Active staff"><?= (int)$row['active_staff'] ?></td>
                         <td data-label="Open tickets"><?= (int)$row['open_tickets'] ?></td>
@@ -121,7 +122,7 @@ require __DIR__ . '/../workspace/navigation.php';
                         </td>
                     </tr>
                 <?php endforeach; ?>
-                <?php if (!$list): ?><tr><td colspan="6">No branches have been configured.</td></tr><?php endif; ?>
+                <?php if (!$list): ?><tr><td colspan="7">No branches have been configured.</td></tr><?php endif; ?>
                 </tbody>
             </table>
         </div>
