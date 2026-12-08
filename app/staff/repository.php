@@ -317,6 +317,9 @@ function staffIssueActivation(PDO $pdo, int $userId): string
 
 function staffCreate(PDO $pdo, int $adminId, array $values): array
 {
+    if (rtRoleHasCapability(staffActorRole($pdo, $adminId), 'platform.staff.oversee')) {
+        throw new DomainException('Super Admin cannot create ordinary staff accounts. Appoint a Branch Manager during branch setup.');
+    }
     $pdo->beginTransaction();
     try {
         staffLockActor($pdo, $adminId);
@@ -350,6 +353,9 @@ function staffCreate(PDO $pdo, int $adminId, array $values): array
 
 function staffUpdate(PDO $pdo, int $adminId, int $userId, string $version, array $values): void
 {
+    if (rtRoleHasCapability(staffActorRole($pdo, $adminId), 'platform.staff.oversee')) {
+        throw new DomainException('Super Admin has read-only staff oversight. Branch Managers administer their own branch staff.');
+    }
     $pdo->beginTransaction();
     try {
         staffLockActor($pdo, $adminId);
@@ -393,7 +399,10 @@ function staffChangeAccess(
     int $userId,
     string $version,
     string $action,
-): ?string {
+ ): ?string {
+    if (rtRoleHasCapability(staffActorRole($pdo, $adminId), 'platform.staff.oversee')) {
+        throw new DomainException('Super Admin cannot change ordinary staff access. Branch Managers administer their own branch staff.');
+    }
     $pdo->beginTransaction();
     try {
         staffLockActor($pdo, $adminId);
