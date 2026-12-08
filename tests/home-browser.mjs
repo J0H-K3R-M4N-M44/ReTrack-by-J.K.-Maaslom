@@ -149,6 +149,7 @@ try {
   assert.equal(await motion.locator('.menu-toggle .sr-only').textContent(), 'Open navigation');
   const landingPathBeforeTracking = new URL(motion.url()).pathname;
   const landingScrollBeforeTracking = await motion.evaluate(() => window.scrollY);
+  const landingOverflowBeforeTracking = await motion.evaluate(() => document.body.style.overflow);
   await motion.locator('.hero-actions a[href="track.php"]').click();
   const trackingDialog = motion.locator('dialog.rt-pub-modal[open]');
   await trackingDialog.waitFor({ state: 'visible' });
@@ -176,8 +177,8 @@ try {
   await motion.keyboard.press('Escape');
   await motion.waitForFunction(() => !document.querySelector('dialog.rt-pub-modal[open]'));
   assert.equal(new URL(motion.url()).pathname, landingPathBeforeTracking);
-  assert.equal(await motion.evaluate(() => document.body.style.overflow), '',
-    'Closing tracking must restore the page scroll lock.');
+  assert.equal(await motion.evaluate(() => document.body.style.overflow), landingOverflowBeforeTracking,
+    'Closing tracking must restore the original page scroll lock.');
   assert.equal(await motion.locator('dialog.rt-pub-modal').count(), 1);
   console.log('PASS: homepage FAQ, no-JS mobile navigation and reduced-motion video.');
 } finally {
