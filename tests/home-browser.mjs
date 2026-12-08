@@ -89,8 +89,21 @@ try {
   await motion.goto(url + '/index.php');
   for (const width of [320, 360, 390, 414, 600, 760, 768, 900, 1024, 1280, 1440]) {
     await motion.setViewportSize({ width, height: 900 });
-    assert(await motion.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-      'Landing page horizontal overflow at ' + width);
+    const pageOverflow = await motion.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      viewportWidth: innerWidth,
+      offenders: [...document.querySelectorAll('body *')].filter(el => {
+        const r = el.getBoundingClientRect(), style = getComputedStyle(el);
+        return !el.closest('[aria-hidden="true"]') && r.width > 0 && style.position !== 'fixed' &&
+          (r.left < -1 || r.right > innerWidth + 1);
+      }).slice(0, 10).map(el => ({
+        tag: el.tagName, className: typeof el.className === 'string' ? el.className : '',
+        left: Math.round(el.getBoundingClientRect().left), right: Math.round(el.getBoundingClientRect().right),
+        width: Math.round(el.getBoundingClientRect().width), position: getComputedStyle(el).position,
+      })),
+    }));
+    assert(pageOverflow.scrollWidth <= pageOverflow.viewportWidth,
+      'Landing page horizontal overflow at ' + width + ': ' + JSON.stringify(pageOverflow));
     const overflowing = await motion.evaluate(() => [...document.querySelectorAll('body *')]
       .filter(el => {
         const r = el.getBoundingClientRect();
