@@ -288,3 +288,24 @@
   .rt-tracking-modal-body .tracking-main { padding: 12px 10px 20px; }
   .rt-tracking-modal-body .tracking-intro { padding: 20px 17px; }
 }
+
+/* The same tracking presentation is reused inside the landing-page dialog. */
+.rt-tracking-modal-body .tracking-main {
+  width: 100%;
+  max-width: none;
+  padding: 18px clamp(12px, 2.5vw, 26px) 28px;
+}
+.rt-tracking-modal-body .tracking-intro {
+  margin-bottom: 20px;
+  padding: clamp(20px, 3vw, 32px);
+  border-radius: 20px;
+}
+.rt-tracking-modal-body .tracking-intro h1 {
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
+}
+.rt-tracking-modal-body .tracking-intro-meta { gap: 8px 14px; }
+.rt-tracking-modal-body .tracking-back-home { display: none; }
+@media (max-width: 640px) {
+  .rt-tracking-modal-body .tracking-main { padding: 12px 10px 20px; }
+  .rt-tracking-modal-body .tracking-intro { padding: 20px 17px; }
+}
