@@ -156,6 +156,84 @@
     });
   });
 
+
+  // Non-modal staff sign-in panel: the landing page remains scrollable and interactive.
+  const staffDialog = document.querySelector('#staff-login-dialog');
+  const staffFrame = document.querySelector('#staff-login-frame');
+  const staffLoading = document.querySelector('#staff-login-loading');
+  const staffError = document.querySelector('#staff-login-error');
+  const staffClose = document.querySelector('[data-close-staff-login]');
+  const staffRetry = document.querySelector('[data-retry-staff-login]');
+  let staffLoadTimer = 0;
+  let staffOpener = null;
+
+  const showStaffError = () => {
+    window.clearTimeout(staffLoadTimer);
+    if (staffLoading) staffLoading.hidden = true;
+    if (staffError) staffError.hidden = false;
+  };
+  const loadStaffFrame = () => {
+    if (!staffFrame) return;
+    window.clearTimeout(staffLoadTimer);
+    if (staffError) staffError.hidden = true;
+    if (staffLoading) staffLoading.hidden = false;
+    staffFrame.classList.remove('is-ready');
+    staffFrame.src = 'admin/login.php';
+    staffLoadTimer = window.setTimeout(showStaffError, 18000);
+  };
+  const closeStaffDialog = () => {
+    if (!staffDialog || !staffDialog.open) return;
+    staffDialog.close();
+    window.clearTimeout(staffLoadTimer);
+    if (staffOpener && staffOpener.isConnected) staffOpener.focus();
+  };
+  document.querySelectorAll('a[href="admin/login.php"]').forEach((link) => {
+    link.setAttribute('data-staff-login', '');
+    link.addEventListener('click', (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (!staffDialog || !staffFrame) {
+        window.location.href = link.href;
+        return;
+      }
+      staffOpener = link;
+      if (!staffDialog.open) staffDialog.show();
+      loadStaffFrame();
+    });
+  });
+  if (staffFrame) {
+    staffFrame.addEventListener('load', () => {
+      if (staffFrame.src === 'about:blank') return;
+      try {
+        const path = staffFrame.contentWindow.location.pathname;
+        if (!path.endsWith('/admin/login.php')) {
+          window.location.assign(staffFrame.contentWindow.location.href);
+          return;
+        }
+        window.clearTimeout(staffLoadTimer);
+        if (staffLoading) staffLoading.hidden = true;
+        if (staffError) staffError.hidden = true;
+        staffFrame.classList.add('is-ready');
+      } catch (error) {
+        showStaffError();
+      }
+    });
+  }
+  if (staffClose) staffClose.addEventListener('click', closeStaffDialog);
+  if (staffRetry) staffRetry.addEventListener('click', loadStaffFrame);
+  if (staffDialog) {
+    staffDialog.addEventListener('click', (event) => {
+      if (event.target === staffDialog) closeStaffDialog();
+    });
+    staffDialog.addEventListener('close', () => {
+      window.clearTimeout(staffLoadTimer);
+      if (staffOpener && staffOpener.isConnected) staffOpener.focus();
+    });
+  }
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && staffDialog && staffDialog.open) closeStaffDialog();
+  });
+
   // Interactive 3-step intake preview on landing page
   const previewSteps = document.querySelectorAll('[data-preview-step]');
   const previewStage = document.querySelector('#rt-preview-stage');
