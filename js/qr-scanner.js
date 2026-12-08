@@ -1,6 +1,8 @@
 (() => {
-  document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('[data-qr-scan-target]').forEach((btn) => {
+  function init(root = document) {
+    root.querySelectorAll('[data-qr-scan-target]').forEach((btn) => {
+      if (btn.dataset.qrReady === '1') return;
+      btn.dataset.qrReady = '1';
       const targetId = btn.dataset.qrScanTarget;
       const input = document.getElementById(targetId);
       if (!input || !navigator.mediaDevices?.getUserMedia || typeof window.jsQR !== 'function') {
@@ -91,5 +93,7 @@
         }
       });
     });
-  });
+  }
+  document.addEventListener('DOMContentLoaded', () => init());
+  window.addEventListener('repairtrack:modal-content', () => init(document));
 })();
