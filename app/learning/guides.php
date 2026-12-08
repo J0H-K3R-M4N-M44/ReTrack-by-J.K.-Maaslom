@@ -16,9 +16,9 @@ return [
             'Ask the branch to reissue tracking access', 'Try the new number repeatedly', 'Reissuing access lets staff verify your details and replace the old credentials.'],
     ]],
     'ADMIN' => ['Administrator', [
-        ['Set up staff access', 'Open Menu → Staff accounts. Add the staff member with the role and branches they need. Share their activation instructions privately. Use the same screen to update or deactivate access.',
-            'A cashier works only at Central Branch.',
-            'Give the Cashier role and Central Branch access', 'Give administrator access to every branch', 'The role controls actions. Branch assignments control which records staff can work with.'],
+        ['Oversee staff access', 'Open Staff accounts for global oversight. Super Admin can inspect staff and branch assignments but cannot create, edit, deactivate or reassign ordinary staff. Ask the relevant Branch Manager to handle branch staffing.',
+            'A technician is needed at Central Branch.',
+            'Ask the Central Branch Manager to create and assign the technician', 'Create the technician from the global staff directory', 'Branch Managers create ordinary staff within their own branch. Super Admin oversees rather than operating branch staffing.'],
         ['Find work that needs review', 'Use Overview for totals, then Workbench or Repair queue to locate the device. Check the ticket, branch, technician assignment, status and custody before acting. Use Customers to find customer records and History to review changes.',
             'A device appears on a report with no technician.',
             'Open its record in the repair queue and check assignment', 'Treat the report total as an assignment', 'The device record is where authorized staff review and save the assignment.'],
