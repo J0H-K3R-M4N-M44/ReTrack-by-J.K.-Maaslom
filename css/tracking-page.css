@@ -309,3 +309,11 @@
   .rt-tracking-modal-body .tracking-main { padding: 12px 10px 20px; }
   .rt-tracking-modal-body .tracking-intro { padding: 20px 17px; }
 }
+
+.tracking-page-body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+.tracking-page-body a { color: inherit; }
+.tracking-main a:not(.public-button):not(.button) { color: #285fce; }
+.tracking-main a:not(.public-button):not(.button):hover { color: #1747a6; }
+.tracking-main .public-thread a,
+.tracking-main .public-location-section a,
+.tracking-main .public-contact-card a { font-weight: 700; }
