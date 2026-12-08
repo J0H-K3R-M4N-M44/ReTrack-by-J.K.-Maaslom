@@ -140,6 +140,7 @@
       pubTitle.textContent = content.querySelector('h1')?.textContent.trim() || 'Track your repair';
       pubModal.classList.add('rt-tracking-dialog'); pubBody.scrollTop = 0;
       (content.querySelector('[aria-invalid="true"]') || content.querySelector('#tracking-code, #portal-pin') || pubClose).focus({preventScroll:true});
+      await loadScriptOnce('js/public-tracking.js', 'public-tracking');
       await loadScriptOnce('assets/js/jsqr.min.js', 'jsqr');
       await loadScriptOnce('js/qr-scanner.js', 'qr-scanner');
       window.dispatchEvent(new Event('repairtrack:modal-content'));
