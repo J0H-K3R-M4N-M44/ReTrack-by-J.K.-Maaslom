@@ -281,3 +281,46 @@
   color: #854d0e;
   border-color: #a16207;
 }
+
+/* WP-05 legacy staff visual foundation: semantic surfaces, consistent controls,
+   clear focus and status feedback. Workspace-theme selectors remain higher
+   priority when the shared .rt-layout shell is present. */
+.staff-page :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  min-height: 44px;
+  padding: 10px 12px;
+  color: #1c0d02;
+  background: #fffdf5;
+  border: 1px solid #78350f;
+  border-radius: 10px;
+}
+.staff-page textarea {
+  min-height: 104px;
+  resize: vertical;
+}
+.staff-page :is(button, .secondary-btn, .logout-btn) {
+  min-height: 44px;
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+.staff-page :is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 3px;
+}
+.staff-page .staff-notice {
+  color: #ffffff;
+  background: #25493e;
+  border: 1px solid #25493e;
+  border-radius: 10px;
+}
+.staff-page .field-error {
+  color: #7f1d1d;
+  background: #fee2e2;
+  border: 1px solid #dc2626;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.staff-page .staff-editor,
+.staff-page .staff-directory,
+.staff-page .invitation {
+  border-radius: 16px;
+}
