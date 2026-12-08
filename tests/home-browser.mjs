@@ -84,6 +84,21 @@ try {
   await motion.goto(url + '/admin/login.php');
   await motion.locator('#admin-login-form').waitFor({ state: 'visible' });
   assert.equal(new URL(motion.url()).pathname, '/admin/login.php');
+  for (const width of [320, 390, 768, 1440]) {
+    await motion.setViewportSize({ width, height: 900 });
+    assert(await motion.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'Staff sign-in horizontal overflow at ' + width);
+    assert(await motion.locator('#login-view').evaluate(el => el.getBoundingClientRect().width <= innerWidth),
+      'Staff sign-in panel exceeds viewport at ' + width);
+  }
+  const reveal = motion.locator('#show-password');
+  await reveal.waitFor({ state: 'visible' });
+  assert.equal(await motion.locator('#password').getAttribute('type'), 'password');
+  await reveal.click();
+  assert.equal(await motion.locator('#password').getAttribute('type'), 'text');
+  assert.equal(await reveal.getAttribute('aria-pressed'), 'true');
+  await reveal.click();
+  assert.equal(await motion.locator('#password').getAttribute('type'), 'password');
   await motion.goto(url + '/index.php');
   assert.equal(await motion.locator('.site-header').evaluate(el => getComputedStyle(el).position), 'sticky');
   assert.equal(await motion.locator('#services .process-card').first().evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)');
