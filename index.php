@@ -40,9 +40,9 @@
             <div class="hero-shade" aria-hidden="true"></div>
             <div class="hero-layout">
                 <div class="hero-content">
-                    <p class="eyebrow"><span></span> Repair visibility, without the guesswork</p>
-                    <h1 id="hero-title">Every repair.<br><em>One clear picture.</em></h1>
-                    <p class="hero-lede">From check-in to collection, keep the repair record, estimate decisions and service updates in one place. Know what has been recorded—and what happens next.</p>
+                    <p class="eyebrow"><span></span> A clearer view of every repair</p>
+                    <h1 id="hero-title">A better repair experience.<br><em>From check-in to collection.</em></h1>
+                    <p class="hero-lede">Keep the device details, estimate decisions and service updates together. RepairTrack helps customers and staff follow the recorded steps from intake through collection.</p>
                     <div class="hero-actions">
                         <a class="button button-primary" href="track.php">Track your repair <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
                         <a class="button button-quiet" href="#how-it-works">See how it works</a>
@@ -56,6 +56,7 @@
                 </div>
                 <aside class="hero-showcase" aria-label="Illustration of a repair record">
                     <div class="showcase-glow" aria-hidden="true"></div>
+                    <figure class="showcase-photo"><img src="assets/hero-workshop.jpg" alt="Technician carefully working on a laptop at a repair bench" loading="eager" fetchpriority="high"><figcaption>Careful work. Clear records.</figcaption></figure>
                     <div class="showcase-top"><span class="showcase-mark"><i class="fa-solid fa-microchip" aria-hidden="true"></i></span><span>REPAIR RECORD <b>OVERVIEW</b></span><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></div>
                     <div class="showcase-device"><div class="device-screen"><span class="device-camera"></span><i class="fa-solid fa-laptop" aria-hidden="true"></i><small>DEVICE INTAKE</small></div><div class="device-base"></div></div>
                     <div class="showcase-ticket"><div><small>REPAIR JOURNEY</small><strong>One device. Clear handoffs.</strong></div><span class="showcase-lock"><i class="fa-solid fa-lock" aria-hidden="true"></i> Private</span></div>
@@ -73,11 +74,12 @@
         <section class="section rt-teardown-section" id="services" aria-labelledby="services-title">
             <div class="section-heading rt-choreo">
                 <p class="eyebrow">Interactive hardware teardown</p>
-                <h2 id="services-title">Scroll to inspect every layer of the repair.</h2>
-                <p>From display assembly to logic board and storage, every component is logged and tracked from check-in to release.</p>
+                <h2 id="services-title">See what careful repair work involves.</h2>
+                <p>A repair may involve several components and checks. The illustration below is a simplified view of common laptop assemblies—not a diagnostic result for any particular device.</p>
             </div>
             <div class="rt-teardown-stage" id="rt-teardown-stage" style="--scroll-p: 0;">
                 <div class="rt-teardown-visual">
+                    <figure class="teardown-photo"><img src="assets/services-repair.jpg" alt="Computer repair service work in progress" loading="lazy"><figcaption>Illustrative repair-work imagery</figcaption></figure>
                     <div class="rt-exploded-rig" aria-hidden="true">
                         <div class="rt-layer rt-layer-screen">
                             <span class="rt-layer-tag">01 · Display &amp; Hinge</span>
@@ -137,7 +139,7 @@
         <section class="section process-section" id="how-it-works" aria-labelledby="process-title">
             <div class="section-heading reveal">
                 <p class="eyebrow">A simple service path</p>
-                <h2 id="process-title">A clear record starts at the counter.</h2>
+                <h2 id="process-title">Start with an accurate check-in.</h2>
                 <p>The current intake workflow keeps the customer, device, condition and branch location together.</p>
             </div>
             <div class="process-grid">
@@ -171,7 +173,7 @@
         <section class="section audience-section" id="for-everyone" aria-labelledby="audience-title">
             <div class="section-heading reveal">
                 <p class="eyebrow">One shared record</p>
-                <h2 id="audience-title">A useful view for every person in the repair.</h2>
+                <h2 id="audience-title">One repair record. Two clear perspectives.</h2>
             </div>
             <div class="audience-grid">
                 <article class="audience-card customer-card reveal">
@@ -221,7 +223,7 @@
         </section>
 
         <section class="section preparation-section" id="prepare" aria-labelledby="prepare-title">
-            <div class="section-heading reveal"><p class="eyebrow">Before your visit</p><h2 id="prepare-title">A few details make check-in easier.</h2><p>You do not need to diagnose the fault yourself. Describe what you noticed and let the team record it accurately.</p></div>
+            <div class="section-heading reveal"><p class="eyebrow">Before your visit</p><h2 id="prepare-title">Help the team understand the problem.</h2><p>You do not need to diagnose the fault yourself. Describe what you noticed and let the team record it accurately.</p></div>
             <div class="preparation-grid">
                 <article class="preparation-card reveal"><span class="step-number">01</span><h3>Bring the device</h3><p>Bring the charger or accessories related to the problem. Review the received-accessory list with the person accepting your device.</p></article>
                 <article class="preparation-card reveal"><span class="step-number">02</span><h3>Explain what happened</h3><p>Note when the issue started, error messages and anything that makes it happen again. Mention drops, liquid exposure or recent changes.</p></article>
@@ -252,7 +254,7 @@
         <section class="section record-section" id="repair-record" aria-labelledby="record-title">
             <div class="record-copy reveal">
                 <p class="eyebrow">A record you can refer back to</p>
-                <h2 id="record-title">More than a status label.</h2>
+                <h2 id="record-title">Follow the work, not just a status.</h2>
                 <p>A repair can involve several people, decisions and handoffs. RepairTrack brings the recorded details together so the next person does not have to rely on memory alone.</p>
                 <ul class="record-list">
                     <li><i class="fa-solid fa-check" aria-hidden="true"></i><span><b>Repair history</b><small>See the saved progress updates shared with your tracking access.</small></span></li>
@@ -299,7 +301,7 @@
         <section class="closing-cta reveal" aria-labelledby="closing-title">
             <div>
                 <p class="eyebrow">Repair work, made easier to follow</p>
-                <h2 id="closing-title">Ready to check your repair?</h2>
+                <h2 id="closing-title">Have a repair reference? Check its latest update.</h2>
             </div>
             <a class="button button-primary" href="track.php">Track your repair <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
         </section>
