@@ -139,8 +139,13 @@ try {
               return 0.2126 * values[0] + 0.7152 * values[1] + 0.0722 * values[2];
             };
             const foreground = style.color;
-            const panel = getComputedStyle(document.documentElement).getPropertyValue('--rt-panel').trim();
-            const soft = getComputedStyle(document.documentElement).getPropertyValue('--rt-soft').trim();
+            const rootStyle = getComputedStyle(document.documentElement);
+            const bodyStyle = getComputedStyle(document.body);
+            const mainStyle = getComputedStyle(document.querySelector('.staff-page'));
+            const card = document.querySelector('.staff-page .dashboard-card, .staff-page .staff-directory, .staff-page .staff-editor');
+            const cardStyle = card ? getComputedStyle(card) : mainStyle;
+            const panel = rootStyle.getPropertyValue('--rt-panel').trim() || bodyStyle.backgroundColor;
+            const soft = rootStyle.getPropertyValue('--rt-soft').trim() || cardStyle.backgroundColor;
             const rgb = value => {
               const match = value.match(/#[0-9a-f]{6}/i);
               if (match) return 'rgb(' + match[0].slice(1).match(/../g).map(part => parseInt(part, 16)).join(', ') + ')';
@@ -152,6 +157,8 @@ try {
             };
             return {
               color: foreground,
+              panelBackground: panel,
+              softBackground: soft,
               panelRatio: contrast(panel),
               softRatio: contrast(soft),
               hasTextLink: Boolean(textLink),
