@@ -234,6 +234,29 @@ try {
     fullPage: false
   });
 
+  // The same real code/PIN must authenticate successfully inside the landing modal.
+  const modalContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const modalPage = await modalContext.newPage();
+  modalPage.on('pageerror', error => browserErrors.push(error.message));
+  await modalPage.goto(base + '/index.php');
+  await modalPage.locator('.hero-actions a[href="track.php"]').click();
+  const trackingDialog = modalPage.locator('dialog.rt-pub-modal[open]');
+  await trackingDialog.locator('#tracking-form').waitFor({ state: 'visible' });
+  await trackingDialog.locator('#tracking-code').fill(code);
+  await trackingDialog.locator('#portal-pin').fill(fixture.portal_pin);
+  await trackingDialog.getByRole('button', { name: 'View repair' }).click();
+  await trackingDialog.getByRole('heading', { name: 'Your repair update' }).waitFor();
+  assert.equal(await trackingDialog.locator('.public-device-card').count(), 1,
+    'Successful modal authentication must render the complete private repair record.');
+  assert(await trackingDialog.getByRole('heading', { name: 'Messages and service requests' }).isVisible(),
+    'Customer conversations must remain available inside the tracking modal.');
+  assert.equal(new URL(modalPage.url()).pathname, '/index.php',
+    'Successful tracking authentication must not navigate away from the landing page.');
+  await modalPage.keyboard.press('Escape');
+  await modalPage.waitForFunction(() => !document.querySelector('dialog.rt-pub-modal[open]'));
+  assert.equal(new URL(modalPage.url()).pathname, '/index.php');
+  await modalContext.close();
+
   // Five customer writes per tracking token are allowed in the 15-minute window.
   const portalCsrf = await customerPage.locator('input[name=csrf_token]').first().inputValue();
   const fifthWrite = await customerContext.request.post(base + '/track.php', {
