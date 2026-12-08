@@ -1483,3 +1483,74 @@ body.rt-modal-open { overflow: hidden; }
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* Responsive component sizing across staff workspaces. Breakpoints follow the
+   available content width; dense data tables retain local horizontal scrolling. */
+.rt-layout,
+.rt-layout :is(.rt-content, .rt-page-head, .workspace-list, .workspace-context,
+  .workspace-trends, .dashboard-card, .staff-page, .staff-heading, .staff-actions,
+  .staff-editor, .staff-directory, .console-search, .rt-page-modal-content) {
+  min-width: 0;
+}
+.rt-layout :is(img, video, canvas, iframe) { max-width: 100%; }
+.rt-layout :is(h1,h2,h3,h4,p,li,dd,dt,a,button,label,small,strong,span) {
+  overflow-wrap: anywhere;
+}
+.rt-layout :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  max-width: 100%;
+  min-width: 0;
+}
+.rt-layout :is(.staff-actions, .staff-heading, .workspace-toolbar, .workspace-filters,
+  .console-search, .workspace-pagination, .rt-map-toolbar) {
+  flex-wrap: wrap;
+}
+.rt-layout :is(.staff-actions, .workspace-toolbar, .workspace-filters) > * { min-width: 0; }
+.rt-layout :is(.workspace-grid, .workspace-metrics, .staff-summary, .staff-form,
+  .staff-review, .branch-options, .staff-filters, .report-kpis, .report-panels,
+  .payments-summary, .issuance-details, .receipt-details) {
+  min-width: 0;
+}
+.rt-layout .workspace-table-wrap,
+.rt-layout .staff-table-wrap,
+.rt-layout .report-table-wrap,
+.rt-layout .payments-table-wrap { max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; }
+.rt-layout .workspace-table,
+.rt-layout .staff-table,
+.rt-layout .report-daily table { max-width: 100%; }
+.rt-layout .rt-page-modal { max-width: calc(100vw - 24px); }
+@media (max-width: 1024px) {
+  .rt-layout :is(.staff-form, .staff-review, .branch-options, .staff-filters,
+    .report-kpis, .report-panels, .payments-summary) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 767px) {
+  .rt-layout .rt-top { gap: 8px; }
+  .rt-layout .rt-top > span { min-width: 0; overflow-wrap: anywhere; }
+  .rt-layout .rt-content { width: 100%; }
+  .rt-layout .rt-page-head { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+  .rt-layout :is(.staff-form, .staff-review, .branch-options, .staff-filters,
+    .report-kpis, .report-panels, .payments-summary, .issuance-details) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rt-layout :is(.staff-actions, .workspace-pagination) > * {
+    max-width: 100%;
+  }
+  .rt-layout :is(.staff-actions button, .staff-actions a, .rt-page-head .primary-btn) {
+    max-width: 100%;
+  }
+  .rt-layout .rt-page-modal { width: calc(100vw - 16px); max-width: calc(100vw - 16px); }
+}
+@media (max-width: 420px) {
+  .rt-layout .rt-content { padding-inline: 10px; }
+  .rt-layout .workspace-list { padding: 12px; }
+  .rt-layout .rt-page-head { padding: 14px; }
+  .rt-layout :is(.staff-actions, .workspace-toolbar, .workspace-filters, .console-search) {
+    align-items: stretch;
+  }
+  .rt-layout :is(.staff-actions button, .staff-actions a, .workspace-toolbar button,
+    .workspace-toolbar a, .console-search input, .console-search select) {
+    width: 100%;
+  }
+}
