@@ -79,3 +79,17 @@ Exact code checkpoint: `2f76f8d6b06319c2680e43d6490975f23a226cb6`.
 - map-cache non-2xx, malformed, offline and timeout failures are not reported as success.
 
 The earlier run 47852572890 failed only because the newly added test's RGB parser used an incorrectly escaped digit expression and returned a null ratio. The test parser was corrected in `2f76f8d`; the product's part-request header already had a dark-on-light rule in `css/staff.css`. The corrected exact-code browser run passed. This is automated browser evidence, not human accessibility conformance.
+
+### WP-05 legacy staff consistency follow-up — 8 December 2026
+
+- Added a high-contrast link treatment to legacy staff pages that do not mount the themed workspace shell. Ordinary text links retain a visible underline; button-style links keep their button presentation.
+- Unified legacy staff form controls around the existing warm dashboard palette: readable light control surfaces, dark text, consistent 44px minimum control heights, 10px control radii and visible keyboard focus.
+- Standardized success and validation feedback so status/error text remains legible on its actual background.
+- Extended the screen audit to measure link contrast against the real rendered page surfaces. The part-request page is a legacy dashboard-body screen, not an rt-layout screen; the previous audit incorrectly assumed workspace theme tokens existed there.
+- No PHP form actions, routes, authorization, CSRF, branch scoping, inventory or financial behavior changed.
+
+Implementation checkpoint: 38d4f8526035834eb9addd0a8a623d33289d5da5 (with preceding commits 126ae79dc3969d38ff5556fabd8d15e346ee93da and 27050f4bb42d88684031842caeea9165f75a6f18).
+
+Verification: Chrome MVP dashboard run 47978625825, required integrity run 47978625957, PHP shop workflow run 47978625943, and staff activity run 47978626005 were triggered for this checkpoint. Results are pending; this entry is not a pass claim.
+
+WP-06/WP-07 remain deferred under the owner's scope decision. Storage-location mobile-label redesign, report/ticket print refinements and additional data-heavy screen restructuring are not being silently folded into WP-05.
