@@ -78,12 +78,15 @@ $csrf = csrfToken();
                         </div>
 
                         <label class="field-label" for="password">Password</label>
-                        <div class="input-wrap">
-                            <i class="fa-solid fa-lock"></i>
+                        <div class="input-wrap password-input-wrap">
+                            <i class="fa-solid fa-lock" aria-hidden="true"></i>
                             <input type="password" id="password" name="password" placeholder="Password" autocomplete="current-password" required>
+                            <button type="button" class="password-toggle" id="show-password" aria-label="Show password" aria-controls="password" aria-pressed="false" hidden>
+                                <i class="fa-regular fa-eye" aria-hidden="true"></i>
+                            </button>
                         </div>
 
-                        <div class="password-options"><button type="button" id="show-password" aria-controls="password" aria-pressed="false" hidden>Show password</button><span id="caps-lock" role="status" hidden>Caps Lock is on</span></div>
+                        <div class="password-options"><span id="caps-lock" role="status" hidden>Caps Lock is on</span></div>
                         <div class="meta-row login-links">
                             <!-- A fixed home link also works when login is opened directly. -->
                             <a class="login-back-link" href="../index.php">
