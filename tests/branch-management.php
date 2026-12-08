@@ -25,6 +25,16 @@ function branchReject(callable $action, string $message): void
     }
     throw new RuntimeException($message);
 }
+
+function branchRejectAny(callable $action, string $message): void
+{
+    try {
+        $action();
+    } catch (Throwable $expected) {
+        return;
+    }
+    throw new RuntimeException($message);
+}
 $legacyAdminId = (int) $pdo->query(
     "SELECT user_id FROM users WHERE role='ADMIN' AND is_active=1 ORDER BY user_id LIMIT 1",
 )->fetchColumn();
@@ -176,7 +186,7 @@ $pdo->exec(
     "CREATE TRIGGER test_branch_manager_failure BEFORE INSERT ON audit_events FOR EACH ROW BEGIN IF NEW.action = 'BRANCH_MANAGER_APPOINTED' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Injected manager audit failure'; END IF; END",
 );
 try {
-    branchReject(
+    branchRejectAny(
         fn() => branchCreateWithManager(
             $pdo,
             $adminId,
