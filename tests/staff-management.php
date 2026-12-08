@@ -93,7 +93,7 @@ $multiBranchManagerValues = array_replace($values, [
 ]);
 ensure(staffValidate($pdo, $multiBranchManagerValues, $managerId) !== [], 'Branch Manager cannot assign a manager to multiple branches.');
 ensure(staffValidate($pdo, array_replace($values, ['role' => 'SUPER_ADMIN']), 1) !== [], 'Super Admin cannot create another Super Admin.');
-fails(fn() => staffCreate($pdo, $managerId, $values), 'Super Admin must not create ordinary staff through staff service.');
+fails(fn() => staffCreate($pdo, 1, $values), 'Super Admin must not create ordinary staff through staff service.');
 
 ensure(staffValidate($pdo, $values, $managerId) === [], 'Branch Manager can create staff in their branch.');
 foreach (['MANAGER', 'BRANCH_MANAGER', 'ADMIN', 'SUPER_ADMIN'] as $forbiddenRole) {
@@ -160,14 +160,14 @@ fails(fn() => staffChangeAccess($pdo, 1, $branchStaff['user_id'], staffVersion($
 $roleChangeValues = array_replace($branchStaffValues, [
     'email' => 'role.changed.' . bin2hex(random_bytes(3)) . '@example.test',
 ]);
-$roleChanged = staffCreate($pdo, 1, $roleChangeValues);
+$roleChanged = staffCreate($pdo, $managerId, $roleChangeValues);
 ensure(staffActivate($pdo, $roleChanged['token'], 'RoleChangeStaff2026!'),
     'Role-change staff account activation failed.');
 ensure(loginAccount($roleChangeValues['email'], 'RoleChangeStaff2026!'),
     'Role-change staff account login failed.');
 $roleChangeBefore = staffLoad($pdo, $roleChanged['user_id'], 1);
 $roleChangeValues['role'] = 'TECHNICIAN';
-staffUpdate($pdo, 1, $roleChanged['user_id'], staffVersion($roleChangeBefore), $roleChangeValues);
+staffUpdate($pdo, $managerId, $roleChanged['user_id'], staffVersion($roleChangeBefore), $roleChangeValues);
 ensure(currentAccount() === null, 'Role change must invalidate the existing staff session.');
 $branchStaffBefore = staffLoad($pdo, $branchStaff['user_id'], $managerId);
 staffChangeAccess(
@@ -213,14 +213,14 @@ $pdo->exec(
     "CREATE TRIGGER test_staff_failure BEFORE INSERT ON audit_events FOR EACH ROW BEGIN IF NEW.action = 'STAFF_CREATED' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Injected staff failure'; END IF; END",
 );
 try {
-    fails(fn() => staffCreate($pdo, 1, $values), 'Audit failure must roll back');
+    fails(fn() => staffCreate($pdo, $managerId, $values), 'Audit failure must roll back');
 } finally {
     $pdo->exec('DROP TRIGGER test_staff_failure');
 }
 $find = $pdo->prepare('SELECT COUNT(*) FROM users WHERE email = ?');
 $find->execute([$values['email']]);
 ensure((int) $find->fetchColumn() === 0, 'User rollback');
-$created = staffCreate($pdo, 1, $values);
+$created = staffCreate($pdo, $managerId, $values);
 $id = $created['user_id'];
 $token = $created['token'];
 ensure(!loginAccount($values['email'], 'DemoRepair2026!'), 'Unactivated staff cannot log in');
@@ -246,23 +246,23 @@ fails(
     fn() => staffCreate($pdo, $id, array_replace($values, ['email' => 'forbidden@example.test'])),
     'Staff cannot create accounts',
 );
-fails(fn() => staffCreate($pdo, 1, $values), 'Duplicate email must fail');
+fails(fn() => staffCreate($pdo, $managerId, $values), 'Duplicate email must fail');
 fails(fn() => staffLoad($pdo, 1, 1), 'Cannot manage administrator');
 $before = staffLoad($pdo, $id, $managerId);
 $updated = array_replace($values, ['full_name' => 'Updated Technician']);
 staffUpdate($pdo, $managerId, $id, staffVersion($before), $updated);
-fails(fn() => staffUpdate($pdo, 1, $id, staffVersion($before), $values), 'Stale edit rejected');
+fails(fn() => staffUpdate($pdo, $managerId, $id, staffVersion($before), $values), 'Stale edit rejected');
 $before = staffLoad($pdo, $id, 1);
 staffChangeAccess($pdo, $managerId, $id, staffVersion($before), 'deactivate');
 ensure(currentAccount() === null, 'Deactivation invalidates staff session');
 $before = staffLoad($pdo, $id, 1);
-$replacement = staffChangeAccess($pdo, 1, $id, staffVersion($before), 'invite');
+$replacement = staffChangeAccess($pdo, $managerId, $id, staffVersion($before), 'invite');
 $pdo->prepare(
     'UPDATE password_reset_tokens SET expires_at = UTC_TIMESTAMP() - INTERVAL 1 SECOND WHERE user_id = ?',
 )->execute([$id]);
 ensure(!staffActivate($pdo, $replacement, 'NewStaffPass2026!'), 'Expired activation rejected');
-$replacement = staffChangeAccess($pdo, 1, $id, staffVersion(staffLoad($pdo, $id, 1)), 'invite');
-$next = staffChangeAccess($pdo, 1, $id, staffVersion(staffLoad($pdo, $id, 1)), 'invite');
+$replacement = staffChangeAccess($pdo, $managerId, $id, staffVersion(staffLoad($pdo, $id, $managerId)), 'invite');
+$next = staffChangeAccess($pdo, $managerId, $id, staffVersion(staffLoad($pdo, $id, $managerId)), 'invite');
 ensure(
     !staffActivate($pdo, $replacement, 'NewStaffPass2026!') &&
         staffActivate($pdo, $next, 'NewStaffPass2026!'),
