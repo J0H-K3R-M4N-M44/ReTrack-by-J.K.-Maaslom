@@ -90,11 +90,11 @@ require __DIR__ . '/../workspace/navigation.php';
                 <tbody>
                 <?php foreach ($list['rows'] as $location): ?>
                 <tr>
-                    <td><?= h($location['branch_name']) ?></td>
-                    <td><?= h($location['location_code']) ?></td>
-                    <td><?= h($location['location_name']) ?></td>
-                    <td><?= h($location['location_type'] === 'WORKBENCH' ? 'Workbench' : str_replace('_', ' ', $location['location_type'])) ?></td>
-                    <td><?= $location['is_active'] ? 'Active' : 'Inactive' ?></td>
+                    <td data-label="Branch"><?= h($location['branch_name']) ?></td>
+                    <td data-label="Code"><?= h($location['location_code']) ?></td>
+                    <td data-label="Location"><?= h($location['location_name']) ?></td>
+                    <td data-label="Type"><?= h($location['location_type'] === 'WORKBENCH' ? 'Workbench' : str_replace('_', ' ', $location['location_type'])) ?></td>
+                    <td data-label="State"><?= $location['is_active'] ? 'Active' : 'Inactive' ?></td>
                 </tr>
                 <?php endforeach; ?>
                 <?php if (!$list['rows']): ?><tr><td colspan="5">No locations have been recorded for your assigned branches.</td></tr><?php endif; ?>
