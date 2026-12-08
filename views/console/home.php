@@ -22,7 +22,7 @@ require __DIR__ . '/../workspace/navigation.php';
     <header class="staff-heading rt-page-head">
         <div><p class="eyebrow">RepairTrack · <?= h($roleLabel) ?></p>
             <h1><?= h($title) ?></h1><p><?= h($description) ?></p></div>
-        <?php if ($canIntake): ?><a class="primary-btn" href="intake_create.php">New intake</a><?php endif; ?>
+        <?php if ($canIntake): ?><a class="primary-btn" href="intake_create.php" data-rt-modal-link>New intake</a><?php endif; ?>
     </header>
     <?php if (
         $notice
@@ -276,7 +276,7 @@ require __DIR__ . '/../workspace/navigation.php';
     </section>
     <?php endif; ?>
     <?php endif; ?>
-</main><script src="../assets/js/jsqr.min.js" defer></script><script src="../js/qr-scanner.js" defer></script><script src="../js/workspace.js"></script>
+</main><script src="../assets/js/jsqr.min.js" defer></script><script src="../js/qr-scanner.js" defer></script><script src="../js/intake-wizard.js"></script><script src="../js/workspace.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
   const board = document.querySelector('.status-board');
