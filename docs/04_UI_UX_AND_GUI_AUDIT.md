@@ -3809,3 +3809,17 @@ Exact-head verification is pending for the Chrome MVP dashboard, required integr
 ### Explicitly outside the current authorization
 
 Storage-location mobile field-label redesign, report/ticket print page-break refinements and further data-heavy screen restructuring remain deferred with WP-06/WP-07. The prior findings remain documented and are not claimed fixed. Human UAT/accessibility sessions remain owner-waived/deferred, not passed. Online deployment remains postponed indefinitely.
+
+### WP-01–WP-05 automated implementation closeout — 8 December 2026
+
+Approved WP-01 through WP-05 implementation is complete for the localhost demo scope on code checkpoint 38d4f8526035834eb9addd0a8a623d33289d5da5.
+
+Verification evidence:
+- Chrome MVP dashboard usability regression run 47978625825: all six jobs passed.
+- Required integrity gate run 47978625957: all five jobs passed, including the rerun migration/idempotency/recovery regression.
+- Staff activity isolation run 47978626005: all four jobs passed.
+- PHP shop workflow run 47978625943: payment/pickup PHP and Chrome walkthrough plus screenshot-capture steps passed.
+
+WP-01 drawer focus and WP-02 network/error behavior were preserved and passed their controlled browser regression matrix; no unnecessary rewrite was made. WP-03 contrast, WP-04 narrow-screen and WP-05 staff visual-consistency changes passed the exact-code Chrome suite. The 8 December follow-up fixed the low-contrast standalone part-request links and standardized legacy staff form controls, focus indicators, success notices and validation feedback.
+
+**Closeout boundary:** WP-01–WP-05 implementation and automated regression are closed. This does not close the entire GUI audit or imply human acceptance. Human UAT/accessibility review remains owner-waived/deferred, not passed; automated tests do not establish WCAG conformance. WP-06/WP-07 findings—including storage-location mobile labels, report/ticket print refinements and further data-heavy-screen work—remain deferred. Online deployment remains postponed indefinitely. PR #66 remains draft/unmerged.
