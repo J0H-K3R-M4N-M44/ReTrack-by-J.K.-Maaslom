@@ -1,31 +1,28 @@
 <?php
 declare(strict_types=1);
+
+/**
+ * The former CLI seeder wrote a small fixture directly into the configured
+ * application database. That is unsafe for a shared or operational database
+ * and no longer represents the complete current schema.
+ *
+ * Use the isolated SQL demo fixture instead:
+ *   tests/fixtures/demo/create_demo_database.sql
+ *   tests/fixtures/demo/seed_demo.sql
+ *   tests/fixtures/demo/check_demo_integrity.sql
+ *   tests/fixtures/demo/check_demo_extended.sql
+ *   tests/fixtures/demo/test_demo_constraints.sql
+ *
+ * This guard is intentionally CLI-only and never opens a database connection.
+ */
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit();
 }
-require_once __DIR__ . '/../app/db.php';
 
-require_once __DIR__ . '/simulation_data.php';
-
-try {
-    if ((databaseConfig()['database'] ?? 'repairtrack') !== 'repairtrack') {
-        throw new RuntimeException('Set database to repairtrack in config/config.php.');
-    }
-    $pdo = getPDO();
-    if ($pdo->query('SELECT DATABASE()')->fetchColumn() !== 'repairtrack') {
-        throw new RuntimeException('Simulation requires repairtrack in config/config.php.');
-    }
-    $pdo->beginTransaction();
-    $password = seedSimulation($pdo);
-    $pdo->commit();
-    echo "Created 24 simulated repairs in SIM-SOGOD.\n";
-    echo "Accounts: manager, technician, intake_agent and cashier @sim.example.test\n";
-    echo "Generated simulation password (save it now): $password\n";
-} catch (Throwable $error) {
-    if (isset($pdo) && $pdo->inTransaction()) {
-        $pdo->rollBack();
-    }
-    fwrite(STDERR, 'Seed stopped: ' . $error->getMessage() . PHP_EOL);
-    exit(1);
-}
+fwrite(
+    STDERR,
+    "Legacy seeder disabled: it targeted the configured application database and is not the complete demo fixture.\n" .
+    "Use the isolated repairtrack_demo SQL fixture documented in docs/02_DATABASE_AND_MIGRATIONS.md.\n"
+);
+exit(2);
