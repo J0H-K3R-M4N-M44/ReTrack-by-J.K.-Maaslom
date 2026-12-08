@@ -5008,8 +5008,8 @@ BEGIN
   SET @demo_manager = (SELECT user_id FROM users WHERE role IN ('MANAGER','ADMIN','SUPER_ADMIN') ORDER BY user_id LIMIT 1);
   SET @demo_tech = (SELECT user_id FROM users WHERE role='TECHNICIAN' ORDER BY user_id LIMIT 1);
   SET @demo_courier = (SELECT user_id FROM users WHERE role='COURIER' ORDER BY user_id LIMIT 1);
-  SET @demo_cashier = (SELECT user_id FROM users WHERE role='CASHIER' ORDER BY user_id LIMIT 1);
-  SET @demo_device = (SELECT ticket_device_id FROM ticket_devices ORDER BY ticket_device_id LIMIT 1);
+  SET @demo_cashier = COALESCE((SELECT user_id FROM users WHERE role='CASHIER' ORDER BY user_id LIMIT 1), @demo_manager);
+  SET @demo_device = (SELECT ticket_device_id FROM ticket_devices WHERE repair_status <> 'DRAFT' ORDER BY ticket_device_id LIMIT 1);
   SET @demo_ticket = (SELECT ticket_id FROM ticket_devices WHERE ticket_device_id=@demo_device);
   SET @demo_bill = (SELECT bill_id FROM repair_bills WHERE bill_status='ISSUED' ORDER BY bill_id LIMIT 1);
   SET @demo_bill_ticket = (SELECT ticket_id FROM repair_bills WHERE bill_id=@demo_bill);
