@@ -1,4 +1,6 @@
 (() => {
+  const activeScanners = new Set();
+  window.addEventListener('repairtrack:modal-close', () => [...activeScanners].forEach((stop) => stop()));
   function init(root = document) {
     root.querySelectorAll('[data-qr-scan-target]').forEach((btn) => {
       if (btn.dataset.qrReady === '1') return;
@@ -49,12 +51,16 @@
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
         let stream = null;
         let rafId = null;
+        let stopped = false;
 
         function stop() {
+          stopped = true;
+          activeScanners.delete(stop);
           if (rafId) cancelAnimationFrame(rafId);
           if (stream) stream.getTracks().forEach((t) => t.stop());
           modal.remove();
         }
+        activeScanners.add(stop);
 
         modal.querySelector('[data-qr-close]').addEventListener('click', stop);
         modal.addEventListener('click', (e) => {
@@ -63,6 +69,7 @@
 
         try {
           stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          if (stopped) { stream.getTracks().forEach((t) => t.stop()); return; }
           video.srcObject = stream;
           await video.play();
 
