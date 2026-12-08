@@ -227,7 +227,7 @@ try {
   await customer.locator('#tracking-code').fill(fixture.ticket_code);
   await customer.locator('#portal-pin').fill(fixture.portal_pin);
   await customer.getByRole('button', { name: 'View repair' }).click();
-  await customer.getByRole('heading', { name: 'Your repair update' }).waitFor();
+  await customer.getByRole('heading', { name: 'Your repair, clearly recorded.' }).waitFor();
   await customer.getByRole('heading', { name: 'Delivery progress' }).waitFor();
   await customer.getByText('Delivered', { exact: true }).waitFor();
   const customerText = await customer.locator('main').innerText();
