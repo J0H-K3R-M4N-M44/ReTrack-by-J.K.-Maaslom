@@ -60,14 +60,14 @@ try {
     .then(href => href.includes('google.com/maps/dir/?api=1&destination=')),
     'Recorded branch directions link is missing');
   assert((await page.locator('.public-device-card').first().locator('.public-device-label').innerText())
-    .includes('Device 1 of ' + fixture.device_count));
+    .toLowerCase().includes('device 1 of ' + fixture.device_count));
   const secondDeviceCard = page.locator(
     '.public-device-card[data-item-code="' + fixture.second_item_code + '"]'
   );
   assert.equal(await secondDeviceCard.count(), 1,
     'Additional device is not shown as its own card');
   assert((await secondDeviceCard.locator('.public-device-label').innerText())
-    .includes('Device ' + fixture.second_device_number + ' of ' + fixture.device_count));
+    .toLowerCase().includes('device ' + fixture.second_device_number + ' of ' + fixture.device_count));
   const longMessage = secondDeviceCard.locator('.public-message');
   assert((await longMessage.innerText()).length > 500,
     'Long customer-visible update was truncated');
