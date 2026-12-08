@@ -18,7 +18,7 @@
     try {
       const url = new URL(value, window.location.href);
       return url.origin === window.location.origin &&
-        url.pathname.startsWith('/admin/') &&
+        /\/admin\/[^/]+$/.test(url.pathname) &&
         modalPaths.has(url.pathname.split('/').pop());
     } catch {
       return false;
