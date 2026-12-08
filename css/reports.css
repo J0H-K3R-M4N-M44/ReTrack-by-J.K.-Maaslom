@@ -499,3 +499,79 @@
 .report-demand-list > div { display: flex; justify-content: space-between; gap: 1rem; padding: .45rem 0; border-bottom: 1px solid var(--line, #dedbd4); }
 .report-demand-list dt { min-width: 0; }
 .report-demand-list dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+
+/* WP-07: dedicated report print layout; screen navigation and controls must
+   not consume paper, while report identity, totals, charts and source rows stay. */
+@page {
+  size: A4 portrait;
+  margin: 14mm 12mm 16mm;
+}
+@media print {
+  html, body.rt-layout {
+    background: #fff !important;
+    color: #111 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .rt-side, .rt-top, .rt-dock, .rt-skip,
+  .report-filters, .report-pager, .report-table-link,
+  .rt-menu-body, .rt-side-appearance {
+    display: none !important;
+  }
+  .rt-layout .rt-content, .report-page {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    color: #111 !important;
+  }
+  .report-page > * {
+    margin-block: 0 10mm;
+    break-inside: auto;
+  }
+  .report-header {
+    margin-bottom: 7mm;
+    padding-bottom: 4mm;
+    border-bottom: 1px solid #555;
+    break-after: avoid;
+  }
+  .report-header h1, .report-page h2, .report-page h3,
+  .report-page p, .report-page dt, .report-page dd,
+  .report-daily th, .report-daily td {
+    color: #111 !important;
+  }
+  .report-kpis, .report-panels {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 4mm !important;
+  }
+  .report-kpis > div, .report-panel {
+    background: #fff !important;
+    border: 1px solid #999 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+  .report-chart {
+    break-inside: avoid;
+  }
+  .report-track { background: #eee !important; }
+  .report-track > span { background: #555 !important; }
+  .report-tip { display: none !important; }
+  .report-daily { break-before: auto; }
+  .report-table-wrap { overflow: visible !important; }
+  .report-daily table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 9pt !important;
+  }
+  .report-daily thead { display: table-header-group; }
+  .report-daily tr { break-inside: avoid; }
+  .report-daily th, .report-daily td {
+    padding: 2mm !important;
+    border-bottom: 1px solid #bbb !important;
+    background: #fff !important;
+  }
+  .report-year { display: inline !important; }
+  a { color: #111 !important; text-decoration: none !important; }
+}
