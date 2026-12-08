@@ -39,12 +39,12 @@ function demoStripSqlComment(string $line): string
     for ($i = 0; $i < $length; $i++) {
         $char = $line[$i];
         if ($quote !== null) {
-            if ($char === '\\\\' && $quote !== '`') {
+            if ($char === chr(92) && $quote !== chr(96)) {
                 $i++;
                 continue;
             }
             if ($char === $quote) {
-                if ($quote !== '`' && ($line[$i + 1] ?? '') === $quote) {
+                if ($quote !== chr(96) && ($line[$i + 1] ?? '') === $quote) {
                     $i++;
                     continue;
                 }
@@ -52,7 +52,7 @@ function demoStripSqlComment(string $line): string
             }
             continue;
         }
-        if ($char === "'" || $char === '"' || $char === '`') {
+        if ($char === "'" || $char === '"' || $char === chr(96)) {
             $quote = $char;
             continue;
         }
