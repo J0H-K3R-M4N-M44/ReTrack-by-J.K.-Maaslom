@@ -142,6 +142,12 @@ try {
     'The full tracking credential form must render inside the landing-page modal.');
   assert.equal(await trackingDialog.locator('#portal-pin').count(), 1,
     'The modal must request the portal PIN for short tracking codes.');
+  await trackingDialog.locator('#tracking-code').fill('ABCDE');
+  await trackingDialog.locator('#portal-pin').fill('0000');
+  await trackingDialog.getByRole('button', { name: 'View repair' }).click();
+  await trackingDialog.locator('[role="alert"]').waitFor({ state: 'visible' });
+  assert.equal(new URL(motion.url()).pathname, landingPathBeforeTracking,
+    'A rejected lookup must remain inside the modal without navigating.');
   assert.equal(await trackingDialog.getByRole('link', { name: /open full tracking page/i }).count(), 0,
     'The modal must not offer a separate full-page tracking route.');
   assert.equal(new URL(motion.url()).pathname, landingPathBeforeTracking,
