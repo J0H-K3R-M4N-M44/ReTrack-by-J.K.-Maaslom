@@ -291,7 +291,7 @@ require __DIR__ . '/../workspace/navigation.php';
                                 <div class="intake-step-actions form-wide">
                                     <a class="secondary-btn" href="<?= h(
                                         workbenchHome(),
-                                    ) ?>">Cancel</a>
+                                    ) ?>" data-rt-modal-close>Cancel</a>
                                     <button class="logout-btn" type="button" data-step-next hidden>Continue to device <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
                                 </div>
                             </fieldset>
