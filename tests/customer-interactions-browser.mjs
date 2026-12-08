@@ -236,6 +236,9 @@ try {
 
   // The same real code/PIN must authenticate successfully inside the landing modal.
   const modalContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await modalContext.route('**/*', (route) =>
+    route.request().url().startsWith(base) ? route.continue() : route.abort()
+  );
   const modalPage = await modalContext.newPage();
   modalPage.on('pageerror', error => browserErrors.push(error.message));
   await modalPage.goto(base + '/index.php');
