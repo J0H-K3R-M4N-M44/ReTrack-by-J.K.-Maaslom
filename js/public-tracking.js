@@ -1,7 +1,9 @@
 // A private link fills the form without submitting it or retaining the code in the URL.
 (() => {
-  const form = document.querySelector('#tracking-form');
-  if (!form) return;
+  function init(root = document) {
+  const form = root.querySelector('#tracking-form');
+  if (!form || form.dataset.rtTrackingReady === '1') return;
+  form.dataset.rtTrackingReady = '1';
 
   const input = form.elements.tracking_code;
   const pin = form.elements.portal_pin;
@@ -32,4 +34,7 @@
       text: alertBox.textContent.trim(),
     });
   }
+  }
+  document.addEventListener('DOMContentLoaded', () => init());
+  window.addEventListener('repairtrack:modal-content', () => init(document));
 })();
