@@ -18,6 +18,9 @@ The flaw register below records owner-reported issues and source-branch findings
 
 Draft PR #66 remains open and unmerged from `integrity-review-2026-12-04` to `main`; it is not the integration PR for this branch. Do not retarget or merge it as part of this reconciliation.
 
+
+
+**WP-0 session-security slice (9 December 2026):** The destination now has portable session response headers, an explicit trusted-TLS Secure-cookie override, and session invalidation when assigned branches/default assignment/branch-active state changes. New contract tests were added and the integration security workflow passed. Branch-management and staff-activity regression runs for the scope-invalidation addition are still pending at the latest review checkpoint. The database-account split is deliberately not imported yet; the required config, CLI tools, seed paths and CI fixtures must be reconciled as one change set.
 **WP-0 progress (9 December 2026):** The source/destination file inventory is recorded in the companion register. The destination security workflow's pull-request target was corrected, and the integration branch was added to the relevant security, MVP, payment, staff-activity, demand-analytics and webroot workflow triggers. The detailed [WP-0 destination security review](WP0_DESTINATION_SECURITY_REVIEW.md) records source-vs-destination findings and current CI evidence. Application reconciliation remains unstarted; do not treat the source authorization implementation as adopted. The selected integration CI runs must finish and the remaining route/session/database review must close before WP-0 is complete.
 
 
