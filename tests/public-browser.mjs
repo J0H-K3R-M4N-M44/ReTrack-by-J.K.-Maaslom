@@ -233,8 +233,15 @@ try {
   console.log('Manager workspace role:', await page.locator('.rt-side-user small').innerText());
   const primaryNavigation = page.locator('.rt-side nav').first();
   console.log('Manager primary navigation:', await primaryNavigation.innerText());
-  // Use the accessible workspace menu as the deterministic navigation path;
-  // the fixed sidebar may be visually hidden at the runner's effective width.
+
+  // Keep the branch-manager map/rate-limit checks under the manager account,
+  // then use the Technician account for the operational repair queue.
+  await page.locator('.rt-side form[action="logout.php"] button').click();
+  await page.waitForURL('**/admin/login.php');
+  await page.locator('#email').fill('technician.console@example.test');
+  await page.locator('#password').fill('ConsoleDemo2026!');
+  await page.getByRole('button', { name: 'Login', exact: true }).click();
+  await page.waitForURL('**/staff_home.php');
   await page.locator('#rt-menu summary').click();
   const repairQueueLink = page.locator('#rt-menu nav a[href$="view=queue"]');
   await repairQueueLink.waitFor({ state: 'visible' });
