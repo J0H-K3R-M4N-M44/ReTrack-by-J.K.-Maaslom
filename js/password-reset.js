@@ -1,7 +1,14 @@
 (() => {
     const tokenField = document.getElementById('reset-token');
     const form = tokenField && tokenField.form;
-    if (!tokenField || !form) return;
+    if (!tokenField || !form) {
+        // A second reset link may be opened while the same tab still shows the
+        // previous success page. Reload so the server renders a fresh form.
+        window.addEventListener('hashchange', () => {
+            if (window.location.hash.includes('token=')) window.location.reload();
+        });
+        return;
+    }
 
     const consumeTokenFragment = () => {
         // URL fragments are not sent in HTTP requests or access-log query strings.
