@@ -13,6 +13,7 @@ on:
       - 'tests/migrations.php'
       - 'app/authorization/**'
       - 'tests/authorization-policy.php'
+      - 'tests/auth-role-compatibility.php'
       - 'tests/role-migration-contract.php'
       - 'tests/financial-exception-migration-contract.php'
       - 'views/public/tracking.php'
@@ -46,6 +47,7 @@ jobs:
           php -l tests/db-connection-contract.php
           php -l app/authorization/policy.php
           php -l tests/authorization-policy.php
+          php -l tests/auth-role-compatibility.php
           php -l tests/role-migration-contract.php
           php -l tests/financial-exception-migration-contract.php
       - name: Verify session hardening contract
@@ -55,6 +57,7 @@ jobs:
       - name: Verify canonical role policy and additive migration contracts
         run: |
           php tests/authorization-policy.php
+          php tests/auth-role-compatibility.php
           php tests/role-migration-contract.php
           php tests/financial-exception-migration-contract.php
       - name: Verify integration security boundaries
