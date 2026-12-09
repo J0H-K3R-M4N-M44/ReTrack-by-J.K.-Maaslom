@@ -23,7 +23,10 @@ try {
         ->prepare("SELECT t.ticket_id, t.ticket_code, t.tracking_token_hash, t.intake_date, t.terms_version, t.terms_signature_path, t.issued_at, c.full_name,
         b.branch_name, d.child_sequence, d.item_code, d.device_type_snapshot, d.make_snapshot, d.model_snapshot, d.serial_number_snapshot,
         d.alternative_identifiers, d.reported_symptoms, d.condition_notes, d.repair_status, l.location_name,
-        ack.customer_name_at_signing, ack.policy_version, ack.accepted AS acknowledgment_accepted, ack.signed_at AS acknowledgment_signed_at,
+        (SELECT ack.customer_name_at_signing FROM ticket_device_acknowledgments ack WHERE ack.ticket_device_id = d.ticket_device_id AND ack.acknowledgment_type = 'CONDITION_ASSESSMENT' ORDER BY ack.signed_at DESC, ack.acknowledgment_id DESC LIMIT 1) AS customer_name_at_signing,
+        (SELECT ack.policy_version FROM ticket_device_acknowledgments ack WHERE ack.ticket_device_id = d.ticket_device_id AND ack.acknowledgment_type = 'CONDITION_ASSESSMENT' ORDER BY ack.signed_at DESC, ack.acknowledgment_id DESC LIMIT 1) AS policy_version,
+        (SELECT ack.accepted FROM ticket_device_acknowledgments ack WHERE ack.ticket_device_id = d.ticket_device_id AND ack.acknowledgment_type = 'CONDITION_ASSESSMENT' ORDER BY ack.signed_at DESC, ack.acknowledgment_id DESC LIMIT 1) AS acknowledgment_accepted,
+        (SELECT ack.signed_at FROM ticket_device_acknowledgments ack WHERE ack.ticket_device_id = d.ticket_device_id AND ack.acknowledgment_type = 'CONDITION_ASSESSMENT' ORDER BY ack.signed_at DESC, ack.acknowledgment_id DESC LIMIT 1) AS acknowledgment_signed_at,
         (SELECT COUNT(*) FROM ticket_device_photos p WHERE p.ticket_device_id = d.ticket_device_id
          AND p.photo_category = 'OVERALL_CONDITION') AS condition_photo_records,
         (SELECT p.stored_path FROM ticket_device_photos p WHERE p.ticket_device_id = d.ticket_device_id
@@ -33,8 +36,6 @@ try {
         JOIN user_branch_assignments a ON a.branch_id = b.branch_id AND a.user_id = ?
         JOIN ticket_devices d ON d.ticket_id = t.ticket_id
         LEFT JOIN storage_locations l ON l.location_id = d.physical_location_id
-        LEFT JOIN ticket_device_acknowledgments ack ON ack.ticket_device_id = d.ticket_device_id
-            AND ack.acknowledgment_type = 'CONDITION_ASSESSMENT'
         WHERE t.ticket_id = ? AND t.record_stage = 'ISSUED' ORDER BY d.child_sequence");
     $query->execute([(int) $admin['user_id'], (int) $id]);
     $devices = $query->fetchAll();
