@@ -74,7 +74,7 @@ on:
       - 'tools/migration_support.php'
       - 'tests/migrations.php'
   pull_request:
-    branches: [main]
+    branches: [main, integrate-main-features]
   workflow_dispatch:
 
 permissions:
