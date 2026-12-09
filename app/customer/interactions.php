@@ -317,7 +317,7 @@ function customerInteractionPortalData(PDO $pdo, int $deviceId): array
          FROM customer_interaction_messages m
          LEFT JOIN users u ON u.user_id = m.sender_user_id
          WHERE m.thread_id IN ($marks)
-         ORDER BY created_at, message_id",
+         ORDER BY m.created_at, m.message_id",
     );
     $messagesQuery->execute($ids);
     $messages = [];
