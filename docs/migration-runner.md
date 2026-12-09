@@ -24,22 +24,24 @@ The runner applies supported pending migrations in dependency order from `databa
 1. `password_reset.sql` — password recovery token storage.
 2. `role_model_compatibility.sql` — adds canonical Super Admin, Branch Manager and Front Desk enum values without rewriting user rows or branch assignments.
 3. `staff_workspace.sql` — repair start time/backfill, tracking code/PIN fields and CASHIER role.
-3. `payment_handover.sql` — counter-cash payment history.
-4. `staff_activity.sql` — per-user activity read receipts.
-5. `bill_corrections.sql` — bill correction records.
-6. `stock_reservations.sql` — quote-item stock reservations.
-7. `stock_quarantine.sql` — damaged/isolated stock records.
-8. `stock_approvals.sql` — quarantine disposition and stock-count reviews.
-9. `stock_transfer_losses.sql` — transfer loss cases and loss status values.
-10. `stock_transfer_recoveries.sql` — recovered transfer stock records.
-11. `stock_transfer_evidence.sql` — private evidence metadata.
-12. `stock_transfer_loss_valuations.sql` — historical loss valuation records.
-13. `part_acquisition_cost_records.sql` — reviewed acquisition-cost evidence and valuation link.
-14. `inventory_stocktaking.sql` — monthly physical stocktake records.
-15. `repair_part_requests.sql` — technician-to-manager parts requests.
-16. `customer_interactions.sql` — private customer conversations and upgrade/customization/cancellation request threads.
-17. `cod_delivery.sql` — courier dispatch, delivery attempts and COD remittance.
-18. `branch_coordinates.sql` — optional latitude/longitude for branch map previews.
+4. `payment_handover.sql` — counter-cash payment history.
+5. `staff_activity.sql` — per-user activity read receipts.
+6. `repair_qa.sql` — independent repair QA reviews.
+7. `bill_corrections.sql` — bill correction records.
+8. `stock_reservations.sql` — quote-item stock reservations.
+9. `stock_quarantine.sql` — damaged/isolated stock records.
+10. `stock_approvals.sql` — quarantine disposition and stock-count reviews.
+11. `stock_transfer_losses.sql` — transfer loss cases and loss status values.
+12. `stock_transfer_recoveries.sql` — recovered transfer stock records.
+13. `stock_transfer_evidence.sql` — private evidence metadata.
+14. `stock_transfer_loss_valuations.sql` — historical loss valuation records.
+15. `part_acquisition_cost_records.sql` — reviewed acquisition-cost evidence and valuation link.
+16. `repair_part_requests.sql` — technician-to-manager parts requests.
+17. `inventory_stocktaking.sql` — monthly physical stocktake records.
+18. `customer_interactions.sql` — private customer conversations and upgrade/customization/cancellation request threads.
+19. `customer_request_categories.sql` — customer conversation request categories.
+20. `cod_delivery.sql` — courier dispatch, delivery attempts and COD remittance.
+21. `branch_coordinates.sql` — optional latitude/longitude for branch map previews.
 
 The runner checks the resulting schema and reports success. Already-applied steps are skipped; manual Workbench upgrades are recognized too. No migration-history table is required. Quote-and-Approval uses existing tables. Fresh installations still use `database/schema.sql`.
 
