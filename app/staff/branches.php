@@ -1,6 +1,20 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../web.php';
+require_once __DIR__ . '/../authorization/policy.php';
+require_once __DIR__ . '/repository.php';
+
+function branchRequireGovernance(PDO $pdo, int $actorId, bool $lock = false): void
+{
+    $query = $pdo->prepare(
+        'SELECT role FROM users WHERE user_id=? AND is_active=1' . ($lock ? ' FOR UPDATE' : ''),
+    );
+    $query->execute([$actorId]);
+    $role = (string) ($query->fetchColumn() ?: '');
+    if (!rtRoleHasCapability($role, 'platform.branches.manage')) {
+        throw new DomainException('An active Super Admin is required for global branch governance.');
+    }
+}
 
 function branchReadValues(array $input): array
 {
@@ -63,8 +77,9 @@ function branchValidate(PDO $pdo, array $values, int $editingId = 0): array
     return $errors;
 }
 
-function branchList(PDO $pdo): array
+function branchList(PDO $pdo, int $actorId): array
 {
+    branchRequireGovernance($pdo, $actorId);
     return $pdo->query(
         'SELECT b.branch_id,b.branch_code,b.branch_name,b.address,b.phone,b.email,b.latitude,b.longitude,b.is_active,b.updated_at,
          (SELECT COUNT(*) FROM user_branch_assignments a JOIN users u ON u.user_id=a.user_id
@@ -75,8 +90,9 @@ function branchList(PDO $pdo): array
     )->fetchAll();
 }
 
-function branchLoad(PDO $pdo, int $branchId): array
+function branchLoad(PDO $pdo, int $branchId, int $actorId): array
 {
+    branchRequireGovernance($pdo, $actorId);
     $query = $pdo->prepare('SELECT branch_id,branch_code,branch_name,address,phone,email,latitude,longitude,is_active,updated_at FROM branches WHERE branch_id=?');
     $query->execute([$branchId]);
     $branch = $query->fetch();
@@ -102,13 +118,12 @@ function branchVersion(array $branch): string
 
 function branchSave(PDO $pdo, int $adminId, int $branchId, string $version, array $values): void
 {
+    if ($branchId <= 0) {
+        throw new DomainException('New branches must be created together with an initial Branch Manager.');
+    }
     $pdo->beginTransaction();
     try {
-        $admin = $pdo->prepare("SELECT user_id FROM users WHERE user_id=? AND role='ADMIN' AND is_active=1 FOR UPDATE");
-        $admin->execute([$adminId]);
-        if (!$admin->fetchColumn()) {
-            throw new DomainException('An active administrator is required.');
-        }
+        branchRequireGovernance($pdo, $adminId, true);
         $errors = branchValidate($pdo, $values, $branchId);
         if ($errors) {
             throw new DomainException(implode(' ', $errors));
@@ -146,15 +161,84 @@ function branchSave(PDO $pdo, int $adminId, int $branchId, string $version, arra
     }
 }
 
+function branchCreateWithManager(PDO $pdo, int $adminId, array $values, array $manager): array
+{
+    $pdo->beginTransaction();
+    try {
+        branchRequireGovernance($pdo, $adminId, true);
+        $errors = branchValidate($pdo, $values);
+        if ($errors) {
+            throw new DomainException(implode(' ', $errors));
+        }
+        $branchInsert = $pdo->prepare(
+            'INSERT INTO branches (branch_code,branch_name,address,phone,email,latitude,longitude) VALUES (?,?,?,?,?,?,?)'
+        );
+        $branchInsert->execute([
+            $values['branch_code'], $values['branch_name'],
+            $values['address'] ?: null, $values['phone'] ?: null,
+            $values['email'] ?: null,
+            $values['latitude'] !== '' ? $values['latitude'] : null,
+            $values['longitude'] !== '' ? $values['longitude'] : null,
+        ]);
+        $branchId = (int) $pdo->lastInsertId();
+        $managerValues = [
+            'full_name' => trim((string) ($manager['full_name'] ?? '')),
+            'email' => strtolower(trim((string) ($manager['email'] ?? ''))),
+            'role' => 'BRANCH_MANAGER',
+            'branches' => [$branchId],
+            'default_branch' => (string) $branchId,
+        ];
+        $managerErrors = staffValidate($pdo, $managerValues, $adminId);
+        if ($managerErrors) {
+            throw new DomainException('Branch Manager: ' . implode(' ', $managerErrors));
+        }
+        $insert = $pdo->prepare(
+            'INSERT INTO users (full_name,email,password_hash,role,is_active) VALUES (?,?,?,?,0)'
+        );
+        $insert->execute([
+            $managerValues['full_name'],
+            $managerValues['email'],
+            password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT),
+            'BRANCH_MANAGER',
+        ]);
+        $managerId = (int) $pdo->lastInsertId();
+        staffWriteBranches($pdo, $managerId, $managerValues);
+        $token = staffIssueActivation($pdo, $managerId);
+        staffAudit($pdo, $adminId, $managerId, 'BRANCH_MANAGER_APPOINTED', [
+            'branch_id' => $branchId,
+            'role' => 'BRANCH_MANAGER',
+        ]);
+        $audit = $pdo->prepare(
+            "INSERT INTO audit_events (actor_type,actor_user_id,entity_type,entity_id,action,after_data,created_at)
+             VALUES ('USER',?,'branch',?,'BRANCH_CREATED',?,UTC_TIMESTAMP())"
+        );
+        $audit->execute([
+            $adminId,
+            $branchId,
+            json_encode([
+                'branch' => $values,
+                'initial_manager_user_id' => $managerId,
+                'initial_manager_email' => $managerValues['email'],
+            ], JSON_THROW_ON_ERROR),
+        ]);
+        $pdo->commit();
+        return ['branch_id' => $branchId, 'manager_user_id' => $managerId, 'token' => $token];
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        if ($error instanceof PDOException && (int) ($error->errorInfo[1] ?? 0) === 1062) {
+            throw new DomainException('The branch code or manager email is already in use.');
+        }
+        throw $error;
+    }
+}
+
 function branchSetActive(PDO $pdo, int $adminId, int $branchId, string $version, bool $active): void
 {
     $pdo->beginTransaction();
     try {
-        $admin = $pdo->prepare("SELECT user_id FROM users WHERE user_id=? AND role='ADMIN' AND is_active=1 FOR UPDATE");
-        $admin->execute([$adminId]);
-        if (!$admin->fetchColumn()) {
-            throw new DomainException('An active administrator is required.');
-        }
+        branchRequireGovernance($pdo, $adminId, true);
         $lock = $pdo->prepare('SELECT branch_code,branch_name,address,phone,email,latitude,longitude,is_active,updated_at FROM branches WHERE branch_id=? FOR UPDATE');
         $lock->execute([$branchId]);
         $current = $lock->fetch();
@@ -168,9 +252,9 @@ function branchSetActive(PDO $pdo, int $adminId, int $branchId, string $version,
                 throw new DomainException('This branch still has open repair tickets. Complete or transfer them before deactivation.');
             }
             $staff = $pdo->prepare(
-                'SELECT COUNT(*) FROM user_branch_assignments a
+                "SELECT COUNT(*) FROM user_branch_assignments a
                  JOIN users u ON u.user_id=a.user_id
-                 WHERE a.branch_id=? AND u.is_active=1',
+                 WHERE a.branch_id=? AND u.is_active=1 AND u.role NOT IN ('ADMIN','SUPER_ADMIN')",
             );
             $staff->execute([$branchId]);
             if ((int)$staff->fetchColumn() > 0) {
