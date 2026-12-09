@@ -35,7 +35,7 @@ $dashboardData = [
 ];
 
 try {
-    $dashboardData = loadDashboardData(getPDO(), $_GET, (int) $admin['user_id']);
+    $dashboardData = loadDashboardData(getPDO(), $_GET, (int) $admin['user_id'], $tab);
 } catch (Throwable $error) {
     error_log('RepairTrack dashboard data error: ' . $error->getMessage());
     $metricsAvailable = false;
@@ -137,21 +137,22 @@ require __DIR__ . '/../views/workspace/navigation.php';
                     <a href="?tab=<?= h($tab) ?>">Clear</a>
                 </form>
                 <?php endif; ?>
-                <section class="welcome-panel" data-dashboard-panel="overview"<?= $tab !==
+                <section class="rt-command-bar" data-dashboard-panel="overview"<?= $tab !==
                 'overview'
                     ? ' hidden'
                     : '' ?>>
-                    <div class="welcome-copy">
+                    <div>
                         <div class="eyebrow">Workspace status</div>
                         <h2>Good day, <?php echo $admin_username; ?>.</h2>
                         <p><?= $metricsAvailable
-                            ? 'Review your branch activity or start a new intake using these shortcuts.'
+                            ? 'Branch activity is live. Use quick actions or click any device to inspect in the drawer.'
                             : 'Dashboard queries failed. Please try again later.' ?></p>
                     </div>
-                    <nav class="welcome-actions" aria-label="Quick actions">
-                        <a class="welcome-primary" href="intake_create.php">New intake</a>
-                        <a class="welcome-link" href="staff_home.php">Review repairs</a>
-                        <a class="welcome-link" href="staff_home.php?view=cash">Cash desk</a>
+                    <nav class="rt-command-actions" aria-label="Quick actions">
+                        <a class="primary-btn" href="staff.php">Staff accounts</a>
+                        <a class="secondary-btn" href="branches.php">Branches</a>
+                        <a class="secondary-btn" href="audit-history.php">Audit history</a>
+                        <a class="secondary-btn" href="reports.php">Platform reports</a>
                     </nav>
                 </section>
 
@@ -217,7 +218,7 @@ require __DIR__ . '/../views/workspace/navigation.php';
                     </article>
                 </section>
 
-                <section class="dashboard-grid" data-dashboard-panel="overview"<?= $tab !==
+                <section class="rt-bento-grid" data-dashboard-panel="overview"<?= $tab !==
                 'overview'
                     ? ' hidden'
                     : '' ?>>
@@ -228,13 +229,20 @@ require __DIR__ . '/../views/workspace/navigation.php';
                         </div>
                         <p>Totals cover your assigned active branches.</p>
                         <?php if ($metricsAvailable): ?>
-                        <dl class="status-list">
-                            <?php foreach ($statusCounts as $count): ?>
-                            <div><dt><?= h(
-                                dashboardStatusLabel($count['repair_status']),
-                            ) ?></dt><dd><?= (int) $count['total'] ?></dd></div>
+                        <?php $maxStatusTotal = max(1, ...array_map(static fn(array $c): int => (int) $c['total'], $statusCounts ?: [['total' => 1]])); ?>
+                        <div class="rt-flow-bars">
+                            <?php foreach ($statusCounts as $count):
+                                $pct = min(100, (int) round(((int) $count['total'] / $maxStatusTotal) * 100));
+                            ?>
+                            <div class="rt-flow-row">
+                                <div class="rt-flow-row-head">
+                                    <span><?= h(dashboardStatusLabel($count['repair_status'])) ?></span>
+                                    <strong><?= (int) $count['total'] ?></strong>
+                                </div>
+                                <div class="rt-flow-track"><div class="rt-flow-fill" style="width:<?= $pct ?>%"></div></div>
+                            </div>
                             <?php endforeach; ?>
-                        </dl>
+                        </div>
                         <?php if (!$statusCounts): ?><p>No issued repairs yet.</p><?php endif; ?>
                         <a class="secondary-btn" href="staff_home.php">Assign and review repairs</a>
                         <?php else: ?><p>Repair totals are temporarily unavailable.</p><?php endif; ?>
@@ -309,7 +317,7 @@ require __DIR__ . '/../views/workspace/navigation.php';
                         </dl>
                     <?php endif; ?>
 
-                    <?php if ($metricsAvailable) {
+                    <?php if ($metricsAvailable && isset($dashboardData['pages']['queue'])) {
                         renderDashboardPager(
                             $dashboardData['pages']['queue'],
                             'queue',
@@ -347,7 +355,7 @@ require __DIR__ . '/../views/workspace/navigation.php';
                             <?php endforeach; ?>
                         </dl>
                     <?php endif; ?>
-                    <?php if ($metricsAvailable) {
+                    <?php if ($metricsAvailable && isset($dashboardData['pages']['drafts'])) {
                         renderDashboardPager(
                             $dashboardData['pages']['drafts'],
                             'drafts',
@@ -378,7 +386,7 @@ require __DIR__ . '/../views/workspace/navigation.php';
                             <?php endforeach; ?>
                         </dl>
                     <?php endif; ?>
-                    <?php if ($metricsAvailable) {
+                    <?php if ($metricsAvailable && isset($dashboardData['pages']['customers'])) {
                         renderDashboardPager(
                             $dashboardData['pages']['customers'],
                             'customers',
