@@ -232,6 +232,17 @@ try {
   assert((await staffPage.locator('.internal-note').innerText()).includes('Internal staff note'),
     'Staff should see internal notes clearly labelled.');
 
+  await staffPage.goto(base + '/admin/customer-inbox.php');
+  await staffPage.locator('select[name=response_state]').selectOption('WAITING_INTERNAL');
+  await staffPage.getByRole('button', { name: 'Apply filters' }).click();
+  await staffPage.waitForURL(/response_state=WAITING_INTERNAL/);
+  const internalInboxRow = staffPage.locator('.workspace-table tbody tr').filter({ hasText: customerMessage });
+  await internalInboxRow.waitFor();
+  assert((await internalInboxRow.innerText()).includes('Internal staff note'),
+    'Staff inbox should identify the latest internal note.');
+  assert((await internalInboxRow.innerText()).includes('New customer reply'),
+    'An internal note must not clear an unread customer reply.');
+
   await customerPage.goto(base + '/track.php#code=' + code);
   await customerPage.locator('#tracking-code').waitFor();
   await customerPage.locator('#portal-pin').fill(fixture.portal_pin);
