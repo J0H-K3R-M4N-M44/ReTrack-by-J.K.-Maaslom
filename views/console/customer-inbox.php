@@ -14,7 +14,7 @@
 </head>
 <body class="dashboard-body rt-layout">
 <?php require __DIR__ . '/../workspace/navigation.php'; ?>
-<main id="rt-main" class="staff-page workspace rt-content" tabindex="-1">
+<main id="rt-main" class="staff-page workspace rt-content" tabindex="-1" data-live-refresh="inbox" aria-live="polite">
     <header class="staff-heading rt-page-head">
         <div>
             <p class="eyebrow">RepairTrack · Customer service</p>
@@ -63,7 +63,7 @@
                         <th scope="col">Conversation</th>
                         <th scope="col">Assigned technician</th>
                         <th scope="col">Latest message</th>
-                        <th scope="col">Response state</th>
+                        <th scope="col">Priority / response</th>
                         <th scope="col">Updated</th>
                         <th scope="col">Action</th>
                     </tr></thead>
@@ -87,9 +87,13 @@
                                 <p><?= h(mb_strimwidth((string) ($thread['last_message'] ?? ''), 0, 120, '…')) ?></p>
                             </td>
                             <td>
+                                <?php if (!empty($thread['needs_customer_response'])): ?>
+                                    <span class="workspace-status communication-priority" aria-label="Customer is waiting for a reply">Reply needed</span>
+                                <?php elseif (!empty($thread['is_unread'])): ?>
+                                    <span class="workspace-status communication-priority" aria-label="Unread conversation activity">Unread activity</span>
+                                <?php endif; ?>
                                 <span class="workspace-status"><?= h(str_replace('_', ' ', $thread['response_state'])) ?></span>
                                 <small>Request status: <?= h(str_replace('_', ' ', $thread['status'])) ?></small>
-                                <?php if (!empty($thread['is_unread'])): ?><span class="workspace-status" aria-label="Unread customer reply">Unread activity</span><?php endif; ?>
                             </td>
                             <td><?= h(workspaceDate($thread['last_message_at'] ?? $thread['updated_at'])) ?></td>
                             <td>
@@ -117,5 +121,6 @@
         </section>
     <?php endif; ?>
 </main>
+<script src="../js/customer-conversation-refresh.js" defer></script>
 </body>
 </html>
