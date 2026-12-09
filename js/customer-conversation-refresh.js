@@ -3,6 +3,12 @@
   const intervalMs = 15000;
   let stopped = false;
   let failures = 0;
+  const announcement = document.createElement('p');
+  announcement.setAttribute('role', 'status');
+  announcement.setAttribute('aria-live', 'polite');
+  announcement.style.cssText = 'position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;';
+  announcement.textContent = 'Conversation updates refresh automatically.';
+  document.addEventListener('DOMContentLoaded', () => document.body.append(announcement), { once: true });
 
   function hasUnsavedInput(root) {
     if (root.querySelector(':focus')) return true;
@@ -34,7 +40,10 @@
         }
       });
       failures = 0;
-      if (changed) document.dispatchEvent(new CustomEvent('repairtrack:conversation-refreshed'));
+      if (changed) {
+        announcement.textContent = 'Conversation updated.';
+        document.dispatchEvent(new CustomEvent('repairtrack:conversation-refreshed'));
+      }
     } catch (_) {
       failures = Math.min(failures + 1, 4);
     }
