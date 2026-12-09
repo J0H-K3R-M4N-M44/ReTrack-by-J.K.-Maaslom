@@ -445,6 +445,23 @@ function customerInteractionStaffSave(
         }
         throw $error;
     }
+
+    // Email is a best-effort side effect after the message transaction commits.
+    // It must never roll back a customer-visible reply.
+    if (getenv('REPAIRTRACK_DISABLE_NOTIFICATIONS') !== '1') {
+        try {
+            require_once __DIR__ . '/../notify.php';
+            notifyCustomer(
+                $pdo,
+                (int) $device['ticket_id'],
+                'New RepairTrack reply for ' . (string) $device['item_code'],
+                'The service team replied',
+                '<p>' . nl2br(h($message)) . '</p>',
+            );
+        } catch (Throwable $notificationError) {
+            error_log('RepairTrack conversation email notification failed: ' . get_class($notificationError));
+        }
+    }
 }
 
 
