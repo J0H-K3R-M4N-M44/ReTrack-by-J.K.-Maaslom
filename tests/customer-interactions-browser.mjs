@@ -90,6 +90,9 @@ try {
   const liveReplyForm = publicConversation.locator('.public-thread-reply');
   await liveReplyForm.locator('textarea[name=message]').fill(liveReply);
   await liveReplyForm.getByRole('button', { name: 'Send reply' }).click();
+  // The refresh loop pauses while its tab is hidden; bring the staff inbox back
+  // to the foreground to exercise its visibilitychange-triggered refresh.
+  await staffPage.bringToFront();
   const refreshedInboxConversation = staffPage.locator('.workspace-table tbody tr').filter({ hasText: liveReply });
   // Allow two full 15-second polling windows; the first poll may occur
   // just before the customer submits the reply.
