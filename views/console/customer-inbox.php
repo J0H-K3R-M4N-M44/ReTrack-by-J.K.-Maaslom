@@ -89,7 +89,8 @@
                             <td>
                                 <?php if (!empty($thread['needs_customer_response'])): ?>
                                     <span class="workspace-status communication-priority" aria-label="Customer is waiting for a reply">Reply needed</span>
-                                <?php elseif (!empty($thread['is_unread'])): ?>
+                                <?php endif; ?>
+                                <?php if (!empty($thread['is_unread'])): ?>
                                     <span class="workspace-status communication-priority" aria-label="Unread conversation activity">Unread activity</span>
                                 <?php endif; ?>
                                 <span class="workspace-status"><?= h(str_replace('_', ' ', $thread['response_state'])) ?></span>
