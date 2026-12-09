@@ -236,7 +236,7 @@ try {
   await staffPage.locator('select[name=response_state]').selectOption('WAITING_INTERNAL');
   await staffPage.getByRole('button', { name: 'Apply filters' }).click();
   await staffPage.waitForURL(/response_state=WAITING_INTERNAL/);
-  const internalInboxRow = staffPage.locator('.workspace-table tbody tr').filter({ hasText: customerMessage });
+  const internalInboxRow = staffPage.locator('.workspace-table tbody tr').filter({ hasText: internalNote });
   await internalInboxRow.waitFor();
   assert((await internalInboxRow.innerText()).includes('Internal staff note'),
     'Staff inbox should identify the latest internal note.');
@@ -248,7 +248,7 @@ try {
   await technicianPage.getByRole('button', { name: 'Apply filters' }).click();
   await technicianPage.waitForURL(/response_state=WAITING_INTERNAL/);
   const technicianInternalRow = technicianPage.locator('.workspace-table tbody tr').filter({
-    hasText: customerMessage
+    hasText: internalNote
   });
   await technicianInternalRow.waitFor();
   assert((await technicianInternalRow.innerText()).includes('Unread activity'),
