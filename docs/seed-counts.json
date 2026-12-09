@@ -8,6 +8,7 @@
   "customer_interaction_messages": 2,
   "customer_interaction_reads": 0,
   "customer_interaction_threads": 1,
+  "mail_delivery_queue": 0,
   "customers": 30,
   "delivery_attempts": 2,
   "delivery_cash_remittances": 1,
