@@ -66,6 +66,7 @@ $mailerSource = file_get_contents(__DIR__ . '/../app/mailer.php');
 $outboxSource = file_get_contents(__DIR__ . '/../admin/mail_outbox.php');
 $resetPageSource = file_get_contents(__DIR__ . '/../admin/reset_password.php');
 $resetScriptSource = file_get_contents(__DIR__ . '/../js/password-reset.js');
+$queueWorkerSource = file_get_contents(__DIR__ . '/../tools/process_mail_queue.php');
 $redactionTool = file_get_contents(__DIR__ . '/../tools/redact_mail_outbox.php');
 mailSecurityCheck(
     is_string($resetSource) &&
@@ -90,12 +91,15 @@ mailSecurityCheck(
     'Reset page must extract fragment tokens, clean browser history and suppress referrers.',
 );
 mailSecurityCheck(
-    is_string($outboxSource) && str_contains($outboxSource, 'Sensitive account-security content is withheld'),
+    is_string($outboxSource) && str_contains($outboxSource, 'Sensitive account-security content is withheld') &&
+    str_contains($outboxSource, 'new repairtrack reply') &&
+    is_string($queueWorkerSource) && str_contains($queueWorkerSource, "$payload['text'],\n                true,"),
     'Outbox must suppress both new and legacy password-reset message bodies.',
 );
 mailSecurityCheck(
     is_string($redactionTool) && str_contains($redactionTool, 'if (!$apply)') &&
-    str_contains($redactionTool, "'--apply'") && str_contains($redactionTool, "'content_redacted'"),
+    str_contains($redactionTool, "'--apply'") && str_contains($redactionTool, "'content_redacted'") &&
+    str_contains($redactionTool, 'new repairtrack reply'),
     'Legacy outbox redaction utility must default to a non-destructive dry run.',
 );
 
