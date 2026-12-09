@@ -105,6 +105,19 @@ migrationAssert(migrationHasTable($pdo, 'mail_delivery_queue'),
     'Durable mail delivery queue missing after upgrade');
 migrationAssert(migrationHasColumn($pdo, 'customer_interaction_threads', 'response_state'),
     'Independent conversation response state missing after upgrade');
+$pdo->exec("ALTER TABLE customer_interaction_threads
+    MODIFY response_state ENUM('NEW','IN_REVIEW','WAITING_CUSTOMER','RESOLVED') NOT NULL DEFAULT 'NEW'");
+migrationAssert(
+    in_array('customer_interaction_waiting_internal_state.sql', migrationPending($pdo), true),
+    'Legacy response-state enum was not detected for internal coordination upgrade',
+);
+[$code, $output] = runMigrationTest(['--apply', '--yes']);
+migrationAssert($code === 0 && str_contains($output, 'Upgrade verified'),
+    'Internal coordination response-state migration failed: ' . $output);
+migrationAssert(
+    str_contains((string) migrationColumnType($pdo, 'customer_interaction_threads', 'response_state'), "'WAITING_INTERNAL'"),
+    'WAITING_INTERNAL response state missing after enum upgrade',
+);
 migrationAssert(migrationHasTable($pdo, 'repair_qa_reviews'), 'Independent QA review table missing');
 migrationAssert(migrationHasTable($pdo, 'repair_bill_exception_requests'), 'Financial exception request table missing after upgrade');
 $auditTriggers = $pdo->query("SELECT TRIGGER_NAME FROM information_schema.TRIGGERS
