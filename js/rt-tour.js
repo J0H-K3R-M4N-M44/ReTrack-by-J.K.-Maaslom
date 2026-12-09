@@ -247,7 +247,8 @@
         activeEl = target || document.querySelector('main') || document.body;
         if (activeEl) {
           activeEl.classList.add('rt-tour-highlight');
-          activeEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+          activeEl.scrollIntoView({ behavior, block: 'center' });
         }
         stepBadge.textContent = `Step ${idx + 1} of ${steps.length}`;
         titleEl.textContent = step.title;
