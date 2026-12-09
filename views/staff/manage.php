@@ -10,7 +10,7 @@ $currentSection = 'staff';
 require __DIR__ . '/../workspace/navigation.php';
 ?>
 <main id="rt-main" class="staff-page rt-content" tabindex="-1">
-<header class="staff-heading rt-page-head"><div><div class="eyebrow">Administration · People and access</div><h1>Staff management</h1><p>Add people, choose their role and assign the branches they work in.</p></div><a class="secondary-btn" href="dashboard.php">Back to dashboard</a></header>
+<header class="staff-heading rt-page-head"><div><div class="eyebrow">People and access</div><h1>Staff accounts</h1><p>Add people, assign an approved role and manage access within your authorized branch scope.</p></div><a class="secondary-btn" href="<?= h($staffBackUrl) ?>">Back to workspace</a></header>
 <?php if ($notice): ?><p class="staff-notice" role="status"><?= h($notice) ?></p><?php endif; ?>
 <?php if (
     $invitation
@@ -25,8 +25,15 @@ require __DIR__ . '/../workspace/navigation.php';
 ): ?><li><a href="#<?= h($key) ?>"><?= h(
     $error,
 ) ?></a></li><?php endforeach; ?></ul></div><?php endif; ?>
-<p><a href="locations.php">Manage assigned-branch storage locations</a></p>
+<?php if (!$canOverseePlatform): ?><p><a href="locations.php">Manage assigned-branch storage locations</a></p><?php endif; ?>
 <section class="dashboard-card staff-editor">
+<?php if ($canOverseePlatform): ?>
+    <h2>Read-only staff oversight</h2>
+    <p>Super Admin can review staff records across branches but cannot create, edit, deactivate, reactivate or reassign ordinary staff. Branch Managers handle staff administration within their own branch.</p>
+    <?php if (!empty($editingId) && !empty($user)): ?>
+        <dl class="staff-review"><div><dt>Name</dt><dd><?= h($user['full_name']) ?></dd></div><div><dt>Email</dt><dd><?= h($user['email']) ?></dd></div><div><dt>Role</dt><dd><?= h(staffRoles()[rtCanonicalRole((string) $user['role']) ?? $user['role']] ?? 'Unrecognized role') ?></dd></div><div><dt>Access</dt><dd><?= (int) $user['is_active'] ? 'Active' : 'Inactive' ?></dd></div></dl>
+    <?php else: ?><p>Select View from the directory to inspect an individual account.</p><?php endif; ?>
+<?php else: ?>
 <?php if ($review): ?>
     <h2><?= $action === 'deactivate'
         ? 'Deactivate this staff account?'
@@ -38,7 +45,7 @@ require __DIR__ . '/../workspace/navigation.php';
 ) ?></dd></div><div><dt>Email</dt><dd><?= h(
     $values['email'],
 ) ?></dd></div><div><dt>Role</dt><dd><?= h(
-    staffRoles()[$values['role']],
+    $allowedRoles[$values['role']],
 ) ?></dd></div><div><dt>Branches</dt><dd><?php foreach ($branches as $branch) {
     if (in_array((int) $branch['branch_id'], $values['branches'], true)) {
         echo '<p>' .
@@ -72,7 +79,7 @@ require __DIR__ . '/../workspace/navigation.php';
         : 'Add staff member' ?></h2><?php if (
     $editingId
 ): ?><a href="staff.php">Add someone else</a><?php endif; ?></div>
-    <p>Staff roles do not grant administrator access. Each staff member has a separate sign-in and a console limited to their role and assigned branches.</p>
+    <p>Super Admin access cannot be granted here. Each staff member has a separate sign-in and a console limited to their role and assigned branches.</p>
     <?php if (
         !$branches
     ): ?><p role="alert">You need an assigned active branch before adding staff.</p><?php else: ?>
@@ -99,7 +106,7 @@ require __DIR__ . '/../workspace/navigation.php';
         <label for="role">Staff role<select id="role" name="role" required<?= isset($errors['role'])
             ? ' aria-invalid="true" aria-describedby="role-error"'
             : '' ?>><option value="">Choose a role</option><?php foreach (
-    staffRoles()
+    $allowedRoles
     as $role => $label
 ): ?><option value="<?= h($role) ?>"<?= $values['role'] === $role ? ' selected' : '' ?>><?= h(
     $label,
@@ -108,7 +115,7 @@ require __DIR__ . '/../workspace/navigation.php';
 ): ?><span id="role-error" class="field-error"><?= h(
     $errors['role'],
 ) ?></span><?php endif; ?></label>
-        <fieldset class="staff-wide" id="branches" tabindex="-1"><legend>Branch assignments</legend><p>Select the branches this person works in, then choose one home branch.</p><?php if (
+        <fieldset class="staff-wide" id="branches" tabindex="-1"><legend>Branch assignments</legend><p id="branch-assignment-hint" aria-live="polite">Select every branch this person works in, then choose one home branch. Branch Managers are limited to one branch.</p><?php if (
             isset($errors['branches'])
         ): ?><p class="field-error"><?= h(
     $errors['branches'],
@@ -149,12 +156,15 @@ require __DIR__ . '/../workspace/navigation.php';
     ? 'Review deactivation'
     : 'Generate activation link' ?></button></form><?php endif; ?>
 <?php endif; ?>
+<?php endif; ?>
 </section>
-<section class="dashboard-card staff-directory"><h2>Staff directory</h2><p>Only non-admin accounts whose branches you fully manage appear here. Shared accounts spanning other administrators’ branches need an administrator assigned to all of those branches.</p>
+<section class="dashboard-card staff-directory"><h2>Staff directory</h2><p><?= $canOverseePlatform
+    ? 'Super Admin has read-only visibility across all branches. Branch Managers own ordinary staff administration.'
+    : 'Branch Managers can manage non-manager staff assigned exclusively to their own active branch. Shared or cross-branch accounts are not editable here.' ?></p>
 <form class="staff-filters" method="get" action="staff.php"><label for="staff-search">Search name or email<input id="staff-search" name="q" maxlength="190" value="<?= h(
     requestText($_GET, 'q'),
 ) ?>"></label><label for="filter-role">Role<select id="filter-role" name="role"><option value="">All staff roles</option><?php foreach (
-    staffRoles()
+    $allowedRoles
     as $role => $label
 ): ?><option value="<?= h($role) ?>"<?= requestText($_GET, 'role') === $role
     ? ' selected'
@@ -176,14 +186,14 @@ require __DIR__ . '/../workspace/navigation.php';
  foreach ($list['rows'] as $row): ?><tr><td><strong><?= h(
     $row['full_name'],
 ) ?></strong><br><span><?= h($row['email']) ?></span></td><td><?= h(
-    staffRoles()[$row['role']] ?? $row['role'],
+    staffRoles()[rtCanonicalRole((string) $row['role']) ?? $row['role']] ?? 'Unrecognized role',
 ) ?></td><td><?= h($row['branch_codes']) ?></td><td><?= $row['is_active']
     ? 'Active'
     : ($row['has_pending_link']
         ? 'Pending activation'
         : 'Inactive / link expired') ?></td><td><a href="staff.php?id=<?= (int) $row[
     'user_id'
-] ?>">Manage<span class="sr-only"> <?= h($row['full_name']) ?></span></a></td></tr><?php endforeach;
+] ?>"><?= $canOverseePlatform ? 'View' : 'Manage' ?><span class="sr-only"> <?= h($row['full_name']) ?></span></a></td></tr><?php endforeach;
  if (
      !$list['rows']
  ): ?><tr><td colspan="5">No staff match these filters. Add a staff member above or clear your search.</td></tr><?php endif;
@@ -203,4 +213,92 @@ require __DIR__ . '/../workspace/navigation.php';
     ]),
 ) ?>"><?= h($label) ?></a><?php
 endforeach; ?></nav>
-</section></main><script src="../js/staff.js"></script></body></html>
+</section></main><script src="../js/staff.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const roleSelect = document.getElementById('role');
+  const fieldset = document.getElementById('branches');
+  if (!fieldset) return;
+
+  const checkboxes = [...fieldset.querySelectorAll('input[type="checkbox"][name="branches[]"]')];
+  const radios = [...fieldset.querySelectorAll('input[type="radio"][name="default_branch"]')];
+  const radioByBranch = new Map(radios.map((r) => [r.value, r]));
+  const checkByBranch = new Map(checkboxes.map((c) => [c.value, c]));
+  const assignmentHint = document.getElementById('branch-assignment-hint');
+  const isSingleBranchRole = () =>
+    Boolean(roleSelect && ['BRANCH_MANAGER', 'MANAGER'].includes(roleSelect.value));
+
+  function enforceSingleBranch(preferredValue = '') {
+    if (!isSingleBranchRole()) return;
+    const selectedRadio = radios.find((radio) => radio.checked);
+    const selectedCheckbox = checkboxes.find((checkbox) => checkbox.checked);
+    const keep = preferredValue || selectedRadio?.value || selectedCheckbox?.value || '';
+    if (!keep) return;
+    checkboxes.forEach((checkbox) => {
+      checkbox.checked = checkbox.value === keep;
+    });
+    const homeRadio = radioByBranch.get(keep);
+    if (homeRadio) homeRadio.checked = true;
+  }
+
+  function syncAssignmentHint() {
+    if (!assignmentHint) return;
+    assignmentHint.textContent = isSingleBranchRole()
+      ? 'Branch Managers can access one active branch only. That branch is automatically their home branch.'
+      : 'Select every branch this person works in, then choose one home branch.';
+  }
+
+  function syncHomeBranch() {
+    const checked = checkboxes.filter((c) => c.checked);
+    const activeRadio = radios.find((r) => r.checked);
+    if (activeRadio && !checkByBranch.get(activeRadio.value)?.checked) {
+      activeRadio.checked = false;
+    }
+    if (!radios.some((r) => r.checked) && checked.length > 0) {
+      const targetRadio = radioByBranch.get(checked[0].value);
+      if (targetRadio) targetRadio.checked = true;
+    }
+  }
+
+  // Auto-select single available branch on new staff forms.
+  if (checkboxes.length === 1 && !checkboxes[0].checked) {
+    checkboxes[0].checked = true;
+    const r = radioByBranch.get(checkboxes[0].value);
+    if (r) r.checked = true;
+  }
+
+  checkboxes.forEach((cb) => {
+    cb.addEventListener('change', () => {
+      if (cb.checked && isSingleBranchRole()) {
+        enforceSingleBranch(cb.value);
+      }
+      syncHomeBranch();
+    });
+  });
+
+  radios.forEach((r) => {
+    r.addEventListener('change', () => {
+      if (!r.checked) return;
+      if (isSingleBranchRole()) {
+        enforceSingleBranch(r.value);
+      } else {
+        const cb = checkByBranch.get(r.value);
+        if (cb) cb.checked = true;
+      }
+    });
+  });
+
+  if (roleSelect) {
+    roleSelect.addEventListener('change', () => {
+      if (isSingleBranchRole()) {
+        enforceSingleBranch();
+      }
+      syncAssignmentHint();
+    });
+  }
+
+  enforceSingleBranch();
+  syncAssignmentHint();
+});
+</script>
+</body></html>
