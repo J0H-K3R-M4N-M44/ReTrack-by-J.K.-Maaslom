@@ -76,8 +76,11 @@ function mailQueueIsTerminalError(string $errorCode): bool
 }
 
 /** Reduce provider exceptions to safe, non-secret retry codes. */
-function mailTransportFailureCode(Throwable $error): string
+function mailTransportFailureCode(Throwable $error, bool $smtpHandshakeReceivedNoReply = false): string
 {
+    if ($smtpHandshakeReceivedNoReply) {
+        return 'smtp_timeout';
+    }
     $message = strtolower($error->getMessage());
     // PHPMailer reports SMTP stream read timeouts as "timed-out" (hyphenated).
     return str_contains($message, 'timeout')
@@ -325,10 +328,14 @@ function sendRepairTrackMail(
                 // PHPMailer may keep the socket timeout detail on its SMTP instance
                 // while the thrown exception contains only a generic connect error.
                 $diagnostics = $error->getMessage();
+                $smtpHandshakeReceivedNoReply = false;
                 if (isset($mail) && $mail instanceof \PHPMailer\PHPMailer\PHPMailer) {
                     $diagnostics .= ' ' . (string) $mail->ErrorInfo;
                     try {
-                        $smtpError = $mail->getSMTPInstance()->getError();
+                        $smtp = $mail->getSMTPInstance();
+                        $smtpHandshakeReceivedNoReply = trim((string) $smtp->getLastReply()) === ''
+                            && str_contains(strtolower($error->getMessage()), 'could not connect to smtp host');
+                        $smtpError = $smtp->getError();
                         if (is_array($smtpError)) {
                             $diagnostics .= ' ' . implode(' ', array_map(
                                 static fn(mixed $part): string => is_scalar($part) ? (string) $part : '',
@@ -339,7 +346,7 @@ function sendRepairTrackMail(
                         // Keep the original exception diagnostic if the SMTP object is unavailable.
                     }
                 }
-                $providerFailureCode = mailTransportFailureCode(new RuntimeException($diagnostics));
+                $providerFailureCode = mailTransportFailureCode(new RuntimeException($diagnostics), $smtpHandshakeReceivedNoReply);
                 error_log('RepairTrack SMTP delivery failed: ' . get_class($error));
             }
         } else {
