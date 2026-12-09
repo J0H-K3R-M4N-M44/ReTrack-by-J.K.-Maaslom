@@ -40,7 +40,7 @@ foreach ([$manager, $otherManager] as $operator) {
         $files[$kind] = ['name'=>$name] + intakeInspectImage($path);
     }
     intakeIssueTicket($pdo, $ticketId, $staffId, intakeDraftVersion($draft), intakeIssueValues([
-        'location_id'=>(string) $location, 'terms_version'=>'Pilot', 'checklist_confirmed'=>'1',
+        'location_id'=>(string) $location, 'terms_version'=>'Pilot', 'signer_name'=>'Pilot customer', 'checklist_confirmed'=>'1',
         'signature_confirmed'=>'1', 'duplicate_confirmed'=>'1','charger'=>'1',
     ]), $files);
     consoleSave($pdo, $staffId, $id, consoleVersion(consoleDevice($pdo, $operator, $id)),
