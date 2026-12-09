@@ -102,7 +102,16 @@ function requestAdminPasswordReset(string $email): void
         '<p style="font-size:12px;color:#5b3215;word-break:break-all;">One-time link (expires in 30 minutes): ' . h($resetUrl) . '</p>' .
         '</div>';
 
-    sendRepairTrackMail($email, 'RepairTrack Staff', $subject, $htmlMessage, $message);
+    $delivery = sendRepairTrackMail($email, 'RepairTrack Staff', $subject, $htmlMessage, $message, true);
+
+    // A local archive is not a delivery channel for recovery credentials. If no
+    // provider accepted the message, revoke the token and require a fresh request.
+    if (empty($delivery['provider_accepted'])) {
+        $revoke = $pdo->prepare(
+            'DELETE FROM password_reset_tokens WHERE user_id = ? AND token_hash = ? AND used_at IS NULL',
+        );
+        $revoke->execute([$userId, $tokenHash]);
+    }
 }
 
 /** Change the password only when an unused, unexpired token is submitted. */
