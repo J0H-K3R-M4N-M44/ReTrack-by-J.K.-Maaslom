@@ -62,10 +62,11 @@ $currentSection = 'mail-outbox';
                 <article class="console-event" style="padding:14px;border:1px solid var(--rt-line);border-radius:10px;">
                     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;">
                         <strong><?= h((string) ($msg['subject'] ?? '(no subject)')) ?></strong>
-                        <span class="workspace-status"><?= h(strtoupper((string) ($msg['delivery_mode'] ?? 'outbox'))) ?></span>
+                        <span class="workspace-status"><?= h(strtoupper(str_replace('_', ' ', (string) ($msg['delivery_status'] ?? $msg['delivery_mode'] ?? 'outbox')))) ?></span>
                     </div>
                     <p style="margin:6px 0;">
                         To: <strong><?= h((string) ($msg['to_email'] ?? '')) ?></strong>
+                        · Mode: <?= h(strtoupper((string) ($msg['delivery_mode'] ?? 'outbox'))) ?>
                         · UTC: <?= h((string) ($msg['created_at_utc'] ?? '')) ?>
                     </p>
                     <?php $sensitiveMail = !empty($msg['content_redacted']) ||
