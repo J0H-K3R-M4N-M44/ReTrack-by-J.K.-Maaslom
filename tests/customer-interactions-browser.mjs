@@ -57,6 +57,9 @@ try {
   await createForm.locator('[name=message]').fill(customerMessage);
   await createForm.getByRole('button', { name: 'Send to the service team' }).click();
   await card.getByText(customerMessage, { exact: true }).waitFor();
+  const publicConversation = card.locator('.public-thread').filter({ hasText: customerMessage });
+  const conversationThreadId = await publicConversation.getAttribute('data-thread-id');
+  assert.match(conversationThreadId || '', /^\\d+$/, 'Customer conversation must expose a stable thread reference.');
   assert.equal(await customerPage.locator('script:not([src])').count(), 0,
     'Customer message was interpreted as executable markup');
   await customerPage.setViewportSize({ width: 390, height: 900 });
@@ -214,6 +217,33 @@ try {
     'The customer should see the technician reply.');
   assert((await technicianReply.innerText()).includes('Under review'),
     'The customer should see the current conversation response state.');
+
+  // Branch Manager can add an internal coordination note; the customer must never receive it.
+  const internalNote = 'Internal staff note: confirm parts availability before the next update.';
+  await staffPage.goto(base + '/admin/customer-interactions.php?device_id=' + fixture.device_id);
+  const internalNoteForm = staffPage.locator('.customer-thread-reply-form').filter({
+    has: staffPage.locator('input[name="thread_id"][value="' + conversationThreadId + '"]')
+  });
+  await internalNoteForm.locator('[name=visibility]').selectOption('INTERNAL');
+  await internalNoteForm.locator('[name=response_state]').selectOption('WAITING_INTERNAL');
+  await internalNoteForm.locator('[name=message]').fill(internalNote);
+  await internalNoteForm.getByRole('button', { name: 'Save message and workflow' }).click();
+  await staffPage.getByText(internalNote, { exact: true }).waitFor();
+  assert((await staffPage.locator('.internal-note').innerText()).includes('Internal staff note'),
+    'Staff should see internal notes clearly labelled.');
+
+  await customerPage.goto(base + '/track.php#code=' + code);
+  await customerPage.locator('#tracking-code').waitFor();
+  await customerPage.locator('#portal-pin').fill(fixture.portal_pin);
+  await customerPage.getByRole('button', { name: 'View repair' }).click();
+  await customerPage.getByRole('heading', { name: 'Your repair, clearly recorded.' }).waitFor();
+  const refreshedCard = customerPage.locator(
+    '.public-device-card[data-item-code="' + fixture.item_code + '"]'
+  );
+  assert.equal(await refreshedCard.getByText(internalNote, { exact: true }).count(), 0,
+    'Internal staff note leaked into the customer tracking page.');
+  assert((await refreshedCard.innerText()).includes('The service team is coordinating your repair'),
+    'Customer should see a safe, plain-language internal-coordination state.');
 
   await technicianReplyInCustomerView.first().waitFor();
 
