@@ -23,9 +23,9 @@ Customer-visible messages and private staff notes are stored in the same convers
 
 ### Live conversation refresh and inbox prioritization
 
-- Customer tracking, the staff conversation view and the shared branch inbox poll their existing authenticated page every 15 seconds while the tab is visible.
-- Refresh uses same-origin credentials and no-store caching. It updates only the conversation/inbox region, not the whole page.
-- Polling pauses while a user is focused in or has edited a form, preserving unsent messages and filter changes. Hidden tabs do not poll; returning to a visible tab triggers a refresh. Temporary failures use bounded backoff.
+- Customer tracking, the staff conversation view and the shared branch inbox check their existing authenticated page every 15 seconds while the tab is visible.
+- The check compares server-rendered conversation revision hashes using a same-origin, no-store request. When relevant data changes, the current view refreshes automatically; it does not inject fetched HTML or parse untrusted markup.
+- Polling pauses while a user is focused in or has edited a form, preserving unsent messages and filter changes. Hidden tabs do not poll; returning to a visible tab triggers a check. Temporary failures use bounded backoff, and the scroll position is restored after an automatic refresh.
 - A concise accessible status announcement reports that a conversation changed without reading private message contents aloud.
 - The shared inbox sorts conversations awaiting a public staff response first, then unread activity, then most recently updated. An internal note does not count as a customer-facing reply and cannot clear the reply-needed priority. Resolved conversations are excluded from that priority.
 - The browser regression posts a customer reply while the staff inbox remains open and waits for it to appear without reloading. It also verifies that a technician reply appears in the customer portal without a manual reload.
