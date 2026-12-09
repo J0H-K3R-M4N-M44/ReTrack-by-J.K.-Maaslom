@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Customer inbox | RepairTrack</title>
+    <link rel="stylesheet" href="../css/base.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link rel="stylesheet" href="../css/staff.css">
+    <link rel="stylesheet" href="../css/console.css">
+    <link rel="stylesheet" href="../css/workspace.css">
+    <link rel="stylesheet" href="../css/workspace-design.css">
+    <script src="../js/workspace-design.js" defer></script>
+</head>
+<body class="dashboard-body rt-layout">
+<?php require __DIR__ . '/../workspace/navigation.php'; ?>
+<main id="rt-main" class="staff-page workspace rt-content" tabindex="-1">
+    <header class="staff-heading rt-page-head">
+        <div>
+            <p class="eyebrow">RepairTrack · Customer service</p>
+            <h1>Customer communication</h1>
+            <p>Conversations for repairs within your authorized branch and assignment scope.</p>
+        </div>
+    </header>
+    <section class="dashboard-card">
+        <form method="get" class="filter-row" role="search">
+            <label for="communication-search">Search conversations</label>
+            <input id="communication-search" type="search" name="q" maxlength="100"
+                value="<?= h($queryText) ?>" placeholder="Ticket, device, customer or message">
+            <label for="communication-status">Status</label>
+            <select id="communication-status" name="status">
+                <option value="">All statuses</option>
+                <?php foreach (['OPEN','IN_REVIEW','APPROVED','DECLINED','RESOLVED','WITHDRAWN'] as $option): ?>
+                    <option value="<?= h($option) ?>" <?= $statusFilter === $option ? 'selected' : '' ?>>
+                        <?= h(ucwords(strtolower(str_replace('_', ' ', $option)))) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+            <button class="secondary-btn" type="submit">Apply filters</button>
+        </form>
+    </section>
+    <?php if (!$page['rows']): ?>
+        <section class="dashboard-card">
+            <h2>No conversations found</h2>
+            <p>New customer messages and service requests will appear here when submitted through private tracking.</p>
+        </section>
+    <?php else: ?>
+        <section class="dashboard-card" aria-label="Customer conversations">
+            <p><?= (int) $page['total'] ?> conversation(s)</p>
+            <div class="workspace-table-wrap">
+                <table class="workspace-table">
+                    <thead><tr>
+                        <th scope="col">Customer / repair</th>
+                        <th scope="col">Conversation</th>
+                        <th scope="col">Latest message</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Updated</th>
+                        <th scope="col">Action</th>
+                    </tr></thead>
+                    <tbody>
+                    <?php foreach ($page['rows'] as $thread): ?>
+                        <tr>
+                            <td>
+                                <strong><?= h($thread['customer_name'] ?: 'Customer') ?></strong>
+                                <small><?= h($thread['ticket_code']) ?> · <?= h($thread['item_code']) ?></small>
+                                <small><?= h($thread['branch_name']) ?></small>
+                            </td>
+                            <td>
+                                <strong><?= h($thread['subject']) ?></strong>
+                                <small><?= h(ucwords(strtolower(str_replace('_', ' ', $thread['thread_type'])))) ?></small>
+                            </td>
+                            <td>
+                                <small><?= h($thread['last_sender_type'] === 'CUSTOMER' ? 'Customer' : ($thread['last_sender_type'] === 'STAFF' ? 'Staff' : 'System')) ?></small>
+                                <p><?= h(mb_strimwidth((string) ($thread['last_message'] ?? ''), 0, 120, '…')) ?></p>
+                            </td>
+                            <td><span class="workspace-status"><?= h(str_replace('_', ' ', $thread['status'])) ?></span></td>
+                            <td><?= h(workspaceDate($thread['last_message_at'] ?? $thread['updated_at'])) ?></td>
+                            <td><a class="secondary-btn" href="customer-interactions.php?id=<?= (int) $thread['ticket_device_id'] ?>">Open conversation</a></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?php if ($page['pages'] > 1): ?>
+                <nav class="pagination" aria-label="Conversation pages">
+                    <?php for ($number = 1; $number <= $page['pages']; $number++): ?>
+                        <a href="?<?= h(http_build_query(['q' => $queryText, 'status' => $statusFilter, 'page' => $number])) ?>"
+                           <?= $number === $page['current'] ? 'aria-current="page"' : '' ?>><?= $number ?></a>
+                    <?php endfor; ?>
+                </nav>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+</main>
+</body>
+</html>
