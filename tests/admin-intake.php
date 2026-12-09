@@ -160,6 +160,22 @@ foreach ($children as [$process, $pipes]) {
 }
 sort($raceResults);
 check($raceResults === ['0', '1'], 'Exactly one concurrent request can consume a password-reset token');
+
+// Without a provider-accepted SMTP/PHP transport, recovery must revoke the
+// newly issued token rather than treating the local outbox as delivery.
+$undeliverableEmail = bin2hex(random_bytes(8)) . '@example.test';
+$pdo->prepare(
+    "INSERT INTO users (full_name, email, password_hash, role, is_active) VALUES ('Undeliverable Recovery Test', ?, ?, 'FRONT_DESK', 1)",
+)->execute([$undeliverableEmail, password_hash('TemporaryPass2026!', PASSWORD_DEFAULT)]);
+$undeliverableUserId = (int) $pdo->lastInsertId();
+requestAdminPasswordReset($undeliverableEmail);
+$pendingRecovery = $pdo->prepare(
+    'SELECT COUNT(*) FROM password_reset_tokens WHERE user_id = ? AND used_at IS NULL',
+);
+$pendingRecovery->execute([$undeliverableUserId]);
+check((int) $pendingRecovery->fetchColumn() === 0,
+    'A recovery token remains active when no email provider accepted the recovery message.');
+$pdo->prepare('DELETE FROM users WHERE user_id = ?')->execute([$undeliverableUserId]);
 $email = bin2hex(random_bytes(8)) . '@example.test';
 for ($i = 0; $i < 5; $i++) {
     check(reserveLoginAttempt($email, 'test-' . $i), 'Attempt within limit');
