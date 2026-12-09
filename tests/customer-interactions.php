@@ -1,5 +1,7 @@
 <?php
 declare(strict_types=1);
+
+putenv('REPAIRTRACK_DISABLE_NOTIFICATIONS=1');
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit();
