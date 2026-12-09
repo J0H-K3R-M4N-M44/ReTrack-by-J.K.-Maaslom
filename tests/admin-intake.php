@@ -126,6 +126,40 @@ $pdo->prepare(
 )->execute([hash('sha256', $token)]);
 check(completeAdminPasswordReset($token, 'DemoRepair2026!'), 'Password reset completes');
 check(!completeAdminPasswordReset($token, 'DemoRepair2026!'), 'Reset token is single-use');
+check(currentAccount() === null, 'An authenticated session is rejected immediately after its password is reset');
+
+// Race two independent PHP processes against one reset token. The row lock and
+// single-use update must allow exactly one process to consume it.
+$raceToken = bin2hex(random_bytes(32));
+$pdo->prepare(
+    'INSERT INTO password_reset_tokens (user_id, token_hash, expires_at, created_at) VALUES (1, ?, UTC_TIMESTAMP() + INTERVAL 30 MINUTE, UTC_TIMESTAMP())',
+)->execute([hash('sha256', $raceToken)]);
+$childCode = 'require getenv("REPAIRTRACK_RESET_BOOTSTRAP"); echo completeAdminPasswordReset(getenv("REPAIRTRACK_RESET_TOKEN"), "ConcurrentReset2026!") ? "1" : "0";';
+$children = [];
+for ($i = 0; $i < 2; $i++) {
+    $pipes = [];
+    $process = proc_open([PHP_BINARY, '-r', $childCode], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, array_merge($_ENV, [
+        'REPAIRTRACK_RESET_BOOTSTRAP' => __DIR__ . '/../app/password_reset.php',
+        'REPAIRTRACK_RESET_TOKEN' => $raceToken,
+    ]));
+    if (!is_resource($process)) {
+        throw new RuntimeException('Could not start concurrent password-reset worker.');
+    }
+    fclose($pipes[0]);
+    $children[] = [$process, $pipes];
+}
+$raceResults = [];
+foreach ($children as [$process, $pipes]) {
+    $stdout = stream_get_contents($pipes[1]);
+    $stderr = stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    $exitCode = proc_close($process);
+    check($exitCode === 0, 'Concurrent reset worker exited successfully: ' . $stderr);
+    $raceResults[] = trim($stdout);
+}
+sort($raceResults);
+check($raceResults === ['0', '1'], 'Exactly one concurrent request can consume a password-reset token');
 $email = bin2hex(random_bytes(8)) . '@example.test';
 for ($i = 0; $i < 5; $i++) {
     check(reserveLoginAttempt($email, 'test-' . $i), 'Attempt within limit');
