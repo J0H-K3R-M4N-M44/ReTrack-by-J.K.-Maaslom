@@ -1,0 +1,86 @@
+# RepairTrack communications, email and password recovery
+
+## Scope and safety boundaries
+
+This work extends the existing per-device customer conversation model. It does not create a second messaging system, change repair status when a message is sent, or turn customer request approval into an automatic cancellation, bill reversal or refund.
+
+Customer-visible messages and private repair notes remain separate. Customer-facing interaction queries explicitly select the conversation message table; they do not read internal repair notes. The customer portal continues to authenticate with the private tracking code and PIN.
+
+## Implemented in the current development increment
+
+### Shared customer communication inbox
+
+- Added `admin/customer-inbox.php` and `app/customer/inbox.php`.
+- The inbox lists existing per-device conversation and service-request threads, with search by customer, ticket, device, subject or latest message.
+- Status filters cover Open, In Review, Approved, Declined, Resolved and Withdrawn.
+- The list displays branch, customer, ticket/device, assigned technician, latest message and thread status.
+- Access uses the existing `consoleScope()` contract. Branch staff are limited to active assigned branches; technicians are additionally limited to devices assigned to them.
+- Viewer and read-only roles do not receive conversation inbox access.
+- A guided tour entry and workspace navigation item are included.
+
+### Per-user unread state
+
+- Added `customer_interaction_reads` to the fresh schema and the idempotent `customer_interactions.sql` migration.
+- Each staff user has an independent last-read message cursor for each thread.
+- A latest customer message is marked unread for a staff member when its message ID is newer than that member's read cursor.
+- Opening a conversation from the inbox submits a CSRF-protected POST to mark it read; a GET request does not mutate read state.
+- A staff member clearing their unread state does not clear another staff member's indicator.
+- The migration runner detects a missing read-state table and reruns the idempotent communication migration.
+
+### Email outbox security
+
+- `sendRepairTrackMail()` accepts an explicit sensitive-content flag.
+- Password-reset email content is never written to the local outbox. The archive retains delivery metadata and a redaction marker only.
+- The outbox's `ok` value now means provider acceptance, not merely that a local archive file was written.
+- The result distinguishes provider acceptance, local archive persistence and whether manual retry is required.
+- SMTP exceptions are logged by exception class, not raw message text.
+- Outbox directory/file permissions are tightened on Unix-like filesystems; the root Apache rules deny direct HTTP access to `storage/`.
+- The administrator outbox suppresses password-reset content from both new and legacy records.
+- Added `tools/redact_mail_outbox.php`: dry-run by default; `--apply` replaces legacy password-reset bodies while preserving metadata and files.
+
+### Password recovery
+
+- Recovery emails are sent with the sensitive-content flag.
+- If SMTP/PHP mail does not accept the recovery email, the newly issued token is revoked. A local outbox archive is not treated as a usable delivery channel.
+- The reset page removes the token query string from the visible address/history after the page loads and sends `Referrer-Policy: no-referrer` and `Cache-Control: no-store`.
+- Existing hashed-token storage, 30-minute expiry, single-use locking, active-account check, CSRF protection and password policy are retained.
+- Password changes continue to invalidate old sessions through the existing credential-version check; the user must sign in again.
+
+## Local operator action for old outbox records
+
+Inspect without changing files:
+
+```bash
+php tools/redact_mail_outbox.php
+```
+
+After reviewing the count, redact the identified legacy recovery records:
+
+```bash
+php tools/redact_mail_outbox.php --apply
+```
+
+This operation preserves the JSON records and their delivery metadata but replaces the message bodies. It should be run from the project root with the application mail sender paused.
+
+## Verification added
+
+- `tests/customer-interactions.php` now covers branch/assignment-scoped inbox results, viewer denial, independent per-user read cursors and mark-read authorization.
+- `tests/migrations.php` simulates a missing read-state table and verifies the additive migration restores it.
+- `tests/mail-security-contract.php` writes a synthetic sensitive email to the outbox, verifies that its token and bodies are absent, checks provider-acceptance semantics and verifies the legacy-redaction contract.
+- `tests/route-security-inventory.mjs` includes the new read-only inbox route.
+- `tests/learning-center-contract.php` checks tour coverage for the new route.
+- The MVP stabilization workflow lints and runs the mail security contract and includes the inbox/migration files in its trigger filters.
+
+## Not yet complete
+
+The current increment is not the full approved communications project. Remaining work includes:
+
+1. Staff notification events for customer messages, with assignment-aware recipients and duplicate suppression.
+2. Customer email notifications for conversation replies and important thread transitions, integrated without coupling email failure to the message transaction.
+3. A durable delivery queue with bounded retries, backoff, deduplication keys, failure diagnostics and an operator retry action. The current outbox is a local archive/manual-retry record, not a background queue.
+4. Reusable branded templates and configuration validation for SMTP/TLS settings.
+5. End-to-end password-recovery tests for delivery failure, rate limits, expiry, replay, concurrent use and session invalidation.
+6. Browser tests for the new inbox, unread badges, mark-read POST and mobile layout.
+7. Full integrated regression and final evidence/handover.
+
+SMTP acceptance is not proof of inbox delivery. No real SMTP delivery or local XAMPP browser test is claimed by this documentation.
