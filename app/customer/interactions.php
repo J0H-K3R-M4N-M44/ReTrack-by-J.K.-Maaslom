@@ -420,13 +420,15 @@ function customerInteractionPortalData(PDO $pdo, int $deviceId, bool $includeInt
 
     $ids = array_map(static fn(array $thread): int => (int) $thread['thread_id'], $threads);
     $marks = implode(',', array_fill(0, count($ids), '?'));
-    $messagesQuery = $pdo->prepare(
-        "SELECT m.thread_id, m.sender_type, m.visibility, m.message_body, m.created_at, u.role AS sender_role
-         FROM customer_interaction_messages m
-         LEFT JOIN users u ON u.user_id = m.sender_user_id
-         WHERE m.thread_id IN ($marks)" . ($includeInternal ? '' : " AND m.visibility = 'CUSTOMER'")
-         ORDER BY m.created_at, m.message_id",
-    );
+    $messagesSql = "SELECT m.thread_id, m.sender_type, m.visibility, m.message_body, m.created_at, u.role AS sender_role
+        FROM customer_interaction_messages m
+        LEFT JOIN users u ON u.user_id = m.sender_user_id
+        WHERE m.thread_id IN ($marks)";
+    if (!$includeInternal) {
+        $messagesSql .= " AND m.visibility = 'CUSTOMER'";
+    }
+    $messagesSql .= ' ORDER BY m.created_at, m.message_id';
+    $messagesQuery = $pdo->prepare($messagesSql);
     $messagesQuery->execute($ids);
     $messages = [];
     foreach ($messagesQuery->fetchAll() as $message) {
