@@ -236,7 +236,9 @@ try {
 
   // Keep the branch-manager map/rate-limit checks under the manager account,
   // then use the Technician account for the operational repair queue.
-  await page.locator('.rt-side form[action="logout.php"] button').click();
+  // The fixed sidebar logout control is visually collapsed in this viewport;
+  // submit its existing CSRF-protected form to switch the isolated browser role.
+  await page.locator('.rt-side form[action="logout.php"]').evaluate(form => form.requestSubmit());
   await page.waitForURL('**/admin/login.php');
   await page.locator('#email').fill('technician.console@example.test');
   await page.locator('#password').fill('ConsoleDemo2026!');
