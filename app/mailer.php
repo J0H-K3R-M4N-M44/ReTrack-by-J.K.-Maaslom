@@ -119,6 +119,9 @@ function repairTrackMailTransportStatus(?array $cfg = null): array
         if (!in_array($encryption, ['tls', 'ssl', 'none'], true)) {
             $issues[] = 'SMTP encryption must be tls, ssl or none.';
         }
+        if ($encryption === 'none' && $mailUser !== '') {
+            $issues[] = 'SMTP authentication requires TLS or SSL; credentials cannot be sent with encryption disabled.';
+        }
         if (!is_file(__DIR__ . '/../vendor/autoload.php')) {
             $issues[] = 'PHPMailer is not installed; install the project Composer dependencies.';
         }
