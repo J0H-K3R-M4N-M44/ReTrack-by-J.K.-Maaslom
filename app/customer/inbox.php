@@ -41,7 +41,20 @@ function customerInteractionInbox(PDO $pdo, array $user, array $filters = []): a
               AND unread.message_id > COALESCE(cr.last_read_message_id, 0)
               AND (unread.sender_type = 'CUSTOMER' OR
                    (unread.sender_type = 'STAFF' AND COALESCE(unread.sender_user_id, 0) <> {$viewerId}))
-        ) AS is_unread
+        ) AS is_unread,
+        EXISTS (
+            SELECT 1 FROM customer_interaction_messages customer_msg
+            WHERE customer_msg.thread_id = th.thread_id
+              AND customer_msg.sender_type = 'CUSTOMER'
+              AND customer_msg.visibility = 'CUSTOMER'
+              AND NOT EXISTS (
+                  SELECT 1 FROM customer_interaction_messages staff_reply
+                  WHERE staff_reply.thread_id = customer_msg.thread_id
+                    AND staff_reply.sender_type = 'STAFF'
+                    AND staff_reply.visibility = 'CUSTOMER'
+                    AND staff_reply.message_id > customer_msg.message_id
+              )
+        ) AS needs_customer_response
         FROM customer_interaction_threads th
         JOIN ticket_devices d ON d.ticket_device_id = th.ticket_device_id
         JOIN repair_tickets t ON t.ticket_id = d.ticket_id
@@ -73,7 +86,7 @@ function customerInteractionInbox(PDO $pdo, array $user, array $filters = []): a
         $pdo,
         $sql,
         $params,
-        'th.updated_at DESC, th.thread_id DESC',
+        'needs_customer_response DESC, is_unread DESC, th.updated_at DESC, th.thread_id DESC',
         requestText($filters, 'page', '1'),
     );
 }
