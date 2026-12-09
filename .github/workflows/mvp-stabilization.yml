@@ -43,6 +43,7 @@ on:
       - 'tests/branch-management.php'
       - 'tests/branch-management-browser.mjs'
       - 'docs/branch-management.md'
+      - 'docs/communications-email-recovery.md'
       - 'docs/requirements-traceability.md'
       - 'views/staff/locations.php'
       - 'tests/storage-locations.php'
@@ -364,6 +365,7 @@ jobs:
           php -l tests/mail-security-contract.php
           php tests/mail-security-contract.php
           php -l admin/customer-inbox.php
+          php -l views/console/customer-inbox.php
           php -l admin/customer-interactions.php
           php -l views/console/customer-interactions.php
           php -l tests/customer-interactions.php
