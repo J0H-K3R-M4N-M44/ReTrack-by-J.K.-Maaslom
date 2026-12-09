@@ -102,11 +102,17 @@ function requestAdminPasswordReset(string $email): void
         '<p style="font-size:12px;color:#5b3215;word-break:break-all;">One-time link (expires in 30 minutes): ' . h($resetUrl) . '</p>' .
         '</div>';
 
-    $delivery = sendRepairTrackMail($email, 'RepairTrack Staff', $subject, $htmlMessage, $message, true);
+    $providerAccepted = false;
+    try {
+        $delivery = sendRepairTrackMail($email, 'RepairTrack Staff', $subject, $htmlMessage, $message, true);
+        $providerAccepted = !empty($delivery['provider_accepted']);
+    } catch (Throwable $error) {
+        error_log('RepairTrack recovery email dispatch failed: ' . get_class($error));
+    }
 
     // A local archive is not a delivery channel for recovery credentials. If no
     // provider accepted the message, revoke the token and require a fresh request.
-    if (empty($delivery['provider_accepted'])) {
+    if (!$providerAccepted) {
         $revoke = $pdo->prepare(
             'DELETE FROM password_reset_tokens WHERE user_id = ? AND token_hash = ? AND used_at IS NULL',
         );
