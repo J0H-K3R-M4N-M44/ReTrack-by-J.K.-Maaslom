@@ -15,6 +15,7 @@ function sendRepairTrackMail(
     string $htmlBody,
     string $textBody = '',
     bool $sensitiveContent = false,
+    bool $allowTransport = true,
 ): array {
     $toEmail = trim($toEmail);
     if (!filter_var($toEmail, FILTER_VALIDATE_EMAIL)) {
@@ -67,7 +68,7 @@ function sendRepairTrackMail(
     $phpmailerAutoload = __DIR__ . '/../vendor/autoload.php';
     $mailHost = trim((string) ($cfg['mail_host'] ?? ''));
     $mailPort = (int) ($cfg['mail_port'] ?? 0);
-    if ($mailHost !== '' && $mailPort > 0 && is_file($phpmailerAutoload)) {
+    if ($allowTransport && $mailHost !== '' && $mailPort > 0 && is_file($phpmailerAutoload)) {
         $providerAttempted = true;
         try {
             require_once $phpmailerAutoload;
@@ -105,7 +106,7 @@ function sendRepairTrackMail(
         }
     }
 
-    if (!$providerAccepted && $fromEmail !== 'no-reply@example.com' && $fromEmail !== 'no-reply@repairtrack.local') {
+    if ($allowTransport && !$providerAccepted && $fromEmail !== 'no-reply@example.com' && $fromEmail !== 'no-reply@repairtrack.local') {
         $providerAttempted = true;
         $headers = [
             'From' => $fromEmail,
