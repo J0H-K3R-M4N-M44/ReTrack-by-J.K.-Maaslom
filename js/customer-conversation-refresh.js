@@ -33,7 +33,8 @@
       if (!response.ok) throw new Error('Refresh unavailable');
       const parsed = new DOMParser().parseFromString(await response.text(), 'text/html');
       const incoming = [...parsed.querySelectorAll('[data-live-refresh]')];
-      if (incoming.length !== current.length || current.some(hasUnsavedInput)) throw new Error('View changed or user is editing');
+      if (incoming.length !== current.length) throw new Error('View changed');
+      if (current.some(hasUnsavedInput)) return;
       let changed = false;
       current.forEach((root, index) => {
         if (root.innerHTML !== incoming[index].innerHTML) {
