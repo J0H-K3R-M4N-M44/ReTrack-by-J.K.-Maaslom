@@ -83,29 +83,36 @@ function customerInteractionInsertMessage(
     string $senderType,
     ?int $senderUserId,
     string $message,
-): void {
+): int {
     $pdo->prepare(
         'INSERT INTO customer_interaction_messages
          (thread_id, sender_type, sender_user_id, message_body, created_at)
          VALUES (?, ?, ?, ?, UTC_TIMESTAMP())',
     )->execute([$threadId, $senderType, $senderUserId, $message]);
+    return (int) $pdo->lastInsertId();
 }
 
-/** Notify only the assigned technician after a customer message commits. */
-function customerInteractionNotifyAssignedTechnician(PDO $pdo, array $ticket, array $device): void
-{
+/** Queue a minimal email alert for the currently assigned technician. */
+function customerInteractionNotifyAssignedTechnician(
+    PDO $pdo,
+    array $ticket,
+    array $device,
+    int $threadId,
+    int $messageId,
+): void {
     if (getenv('REPAIRTRACK_DISABLE_NOTIFICATIONS') === '1') {
         return;
     }
     $technicianId = (int) ($device['assigned_technician_id'] ?? 0);
     $branchId = (int) ($ticket['accountable_branch_id'] ?? 0);
-    if ($technicianId < 1 || $branchId < 1) {
+    $ticketId = (int) ($ticket['ticket_id'] ?? 0);
+    if ($technicianId < 1 || $branchId < 1 || $ticketId < 1 || $threadId < 1 || $messageId < 1) {
         return;
     }
 
     try {
         $query = $pdo->prepare(
-            'SELECT u.full_name, u.email, u.role
+            'SELECT u.email, u.role
              FROM users u
              JOIN user_branch_assignments a ON a.user_id = u.user_id
              WHERE u.user_id = ? AND a.branch_id = ? AND u.is_active = 1',
@@ -118,33 +125,46 @@ function customerInteractionNotifyAssignedTechnician(PDO $pdo, array $ticket, ar
         }
 
         require_once __DIR__ . '/../mailer.php';
-        $appUrl = '';
-        try {
-            $appUrl = rtrim((string) (databaseConfig()['app_url'] ?? ''), '/');
-        } catch (Throwable) {
-        }
-        $inboxAction = $appUrl !== ''
-            ? '<p><a href="' . h($appUrl . '/admin/customer-inbox.php') . '" style="display:inline-block;padding:11px 16px;background:#285fce;color:#fff;text-decoration:none;border-radius:8px;font-weight:700;">Open customer inbox</a></p>'
-            : '<p>Sign in to RepairTrack and open Customer inbox to review this message.</p>';
-        $content = '<p>A customer has sent a new message about a repair assigned to you.</p>'
-            . '<p>Ticket reference: ' . h((string) ($ticket['ticket_code'] ?? '')) . '</p>'
-            . $inboxAction;
-        $html = repairTrackEmailTemplate(
-            'New customer message',
-            $content,
-            'Device reference: ' . (string) ($device['item_code'] ?? ''),
+        queueRepairTrackEmail(
+            $pdo,
+            'customer-message:' . $messageId . ':' . $technicianId,
+            'TECHNICIAN_MESSAGE',
+            $technicianId,
+            null,
+            $ticketId,
+            $threadId,
+            $messageId,
         );
-        $result = sendRepairTrackMail(
-            (string) $staff['email'],
-            (string) $staff['full_name'],
-            'New customer message · ' . (string) ($ticket['ticket_code'] ?? 'RepairTrack'),
-            $html,
-        );
-        if (empty($result['ok'])) {
-            error_log('RepairTrack technician message notification failed: ' . (string) ($result['status'] ?? 'unknown'));
-        }
     } catch (Throwable $error) {
-        error_log('RepairTrack technician message notification failed: ' . get_class($error));
+        error_log('RepairTrack technician message queue failed: ' . get_class($error));
+    }
+}
+
+/** Queue a customer email after a staff-visible reply; no email address/body is duplicated. */
+function customerInteractionQueueCustomerReply(PDO $pdo, array $ticket, int $threadId, int $messageId): void
+{
+    if (getenv('REPAIRTRACK_DISABLE_NOTIFICATIONS') === '1') {
+        return;
+    }
+    $customerId = (int) ($ticket['customer_id'] ?? 0);
+    $ticketId = (int) ($ticket['ticket_id'] ?? 0);
+    if ($customerId < 1 || $ticketId < 1 || $threadId < 1 || $messageId < 1) {
+        return;
+    }
+    try {
+        require_once __DIR__ . '/../mailer.php';
+        queueRepairTrackEmail(
+            $pdo,
+            'staff-reply:' . $messageId . ':' . $customerId,
+            'CUSTOMER_REPLY',
+            null,
+            $customerId,
+            $ticketId,
+            $threadId,
+            $messageId,
+        );
+    } catch (Throwable $error) {
+        error_log('RepairTrack customer reply queue failed: ' . get_class($error));
     }
 }
 
@@ -213,12 +233,12 @@ function customerInteractionCreate(
             $existing->execute([$deviceId]);
             $threadId = (int) ($existing->fetchColumn() ?: 0);
             if ($threadId > 0) {
-                customerInteractionInsertMessage($pdo, $threadId, 'CUSTOMER', null, $message);
+                $messageId = customerInteractionInsertMessage($pdo, $threadId, 'CUSTOMER', null, $message);
                 $pdo->prepare(
                     'UPDATE customer_interaction_threads SET updated_at = UTC_TIMESTAMP() WHERE thread_id = ?',
                 )->execute([$threadId]);
                 $pdo->commit();
-                customerInteractionNotifyAssignedTechnician($pdo, $ticket, $device);
+                customerInteractionNotifyAssignedTechnician($pdo, $ticket, $device, $threadId, $messageId);
                 return $threadId;
             }
         } else {
@@ -240,7 +260,7 @@ function customerInteractionCreate(
              VALUES (?, ?, ?, ?, \'OPEN\', \'CUSTOMER\', NULL, UTC_TIMESTAMP(), UTC_TIMESTAMP())',
         )->execute([$deviceId, $type, $subject, in_array($type, ['UPGRADE', 'CUSTOMIZATION'], true) ? $category : null]);
         $threadId = (int) $pdo->lastInsertId();
-        customerInteractionInsertMessage($pdo, $threadId, 'CUSTOMER', null, $message);
+        $messageId = customerInteractionInsertMessage($pdo, $threadId, 'CUSTOMER', null, $message);
         $pdo->prepare(
             "INSERT INTO audit_events
              (actor_type, actor_user_id, entity_type, entity_id, action, after_data, created_at)
@@ -254,7 +274,7 @@ function customerInteractionCreate(
             ], JSON_THROW_ON_ERROR),
         ]);
         $pdo->commit();
-        customerInteractionNotifyAssignedTechnician($pdo, $ticket, $device);
+        customerInteractionNotifyAssignedTechnician($pdo, $ticket, $device, $threadId, $messageId);
         return $threadId;
     } catch (Throwable $error) {
         if ($pdo->inTransaction()) {
@@ -290,12 +310,12 @@ function customerInteractionReply(
         if (!$thread || !in_array($thread['status'], ['OPEN', 'IN_REVIEW'], true)) {
             throw new DomainException('This conversation or request is closed to new replies.');
         }
-        customerInteractionInsertMessage($pdo, $threadId, 'CUSTOMER', null, $message);
+        $messageId = customerInteractionInsertMessage($pdo, $threadId, 'CUSTOMER', null, $message);
         $pdo->prepare(
             'UPDATE customer_interaction_threads SET updated_at = UTC_TIMESTAMP() WHERE thread_id = ?',
         )->execute([$threadId]);
         $pdo->commit();
-        customerInteractionNotifyAssignedTechnician($pdo, $access['ticket'], $access['device']);
+        customerInteractionNotifyAssignedTechnician($pdo, $access['ticket'], $access['device'], $threadId, $messageId);
     } catch (Throwable $error) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
@@ -487,7 +507,7 @@ function customerInteractionStaffSave(
             'UPDATE customer_interaction_threads
              SET status = ?, updated_at = UTC_TIMESTAMP() WHERE thread_id = ?',
         )->execute([$status, $threadId]);
-        customerInteractionInsertMessage($pdo, $threadId, 'STAFF', (int) $freshUser['user_id'], $message);
+        $messageId = customerInteractionInsertMessage($pdo, $threadId, 'STAFF', (int) $freshUser['user_id'], $message);
         $pdo->prepare(
             "INSERT INTO audit_events
              (actor_type, actor_user_id, entity_type, entity_id, action, before_data, after_data, created_at)
@@ -506,22 +526,13 @@ function customerInteractionStaffSave(
         throw $error;
     }
 
-    // Email is a best-effort side effect after the message transaction commits.
-    // It must never roll back a customer-visible reply.
-    if (getenv('REPAIRTRACK_DISABLE_NOTIFICATIONS') !== '1') {
-        try {
-            require_once __DIR__ . '/../notify.php';
-            notifyCustomer(
-                $pdo,
-                (int) $device['ticket_id'],
-                'New RepairTrack reply for ' . (string) $device['item_code'],
-                'The service team replied',
-                '<p>' . nl2br(h($message)) . '</p>',
-            );
-        } catch (Throwable $notificationError) {
-            error_log('RepairTrack conversation email notification failed: ' . get_class($notificationError));
-        }
-    }
+    // Enqueue after commit. Delivery failures never roll back the saved reply.
+    customerInteractionQueueCustomerReply(
+        $pdo,
+        ['ticket_id' => (int) $device['ticket_id'], 'customer_id' => (int) ($device['customer_id'] ?? 0)],
+        $threadId,
+        $messageId,
+    );
 }
 
 
