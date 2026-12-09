@@ -471,12 +471,13 @@ try {
     const response = await fetch('/track.php', {
       method: 'POST',
       credentials: 'same-origin',
-      redirect: 'manual',
+      redirect: 'follow',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body,
     });
     return {
       status: response.status,
+      redirected: response.redirected,
       retryAfter: response.headers.get('Retry-After'),
       body: await response.text(),
     };
@@ -484,7 +485,8 @@ try {
 
   // Five customer writes per tracking token are allowed in the 15-minute window.
   const fifthWrite = await postPortalWrite('Fifth customer message within the test window.');
-  assert.equal(fifthWrite.status, 303, 'Fifth customer write should still be allowed');
+  assert.equal(fifthWrite.status, 200, 'Fifth customer write should still be allowed');
+  assert.equal(fifthWrite.redirected, true, 'Fifth customer write should complete the normal post/redirect/get flow');
   const sixthWrite = await postPortalWrite('Sixth customer write should be throttled.');
   assert.equal(sixthWrite.status, 429, 'Sixth customer write for one tracking token must be throttled');
   assert.equal(sixthWrite.retryAfter, '900');
