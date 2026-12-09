@@ -62,6 +62,16 @@
       const transfer = new DataTransfer();
       transfer.items.add(new File([blob], 'customer-signature.png', { type: 'image/png' }));
       fileInput.files = transfer.files;
+      // HTMLFormElement.submit() does not include the clicked submit button's
+      // name/value. Preserve the review intent for the server-side workflow.
+      let intent = form.querySelector('input[type="hidden"][name="intent"]');
+      if (!intent) {
+        intent = document.createElement('input');
+        intent.type = 'hidden';
+        intent.name = 'intent';
+        form.appendChild(intent);
+      }
+      intent.value = 'review';
       form.submit();
     }, 'image/png');
   });
