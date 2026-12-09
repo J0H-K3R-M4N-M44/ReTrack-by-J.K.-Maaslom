@@ -405,7 +405,7 @@ function customerInteractionWithdraw(
 }
 
 /** Explicitly return only customer-safe thread and message fields. */
-function customerInteractionPortalData(PDO $pdo, int $deviceId): array
+function customerInteractionPortalData(PDO $pdo, int $deviceId, bool $includeInternal = false, bool $canReopenResolved = false): array
 {
     $query = $pdo->prepare(
         'SELECT thread_id, thread_type, subject, request_category, status, response_state, created_at, updated_at
@@ -421,16 +421,18 @@ function customerInteractionPortalData(PDO $pdo, int $deviceId): array
     $ids = array_map(static fn(array $thread): int => (int) $thread['thread_id'], $threads);
     $marks = implode(',', array_fill(0, count($ids), '?'));
     $messagesQuery = $pdo->prepare(
-        "SELECT m.thread_id, m.sender_type, m.message_body, m.created_at, u.role AS sender_role
+        "SELECT m.thread_id, m.sender_type, m.visibility, m.message_body, m.created_at, u.role AS sender_role
          FROM customer_interaction_messages m
          LEFT JOIN users u ON u.user_id = m.sender_user_id
-         WHERE m.thread_id IN ($marks)
+         WHERE m.thread_id IN ($marks)" . ($includeInternal ? '' : " AND m.visibility = 'CUSTOMER'")
          ORDER BY m.created_at, m.message_id",
     );
     $messagesQuery->execute($ids);
     $messages = [];
     foreach ($messagesQuery->fetchAll() as $message) {
-        $message['sender_label'] = match ($message['sender_type']) {
+        $message['sender_label'] = $message['visibility'] === 'INTERNAL'
+            ? 'Internal staff note'
+            : match ($message['sender_type']) {
             'CUSTOMER' => 'You',
             'STAFF' => match (rtCanonicalRole((string) ($message['sender_role'] ?? ''))) {
                 RT_ROLE_TECHNICIAN => 'Technician',
@@ -442,11 +444,10 @@ function customerInteractionPortalData(PDO $pdo, int $deviceId): array
         };
         $messages[(int) $message['thread_id']][] = $message;
     }
-    $canReopenResolved = rtRoleHasCapability((string) ($user['role'] ?? ''), 'repair.queue.manage');
     foreach ($threads as &$thread) {
         $thread['messages'] = $messages[(int) $thread['thread_id']] ?? [];
         $thread['can_reply'] = in_array($thread['status'], ['OPEN', 'IN_REVIEW'], true) &&
-            (($thread['response_state'] ?? 'NEW') !== 'RESOLVED' || $canReopenResolved);
+            (!$includeInternal || ($thread['response_state'] ?? 'NEW') !== 'RESOLVED' || $canReopenResolved);
         $thread['can_withdraw'] = $thread['can_reply'] &&
             $thread['thread_type'] !== 'CONVERSATION';
     }
@@ -465,9 +466,10 @@ function customerInteractionStaffData(PDO $pdo, array $user, int $deviceId): arr
         throw new RuntimeException('Staff device scope is unavailable.');
     }
     $device = consoleDevice($pdo, $user, $deviceId);
+    $canReopenResolved = rtRoleHasCapability((string) ($user['role'] ?? ''), 'repair.queue.manage');
     return [
         'device' => $device,
-        'threads' => customerInteractionPortalData($pdo, $deviceId),
+        'threads' => customerInteractionPortalData($pdo, $deviceId, true, $canReopenResolved),
     ];
 }
 
