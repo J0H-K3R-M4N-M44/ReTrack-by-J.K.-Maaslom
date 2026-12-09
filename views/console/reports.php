@@ -121,7 +121,7 @@ require __DIR__ . '/../workspace/navigation.php';
       </section>
 
       <section class="report-panel" aria-labelledby="snapshot-heading">
-        <?php if ($role === 'CASHIER'): ?>
+        <?php if (rtCanonicalRole((string) $role) === RT_ROLE_FRONT_DESK): ?>
           <div class="report-section-head"><h2 id="snapshot-heading">Outstanding balances</h2><p>Current</p></div>
           <p class="report-balance"><?= h(staffReportValue('cash_cents', $report['balance']['cents'])) ?></p>
           <p class="report-note"><?= number_format($report['balance']['bills']) ?> open <?= $report['balance']['bills'] === 1 ? 'bill' : 'bills' ?> with a peso balance.</p>
@@ -150,7 +150,7 @@ require __DIR__ . '/../workspace/navigation.php';
       </section>
     </div>
 
-    <?php if ($role === 'ADMIN' || $role === 'MANAGER'): ?>
+    <?php if (in_array(rtCanonicalRole((string) $role), [RT_ROLE_SUPER_ADMIN, RT_ROLE_BRANCH_MANAGER], true)): ?>
       <section class="report-panel" aria-labelledby="demand-heading">
         <div class="report-section-head">
           <h2 id="demand-heading">Reported problems and service demand</h2>
