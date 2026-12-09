@@ -15,6 +15,14 @@ function mailSecurityCheck(bool $condition, string $message): void
     }
 }
 
+$template = repairTrackEmailTemplate('<script>alert(1)</script>', '<p>Safe message</p>', '<script>footer</script>');
+mailSecurityCheck(str_contains($template, '&lt;script&gt;alert(1)&lt;/script&gt;'),
+    'Email template headline must be HTML escaped.');
+mailSecurityCheck(str_contains($template, '&lt;script&gt;footer&lt;/script&gt;'),
+    'Email template footer must be HTML escaped.');
+mailSecurityCheck(str_contains($template, '<p>Safe message</p>'),
+    'Email template must retain authored, customer-safe body content.');
+
 $token = str_repeat('a', 64);
 $dispatch = sendRepairTrackMail(
     'security-test@example.test',
