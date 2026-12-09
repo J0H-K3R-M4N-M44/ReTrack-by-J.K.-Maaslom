@@ -18,7 +18,7 @@ $workspaceUser = $user;
 $currentSection = 'queue';
 require __DIR__ . '/../workspace/navigation.php';
 ?>
-<main id="rt-main" class="staff-page workspace rt-content" tabindex="-1">
+<main id="rt-main" class="staff-page workspace rt-content" tabindex="-1" data-live-refresh="conversation" aria-live="polite">
     <header class="staff-heading rt-page-head">
         <div>
             <div class="eyebrow"><?= h($data['device']['branch_name']) ?></div>
@@ -144,5 +144,6 @@ require __DIR__ . '/../workspace/navigation.php';
         </section>
     <?php endforeach; ?>
 </main>
+<script src="../js/customer-conversation-refresh.js" defer></script>
 </body>
 </html>
