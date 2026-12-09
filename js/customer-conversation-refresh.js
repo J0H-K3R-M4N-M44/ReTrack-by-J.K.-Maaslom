@@ -3,6 +3,7 @@
   const intervalMs = 15000;
   let stopped = false;
   let failures = 0;
+  let inFlight = false;
   const announcement = document.createElement('p');
   announcement.setAttribute('role', 'status');
   announcement.setAttribute('aria-live', 'polite');
@@ -20,7 +21,8 @@
   }
 
   async function refresh() {
-    if (stopped || document.visibilityState !== 'visible') return;
+    if (stopped || inFlight || document.visibilityState !== 'visible') return;
+    inFlight = true;
     const current = [...document.querySelectorAll('[data-live-refresh]')];
     if (!current.length || current.some(hasUnsavedInput)) return;
     try {
@@ -31,7 +33,7 @@
       if (!response.ok) throw new Error('Refresh unavailable');
       const parsed = new DOMParser().parseFromString(await response.text(), 'text/html');
       const incoming = [...parsed.querySelectorAll('[data-live-refresh]')];
-      if (incoming.length !== current.length) throw new Error('View changed');
+      if (incoming.length !== current.length || current.some(hasUnsavedInput)) throw new Error('View changed or user is editing');
       let changed = false;
       current.forEach((root, index) => {
         if (root.innerHTML !== incoming[index].innerHTML) {
@@ -46,6 +48,8 @@
       }
     } catch (_) {
       failures = Math.min(failures + 1, 4);
+    } finally {
+      inFlight = false;
     }
   }
 
@@ -60,5 +64,12 @@
     if (document.visibilityState === 'visible') refresh();
   });
   window.addEventListener('pagehide', () => { stopped = true; }, { once: true });
+  window.addEventListener('pageshow', () => {
+    if (stopped) {
+      stopped = false;
+      refresh();
+      schedule();
+    }
+  });
   schedule();
 })();
