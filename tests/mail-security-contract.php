@@ -41,6 +41,8 @@ try {
         ($record['text_body'] ?? '') === '[Sensitive email content withheld]',
         'Sensitive plain-text body was archived.',
     );
+    mailSecurityCheck(($record['delivery_status'] ?? '') === 'outbox_logged',
+        'Outbox-only diagnostics must not be labelled as provider accepted.');
     mailSecurityCheck(
         ($dispatch['ok'] ?? null) === ($dispatch['provider_accepted'] ?? null),
         'Mailer ok flag must reflect provider acceptance, not local archive success.',
