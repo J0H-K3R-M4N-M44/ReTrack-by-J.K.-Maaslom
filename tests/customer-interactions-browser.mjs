@@ -264,7 +264,7 @@ try {
   await technicianReplyInCustomerView.first().waitFor();
   assert((await technicianReplyInCustomerView.count()) >= 1,
     'The customer should see the technician reply.');
-  assert((await technicianReply.innerText()).includes('Under review'),
+  assert((await card.innerText()).includes('Under review'),
     'The customer should see the current conversation response state.');
   assert(await customerPage.locator('[data-live-refresh="conversation"]').count() >= 1,
     'Customer conversation live refresh root is missing.');
