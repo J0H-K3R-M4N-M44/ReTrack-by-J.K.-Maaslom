@@ -26,7 +26,7 @@ function customerInteractionInbox(PDO $pdo, array $user, array $filters = []): a
 
     $sql = "SELECT th.thread_id, th.thread_type, th.subject, th.status, th.updated_at,
         d.ticket_device_id, d.item_code, d.device_type_snapshot, d.make_snapshot, d.model_snapshot,
-        t.ticket_code, b.branch_name, c.full_name AS customer_name,
+        t.ticket_code, b.branch_name, c.full_name AS customer_name, tech.full_name AS assigned_technician,
         lm.message_id AS last_message_id, lm.sender_type AS last_sender_type, lm.message_body AS last_message,
         lm.created_at AS last_message_at,
         (lm.sender_type = 'CUSTOMER' AND lm.message_id > COALESCE(cr.last_read_message_id, 0)) AS is_unread
@@ -35,6 +35,7 @@ function customerInteractionInbox(PDO $pdo, array $user, array $filters = []): a
         JOIN repair_tickets t ON t.ticket_id = d.ticket_id
         JOIN branches b ON b.branch_id = t.accountable_branch_id
         LEFT JOIN customers c ON c.customer_id = t.customer_id
+        LEFT JOIN users tech ON tech.user_id = d.assigned_technician_id
         LEFT JOIN customer_interaction_messages lm ON lm.message_id = (
             SELECT MAX(m.message_id) FROM customer_interaction_messages m
             WHERE m.thread_id = th.thread_id
