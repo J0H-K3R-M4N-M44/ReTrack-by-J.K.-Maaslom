@@ -8,6 +8,7 @@ RepairTrack is a PHP/MySQL student EDP project for managing computer repairs acr
 
 ## Start here
 
+- [Recovery control plan](docs/REPAIRTRACK_RECOVERY_CONTROL_PLAN.md) — **read this first before any recovery work**; consolidated flaw register, non-negotiable invariants, phased plan, verification gates and memory-reset handoff.
 - [Current system status](docs/current-system-status.md) — implemented, partial, planned and out-of-scope features.
 - [Role permissions and workflows](docs/role-permissions-and-workflows.md) — canonical role boundaries and operational workflows.
 - [Security controls and limitations](docs/security-limitations.md) — source controls, residual risks and environment evidence still required.
