@@ -75,6 +75,83 @@ function repairTrackEmailTemplate(string $headline, string $contentHtml, string 
         . '</main></body></html>';
 }
 
+/**
+ * Return safe, non-secret transport diagnostics for the outbox administrator.
+ */
+function repairTrackMailTransportStatus(?array $cfg = null): array
+{
+    if ($cfg === null) {
+        try {
+            $cfg = databaseConfig();
+        } catch (Throwable) {
+            $cfg = [];
+        }
+    }
+
+    $fromEmail = trim((string) ($cfg['mail_from'] ?? 'no-reply@repairtrack.local'));
+    $mailHost = trim((string) ($cfg['mail_host'] ?? ''));
+    $portValue = $cfg['mail_port'] ?? '';
+    $mailPort = filter_var($portValue, FILTER_VALIDATE_INT);
+    $mailUser = trim((string) ($cfg['mail_username'] ?? ''));
+    $mailPass = (string) ($cfg['mail_password'] ?? '');
+    $encryption = strtolower(trim((string) ($cfg['mail_encryption'] ?? 'tls')));
+    $smtpRequested = $mailHost !== '' || $portValue !== '' || $mailUser !== '' || $mailPass !== '';
+    $phpMailEnabled = filter_var($cfg['mail_allow_php_mail'] ?? false, FILTER_VALIDATE_BOOLEAN);
+    $issues = [];
+
+    if (!filter_var($fromEmail, FILTER_VALIDATE_EMAIL)) {
+        $issues[] = 'A valid sender email address is required.';
+    } elseif (str_ends_with(strtolower($fromEmail), '.local')) {
+        $issues[] = 'The sender address uses a local-only domain; configure a real sender before delivery.';
+    }
+
+    if ($smtpRequested) {
+        if ($mailHost === '') {
+            $issues[] = 'SMTP host is missing.';
+        }
+        if (!is_int($mailPort) || $mailPort < 1 || $mailPort > 65535) {
+            $issues[] = 'SMTP port must be an integer between 1 and 65535.';
+        }
+        if (($mailUser !== '' && $mailPass === '') || ($mailUser === '' && $mailPass !== '')) {
+            $issues[] = 'SMTP username and password must be configured together.';
+        }
+        if (!in_array($encryption, ['tls', 'ssl', 'none'], true)) {
+            $issues[] = 'SMTP encryption must be tls, ssl or none.';
+        }
+        if (!is_file(__DIR__ . '/../vendor/autoload.php')) {
+            $issues[] = 'PHPMailer is not installed; install the project Composer dependencies.';
+        }
+        return [
+            'mode' => 'smtp',
+            'ready' => $issues === [],
+            'label' => $issues === [] ? 'SMTP ready' : 'SMTP configuration needs attention',
+            'smtp_configured' => true,
+            'php_mail_enabled' => false,
+            'issues' => $issues,
+        ];
+    }
+
+    if ($phpMailEnabled) {
+        return [
+            'mode' => 'php_mail',
+            'ready' => $issues === [],
+            'label' => $issues === [] ? 'PHP mail fallback enabled' : 'PHP mail configuration needs attention',
+            'smtp_configured' => false,
+            'php_mail_enabled' => true,
+            'issues' => $issues,
+        ];
+    }
+
+    return [
+        'mode' => 'outbox',
+        'ready' => false,
+        'label' => 'Outbox-only · SMTP not configured',
+        'smtp_configured' => false,
+        'php_mail_enabled' => false,
+        'issues' => $issues,
+    ];
+}
+
 function sendRepairTrackMail(
     string $toEmail,
     string $toName,
@@ -131,50 +208,55 @@ function sendRepairTrackMail(
     $mode = 'outbox';
     $providerAccepted = false;
     $providerAttempted = false;
+    $transportStatus = repairTrackMailTransportStatus($cfg);
 
-    $phpmailerAutoload = __DIR__ . '/../vendor/autoload.php';
-    $mailHost = trim((string) ($cfg['mail_host'] ?? ''));
-    $mailPort = (int) ($cfg['mail_port'] ?? 0);
-    if ($allowTransport && $mailHost !== '' && $mailPort > 0 && is_file($phpmailerAutoload)) {
+    if ($allowTransport && $transportStatus['mode'] === 'smtp') {
+        // Never fall back to PHP mail after an SMTP error: the SMTP server may have
+        // accepted the message before the connection failed, so fallback could duplicate it.
         $providerAttempted = true;
-        try {
-            require_once $phpmailerAutoload;
-            if (class_exists('PHPMailer\\PHPMailer\\PHPMailer')) {
-                $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
-                $mail->isSMTP();
-                $mail->Host = $mailHost;
-                $mail->Port = $mailPort;
-                $user = trim((string) ($cfg['mail_username'] ?? ''));
-                $pass = (string) ($cfg['mail_password'] ?? '');
-                if ($user !== '') {
-                    $mail->SMTPAuth = true;
-                    $mail->Username = $user;
-                    $mail->Password = $pass;
-                    $mail->SMTPSecure = \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
-                } else {
-                    $mail->SMTPAuth = false;
-                    $mail->SMTPSecure = '';
-                    $mail->SMTPAutoTLS = false;
+        $mode = 'smtp';
+        if ($transportStatus['ready']) {
+            try {
+                require_once __DIR__ . '/../vendor/autoload.php';
+                if (class_exists('PHPMailer\\PHPMailer\\PHPMailer')) {
+                    $mail = new \\PHPMailer\\PHPMailer\\PHPMailer(true);
+                    $mail->isSMTP();
+                    $mail->Host = trim((string) $cfg['mail_host']);
+                    $mail->Port = (int) $cfg['mail_port'];
+                    $mail->Timeout = 6;
+                    $mail->CharSet = 'UTF-8';
+                    $mail->SMTPAuth = trim((string) ($cfg['mail_username'] ?? '')) !== '';
+                    if ($mail->SMTPAuth) {
+                        $mail->Username = trim((string) $cfg['mail_username']);
+                        $mail->Password = (string) $cfg['mail_password'];
+                    }
+                    $encryption = strtolower(trim((string) ($cfg['mail_encryption'] ?? 'tls')));
+                    if ($encryption === 'tls') {
+                        $mail->SMTPSecure = \\PHPMailer\\PHPMailer\\PHPMailer::ENCRYPTION_STARTTLS;
+                    } elseif ($encryption === 'ssl') {
+                        $mail->SMTPSecure = \\PHPMailer\\PHPMailer\\PHPMailer::ENCRYPTION_SMTPS;
+                    } else {
+                        $mail->SMTPSecure = '';
+                        $mail->SMTPAutoTLS = false;
+                    }
+                    $mail->setFrom($fromEmail, $fromName);
+                    $mail->addAddress($toEmail, $toName);
+                    $mail->isHTML(true);
+                    $mail->Subject = $subject;
+                    $mail->Body = $htmlBody;
+                    $mail->AltBody = $plain;
+                    $mail->send();
+                    $providerAccepted = true;
                 }
-                $mail->Timeout = 6;
-                $mail->CharSet = 'UTF-8';
-                $mail->setFrom($fromEmail, $fromName);
-                $mail->addAddress($toEmail, $toName);
-                $mail->isHTML(true);
-                $mail->Subject = $subject;
-                $mail->Body = $htmlBody;
-                $mail->AltBody = $plain;
-                $mail->send();
-                $mode = 'smtp';
-                $providerAccepted = true;
+            } catch (Throwable $error) {
+                error_log('RepairTrack SMTP delivery failed: ' . get_class($error));
             }
-        } catch (Throwable $error) {
-            error_log('RepairTrack SMTP mail fallback to outbox: ' . get_class($error));
+        } else {
+            error_log('RepairTrack SMTP configuration is not ready: ' . implode('; ', $transportStatus['issues']));
         }
-    }
-
-    if ($allowTransport && !$providerAccepted && $fromEmail !== 'no-reply@example.com' && $fromEmail !== 'no-reply@repairtrack.local') {
+    } elseif ($allowTransport && $transportStatus['mode'] === 'php_mail' && $transportStatus['ready']) {
         $providerAttempted = true;
+        $mode = 'php_mail';
         $headers = [
             'From' => $fromEmail,
             'MIME-Version' => '1.0',
@@ -182,8 +264,9 @@ function sendRepairTrackMail(
             'X-Mailer' => 'RepairTrack',
         ];
         if (@mail($toEmail, $subject, $htmlBody, $headers)) {
-            $mode = 'php_mail';
             $providerAccepted = true;
+        } else {
+            error_log('RepairTrack PHP mail transport rejected the message.');
         }
     }
 
