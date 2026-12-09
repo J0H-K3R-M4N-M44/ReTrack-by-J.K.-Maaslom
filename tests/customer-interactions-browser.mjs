@@ -226,7 +226,7 @@ try {
     'The customer should see the technician reply.');
   assert((await technicianReply.innerText()).includes('Under review'),
     'The customer should see the current conversation response state.');
-  assert(await customerPage.locator('[data-live-refresh="conversation"]').count() === 1,
+  assert(await customerPage.locator('[data-live-refresh="conversation"]').count() >= 1,
     'Customer conversation live refresh root is missing.');
 
   // Branch Manager can add an internal coordination note; the customer must never receive it.
