@@ -4,7 +4,10 @@ require_once __DIR__ . '/../app/auth.php';
 require_once __DIR__ . '/../app/intake/repository.php';
 require_once __DIR__ . '/../app/inventory/stock_ops.php';
 startAppSession();
-$user = requireRoles(['ADMIN','MANAGER']);
+$user = requireAccount();
+if (!rtRoleHasCapability((string) $user['role'], 'inventory.view')) {
+    unavailablePage('Inventory is available only to an assigned Branch Manager.', 403);
+}
 header('Cache-Control: no-store, private');
 $error = '';
 $notice = $_SESSION['inventory_notice'] ?? '';
@@ -127,7 +130,7 @@ Only your assigned branch's records appear here. Review the physical evidence be
  recorded by <?= h($item['recorded_by']) ?></p>
 <p><?= h($item['reason']) ?></p>
 <?php if ((int)$item['recorded_by_user_id']===(int)$user['user_id']): ?>
-<p>A different manager or administrator must decide whether this part is reusable or must be scrapped.</p>
+<p>A different Branch Manager with inventory exception approval must decide whether this part is reusable or must be scrapped.</p>
 <?php else: ?>
 <form method="post">
 <input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
