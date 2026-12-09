@@ -239,7 +239,7 @@ function customerInteractionCreate(
             if ($threadId > 0) {
                 $messageId = customerInteractionInsertMessage($pdo, $threadId, 'CUSTOMER', null, $message);
                 $pdo->prepare(
-                    'UPDATE customer_interaction_threads SET response_state = 'NEW', updated_at = UTC_TIMESTAMP() WHERE thread_id = ?',
+                    "UPDATE customer_interaction_threads SET response_state = 'NEW', updated_at = UTC_TIMESTAMP() WHERE thread_id = ?",
                 )->execute([$threadId]);
                 $pdo->commit();
                 customerInteractionNotifyAssignedTechnician($pdo, $ticket, $device, $threadId, $messageId);
@@ -316,7 +316,7 @@ function customerInteractionReply(
         }
         $messageId = customerInteractionInsertMessage($pdo, $threadId, 'CUSTOMER', null, $message);
         $pdo->prepare(
-            'UPDATE customer_interaction_threads SET response_state = \'NEW\', updated_at = UTC_TIMESTAMP() WHERE thread_id = ?',
+            "UPDATE customer_interaction_threads SET response_state = 'NEW', updated_at = UTC_TIMESTAMP() WHERE thread_id = ?",
         )->execute([$threadId]);
         $pdo->commit();
         customerInteractionNotifyAssignedTechnician($pdo, $access['ticket'], $access['device'], $threadId, $messageId);
