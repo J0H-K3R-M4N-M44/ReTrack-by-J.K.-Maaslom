@@ -24,12 +24,13 @@ function queueRepairTrackEmail(
 ): bool {
     $eventKey = trim($eventKey);
     if ($eventKey === '' || strlen($eventKey) > 190 ||
-        !in_array($templateKey, ['CUSTOMER_REPLY', 'TECHNICIAN_MESSAGE'], true) ||
+        !in_array($templateKey, ['CUSTOMER_REPLY', 'TECHNICIAN_MESSAGE', 'BRANCH_STAFF_MESSAGE'], true) ||
         $ticketId < 1 || $threadId < 1 || $messageId < 1) {
         throw new InvalidArgumentException('Invalid RepairTrack mail queue event.');
     }
     if (($templateKey === 'CUSTOMER_REPLY' && ($customerId === null || $customerId < 1 || $recipientUserId !== null)) ||
-        ($templateKey === 'TECHNICIAN_MESSAGE' && ($recipientUserId === null || $recipientUserId < 1 || $customerId !== null))) {
+        ($templateKey === 'TECHNICIAN_MESSAGE' && ($recipientUserId === null || $recipientUserId < 1 || $customerId !== null)) ||
+        ($templateKey === 'BRANCH_STAFF_MESSAGE' && ($recipientUserId === null || $recipientUserId < 1 || $customerId !== null))) {
         throw new InvalidArgumentException('Mail queue recipient does not match its template.');
     }
 
