@@ -52,6 +52,7 @@ try {
 
 $resetSource = file_get_contents(__DIR__ . '/../app/password_reset.php');
 $outboxSource = file_get_contents(__DIR__ . '/../admin/mail_outbox.php');
+$redactionTool = file_get_contents(__DIR__ . '/../tools/redact_mail_outbox.php');
 mailSecurityCheck(
     is_string($resetSource) &&
     str_contains($resetSource, 'sendRepairTrackMail($email, \'RepairTrack Staff\', $subject, $htmlMessage, $message, true)') &&
@@ -62,6 +63,11 @@ mailSecurityCheck(
 mailSecurityCheck(
     is_string($outboxSource) && str_contains($outboxSource, 'Sensitive account-security content is withheld'),
     'Outbox must suppress both new and legacy password-reset message bodies.',
+);
+mailSecurityCheck(
+    is_string($redactionTool) && str_contains($redactionTool, 'if (!$apply)') &&
+    str_contains($redactionTool, "'--apply'") && str_contains($redactionTool, "'content_redacted'"),
+    'Legacy outbox redaction utility must default to a non-destructive dry run.',
 );
 
 echo "PASS: sensitive mail archive redaction, provider-acceptance semantics and recovery token fail-closed contract.\\n";
