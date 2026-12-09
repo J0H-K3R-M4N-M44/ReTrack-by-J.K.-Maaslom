@@ -6,6 +6,7 @@
 
 - [RepairTrack recovery control plan](REPAIRTRACK_RECOVERY_CONTROL_PLAN.md): adopted on `integrate-main-features`; contains the flaw register, branch-reconciliation boundary, safety invariants, work packages, verification gates and session handoff. Source-branch findings must be re-verified against this destination branch.
 - [Integration reconciliation register](INTEGRATION_RECONCILIATION_REGISTER.md): exact source/destination tree inventory, destination-only preservation list, source-only runtime inventory and safe reconciliation sequence.
+- [WP-0 destination security review](WP0_DESTINATION_SECURITY_REVIEW.md): current CI-routing corrections, security/session/database/role comparison, source evidence and remaining gates.
 
 ## Current verification and handover
 
