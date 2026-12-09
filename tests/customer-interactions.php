@@ -413,6 +413,23 @@ checkInteraction(mailQueueRetryDelaySeconds(1) === 60 &&
     mailQueueRetryDelaySeconds(5) === 14400,
     'Mail queue retry backoff schedule is incorrect.');
 
+// Unanswered customer messages remain prioritized even when an internal note follows them.
+$priorityThread = customerInteractionCreate(
+    $pdo, $code, $pin, $deviceId, 'CONVERSATION', 'Priority inbox follow-up',
+    'A customer message awaiting a public response.',
+);
+customerInteractionStaffSave(
+    $pdo, $manager, $deviceId, $priorityThread,
+    'Internal note: technician is checking the part status.', 'OPEN', 'WAITING_INTERNAL', 'INTERNAL',
+);
+$priorityInbox = customerInteractionInbox($pdo, $manager, ['q' => 'Priority inbox follow-up']);
+$priorityRow = array_values(array_filter(
+    $priorityInbox['rows'],
+    static fn(array $row): bool => (int) $row['thread_id'] === $priorityThread,
+))[0] ?? null;
+checkInteraction($priorityRow !== null && (int) $priorityRow['needs_customer_response'] === 1,
+    'An internal-only note must not clear the customer reply-needed priority.');
+
 // The unified inbox uses the same branch/assignment scope as the device console.
 $managerInbox = customerInteractionInbox($pdo, $manager, ['q' => 'Could you explain']);
 $managerInboxIds = array_map(static fn(array $row): int => (int) $row['thread_id'], $managerInbox['rows']);
