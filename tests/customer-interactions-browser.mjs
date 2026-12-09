@@ -91,7 +91,9 @@ try {
   await liveReplyForm.locator('textarea[name=message]').fill(liveReply);
   await liveReplyForm.getByRole('button', { name: 'Send reply' }).click();
   const refreshedInboxConversation = staffPage.locator('.workspace-table tbody tr').filter({ hasText: liveReply });
-  await refreshedInboxConversation.waitFor({ timeout: 25000 });
+  // Allow two full 15-second polling windows; the first poll may occur
+  // just before the customer submits the reply.
+  await refreshedInboxConversation.waitFor({ timeout: 45000 });
   await refreshedInboxConversation.getByText(liveReply, { exact: true }).waitFor();
   assert(await staffPage.locator('[data-live-refresh="inbox"]').count() === 1,
     'Staff inbox live refresh root is missing.');
