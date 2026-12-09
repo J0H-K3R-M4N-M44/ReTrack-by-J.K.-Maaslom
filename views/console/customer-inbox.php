@@ -39,7 +39,7 @@
             <label for="communication-response-state">Response state</label>
             <select id="communication-response-state" name="response_state">
                 <option value="">All response states</option>
-                <?php foreach (['NEW','IN_REVIEW','WAITING_CUSTOMER','RESOLVED'] as $option): ?>
+                <?php foreach (['NEW','IN_REVIEW','WAITING_CUSTOMER','WAITING_INTERNAL','RESOLVED'] as $option): ?>
                     <option value="<?= h($option) ?>" <?= $responseStateFilter === $option ? 'selected' : '' ?>>
                         <?= h(ucwords(strtolower(str_replace('_', ' ', $option)))) ?>
                     </option>
