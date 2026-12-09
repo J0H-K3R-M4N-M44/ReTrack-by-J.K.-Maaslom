@@ -153,6 +153,21 @@ function demoRunSqlFile(PDO $pdo, string $path, bool $validateResults = false): 
     return $passed;
 }
 
+/** Refuse before schema SQL can modify an existing demo database. */
+function demoAssertTargetDatabaseAbsent(PDO $pdo): void
+{
+    $query = $pdo->prepare(
+        'SELECT COUNT(*) FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?',
+    );
+    $query->execute([DEMO_DATABASE]);
+    if ((int) $query->fetchColumn() !== 0) {
+        throw new RuntimeException(
+            'Seed refused: the dedicated demo database already exists. No schema or rows were changed. ' .
+            'Inspect it first; this seeder will not reuse, repair, overwrite or remove an existing database.',
+        );
+    }
+}
+
 /** Refuse to seed any existing table that already contains records. */
 function demoAssertDatabaseEmpty(PDO $pdo): int
 {
@@ -195,6 +210,9 @@ try {
     // getSetupPDO() deliberately does not use the configured application database
     // and has no fallback to the application runtime account.
     $pdo = getSetupPDO();
+    // Check before executing CREATE DATABASE / CREATE TABLE IF NOT EXISTS.
+    // An existing database is never modified by an attempted fresh seed.
+    demoAssertTargetDatabaseAbsent($pdo);
     $schemaPath = __DIR__ . '/../tests/fixtures/demo/create_demo_database.sql';
     $seedPath = __DIR__ . '/../tests/fixtures/demo/seed_demo.sql';
 
