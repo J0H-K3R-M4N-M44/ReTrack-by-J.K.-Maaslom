@@ -17,6 +17,12 @@ function notifyCustomer(
     string $smsText = '',
 ): array {
     $results = ['email' => ['ok' => false, 'status' => 'not_attempted'], 'sms' => ['ok' => false, 'status' => 'not_attempted']];
+    if (getenv('REPAIRTRACK_DISABLE_NOTIFICATIONS') === '1') {
+        return [
+            'email' => ['ok' => false, 'status' => 'disabled_in_test'],
+            'sms' => ['ok' => false, 'status' => 'disabled_in_test'],
+        ];
+    }
     try {
         $contactsStmt = $pdo->prepare(
             "SELECT contact_type, contact_value, preferred_for_notifications, is_primary
