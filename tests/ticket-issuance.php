@@ -70,6 +70,7 @@ $locations = intakeLocations($pdo, (int) $draft['intake_branch_id']);
 $values = intakeIssueValues([
     'location_id' => (string) $locations[0]['location_id'],
     'terms_version' => 'TEST-ONLY-v1',
+    'signer_name' => 'Demo Customer Signer',
     'checklist_confirmed' => '1',
     'signature_confirmed' => '1',
     'duplicate_confirmed' => '1',
@@ -84,6 +85,7 @@ foreach (
         'checklist_confirmed' => '',
         'duplicate_confirmed' => '',
         'terms_version' => '',
+        'signer_name' => '',
     ]
     as $key => $bad
 ) {
@@ -144,6 +146,10 @@ foreach (
 }
 $code = intakeIssueTicket($pdo, $id, $issuerId, $version, $values, $evidence);
 expect((bool) preg_match('/^RT-[A-F0-9]{12}$/', $code), 'Ticket reference created');
+$ackQuery = $pdo->prepare('SELECT customer_name_at_signing, signature_path, accepted FROM ticket_device_acknowledgments WHERE ticket_device_id = ?');
+$ackQuery->execute([$draft['ticket_device_id']]);
+$acknowledgment = $ackQuery->fetch();
+expect($acknowledgment['customer_name_at_signing'] === 'Demo Customer Signer' && $acknowledgment['signature_path'] === $evidence['signed_form']['name'] && (int) $acknowledgment['accepted'] === 1, 'Named customer acknowledgement and private signature evidence recorded');
 $query = $pdo->prepare(
     'SELECT record_stage, accountable_branch_id, tracking_token_hash FROM repair_tickets WHERE ticket_id = ?',
 );
