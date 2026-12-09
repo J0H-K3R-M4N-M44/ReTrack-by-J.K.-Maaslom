@@ -44,6 +44,10 @@ async function checkWidth(page) {
 async function checkRole(role, destination) {
   const page = await login(role, 1440);
   if (role === 'admin') {
+    assert.equal((await page.request.get(base + '/admin/cash.php')).status(), 403,
+      'Super Admin must not access the branch cash desk.');
+    assert.equal((await page.request.get(base + '/admin/cash-exceptions.php')).status(), 403,
+      'Super Admin must not approve branch financial exceptions.');
     // Admin starts in the overview; secondary destinations are inside the closed Menu.
     await page.locator('#rt-menu summary').click();
     await page.locator('#rt-menu').getByRole('link', { name: destination, exact: true }).click();
@@ -119,7 +123,7 @@ async function checkRole(role, destination) {
       nav = page.locator('.rt-side');
     }
     const cashLink = page.locator('#rt-menu nav a[href$="view=cash"]');
-    assert.equal(await cashLink.count(), ['admin', 'manager', 'cashier'].includes(role) ? 1 : 0);
+    assert.equal(await cashLink.count(), ['manager', 'cashier'].includes(role) ? 1 : 0);
     await nav.getByRole('link', { name: destination, exact: true }).click();
     await page.locator('#work-list').waitFor();
     await checkWidth(page);
