@@ -92,8 +92,8 @@ This operation preserves the JSON records and their delivery metadata but replac
 
 ## Verification added
 
-- `tests/customer-interactions.php` now covers branch/assignment-scoped inbox results, viewer denial, independent per-user read cursors, mark-read authorization, response-state transitions, manager-only reopening and audit records.
-- `tests/customer-interactions-browser.mjs` now exercises the shared inbox, response-state filtering and customer-visible state, unread customer-reply badge, CSRF-protected mark-read POST, badge clearing and inbox overflow at 1440/768/390/320px.
+- `tests/customer-interactions.php` now covers branch/assignment-scoped inbox results, viewer denial, independent per-user read cursors, mark-read authorization, response-state transitions, manager-only reopening, audit records and internal-note privacy.
+- `tests/customer-interactions-browser.mjs` now exercises the shared inbox, response-state filtering, customer-visible state, internal-note isolation, unread customer-reply badge after internal notes, CSRF-protected mark-read POST, badge clearing and inbox overflow at 1440/768/390/320px.
 - `tests/migrations.php` simulates missing read-state and response-state schema elements and verifies additive migrations restore them.
 - `tests/mail-security-contract.php` writes a synthetic sensitive email to the outbox without attempting external transport, verifies that its token and bodies are absent, checks provider-acceptance semantics, shared-template escaping and the legacy-redaction contract.
 - `tests/staff-browser.mjs` verifies the Super Admin queue overview is metadata-only and password-reset outbox bodies remain redacted.
