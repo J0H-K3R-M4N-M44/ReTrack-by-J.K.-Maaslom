@@ -10,6 +10,15 @@ const browser = await chromium.launch({
   args: ['--no-sandbox'],
   env: { ...process.env, LD_LIBRARY_PATH: process.cwd() + '/qa' },
 });
+
+async function switchStaff(page, email, password) {
+  await page.locator('.rt-side form[action="logout.php"]').evaluate(form => form.requestSubmit());
+  await page.waitForURL('**/admin/login.php');
+  await page.locator('#email').fill(email);
+  await page.locator('#password').fill(password);
+  await page.getByRole('button', { name: 'Login', exact: true }).click();
+  await page.waitForURL('**/staff_home.php');
+}
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   await context.route('**/*', (r) =>
@@ -421,6 +430,9 @@ try {
   });
   await page.screenshot({ path: site + '/mvp-board-mobile.png', fullPage: false });
 
+  // Repair history is a Branch Manager oversight view; return to that role
+  // after exercising operational board/queue navigation as a Technician.
+  await switchStaff(page, 'manager.console@example.test', 'ConsoleDemo2026!');
   await page.goto(url + '/admin/staff_home.php?view=history&q=' + encodeURIComponent(fixture.history_item_code));
   await page.getByRole('heading', { name: 'Repair history' }).waitFor();
   const historyTable = page.locator('#work-list .workspace-table');
@@ -461,6 +473,7 @@ try {
   });
   await page.screenshot({ path: site + '/mvp-history-mobile.png', fullPage: false });
 
+  await switchStaff(page, 'technician.console@example.test', 'ConsoleDemo2026!');
   await page.goto(url + '/admin/staff_home.php?view=queue');
   await page.setViewportSize({ width: 390, height: 900 });
   const queueTable = page.locator('#work-list .workspace-table');
@@ -469,6 +482,7 @@ try {
     window.scrollBy(0, row.getBoundingClientRect().top - 56);
   });
   await page.screenshot({ path: site + '/mvp-queue-mobile.png', fullPage: false });
+  await switchStaff(page, 'manager.console@example.test', 'ConsoleDemo2026!');
   await page.goto(url + '/admin/ticket.php?id=' + fixture.ticket);
   assert.equal(
     (
