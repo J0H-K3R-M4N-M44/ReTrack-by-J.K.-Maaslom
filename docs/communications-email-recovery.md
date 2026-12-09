@@ -38,6 +38,7 @@ Customer-visible messages and private repair notes remain separate. Customer-fac
 - A shared branded transactional-email shell is now used for queued customer/technician notifications and password recovery; headline/footer text is escaped and content bodies remain authored HTML.
 - Customer replies are queued for the customer's preferred verified email address. New customer messages are queued for the currently assigned active technician. Both are enqueued after the message transaction commits.
 - The durable `mail_delivery_queue` stores only event keys, template names and foreign-key identifiers; it does not duplicate email addresses, message bodies or recovery tokens.
+- The Super Admin outbox shows metadata-only queue status and offers a CSRF-protected, audited requeue action for individual FAILED jobs. Requeueing does not send immediately; the CLI worker processes it.
 - `tools/process_mail_queue.php` is a CLI-only worker with a single-worker database lock, stale-worker recovery, event deduplication, six bounded attempts and retry delays of 1m, 5m, 15m, 1h and 4h. It supports `--dry-run` and `--retry-failed`.
 - SMTP acceptance marks a queue job as sent; it does not claim inbox delivery. Failed sends remain queued for retry, and terminal failures can be manually requeued. Delivery is at-least-once, not exactly-once: a crash after provider acceptance but before the status update can cause a duplicate on recovery. The unique event key prevents duplicate job creation, not provider-side duplicates.
 - Automated browser/PHP fixtures explicitly suppress external notification dispatch.
@@ -107,7 +108,7 @@ This operation preserves the JSON records and their delivery metadata but replac
 
 The current increment is not the full approved communications project. Remaining work includes:
 
-1. Expand staff notification routing to Front Desk and Branch Manager, and add a CSRF-protected UI retry action alongside the existing metadata-only queue view and CLI worker.
+1. Expand staff notification routing to Front Desk and Branch Manager.
 2. Extend queued customer notifications to important thread transitions and connect notification preferences to the queue.
 3. Add SMTP/TLS configuration validation and richer operator diagnostics.
 4. Add end-to-end queue-worker tests for provider acceptance, timeouts, retries, terminal failure and stale-worker recovery. Actual SMTP delivery still requires a configured test provider.
