@@ -137,6 +137,51 @@ function mailQueueLoadPayload(PDO $pdo, array $job): array
         ];
     }
 
+    if ($job['template_key'] === 'BRANCH_STAFF_MESSAGE') {
+        $query = $pdo->prepare(
+            "SELECT u.full_name, u.email, u.role, t.ticket_code, b.branch_name, d.item_code
+             FROM mail_delivery_queue q
+             JOIN customer_interaction_messages m
+               ON m.message_id = q.message_id AND m.thread_id = q.thread_id
+              AND m.sender_type = 'CUSTOMER' AND m.visibility = 'CUSTOMER'
+             JOIN customer_interaction_threads th ON th.thread_id = q.thread_id
+             JOIN ticket_devices d ON d.ticket_device_id = th.ticket_device_id
+             JOIN repair_tickets t ON t.ticket_id = q.ticket_id AND t.ticket_id = d.ticket_id
+             JOIN branches b ON b.branch_id = t.accountable_branch_id
+             JOIN users u ON u.user_id = q.recipient_user_id AND u.is_active = 1
+             JOIN user_branch_assignments a ON a.user_id = u.user_id AND a.branch_id = t.accountable_branch_id
+             WHERE q.job_id = ?",
+        );
+        $query->execute([(int) $job['job_id']]);
+        $row = $query->fetch();
+        if (!$row || !in_array(
+            rtCanonicalRole((string) $row['role']),
+            [RT_ROLE_BRANCH_MANAGER, RT_ROLE_FRONT_DESK],
+            true,
+        ) || !filter_var($row['email'], FILTER_VALIDATE_EMAIL)) {
+            throw new DomainException('branch_staff_assignment_no_longer_valid');
+        }
+
+        $appUrl = rtrim((string) (databaseConfig()['app_url'] ?? ''), '/');
+        $inboxAction = $appUrl !== ''
+            ? '<p><a href="' . h($appUrl . '/admin/customer-inbox.php') . '" style="display:inline-block;padding:11px 16px;background:#285fce;color:#fff;text-decoration:none;border-radius:8px;font-weight:700;">Open customer inbox</a></p>'
+            : '<p>Sign in to RepairTrack and open Customer inbox to review this message.</p>';
+        $content = '<p>A customer has sent a new message about a repair in your branch.</p>'
+            . '<p>Ticket reference: ' . h((string) $row['ticket_code']) . '</p>'
+            . $inboxAction;
+        return [
+            'email' => (string) $row['email'],
+            'name' => (string) $row['full_name'],
+            'subject' => 'New customer message in ' . (string) $row['branch_name'],
+            'text' => 'Hello ' . (string) $row['full_name'] . "\n\nA customer has sent a new message about a repair in your branch.\nTicket reference: " . (string) $row['ticket_code'] . "\n\nOpen customer inbox: " . ($appUrl !== '' ? $appUrl . '/admin/customer-inbox.php' : 'RepairTrack customer inbox'),
+            'html' => repairTrackEmailTemplate(
+                'New customer message in your branch',
+                $content,
+                'Branch: ' . (string) $row['branch_name'] . ' · Device: ' . (string) $row['item_code'],
+            ),
+        ];
+    }
+
     throw new DomainException('unknown_mail_template');
 }
 
