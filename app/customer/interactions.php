@@ -229,18 +229,28 @@ function customerInteractionCreate(
         // A device has one continuing conversation; new customer messages reuse it.
         if ($type === 'CONVERSATION') {
             $existing = $pdo->prepare(
-                "SELECT thread_id FROM customer_interaction_threads
+                "SELECT thread_id, response_state FROM customer_interaction_threads
                  WHERE ticket_device_id = ? AND thread_type = 'CONVERSATION'
                    AND status IN ('OPEN','IN_REVIEW')
                  ORDER BY thread_id DESC LIMIT 1 FOR UPDATE",
             );
             $existing->execute([$deviceId]);
-            $threadId = (int) ($existing->fetchColumn() ?: 0);
+            $existingThread = $existing->fetch();
+            $threadId = (int) ($existingThread['thread_id'] ?? 0);
             if ($threadId > 0) {
                 $messageId = customerInteractionInsertMessage($pdo, $threadId, 'CUSTOMER', null, $message);
                 $pdo->prepare(
                     "UPDATE customer_interaction_threads SET response_state = 'NEW', updated_at = UTC_TIMESTAMP() WHERE thread_id = ?",
                 )->execute([$threadId]);
+                $pdo->prepare(
+                    "INSERT INTO audit_events
+                     (actor_type, actor_user_id, entity_type, entity_id, action, before_data, after_data, created_at)
+                     VALUES ('CUSTOMER', NULL, 'customer_interaction', ?, 'CUSTOMER_CONVERSATION_MESSAGE_ADDED', ?, ?, UTC_TIMESTAMP())",
+                )->execute([
+                    $threadId,
+                    json_encode(['response_state' => (string) $existingThread['response_state']], JSON_THROW_ON_ERROR),
+                    json_encode(['response_state' => 'NEW', 'message_id' => $messageId], JSON_THROW_ON_ERROR),
+                ]);
                 $pdo->commit();
                 customerInteractionNotifyAssignedTechnician($pdo, $ticket, $device, $threadId, $messageId);
                 return $threadId;
@@ -306,7 +316,7 @@ function customerInteractionReply(
     try {
         $access = customerInteractionAccess($pdo, $token, $pin, $deviceId, true);
         $query = $pdo->prepare(
-            'SELECT status FROM customer_interaction_threads
+            'SELECT status, response_state FROM customer_interaction_threads
              WHERE thread_id = ? AND ticket_device_id = ? FOR UPDATE',
         );
         $query->execute([$threadId, $deviceId]);
@@ -318,6 +328,15 @@ function customerInteractionReply(
         $pdo->prepare(
             "UPDATE customer_interaction_threads SET response_state = 'NEW', updated_at = UTC_TIMESTAMP() WHERE thread_id = ?",
         )->execute([$threadId]);
+        $pdo->prepare(
+            "INSERT INTO audit_events
+             (actor_type, actor_user_id, entity_type, entity_id, action, before_data, after_data, created_at)
+             VALUES ('CUSTOMER', NULL, 'customer_interaction', ?, 'CUSTOMER_INTERACTION_REPLIED', ?, ?, UTC_TIMESTAMP())",
+        )->execute([
+            $threadId,
+            json_encode(['response_state' => (string) $thread['response_state']], JSON_THROW_ON_ERROR),
+            json_encode(['response_state' => 'NEW', 'message_id' => $messageId], JSON_THROW_ON_ERROR),
+        ]);
         $pdo->commit();
         customerInteractionNotifyAssignedTechnician($pdo, $access['ticket'], $access['device'], $threadId, $messageId);
     } catch (Throwable $error) {
@@ -340,7 +359,7 @@ function customerInteractionWithdraw(
     try {
         customerInteractionAccess($pdo, $token, $pin, $deviceId, true);
         $query = $pdo->prepare(
-            'SELECT thread_type, status FROM customer_interaction_threads
+            'SELECT thread_type, status, response_state FROM customer_interaction_threads
              WHERE thread_id = ? AND ticket_device_id = ? FOR UPDATE',
         );
         $query->execute([$threadId, $deviceId]);
