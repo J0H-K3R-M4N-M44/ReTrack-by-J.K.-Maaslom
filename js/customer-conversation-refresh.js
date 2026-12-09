@@ -2,8 +2,8 @@
   'use strict';
   const intervalMs = 15000;
   let stopped = false;
-  let failures = 0;
   let inFlight = false;
+  let failures = 0;
   const announcement = document.createElement('p');
   announcement.setAttribute('role', 'status');
   announcement.setAttribute('aria-live', 'polite');
@@ -22,31 +22,28 @@
 
   async function refresh() {
     if (stopped || inFlight || document.visibilityState !== 'visible') return;
+    const roots = [...document.querySelectorAll('[data-live-refresh][data-refresh-revision]')];
+    if (!roots.length || roots.some(hasUnsavedInput)) return;
     inFlight = true;
-    const current = [...document.querySelectorAll('[data-live-refresh]')];
-    if (!current.length || current.some(hasUnsavedInput)) return;
     try {
       const response = await fetch(window.location.href, {
         method: 'GET', credentials: 'same-origin', cache: 'no-store',
         headers: { 'X-Requested-With': 'XMLHttpRequest' }
       });
       if (!response.ok) throw new Error('Refresh unavailable');
-      const parsed = new DOMParser().parseFromString(await response.text(), 'text/html');
-      const incoming = [...parsed.querySelectorAll('[data-live-refresh]')];
-      if (incoming.length !== current.length) throw new Error('View changed');
-      if (current.some(hasUnsavedInput)) return;
-      let changed = false;
-      current.forEach((root, index) => {
-        if (root.innerHTML !== incoming[index].innerHTML) {
-          root.innerHTML = incoming[index].innerHTML;
-          changed = true;
-        }
-      });
-      failures = 0;
-      if (changed) {
-        announcement.textContent = 'Conversation updated.';
-        document.dispatchEvent(new CustomEvent('repairtrack:conversation-refreshed'));
+      const html = await response.text();
+      if (roots.some(hasUnsavedInput)) return;
+      const nextRevisions = [...html.matchAll(/data-refresh-revision="([a-f0-9]{64})"/g)]
+        .map((match) => match[1]);
+      const currentRevisions = roots.map((root) => root.getAttribute('data-refresh-revision'));
+      if (nextRevisions.length !== currentRevisions.length) throw new Error('View changed');
+      if (nextRevisions.some((revision, index) => revision !== currentRevisions[index])) {
+        announcement.textContent = 'A conversation update is available. Refreshing this view.';
+        window.setTimeout(() => window.location.reload(), 150);
+        stopped = true;
+        return;
       }
+      failures = 0;
     } catch (_) {
       failures = Math.min(failures + 1, 4);
     } finally {
