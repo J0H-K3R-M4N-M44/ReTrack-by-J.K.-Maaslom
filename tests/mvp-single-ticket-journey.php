@@ -106,6 +106,7 @@ try {
     $draft = intakeIssueDraft($pdo, $ticketId, $manager['user_id']);
     $issue = intakeIssueValues([
         'location_id' => (string) $location, 'terms_version' => 'JOURNEY-TEST-v1',
+        'signer_name' => 'Journey Test Customer',
         'checklist_confirmed' => '1', 'signature_confirmed' => '1',
         'duplicate_confirmed' => '1', 'charger' => '1',
     ]);
