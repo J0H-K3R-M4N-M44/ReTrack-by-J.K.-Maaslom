@@ -39,7 +39,7 @@ function sendRepairTrackMail(
     $outboxDir = __DIR__ . '/../storage/mail_outbox';
     $outboxFile = null;
     if (is_dir($outboxDir) || @mkdir($outboxDir, 0700, true)) {
-        if (DIRECTORY_SEPARATOR !== '\\\\') {
+        if (DIRECTORY_SEPARATOR !== '\\') {
             @chmod($outboxDir, 0700);
         }
         $id = gmdate('Ymd-His') . '-' . bin2hex(random_bytes(4));
@@ -129,7 +129,7 @@ function sendRepairTrackMail(
         $filePath = $outboxDir . '/' . $outboxFile;
         $written = @file_put_contents($filePath, $recordJson);
         $outboxSaved = is_int($written) && $written === strlen($recordJson);
-        if ($outboxSaved && DIRECTORY_SEPARATOR !== '\\\\') {
+        if ($outboxSaved && DIRECTORY_SEPARATOR !== '\\') {
             @chmod($filePath, 0600);
         }
         if (!$outboxSaved) {
