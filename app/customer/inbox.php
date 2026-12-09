@@ -44,7 +44,8 @@ function customerInteractionInbox(PDO $pdo, array $user, array $filters = []): a
         WHERE $scope
           AND (th.subject LIKE ? ESCAPE '!' OR t.ticket_code LIKE ? ESCAPE '!'
                OR d.item_code LIKE ? ESCAPE '!' OR c.full_name LIKE ? ESCAPE '!'
-               OR lm.message_body LIKE ? ESCAPE '!')
+               OR EXISTS (SELECT 1 FROM customer_interaction_messages sm
+                   WHERE sm.thread_id = th.thread_id AND sm.message_body LIKE ? ESCAPE '!'))
         ";
     $params = [(int) $user['user_id'], ...$scopeParams, $term, $term, $term, $term, $term];
     if ($status !== '') {
