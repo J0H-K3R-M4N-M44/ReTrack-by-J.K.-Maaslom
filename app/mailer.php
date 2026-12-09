@@ -325,7 +325,7 @@ function sendRepairTrackMail(
                 // PHPMailer may keep the socket timeout detail on its SMTP instance
                 // while the thrown exception contains only a generic connect error.
                 $diagnostics = $error->getMessage();
-                if (isset($mail) && $mail instanceof \\PHPMailer\\PHPMailer\\PHPMailer) {
+                if (isset($mail) && $mail instanceof \PHPMailer\PHPMailer\PHPMailer) {
                     $diagnostics .= ' ' . (string) $mail->ErrorInfo;
                     try {
                         $smtpError = $mail->getSMTPInstance()->getError();
