@@ -168,7 +168,6 @@ try {
         ? repairStatusLabel((string) $device[$key])
         : ($device[$key] ?: 'Not recorded'),
 ) ?></dd></div><?php endforeach; ?>
-<?php endforeach; ?>
 </dl><div class="receipt-acknowledgment" aria-label="Customer intake acknowledgement">
 <p><strong>Customer acknowledgement:</strong> <?= (int) ($device['acknowledgment_accepted'] ?? 0) === 1 ? 'Recorded' : 'Not recorded' ?></p>
 <p><strong>Signed at:</strong> <?= h($device['acknowledgment_signed_at'] ? $device['acknowledgment_signed_at'] . ' UTC' : 'Not recorded') ?></p>
