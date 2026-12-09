@@ -246,7 +246,7 @@ try {
   assert((await unreadRow.innerText()).includes('New customer reply'),
     'The shared inbox should identify a new customer reply as unread.');
   await Promise.all([
-    staffPage.waitForURL(/customer-interactions\\.php\\?id=.*read=1/),
+    staffPage.waitForURL(/customer-interactions\.php\?id=.*read=1/),
     unreadRow.getByRole('button', { name: 'Open conversation' }).click(),
   ]);
   await staffPage.getByRole('status').filter({ hasText: 'Conversation marked as read' }).waitFor();
