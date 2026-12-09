@@ -92,8 +92,15 @@ try {
       hash: window.location.hash,
       tokenField: !!document.querySelector('#reset-token'),
       hasForm: !!document.querySelector('#reset-token')?.form,
+      tokenValue: document.querySelector('#reset-token')?.value || '',
       scriptLoaded: [...document.scripts].some(script => script.src.includes('password-reset.js')),
+      scriptType: document.querySelector('script[src*=password-reset]')?.type || '',
+      scriptResponse: null,
     }));
+    debug.scriptResponse = await page.evaluate(async () => {
+      const response = await fetch('/js/password-reset.js');
+      return { status: response.status, contentType: response.headers.get('content-type'), body: (await response.text()).slice(0, 500) };
+    });
     throw new Error('Recovery fragment handler did not run: ' + JSON.stringify({ debug, pageErrors }));
   });
   assert.equal(await page.locator('[name=token]').inputValue(), resetFixture.valid_token,
