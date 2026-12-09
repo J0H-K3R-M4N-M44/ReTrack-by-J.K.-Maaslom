@@ -131,8 +131,10 @@ mailSecurityCheck(
     str_contains($outboxSource, 'requeue_mail_job') &&
     str_contains($outboxSource, 'csrfIsValid') &&
     str_contains($outboxSource, 'MAIL_QUEUE_REQUEUED') &&
-    is_string($queueWorkerSource) && str_contains($queueWorkerSource, "\$payload['text'],\n                true,"),
-    'Outbox must suppress password-reset and conversation-notification message bodies.',
+    is_string($queueWorkerSource) && str_contains($queueWorkerSource, "\$payload['text'],\n                true,") &&
+    str_contains($queueWorkerSource, "m.sender_type = 'STAFF' AND m.visibility = 'CUSTOMER'") &&
+    str_contains($queueWorkerSource, "m.sender_type = 'CUSTOMER' AND m.visibility = 'CUSTOMER'"),
+    'Outbox must suppress sensitive bodies and never send internal conversation notes.',
 );
 mailSecurityCheck(
     is_string($redactionTool) && str_contains($redactionTool, 'if (!$apply)') &&
