@@ -37,7 +37,7 @@ foreach ($files as $path) {
     }
     $subject = (string) ($record['subject'] ?? '');
     $content = (string) ($record['text_body'] ?? '') . "\n" . (string) ($record['html_body'] ?? '');
-    $sensitive = preg_match('/password\\s+reset/i', $subject) === 1 ||
+    $sensitive = preg_match('/password\\s+reset|new repairtrack reply|new customer message/i', $subject) === 1 ||
         preg_match('/reset_password\\.php[^\\s"\'<>]*token=|token=[a-f0-9]{64}/i', $content) === 1;
     if (!$sensitive || !empty($record['content_redacted'])) {
         continue;
