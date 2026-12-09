@@ -14,7 +14,7 @@
 </head>
 <body class="dashboard-body rt-layout">
 <?php require __DIR__ . '/../workspace/navigation.php'; ?>
-<main id="rt-main" class="staff-page workspace rt-content" tabindex="-1" data-live-refresh="inbox">
+<main id="rt-main" class="staff-page workspace rt-content" tabindex="-1" data-live-refresh="inbox" data-refresh-revision="<?= h(hash('sha256', json_encode(array_map(static fn(array $row): array => [(int) $row['thread_id'], (int) ($row['last_message_id'] ?? 0), (string) $row['response_state'], (int) $row['is_unread']], $page['rows']), JSON_THROW_ON_ERROR))) ?>">
     <header class="staff-heading rt-page-head">
         <div>
             <p class="eyebrow">RepairTrack · Customer service</p>
