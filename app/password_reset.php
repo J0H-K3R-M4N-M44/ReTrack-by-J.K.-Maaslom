@@ -88,7 +88,7 @@ function requestAdminPasswordReset(string $email): void
         throw $error;
     }
 
-    $resetUrl = $appUrl . '/admin/reset_password.php?token=' . rawurlencode($token);
+    $resetUrl = $appUrl . '/admin/reset_password.php#token=' . rawurlencode($token);
     $subject = 'RepairTrack account password reset';
     $message =
         "A password reset was requested for your RepairTrack staff account.\n\n" .
