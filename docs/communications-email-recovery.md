@@ -37,7 +37,7 @@ Customer-visible messages and private staff notes are stored in the same convers
 - The outbox's `ok` value now means provider acceptance, not merely that a local archive file was written.
 - The result distinguishes provider acceptance, local archive persistence and whether manual retry is required.
 - A shared branded transactional-email shell is now used for queued customer/technician notifications and password recovery; headline/footer text is escaped and content bodies remain authored HTML.
-- Customer-visible staff replies are queued for a verified customer email explicitly marked `preferred_for_notifications`; if no such address exists, the worker marks the job as a non-retryable recipient/configuration failure instead of silently using a non-preferred address. Emails include the current conversation response state. New customer messages are queued for the currently assigned active technician and the branch's active Front Desk and Branch Manager accounts. Notifications are enqueued after the message transaction commits.
+- Customer-visible staff replies are queued for a verified customer email. The worker prefers contacts marked `preferred_for_notifications`, then primary verified email, then another verified email. If no verified email exists, the job becomes a non-retryable recipient failure. It never sends to an unverified address. Emails include the current conversation response state. New customer messages are queued for the currently assigned active technician and the branch's active Front Desk and Branch Manager accounts. Notifications are enqueued after the message transaction commits.
 - The durable `mail_delivery_queue` stores only event keys, template names and foreign-key identifiers; it does not duplicate email addresses, message bodies or recovery tokens.
 - The Super Admin outbox shows metadata-only queue status and offers a CSRF-protected, audited requeue action for individual FAILED jobs. Requeueing does not send immediately; the CLI worker processes it. The requeue POST is included in the route mutation inventory.
 - `tools/process_mail_queue.php` is a CLI-only worker with a single-worker database lock, stale-worker recovery, event deduplication, six bounded attempts and retry delays of 1m, 5m, 15m, 1h and 4h. It supports `--dry-run` and `--retry-failed`.
@@ -110,9 +110,9 @@ This operation preserves the JSON records and their delivery metadata but replac
 
 ## Remaining verification and operational work
 
-The main communication, internal-note privacy, staff notification routing, email transport diagnostics and password-reset flows are implemented. Remaining work is verification rather than a new parallel messaging design:
+The main communication, internal-note privacy, staff notification routing, email transport diagnostics and password-reset flows are implemented. The worker now falls back across verified customer email contacts when no preferred address is configured, and permanent recipient/assignment failures are classified as terminal rather than pointlessly retried. Remaining work is verification rather than a new parallel messaging design:
 
-1. Add isolated worker tests for provider acceptance, timeout, retry exhaustion and stale-worker recovery. The current CI exercises queue idempotency/backoff and the CLI dry-run; it does not claim a live SMTP acceptance test.
+1. Add isolated worker tests for provider acceptance, timeout, retry exhaustion and stale-worker recovery. CI runs the mail security contract, which checks verified-contact selection policy, terminal-versus-retryable classification, sensitive archive redaction and provider-acceptance semantics; it does not claim a live SMTP acceptance test.
 2. Extend password-recovery regression to cover concurrent token consumption, provider delivery failure and explicit confirmation that an already-authenticated session is rejected after the password changes. The credential-version check already enforces session invalidation at the authentication boundary.
 3. Complete integrated regression and final evidence/handover. Actual SMTP delivery still requires a configured test provider.
 
