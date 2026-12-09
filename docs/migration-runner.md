@@ -66,3 +66,32 @@ The statement reader supports the 18 bundled migration files, including the DELI
 ## Regression test
 
 `tests/migrations.php` is destructive to its disposable fixture schema and refuses database names outside `repairtrack_test_*`. It checks status-only behavior, cancelled confirmation, concurrent-run protection, upgrade, repeated execution, missing-index recovery, invalid flags and preserved account/ticket counts. Never point test configuration at your real database.
+
+## Database accounts and local configuration
+
+The application now separates three database connections:
+
+- **Runtime account** — `username` / `password` in `config/config.php`; used by web requests and ordinary application/test queries. Keep this account restricted to the required application DML.
+- **Migration account** — `migration_username` / `migration_password`; used only by the CLI migration runner. The runner does not silently fall back to the runtime account.
+- **Setup account** — `setup_username` / `setup_password`; used only by the CLI first-install bootstrap to create the database and load the initial schema.
+
+Copy the updated `config/config.example.php` and configure the extra fields before running either CLI tool. Existing local `config/config.php` files are ignored by Git and are not automatically updated by pulling code. If the dedicated migration account is not configured, the migration runner stops before connecting; this is intentional.
+
+A DBA can create dedicated accounts using commands similar to the following (replace the example passwords with unique secrets and confirm the host component for your MySQL setup):
+
+```sql
+CREATE USER 'repairtrack_migrator'@'localhost' IDENTIFIED BY 'REPLACE_WITH_MIGRATOR_SECRET';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES,
+      CREATE ROUTINE, ALTER ROUTINE, EXECUTE, TRIGGER
+ON repairtrack.* TO 'repairtrack_migrator'@'localhost';
+
+CREATE USER 'repairtrack_setup'@'localhost' IDENTIFIED BY 'REPLACE_WITH_SETUP_SECRET';
+GRANT CREATE ON *.* TO 'repairtrack_setup'@'localhost';
+GRANT ALL PRIVILEGES ON repairtrack.* TO 'repairtrack_setup'@'localhost';
+```
+
+The setup account's global `CREATE` privilege is needed by the current first-install script to create the named database; keep its credentials offline and use it only for controlled CLI setup. The migration account is scoped to the RepairTrack database. Do not put either credential in a web-accessible config file, source control, screenshots or support messages. Never send `config.php` or passwords to support.
+
+For a local XAMPP-only development installation, separate accounts can be provisioned in phpMyAdmin/MySQL as a one-time administrative task. Do not change an existing runtime account's grants just to make a migration pass. Test the new accounts on a disposable database first.
+
+After setup, set `username` / `password` back to the restricted runtime account and retain the migration/setup credentials only for their respective CLI operations. If the same root account is temporarily used for all three in a disposable CI fixture, that is test infrastructure only and is not a recommended deployment configuration.
