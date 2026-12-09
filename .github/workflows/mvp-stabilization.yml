@@ -239,6 +239,7 @@ jobs:
     env:
       MYSQL_PWD: root
       REPAIRTRACK_TEST_URL: http://127.0.0.1:8742
+      REPAIRTRACK_DISABLE_NOTIFICATIONS: '1'
     steps:
       - uses: actions/checkout@v4
       - name: Prepare isolated branch-management database
