@@ -34,6 +34,8 @@ Customer-visible messages and private repair notes remain separate. Customer-fac
 - The outbox's `ok` value now means provider acceptance, not merely that a local archive file was written.
 - The result distinguishes provider acceptance, local archive persistence and whether manual retry is required.
 - A shared branded transactional-email shell is now used for customer notification messages and password recovery; headline/footer text is escaped and content bodies remain authored HTML.
+- A customer-visible staff reply triggers a best-effort email to the customer's preferred email contact after the message transaction commits. Email failure does not roll back the saved reply; SMS is not sent by this path.
+- Automated browser/PHP fixtures explicitly suppress external notification dispatch.
 - SMTP exceptions are logged by exception class, not raw message text.
 - Outbox directory/file permissions are tightened on Unix-like filesystems; the root Apache rules deny direct HTTP access to `storage/`.
 - The administrator outbox suppresses password-reset content from both new and legacy records.
