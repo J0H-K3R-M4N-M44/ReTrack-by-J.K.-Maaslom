@@ -98,6 +98,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
         </div>
     </main>
+    <script>
+        // Keep the one-time credential out of the visible address bar and later history entries.
+        if (window.location.search.includes('token=')) {
+            window.history.replaceState(null, document.title, window.location.pathname);
+        }
+    </script>
     <script src="../js/trans.js"></script>
     <script src="../js/rt-tour.js" defer></script>
 </body>
