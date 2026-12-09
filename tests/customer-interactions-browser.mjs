@@ -230,7 +230,7 @@ try {
   await internalNoteForm.locator('[name=message]').fill(internalNote);
   await internalNoteForm.getByRole('button', { name: 'Save message and workflow' }).click();
   await staffPage.getByText(internalNote, { exact: true }).waitFor();
-  assert((await staffPage.locator('.internal-note').innerText()).includes('Internal staff note'),
+  assert((await staffPage.locator('.internal-note').last().innerText()).includes('Internal staff note'),
     'Staff should see internal notes clearly labelled.');
 
   await staffPage.goto(base + '/admin/customer-inbox.php');
