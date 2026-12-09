@@ -84,6 +84,7 @@ mailSecurityCheck(
     is_string($resetPageSource) && str_contains($resetPageSource, 'password-reset.js') &&
     is_string($resetScriptSource) && str_contains($resetScriptSource, 'URLSearchParams') &&
     str_contains($resetScriptSource, 'history.replaceState') &&
+    str_contains($resetScriptSource, "addEventListener('hashchange'") &&
     str_contains($resetPageSource, "header('Referrer-Policy: no-referrer')"),
     'Reset page must extract fragment tokens, clean browser history and suppress referrers.',
 );
