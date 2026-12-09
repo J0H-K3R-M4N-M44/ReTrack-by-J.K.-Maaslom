@@ -85,6 +85,8 @@ on:
       - 'tools/migration_support.php'
       - 'tools/process_mail_queue.php'
       - 'tests/migrations.php'
+      - 'tools/local_test_runner.php'
+      - 'docs/local-xampp-test-runner.md'
       - 'tests/fixtures/demo/**'
       - 'docs/seed-counts.json'
       - 'views/console/home.php'
@@ -152,6 +154,9 @@ jobs:
           php tests/learning-center-contract.php
           node --check js/learning.js
           node --check js/rt-tour.js
+          php -l tools/local_test_runner.php
+          php tools/local_test_runner.php --list
+          php tools/local_test_runner.php --suite static
 
   dashboard:
     runs-on: ubuntu-24.04
