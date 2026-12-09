@@ -141,17 +141,21 @@ function customerInteractionNotifyAssignedTechnician(
 }
 
 /** Queue a customer email after a staff-visible reply; no email address/body is duplicated. */
-function customerInteractionQueueCustomerReply(PDO $pdo, array $ticket, int $threadId, int $messageId): void
+function customerInteractionQueueCustomerReply(PDO $pdo, int $ticketId, int $threadId, int $messageId): void
 {
     if (getenv('REPAIRTRACK_DISABLE_NOTIFICATIONS') === '1') {
         return;
     }
-    $customerId = (int) ($ticket['customer_id'] ?? 0);
-    $ticketId = (int) ($ticket['ticket_id'] ?? 0);
-    if ($customerId < 1 || $ticketId < 1 || $threadId < 1 || $messageId < 1) {
+    if ($ticketId < 1 || $threadId < 1 || $messageId < 1) {
         return;
     }
     try {
+        $customerQuery = $pdo->prepare('SELECT customer_id FROM repair_tickets WHERE ticket_id = ?');
+        $customerQuery->execute([$ticketId]);
+        $customerId = (int) $customerQuery->fetchColumn();
+        if ($customerId < 1) {
+            return;
+        }
         require_once __DIR__ . '/../mailer.php';
         queueRepairTrackEmail(
             $pdo,
@@ -529,7 +533,7 @@ function customerInteractionStaffSave(
     // Enqueue after commit. Delivery failures never roll back the saved reply.
     customerInteractionQueueCustomerReply(
         $pdo,
-        ['ticket_id' => (int) $device['ticket_id'], 'customer_id' => (int) ($device['customer_id'] ?? 0)],
+        (int) $device['ticket_id'],
         $threadId,
         $messageId,
     );
