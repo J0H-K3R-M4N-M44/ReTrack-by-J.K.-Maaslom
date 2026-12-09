@@ -47,3 +47,20 @@ CREATE TABLE IF NOT EXISTS customer_interaction_messages (
     CHAR_LENGTH(TRIM(message_body)) BETWEEN 1 AND 2000
   )
 ) ENGINE=InnoDB;
+
+
+-- Per-staff read position for unread customer-message indicators.
+CREATE TABLE IF NOT EXISTS customer_interaction_reads (
+  thread_id BIGINT UNSIGNED NOT NULL,
+  user_id BIGINT UNSIGNED NOT NULL,
+  last_read_message_id BIGINT UNSIGNED NULL,
+  last_read_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (thread_id, user_id),
+  KEY idx_customer_interaction_reads_user (user_id, last_read_at),
+  CONSTRAINT fk_customer_interaction_read_thread FOREIGN KEY (thread_id)
+    REFERENCES customer_interaction_threads(thread_id) ON DELETE CASCADE,
+  CONSTRAINT fk_customer_interaction_read_user FOREIGN KEY (user_id)
+    REFERENCES users(user_id),
+  CONSTRAINT fk_customer_interaction_read_message FOREIGN KEY (last_read_message_id)
+    REFERENCES customer_interaction_messages(message_id)
+) ENGINE=InnoDB;
