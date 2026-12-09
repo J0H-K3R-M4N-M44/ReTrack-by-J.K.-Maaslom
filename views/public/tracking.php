@@ -227,6 +227,7 @@
                                     'NEW' => 'New message received',
                                     'IN_REVIEW' => 'Under review',
                                     'WAITING_CUSTOMER' => 'Your response is needed',
+                                    'WAITING_INTERNAL' => 'The service team is coordinating your repair',
                                     'RESOLVED' => 'Conversation resolved',
                                     default => 'Conversation update',
                                 }) ?></span>
