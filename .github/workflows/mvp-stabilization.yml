@@ -60,6 +60,11 @@ on:
       - 'app/public/tracking.php'
       - 'app/customer/interactions.php'
       - 'app/customer/inbox.php'
+      - 'app/mailer.php'
+      - 'app/password_reset.php'
+      - 'admin/mail_outbox.php'
+      - 'admin/reset_password.php'
+      - 'tests/mail-security-contract.php'
       - 'admin/customer-inbox.php'
       - 'views/console/customer-inbox.php'
       - 'admin/customer-interactions.php'
@@ -350,6 +355,12 @@ jobs:
           php -l tools/migrate.php
           php -l app/customer/interactions.php
           php -l app/customer/inbox.php
+          php -l app/mailer.php
+          php -l app/password_reset.php
+          php -l admin/mail_outbox.php
+          php -l admin/reset_password.php
+          php -l tests/mail-security-contract.php
+          php tests/mail-security-contract.php
           php -l admin/customer-inbox.php
           php -l admin/customer-interactions.php
           php -l views/console/customer-interactions.php
