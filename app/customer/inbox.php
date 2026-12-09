@@ -55,7 +55,7 @@ function customerInteractionInbox(PDO $pdo, array $user, array $filters = []): a
         $pdo,
         $sql,
         $params,
-        'updated_at DESC, thread_id DESC',
+        'th.updated_at DESC, th.thread_id DESC',
         requestText($filters, 'page', '1'),
     );
 }
