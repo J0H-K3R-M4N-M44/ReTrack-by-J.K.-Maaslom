@@ -203,6 +203,47 @@ jobs:
           php tests/repair-part-requests.php
           php -l tests/admin-audit-history.php
           php tests/admin-audit-history.php
+          # Recreate the browser-only part-request event after the transactional
+          # PHP audit contract rolls its synthetic fixtures back.
+          mysql -h 127.0.0.1 -u root repairtrack_test_qa -e "
+            SET @audit_device_id = (
+              SELECT d.ticket_device_id FROM ticket_devices d
+              JOIN repair_tickets t ON t.ticket_id = d.ticket_id
+              JOIN repair_bills rb ON rb.ticket_id = t.ticket_id
+              WHERE rb.bill_number = 'DEMO-BILL-0001' AND t.record_stage = 'ISSUED'
+              ORDER BY d.ticket_device_id LIMIT 1
+            );
+            SET @audit_branch_id = (
+              SELECT accountable_branch_id FROM repair_tickets t
+              JOIN ticket_devices d ON d.ticket_id = t.ticket_id
+              WHERE d.ticket_device_id = @audit_device_id AND t.record_stage = 'ISSUED'
+            );
+            SET @audit_technician_id = (
+              SELECT u.user_id FROM users u
+              JOIN user_branch_assignments a ON a.user_id = u.user_id
+              WHERE u.role = 'TECHNICIAN' AND a.branch_id = @audit_branch_id
+              ORDER BY u.user_id LIMIT 1
+            );
+            INSERT INTO repair_part_requests
+              (ticket_device_id, branch_id, part_description, quantity, reason, requested_by_user_id)
+            VALUES (@audit_device_id, @audit_branch_id, 'CI audit-history browser fixture', 1,
+              'Synthetic browser fixture only.', @audit_technician_id);
+            SET @audit_part_request_id = LAST_INSERT_ID();
+            INSERT INTO audit_events
+              (actor_type, actor_user_id, entity_type, entity_id, action, after_data, created_at)
+            VALUES ('USER', @audit_technician_id, 'repair_part_request', @audit_part_request_id,
+              'PART_REQUEST_CREATED', JSON_OBJECT('part_request_id', @audit_part_request_id),
+              UTC_TIMESTAMP());
+            SELECT COUNT(*) = 1 AS fixture_event_visible
+            FROM audit_events e
+            JOIN repair_part_requests r ON e.entity_type = 'repair_part_request'
+              AND e.entity_id = r.part_request_id AND e.action = 'PART_REQUEST_CREATED'
+            JOIN ticket_devices d ON d.ticket_device_id = r.ticket_device_id
+            JOIN repair_tickets t ON t.ticket_id = d.ticket_id AND t.record_stage = 'ISSUED'
+              AND t.accountable_branch_id = r.branch_id
+            JOIN branches b ON b.branch_id = r.branch_id AND b.is_active = 1
+            WHERE r.part_description = 'CI audit-history browser fixture';
+          " | grep -q '1'
           mysql -h 127.0.0.1 -u root repairtrack_test_qa -e "
             INSERT INTO audit_events
               (actor_type, actor_user_id, entity_type, entity_id, action, created_at)
