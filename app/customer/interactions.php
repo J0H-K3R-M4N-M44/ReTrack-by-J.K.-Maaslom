@@ -83,12 +83,17 @@ function customerInteractionInsertMessage(
     string $senderType,
     ?int $senderUserId,
     string $message,
+    string $visibility = 'CUSTOMER',
 ): int {
+    if (!in_array($visibility, ['CUSTOMER', 'INTERNAL'], true) ||
+        ($senderType !== 'STAFF' && $visibility !== 'CUSTOMER')) {
+        throw new DomainException('Choose a valid message visibility.');
+    }
     $pdo->prepare(
         'INSERT INTO customer_interaction_messages
-         (thread_id, sender_type, sender_user_id, message_body, created_at)
-         VALUES (?, ?, ?, ?, UTC_TIMESTAMP())',
-    )->execute([$threadId, $senderType, $senderUserId, $message]);
+         (thread_id, sender_type, visibility, sender_user_id, message_body, created_at)
+         VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP())',
+    )->execute([$threadId, $senderType, $visibility, $senderUserId, $message]);
     return (int) $pdo->lastInsertId();
 }
 
@@ -475,6 +480,7 @@ function customerInteractionStaffSave(
     string $message,
     string $status,
     ?string $responseState = null,
+    string $visibility = 'CUSTOMER',
 ): void {
     $message = customerInteractionValidateMessage($message);
     if (!rtRoleHasCapability((string) ($user['role'] ?? ''), 'repair.queue.manage') &&
@@ -485,6 +491,10 @@ function customerInteractionStaffSave(
         throw new DomainException('Choose a valid thread status.');
     }
     $allowedResponseStates = ['NEW', 'IN_REVIEW', 'WAITING_CUSTOMER', 'WAITING_INTERNAL', 'RESOLVED'];
+    $visibility = strtoupper(trim($visibility));
+    if (!in_array($visibility, ['CUSTOMER', 'INTERNAL'], true)) {
+        throw new DomainException('Choose a valid message visibility.');
+    }
     if ($responseState !== null) {
         $responseState = strtoupper(trim($responseState));
         if (!in_array($responseState, $allowedResponseStates, true)) {
@@ -532,9 +542,11 @@ function customerInteractionStaffSave(
         }
 
         $currentResponseState = (string) ($thread['response_state'] ?? 'NEW');
-        $nextResponseState = $responseState ?? match ($status) {
-            'IN_REVIEW' => 'IN_REVIEW',
-            'APPROVED', 'DECLINED', 'RESOLVED' => 'RESOLVED',
+        $nextResponseState = $responseState ?? match (true) {
+            $visibility === 'INTERNAL' && $currentResponseState === 'RESOLVED' => 'IN_REVIEW',
+            $visibility === 'INTERNAL' => 'WAITING_INTERNAL',
+            $status === 'IN_REVIEW' => 'IN_REVIEW',
+            in_array($status, ['APPROVED', 'DECLINED', 'RESOLVED'], true) => 'RESOLVED',
             default => $currentResponseState,
         };
         if (in_array($status, ['APPROVED', 'DECLINED', 'RESOLVED'], true)) {
@@ -558,14 +570,17 @@ function customerInteractionStaffSave(
             'UPDATE customer_interaction_threads
              SET status = ?, response_state = ?, updated_at = UTC_TIMESTAMP() WHERE thread_id = ?',
         )->execute([$status, $nextResponseState, $threadId]);
-        $messageId = customerInteractionInsertMessage($pdo, $threadId, 'STAFF', (int) $freshUser['user_id'], $message);
+        $messageId = customerInteractionInsertMessage(
+            $pdo, $threadId, 'STAFF', (int) $freshUser['user_id'], $message, $visibility,
+        );
         $pdo->prepare(
             "INSERT INTO audit_events
              (actor_type, actor_user_id, entity_type, entity_id, action, before_data, after_data, created_at)
-             VALUES ('USER', ?, 'customer_interaction', ?, 'STAFF_THREAD_UPDATED', ?, ?, UTC_TIMESTAMP())",
+             VALUES ('USER', ?, 'customer_interaction', ?, ?, ?, ?, UTC_TIMESTAMP())",
         )->execute([
             (int) $freshUser['user_id'],
             $threadId,
+            $visibility === 'INTERNAL' ? 'STAFF_INTERNAL_NOTE_ADDED' : 'STAFF_THREAD_UPDATED',
             json_encode([
                 'status' => $thread['status'],
                 'response_state' => $currentResponseState,
@@ -573,6 +588,7 @@ function customerInteractionStaffSave(
             json_encode([
                 'status' => $status,
                 'response_state' => $nextResponseState,
+                'visibility' => $visibility,
                 'ticket_device_id' => $deviceId,
             ], JSON_THROW_ON_ERROR),
         ]);
@@ -585,12 +601,14 @@ function customerInteractionStaffSave(
     }
 
     // Enqueue after commit. Delivery failures never roll back the saved reply.
-    customerInteractionQueueCustomerReply(
-        $pdo,
-        (int) $device['ticket_id'],
-        $threadId,
-        $messageId,
-    );
+    if ($visibility === 'CUSTOMER') {
+        customerInteractionQueueCustomerReply(
+            $pdo,
+            (int) $device['ticket_id'],
+            $threadId,
+            $messageId,
+        );
+    }
 }
 
 
