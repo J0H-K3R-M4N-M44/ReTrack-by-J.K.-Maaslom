@@ -143,7 +143,9 @@ try {
 $resetSource = file_get_contents(__DIR__ . '/../app/password_reset.php');
 $mailerSource = file_get_contents(__DIR__ . '/../app/mailer.php');
 mailSecurityCheck(
-    is_string($mailerSource) && str_contains($mailerSource, '$providerFailureCode = mailTransportFailureCode($error);') &&
+    is_string($mailerSource) &&
+    str_contains($mailerSource, 'mailTransportFailureCode(new RuntimeException($diagnostics), $smtpHandshakeReceivedNoReply)') &&
+    str_contains($mailerSource, "getLastReply()") &&
     str_contains($mailerSource, "'smtp_timeout'") && str_contains($mailerSource, "'provider_rejected'"),
     'The SMTP send path must map timeout and provider rejection to safe retry diagnostics.',
 );
