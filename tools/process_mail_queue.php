@@ -35,6 +35,10 @@ foreach (array_slice($argv, 1) as $argument) {
     }
 }
 
+if ($dryRun && $retryFailed) {
+    mailQueueUsage();
+}
+
 $pdo = getPDO();
 $lock = (int) $pdo->query("SELECT GET_LOCK('repairtrack_mail_delivery_worker', 0)")->fetchColumn();
 if ($lock !== 1) {
@@ -155,17 +159,33 @@ function mailQueueFinish(PDO $pdo, int $jobId, bool $accepted, int $attempt, str
     $delay = mailQueueRetryDelaySeconds($attempt);
     $pdo->prepare(
         "UPDATE mail_delivery_queue SET status = 'QUEUED',
-         next_attempt_at = DATE_ADD(UTC_TIMESTAMP(), INTERVAL ? SECOND),
+         next_attempt_at = DATE_ADD(UTC_TIMESTAMP(), INTERVAL $delay SECOND),
          last_error_code = ?, updated_at = UTC_TIMESTAMP() WHERE job_id = ?",
-    )->execute([$delay, substr($errorCode !== '' ? $errorCode : 'provider_not_accepted', 0, 80), $jobId]);
+    )->execute([substr($errorCode !== '' ? $errorCode : 'provider_not_accepted', 0, 80), $jobId]);
 }
 
 try {
+    if ($dryRun) {
+        $count = (int) $pdo->query(
+            "SELECT COUNT(*) FROM mail_delivery_queue
+             WHERE status = 'QUEUED' AND attempt_count < " . REPAIRTRACK_MAIL_MAX_ATTEMPTS . "
+               AND next_attempt_at <= UTC_TIMESTAMP()",
+        )->fetchColumn();
+        echo "Due mail jobs: $count (dry run; no messages sent or states changed).\\n";
+        exit(0);
+    }
+
     $pdo->exec(
-        "UPDATE mail_delivery_queue
-         SET status = 'QUEUED', next_attempt_at = UTC_TIMESTAMP(),
-             last_error_code = 'stale_worker_recovery', updated_at = UTC_TIMESTAMP()
-         WHERE status = 'PROCESSING' AND updated_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 10 MINUTE)",
+        "UPDATE mail_delivery_queue SET status = 'FAILED', last_error_code = 'worker_attempts_exhausted',
+         updated_at = UTC_TIMESTAMP()
+         WHERE status = 'PROCESSING' AND attempt_count >= " . REPAIRTRACK_MAIL_MAX_ATTEMPTS . "
+           AND updated_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 10 MINUTE)",
+    );
+    $pdo->exec(
+        "UPDATE mail_delivery_queue SET status = 'QUEUED', next_attempt_at = UTC_TIMESTAMP(),
+         last_error_code = 'stale_worker_recovery', updated_at = UTC_TIMESTAMP()
+         WHERE status = 'PROCESSING' AND attempt_count < " . REPAIRTRACK_MAIL_MAX_ATTEMPTS . "
+           AND updated_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 10 MINUTE)",
     );
 
     if ($retryFailed) {
@@ -181,10 +201,6 @@ try {
          WHERE status = 'QUEUED' AND attempt_count < " . REPAIRTRACK_MAIL_MAX_ATTEMPTS . "
            AND next_attempt_at <= UTC_TIMESTAMP()",
     )->fetchColumn();
-    if ($dryRun) {
-        echo "Due mail jobs: $count (dry run; no messages sent or states changed).\n";
-        exit(0);
-    }
 
     $ids = $pdo->query(
         "SELECT job_id FROM mail_delivery_queue
