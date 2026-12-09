@@ -322,7 +322,24 @@ function sendRepairTrackMail(
                     $providerAccepted = true;
                 }
             } catch (Throwable $error) {
-                $providerFailureCode = mailTransportFailureCode($error);
+                // PHPMailer may keep the socket timeout detail on its SMTP instance
+                // while the thrown exception contains only a generic connect error.
+                $diagnostics = $error->getMessage();
+                if (isset($mail) && $mail instanceof \\PHPMailer\\PHPMailer\\PHPMailer) {
+                    $diagnostics .= ' ' . (string) $mail->ErrorInfo;
+                    try {
+                        $smtpError = $mail->getSMTPInstance()->getError();
+                        if (is_array($smtpError)) {
+                            $diagnostics .= ' ' . implode(' ', array_map(
+                                static fn(mixed $part): string => is_scalar($part) ? (string) $part : '',
+                                $smtpError,
+                            ));
+                        }
+                    } catch (Throwable) {
+                        // Keep the original exception diagnostic if the SMTP object is unavailable.
+                    }
+                }
+                $providerFailureCode = mailTransportFailureCode(new RuntimeException($diagnostics));
                 error_log('RepairTrack SMTP delivery failed: ' . get_class($error));
             }
         } else {
