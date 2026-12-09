@@ -231,13 +231,11 @@ try {
     hasText: customerMessage
   });
   await technicianConversation.waitFor();
-  assert.equal(await customerPage.getByText(
-    'I have checked the device and will update you after the diagnostic test.',
-    { exact: true }
-  ).count(), 0, 'Technician reply should not be present before it is sent.');
-  await technicianConversation.locator('textarea[name=message]').fill(
-    'I have checked the device and will update you after the diagnostic test.'
-  );
+  const technicianReplyText = 'Technician update for ' + fixture.item_code
+    + ': I have checked the device and will update you after the diagnostic test.';
+  assert.equal(await customerPage.getByText(technicianReplyText, { exact: true }).count(), 0,
+    'This run-specific technician reply should not be present before it is sent.');
+  await technicianConversation.locator('textarea[name=message]').fill(technicianReplyText);
   await technicianConversation.locator('select[name=response_state]').selectOption('IN_REVIEW');
   const technicianFormState = await technicianConversation.locator('select[name=response_state]')
     .evaluate(select => ({
@@ -253,8 +251,7 @@ try {
     technicianConversation.getByRole('button', { name: 'Save message and workflow' }).click(),
   ]);
   const technicianReplyInStaffView = technicianConversation.getByText(
-    'I have checked the device and will update you after the diagnostic test.',
-    { exact: true }
+    technicianReplyText, { exact: true }
   );
   assert((await technicianReplyInStaffView.count()) >= 1,
     'The technician reply should be visible in the conversation.');
@@ -271,8 +268,7 @@ try {
   await customerPage.bringToFront();
   const technicianReply = card.locator('.public-thread').filter({ hasText: customerMessage });
   const technicianReplyInCustomerView = technicianReply.getByText(
-    'I have checked the device and will update you after the diagnostic test.',
-    { exact: true }
+    technicianReplyText, { exact: true }
   );
   await technicianReplyInCustomerView.first().waitFor();
   assert((await technicianReplyInCustomerView.count()) >= 1,
