@@ -70,6 +70,7 @@ on:
       - '.github/workflows/mvp-stabilization.yml'
       - 'app/dashboard_data.php'
       - 'database/schema.sql'
+      - 'database/migrations/**'
       - 'database/migrations/repair_qa.sql'
       - 'tools/migration_support.php'
       - 'tests/migrations.php'
