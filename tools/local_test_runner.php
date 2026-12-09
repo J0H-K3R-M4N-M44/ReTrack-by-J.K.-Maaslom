@@ -14,7 +14,6 @@ if (PHP_SAPI !== 'cli') {
 }
 
 $root = dirname(__DIR__);
-$testsRoot = $root . DIRECTORY_SEPARATOR . 'tests';
 $reportRoot = $root . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'local-test-reports';
 
 function runnerUsage(): void
@@ -188,9 +187,24 @@ $nodeScripts = [
     'tests/home-browser.mjs',
 ];
 $nodeAvailable = false;
-$nodeProbe = @shell_exec(escapeshellarg($node) . ' --version 2>NUL');
-if (is_string($nodeProbe) && preg_match('/^v\\d+/m', trim($nodeProbe))) {
-    $nodeAvailable = true;
+$nodePipes = [];
+$nodeProcess = @proc_open(
+    [$node, '--version'],
+    [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+    $nodePipes,
+    $root,
+    null,
+    ['bypass_shell' => true],
+);
+if (is_resource($nodeProcess)) {
+    fclose($nodePipes[0]);
+    $nodeVersion = stream_get_contents($nodePipes[1]);
+    fclose($nodePipes[1]);
+    stream_get_contents($nodePipes[2]);
+    fclose($nodePipes[2]);
+    $nodeExit = proc_close($nodeProcess);
+    $nodeAvailable = $nodeExit === 0 && is_string($nodeVersion) &&
+        preg_match('/^v\\d+/m', trim($nodeVersion)) === 1;
 }
 if ($nodeAvailable) {
     foreach ($nodeScripts as $relative) {
