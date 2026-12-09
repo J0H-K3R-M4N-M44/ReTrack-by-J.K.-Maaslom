@@ -68,7 +68,7 @@ function mailQueueRetryDelaySeconds(int $attempt): int
 function mailQueueIsTerminalError(string $errorCode): bool
 {
     return in_array($errorCode, [
-        'no_preferred_verified_customer_email',
+        'no_verified_customer_email',
         'technician_assignment_no_longer_valid',
         'branch_staff_assignment_no_longer_valid',
         'unknown_mail_template',
