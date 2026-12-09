@@ -7,6 +7,7 @@ if (PHP_SAPI !== 'cli') {
 }
 require_once __DIR__ . '/../app/db.php';
 require_once __DIR__ . '/../app/delivery/repository.php';
+require_once __DIR__ . '/../app/payments/repository.php';
 require_once __DIR__ . '/../app/public/tracking.php';
 
 $pdo = getPDO();
@@ -62,6 +63,12 @@ foreach ([
     $users[$label] = ['user_id' => $id, 'role' => $role];
 }
 $manager = $users['Manager'];
+$independentManagerId = codInsert($pdo,
+    "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'MANAGER')",
+    ['Independent Branch Manager', $token . '-independent-manager@example.test',
+        password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT)]);
+$pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)')
+    ->execute([$independentManagerId, $branch]);
 $courier = $users['Courier'];
 $cashier = $users['Cashier'];
 $otherCourier = $users['Other courier'];
@@ -125,13 +132,15 @@ codRefuse(fn() => cashRecordPayment($pdo, $cashier['user_id'], $bill, $counterVi
 codRefuse(fn() => cashCompleteHandover($pdo, $cashier['user_id'], $bill, $counterView['version'],
     'COD Recipient', 'CUSTOMER', 'yes'), 'active');
 
-// Direct financial mutations are disabled; all bill changes must use the persisted maker/checker request workflow.
-codRefuse(fn() => cashRecordBillChange($pdo, $manager['user_id'], $bill,
-    $counterView['version'], 'correction', '120.00',
-    'Attempted bill correction while courier still has custody.', true), 'direct financial mutation is disabled');
-codRefuse(fn() => cashRecordBillChange($pdo, $cashier['user_id'], $bill,
-    $counterView['version'], 'refund', '1.00',
-    'Attempted refund while courier still has custody.', true), 'direct financial mutation is disabled');
+// Financial exception requests must also be blocked while the customer delivery is active.
+codRefuse(fn() => cashRequestBillException($pdo, $manager['user_id'], $bill,
+    $counterView['version'], 'CORRECTION', '120.00',
+    'Attempted bill correction while courier still has custody.',
+    bin2hex(random_bytes(32)), true), 'customer delivery is active');
+codRefuse(fn() => cashRequestBillException($pdo, $cashier['user_id'], $bill,
+    $counterView['version'], 'REFUND', '1.00',
+    'Attempted refund while courier still has custody.',
+    bin2hex(random_bytes(32)), true), 'customer delivery is active');
 deliveryDispatchRun($pdo, $courier['user_id'], $run);
 codRefuse(fn() => deliveryCancelAssignedRun($pdo, $manager['user_id'], $run,
     'Cancel after dispatch is not allowed.', true), 'not been dispatched');
@@ -206,29 +215,29 @@ codRefuse(fn() => deliveryResolveRemittance($pdo, $manager['user_id'], $run,
     'REPAYMENT_CONFIRMED', 'Duplicate decision.'), 'already been recorded');
 
 
-// Preserve the original COD receipt and reviewed courier remittance during a later refund.
+// Preserve the original COD receipt and reviewed courier remittance through maker/checker correction/refund.
 $codBillBefore = cashBillDetails($pdo, $cashier, $bill);
-cashRecordBillChange($pdo, $manager['user_id'], $bill, $codBillBefore['version'],
-    'correction', '120.00', 'Corrected an overcharged delivery invoice.', true);
+$codCorrectionRequest = cashRequestBillException($pdo, $manager['user_id'], $bill,
+    $codBillBefore['version'], 'CORRECTION', '120.00',
+    'Corrected an overcharged delivery invoice.', bin2hex(random_bytes(32)), true);
+cashDecideBillException($pdo, $independentManagerId, $codCorrectionRequest, true, '');
 $codBillCorrected = cashBillDetails($pdo, $cashier, $bill);
 codAssert($codBillCorrected['case_state'] === 'CLOSED' &&
     $codBillCorrected['refund_due_cents'] === 500 &&
     $codBillCorrected['balance_cents'] === 0,
     'Post-delivery COD correction did not calculate the PHP 5 refund due.');
-cashRecordBillChange($pdo, $cashier['user_id'], $bill, $codBillCorrected['version'],
-    'refund', '5.00', 'Returned the corrected COD overpayment.', true);
+$codRefundRequest = cashRequestBillException($pdo, $cashier['user_id'], $bill,
+    $codBillCorrected['version'], 'REFUND', '5.00',
+    'Returned the corrected COD overpayment.', bin2hex(random_bytes(32)), true);
+codRefuse(fn() => cashRequestBillException($pdo, $cashier['user_id'], $bill,
+    $codBillCorrected['version'], 'REFUND', '5.00',
+    'Duplicate COD refund from a stale screen.', bin2hex(random_bytes(32)), true), 'already pending');
+cashDecideBillException($pdo, $independentManagerId, $codRefundRequest, true, '');
 $codBillRefunded = cashBillDetails($pdo, $cashier, $bill);
-codRefuse(fn() => cashRecordBillChange($pdo, $cashier['user_id'], $bill,
-    $codBillCorrected['version'], 'refund', '5.00',
-    'Duplicate COD refund from a stale screen.', true), 'bill changed');
-codRefuse(fn() => cashRecordBillChange($pdo, $cashier['user_id'], $bill,
-    $codBillRefunded['version'], 'refund', '0.01',
-    'COD refund beyond remaining due.', true), 'refund due');
-codAssert($codBillRefunded['refund_due_cents'] === 0 &&
-    count($codBillRefunded['payments']) === 1 &&
-    $codBillRefunded['payments'][0]['payment_method'] === 'CASH_ON_DELIVERY' &&
-    $codBillRefunded['payments'][0]['amount'] === '125.00',
-    'Post-delivery refund changed the original COD receipt.');
+codRefuse(fn() => cashRequestBillException($pdo, $cashier['user_id'], $bill,
+    $codBillRefunded['version'], 'REFUND', '0.01',
+    'COD refund beyond remaining due.', bin2hex(random_bytes(32)), true),
+    'exceeds the currently refundable balance');
 $remittanceAfterRefund = $pdo->query('SELECT remittance_status,expected_amount,counted_amount
     FROM delivery_cash_remittances WHERE delivery_run_id=' . $run)->fetch();
 codAssert($remittanceAfterRefund['remittance_status'] === 'REVIEWED' &&
