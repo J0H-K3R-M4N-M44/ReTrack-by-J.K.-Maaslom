@@ -7,6 +7,7 @@ if (PHP_SAPI !== 'cli') {
 }
 require_once __DIR__ . '/../app/db.php';
 require_once __DIR__ . '/../app/console/reports.php';
+require_once __DIR__ . '/../app/dashboard_data.php';
 
 function checkReport(bool $ok, string $message): void
 {
@@ -129,6 +130,22 @@ try {
     $otherOpen = $ticket('market', '-17 days');
     $device($otherOpen, 1, 'peer', null, null, 'RECEIVED');
     $bill($otherOpen, '2.37');
+
+    // Open balance must use the latest approved correction and add back recorded refunds.
+    $adjustedTicket = $ticket('market', '-3 days');
+    $adjustedBill = $bill($adjustedTicket, '100.00');
+    $pay($adjustedBill, '60.00', '+1 day');
+    $pdo->prepare("INSERT INTO repair_bill_changes
+        (bill_id, change_type, amount, reason, actor_user_id, created_at)
+        VALUES (?, 'CORRECTION', '90.00', 'First approved correction.', ?, ?),
+               (?, 'CORRECTION', '80.00', 'Latest approved correction.', ?, ?),
+               (?, 'REFUND', '10.00', 'Approved partial refund.', ?, ?)")
+        ->execute([
+            $adjustedBill, $staff['manager']['user_id'], $at('+1 day'),
+            $adjustedBill, $staff['manager']['user_id'], $at('+1 day'),
+            $adjustedBill, $staff['manager']['user_id'], $at('+1 day'),
+        ]);
+
     $voided = $bill($ticket('market', '-15 days'), '2.00', 'PHP', 'VOIDED');
     $pay($voided, '0.10', '+5 days');
     $pay($voided, '1.90', '+7 days'); // Exactly midnight of the next reporting period.
@@ -155,7 +172,8 @@ try {
 
     $market = $branches['market'];
     $ops = loadStaffReport($pdo, $staff['admin'], $period, $market);
-    checkReport($ops['totals'] === ['received' => 3, 'started' => 3, 'returned' => 2], 'Multi-device operations totals');
+    checkReport($ops['totals'] === ['received' => 3, 'started' => 3, 'returned' => 2],
+        'Multi-device operations totals: ' . json_encode($ops['totals'], JSON_THROW_ON_ERROR));
     checkReport($ops['averageHours'] == 72.0 && $ops['timedReturns'] === 2, 'Turnaround uses valid device returns');
     checkReport($ops['demand']['problems'] === ['Will not charge' => 1, 'Overheating' => 1],
         'Demand report counts only selected controlled problem categories');
@@ -199,12 +217,43 @@ try {
     $pdo->prepare('UPDATE ticket_devices SET assigned_technician_id = ? WHERE ticket_device_id = ?')
         ->execute([$staff['tech']['user_id'], $first]);
     $cash = loadStaffReport($pdo, $staff['cash'], $period, $market);
-    checkReport($cash['totals'] === ['cash_cents' => 100020, 'payments' => 3, 'returned' => 2], 'Exact gross receipts without joining devices or currencies');
-    checkReport($cash['balance'] === ['bills' => 2, 'cents' => 9000], 'Current balances include old partial payments and unpaid bills');
+    // Independently reconcile the displayed gross counter receipts against source payment
+    // rows. Bill corrections and refunds affect balances, not the historical receipt total.
+    $sourceCash = $pdo->prepare("SELECT CAST(ROUND(COALESCE(SUM(p.amount),0)*100) AS SIGNED), COUNT(*)
+        FROM repair_bill_payments p
+        JOIN repair_bills rb ON rb.bill_id=p.bill_id
+        JOIN repair_tickets t ON t.ticket_id=rb.ticket_id
+        WHERE t.accountable_branch_id=? AND rb.currency='PHP'
+          AND rb.bill_status IN ('ISSUED','VOIDED') AND p.payment_method='COUNTER_CASH'
+          AND p.received_at>=? AND p.received_at<?");
+    $sourceCash->execute([$market,$period['fromUtc'],$period['untilUtc']]);
+    [$sourceCashCents,$sourcePaymentCount] = $sourceCash->fetch(PDO::FETCH_NUM);
+    checkReport((int)$sourceCashCents === $cash['totals']['cash_cents'] &&
+        (int)$sourcePaymentCount === $cash['totals']['payments'],
+        'Gross counter report totals reconcile independently to the underlying payment ledger.');
+    $adjustedBalance = $pdo->prepare("SELECT CAST(ROUND(100 * (
+        (SELECT c.amount FROM repair_bill_changes c WHERE c.bill_id=?
+            AND c.change_type='CORRECTION' ORDER BY c.bill_change_id DESC LIMIT 1)
+        - (SELECT COALESCE(SUM(p.amount),0) FROM repair_bill_payments p WHERE p.bill_id=?)
+        + (SELECT COALESCE(SUM(c.amount),0) FROM repair_bill_changes c
+            WHERE c.bill_id=? AND c.change_type='REFUND')
+    )) AS SIGNED)");
+    $adjustedBalance->execute([$adjustedBill,$adjustedBill,$adjustedBill]);
+    checkReport((int)$adjustedBalance->fetchColumn() === 3000,
+        'The corrected PHP 80.00 bill, PHP 60.00 receipts and PHP 10.00 refund leave PHP 30.00 due.');
+    checkReport($cash['balance']['cents'] === 12000,
+        'Report balance aggregate reconciles to the independently calculated outstanding bill balances.');
+    checkReport(consoleCanViewReports($staff['intake']), 'Merged Intake Agent identity retains Front Desk cash reporting');
+    checkReport(loadStaffReport($pdo, $staff['intake'], $period, $market)['totals'] === $cash['totals'],
+        'Front Desk legacy aliases receive the same branch-scoped cash report');
+    checkReport($cash['totals'] === ['cash_cents' => 106020, 'payments' => 4, 'returned' => 2], 'Exact gross receipts without joining devices or currencies');
+    checkReport($cash['balance'] === ['bills' => 3, 'cents' => 12000], 'Current balances include old partial payments and unpaid bills');
     $firstDay = $period['start']->format('Y-m-d');
     $nextDay = $period['start']->modify('+1 day')->format('Y-m-d');
-    checkReport($cash['daily'][$firstDay]['cash_cents'] === 42005 && $cash['daily'][$nextDay]['cash_cents'] === 58005,
-        'Payments one second apart straddle Philippine midnight');
+    checkReport($cash['daily'][$firstDay]['cash_cents'] === 42005 && $cash['daily'][$nextDay]['cash_cents'] === 64005,
+        'Payments one second apart straddle Philippine midnight; daily totals: ' . json_encode([
+            $cash['daily'][$firstDay]['cash_cents'], $cash['daily'][$nextDay]['cash_cents'],
+        ], JSON_THROW_ON_ERROR));
     checkReport(staffReportValue('cash_cents', 100020) === '₱1,000.20', 'Peso formatting preserves centavos');
     foreach (['7' => 7, '30' => 6, '90' => 6] as $days => $bars) {
         $range = staffReportPeriod(['days' => (string) $days]);
@@ -233,7 +282,7 @@ try {
         $empty = loadStaffReport($pdo, $staff['cash'], $period, $branches[$key]);
         checkReport(max($empty['totals']) === 0 && $empty['balance']['cents'] === 0, 'Empty or inaccessible scope');
     }
-    foreach (['viewer', 'courier', 'intake'] as $key) {
+    foreach (['viewer', 'courier'] as $key) {
         checkReport(!consoleCanViewReports($staff[$key]), 'Role has no report navigation');
         try {
             loadStaffReport($pdo, $staff[$key], $period, null);
@@ -245,6 +294,86 @@ try {
     checkReport(array_column(consoleStartTrend($pdo, $staff['tech']), 'total') ===
         array_column(loadStaffReport($pdo, $staff['tech'], $period, null)['daily'], 'started'),
         'Queue and report agree on repair starts');
+
+    // Reconcile platform dashboard KPIs and paged lists independently to source rows.
+    $dashboardUserId = (int) $staff['manager']['user_id'];
+    $dashboard = loadDashboardData($pdo, [], $dashboardUserId);
+    $overviewOnly = loadDashboardData($pdo, [], $dashboardUserId, 'overview');
+    checkReport(isset($overviewOnly['pages']['queue']) &&
+        !isset($overviewOnly['pages']['customers']) && !isset($overviewOnly['pages']['drafts']) &&
+        $overviewOnly['status_counts'] !== [],
+        'Overview loads its queue and status data without querying customer or draft lists.');
+    $workbenchOnly = loadDashboardData($pdo, [], $dashboardUserId, 'workbench');
+    checkReport(isset($workbenchOnly['pages']['queue']) && isset($workbenchOnly['pages']['drafts']) &&
+        !isset($workbenchOnly['pages']['customers']) && $workbenchOnly['status_counts'] === [],
+        'Workbench loads queue and drafts without overview metrics or customer roster data.');
+    $customersOnly = loadDashboardData($pdo, [], $dashboardUserId, 'customers');
+    checkReport(isset($customersOnly['pages']['customers']) &&
+        !isset($customersOnly['pages']['queue']) && !isset($customersOnly['pages']['drafts']) &&
+        $customersOnly['status_counts'] === [],
+        'Customer tab loads only the customer roster dataset.');
+    $expectedActive = $pdo->prepare("SELECT COUNT(*) FROM ticket_devices d
+        JOIN repair_tickets t ON t.ticket_id=d.ticket_id
+        WHERE t.record_stage='ISSUED' AND d.repair_status NOT IN ('DRAFT','COMPLETED','CANCELLED')
+          AND EXISTS (SELECT 1 FROM user_branch_assignments a JOIN branches b ON b.branch_id=a.branch_id
+            WHERE a.user_id=? AND b.is_active=1
+              AND a.branch_id=COALESCE(t.accountable_branch_id,t.intake_branch_id))");
+    $expectedActive->execute([$dashboardUserId]);
+    checkReport($dashboard['metrics']['activeRepairs'] === (int) $expectedActive->fetchColumn(),
+        'Dashboard active-repair KPI independently reconciles to active issued device rows.');
+    $expectedTechs = $pdo->prepare("SELECT COUNT(DISTINCT u.user_id) FROM users u
+        WHERE u.role='TECHNICIAN' AND u.is_active=1 AND EXISTS (
+          SELECT 1 FROM user_branch_assignments ta
+          JOIN user_branch_assignments ma ON ma.branch_id=ta.branch_id AND ma.user_id=?
+          JOIN branches b ON b.branch_id=ta.branch_id AND b.is_active=1
+          WHERE ta.user_id=u.user_id)");
+    $expectedTechs->execute([$dashboardUserId]);
+    checkReport($dashboard['metrics']['technicians'] === (int) $expectedTechs->fetchColumn(),
+        'Dashboard technician KPI counts only active technicians sharing an active assigned branch.');
+    $expectedDrafts = $pdo->prepare("SELECT COUNT(*) FROM repair_tickets t
+        WHERE t.record_stage='DRAFT' AND EXISTS (
+          SELECT 1 FROM user_branch_assignments a JOIN branches b ON b.branch_id=a.branch_id
+          WHERE a.user_id=? AND b.is_active=1
+            AND a.branch_id=COALESCE(t.accountable_branch_id,t.intake_branch_id))");
+    $expectedDrafts->execute([$dashboardUserId]);
+    $draftCount = (int) $expectedDrafts->fetchColumn();
+    checkReport($dashboard['metrics']['pendingIntake'] === $draftCount
+        && $dashboard['pages']['drafts']['total'] === $draftCount,
+        'Dashboard pending-intake KPI and draft list reconcile to the same branch-scoped draft records.');
+    $manilaToday = (new DateTimeImmutable('now', new DateTimeZone('Asia/Manila')))->setTime(0, 0);
+    $todayStart = $manilaToday->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+    $todayEnd = $manilaToday->modify('+1 day')->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+    $expectedIssuedToday = $pdo->prepare("SELECT COUNT(*) FROM repair_tickets t
+        WHERE t.record_stage='ISSUED' AND t.issued_at>=? AND t.issued_at<?
+          AND EXISTS (SELECT 1 FROM user_branch_assignments a JOIN branches b ON b.branch_id=a.branch_id
+            WHERE a.user_id=? AND b.is_active=1
+              AND a.branch_id=COALESCE(t.accountable_branch_id,t.intake_branch_id))");
+    $expectedIssuedToday->execute([$todayStart, $todayEnd, $dashboardUserId]);
+    checkReport($dashboard['metrics']['ticketsIssuedToday'] === (int) $expectedIssuedToday->fetchColumn(),
+        'Dashboard issued-today KPI uses Philippine calendar-day boundaries and assigned active branches.');
+    $expectedQueue = $pdo->prepare("SELECT COUNT(*) FROM ticket_devices d
+        JOIN repair_tickets t ON t.ticket_id=d.ticket_id
+        WHERE t.record_stage='ISSUED' AND EXISTS (
+          SELECT 1 FROM user_branch_assignments a JOIN branches b ON b.branch_id=a.branch_id
+          WHERE a.user_id=? AND b.is_active=1
+            AND a.branch_id=COALESCE(t.accountable_branch_id,t.intake_branch_id))");
+    $expectedQueue->execute([$dashboardUserId]);
+    checkReport($dashboard['pages']['queue']['total'] === (int) $expectedQueue->fetchColumn(),
+        'Dashboard workbench queue count reconciles to branch-scoped issued-device rows.');
+    $expectedCustomers = $pdo->prepare("SELECT COUNT(DISTINCT c.customer_id) FROM customers c
+        JOIN repair_tickets t ON t.customer_id=c.customer_id
+        WHERE EXISTS (SELECT 1 FROM user_branch_assignments a JOIN branches b ON b.branch_id=a.branch_id
+          WHERE a.user_id=? AND b.is_active=1
+            AND a.branch_id=COALESCE(t.accountable_branch_id,t.intake_branch_id))");
+    $expectedCustomers->execute([$dashboardUserId]);
+    checkReport($dashboard['pages']['customers']['total'] === (int) $expectedCustomers->fetchColumn(),
+        'Dashboard customer roster count reconciles to customers with branch-scoped ticket records.');
+    $searchedDashboard = loadDashboardData($pdo, ['q' => 'Report', 'queue_page' => '999',
+        'customers_page' => '999', 'drafts_page' => '999'], $dashboardUserId);
+    checkReport($searchedDashboard['pages']['queue']['page'] === $searchedDashboard['pages']['queue']['pages']
+        && $searchedDashboard['pages']['customers']['page'] === $searchedDashboard['pages']['customers']['pages']
+        && $searchedDashboard['pages']['drafts']['page'] === $searchedDashboard['pages']['drafts']['pages'],
+        'Dashboard search pagination clamps requested pages to the final result page.');
 
     if ($forBrowser) {
         $pdo->commit();
