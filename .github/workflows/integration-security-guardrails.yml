@@ -14,6 +14,7 @@ on:
       - 'app/authorization/**'
       - 'tests/authorization-policy.php'
       - 'tests/role-migration-contract.php'
+      - 'tests/financial-exception-migration-contract.php'
       - 'views/public/tracking.php'
       - 'views/workspace/navigation.php'
       - 'js/public-location-map.js'
@@ -46,6 +47,7 @@ jobs:
           php -l app/authorization/policy.php
           php -l tests/authorization-policy.php
           php -l tests/role-migration-contract.php
+          php -l tests/financial-exception-migration-contract.php
       - name: Verify session hardening contract
         run: php tests/session-hardening-contract.php
       - name: Verify database privilege separation contract
@@ -54,5 +56,6 @@ jobs:
         run: |
           php tests/authorization-policy.php
           php tests/role-migration-contract.php
+          php tests/financial-exception-migration-contract.php
       - name: Verify integration security boundaries
         run: php tests/integration-security-guardrails.php
