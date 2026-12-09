@@ -13,6 +13,10 @@ on:
       - 'js/public-location-map.js'
       - 'tests/integration-security-guardrails.php'
       - 'tests/session-hardening-contract.php'
+      - 'tests/db-connection-contract.php'
+      - 'config/config.example.php'
+      - 'tools/migrate.php'
+      - 'tools/setup_db.php'
       - '.github/workflows/integration-security-guardrails.yml'
       - 'Deep Research Findings for RepairTrack UI_UX.docx'
   pull_request:
@@ -32,7 +36,10 @@ jobs:
         run: |
           php -l tests/integration-security-guardrails.php
           php -l tests/session-hardening-contract.php
+          php -l tests/db-connection-contract.php
       - name: Verify session hardening contract
         run: php tests/session-hardening-contract.php
+      - name: Verify database privilege separation contract
+        run: php tests/db-connection-contract.php
       - name: Verify integration security boundaries
         run: php tests/integration-security-guardrails.php
