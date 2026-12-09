@@ -19,7 +19,7 @@
         <div>
             <p class="eyebrow">RepairTrack · Customer service</p>
             <h1>Customer communication</h1>
-            <p>Conversations for repairs within your authorized branch and assignment scope.</p>
+            <p>Conversations for repairs within your authorized branch and assignment scope. Unanswered customer messages are prioritized and updates refresh automatically.</p>
         </div>
     </header>
     <section class="dashboard-card">
