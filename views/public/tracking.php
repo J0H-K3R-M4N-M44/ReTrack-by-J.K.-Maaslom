@@ -210,7 +210,7 @@
                     <p class="public-message"><?= h($device['public_summary']) ?></p>
                 <?php endif; ?>
                 <?php if ($interactionStorageReady): ?>
-                <section class="public-interactions" data-live-refresh="conversation" aria-labelledby="interactions-heading-<?= $deviceIndex + 1 ?>">
+                <section class="public-interactions" data-live-refresh="conversation" data-refresh-revision="<?= h(hash('sha256', json_encode(array_map(static function (array $thread): array { $messageIds = array_column($thread['messages'], 'message_id'); return [(int) $thread['thread_id'], (string) $thread['response_state'], $messageIds ? (int) max($messageIds) : 0]; }, $device['interactions']), JSON_THROW_ON_ERROR))) ?>" aria-labelledby="interactions-heading-<?= $deviceIndex + 1 ?>">
                     <h4 id="interactions-heading-<?= $deviceIndex + 1 ?>">Messages and service requests</h4>
                     <p>Use this private thread to ask the team a question or request a change. A request is not an automatic approval or repair cancellation.</p>
                     <?php foreach ($device['interactions'] as $thread): ?>
