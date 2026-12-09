@@ -9,16 +9,18 @@ require_once __DIR__ . '/../app/inventory/evidence.php';
 [$sender,$cashier,,$receiver,$technician]=$staff;
 $dest=insertFixture($pdo,'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
     [$run.'-EVIDENCE','Evidence review receiving branch']);
+$receiverId=insertFixture($pdo,"INSERT INTO users (full_name,email,password_hash,role)
+    VALUES (?,?,?,'BRANCH_MANAGER')",['Evidence receiving Branch Manager',$run.'-evidence-receiver@example.test','unused']);
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
-    [$receiver['user_id'],$dest]);
+    [$receiverId,$dest]);
 $approver=insertFixture($pdo,"INSERT INTO users (full_name,email,password_hash,role)
-    VALUES (?,?,?,'ADMIN')",['Independent evidence approver',$run.'-proof@example.test','unused']);
+    VALUES (?,?,?,'MANAGER')",['Independent evidence approver',$run.'-proof@example.test',$browserFixture ? $hash : 'unused']);
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
     [$approver,$branch]);
 $outsideBranch=insertFixture($pdo,'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
     [$run.'-PRIVATE','Third unrelated branch']);
 $outsider=insertFixture($pdo,"INSERT INTO users (full_name,email,password_hash,role)
-    VALUES (?,?,?,'MANAGER')",['Unrelated manager',$run.'-other@example.test','unused']);
+    VALUES (?,?,?,'MANAGER')",['Unrelated manager',$run.'-other@example.test',$browserFixture ? $hash : 'unused']);
 stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
     [$outsider,$outsideBranch]);
 $part=insertFixture($pdo,'INSERT INTO parts (sku,part_name) VALUES (?,?)',
@@ -36,9 +38,9 @@ $item=(int)stockRun($pdo,'SELECT item.inventory_transfer_item_id
     FROM inventory_transfer_items item
     JOIN inventory_transfers transfer ON transfer.inventory_transfer_id=item.inventory_transfer_id
     WHERE transfer.transfer_code=?',[$code])->fetchColumn();
-partsTransferReceive($pdo,$receiver['user_id'],$item,'0.000',
+partsTransferReceive($pdo,$receiverId,$item,'0.000',
     'missing','0.000',$note,true);
-$loss=partsLossReport($pdo,$receiver['user_id'],$item,'0.000',$ref,$lossNote,true);
+$loss=partsLossReport($pdo,$receiverId,$item,'0.000',$ref,$lossNote,true);
 $private=stockEvidenceDirectory();
 expectResult(is_dir($private) && !str_starts_with($private,realpath(__DIR__.'/..').DIRECTORY_SEPARATOR),
     'Configured inventory evidence storage is not isolated from repository.');
@@ -57,13 +59,13 @@ expectRefusal(fn()=>stockEvidenceSaveStaged($pdo,$cashier['user_id'],'LOSS',$los
     $path,'evidence.png',$details),'unavailable');
 expectRefusal(fn()=>stockEvidenceSaveStaged($pdo,$outsider,'LOSS',$loss,
     $path,'evidence.png',$details),'unavailable');
-expectRefusal(fn()=>stockEvidenceSaveStaged($pdo,$receiver['user_id'],'LOSS',$loss,
+expectRefusal(fn()=>stockEvidenceSaveStaged($pdo,$receiverId,'LOSS',$loss,
     $path,'evidence.pdf',$details),'extension does not match');
-expectRefusal(fn()=>stockEvidenceSaveStaged($pdo,$receiver['user_id'],'LOSS',$loss,
+expectRefusal(fn()=>stockEvidenceSaveStaged($pdo,$receiverId,'LOSS',$loss,
     $path,'evidence.svg',$details),'extension does not match');
-expectRefusal(fn()=>stockEvidenceSaveStaged($pdo,$receiver['user_id'],'RECOVERY',$loss,
+expectRefusal(fn()=>stockEvidenceSaveStaged($pdo,$receiverId,'RECOVERY',$loss,
     $path,'evidence.png',$details),'unavailable');
-$id=stockEvidenceSaveStaged($pdo,$receiver['user_id'],'LOSS',$loss,$path,
+$id=stockEvidenceSaveStaged($pdo,$receiverId,'LOSS',$loss,$path,
     'loss-inspection.png',$details);
 expectResult($id>0,'Private loss attachment metadata was not inserted.');
 $entry=stockRun($pdo,'SELECT sha256,stored_name,mime_type,file_bytes FROM stock_transfer_evidence
@@ -73,7 +75,7 @@ expectResult($entry && $entry['sha256']===$details['sha256'] &&
     'Private evidence hash or upload metadata was not stored correctly.');
 expectResult(count(stockEvidenceList($pdo,$approver,'LOSS',$loss))===1,
     'Independent source reviewer cannot view evidence from assigned branch.');
-expectResult(count(stockEvidenceList($pdo,$receiver['user_id'],'LOSS',$loss))===1,
+expectResult(count(stockEvidenceList($pdo,$receiverId,'LOSS',$loss))===1,
     'Receiving branch cannot access its own evidence.');
 expectRefusal(fn()=>stockEvidenceList($pdo,$cashier['user_id'],'LOSS',$loss),'unavailable');
 expectRefusal(fn()=>stockEvidenceList($pdo,$outsider,'LOSS',$loss),'unavailable');
@@ -100,28 +102,28 @@ unlink($oversize);
 // Six immutable attachments per case, no seventh file.
 for ($n=1;$n<6;$n++) {
     $extra=evidenceFixturePath('png',$png);
-    stockEvidenceSaveStaged($pdo,$receiver['user_id'],'LOSS',$loss,$extra,
+    stockEvidenceSaveStaged($pdo,$receiverId,'LOSS',$loss,$extra,
         "loss-review-$n.png",stockEvidenceInspect($extra));
 }
 expectResult(count(stockEvidenceList($pdo,$approver,'LOSS',$loss))===6,
     'Evidence limit of six files per case was not enforced.');
 $seventh=evidenceFixturePath('png',$png);
-expectRefusal(fn()=>stockEvidenceSaveStaged($pdo,$receiver['user_id'],'LOSS',$loss,
+expectRefusal(fn()=>stockEvidenceSaveStaged($pdo,$receiverId,'LOSS',$loss,
     $seventh,'seventh.png',stockEvidenceInspect($seventh)),'six evidence files');
 unlink($seventh);
 partsLossDecide($pdo,$approver,$loss,'approve',$approveNote,true);
 $late=evidenceFixturePath('png',$png);
-expectRefusal(fn()=>stockEvidenceSaveStaged($pdo,$receiver['user_id'],'LOSS',$loss,
+expectRefusal(fn()=>stockEvidenceSaveStaged($pdo,$receiverId,'LOSS',$loss,
     $late,'late.png',stockEvidenceInspect($late)),'before the investigation');
 unlink($late);
 expectResult(count(stockEvidenceList($pdo,$approver,'LOSS',$loss))===6,
     'Closed loss evidence must remain available for authorized audit.');
 // A separate pending recovery case also accepts private evidence.
-$recovery=partsRecoveryReport($pdo,$receiver['user_id'],$loss,'0.000',
+$recovery=partsRecoveryReport($pdo,$receiverId,$loss,'0.000',
     '1.000','RECOVERY-'.$run.'-SIGNED',
     'Physically found one missing SSD and isolated it for independent inspection.',true);
 $recoveredPhoto=evidenceFixturePath('png',$png);
-$recoveryFile=stockEvidenceSaveStaged($pdo,$receiver['user_id'],'RECOVERY',$recovery,
+$recoveryFile=stockEvidenceSaveStaged($pdo,$receiverId,'RECOVERY',$recovery,
     $recoveredPhoto,'recovery-photo.png',stockEvidenceInspect($recoveredPhoto));
 expectResult(count(stockEvidenceList($pdo,$approver,'RECOVERY',$recovery))===1,
     'Reviewer cannot view the private recovery case photo.');
@@ -130,7 +132,28 @@ expectResult(count(stockEvidenceList($pdo,$approver,'RECOVERY',$recovery))===1,
 $pdf=evidenceFixturePath('pdf',"%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n");
 $pdfDetails=stockEvidenceInspect($pdf);
 expectResult($pdfDetails['mime']==='application/pdf','Valid PDF evidence type was not recognized.');
-$pdfId=stockEvidenceSaveStaged($pdo,$receiver['user_id'],'RECOVERY',$recovery,
+
+$cleanScanner = '/bin/true';
+$infectedScanner = '/bin/false';
+stockEvidenceScanPdf($pdf, $cleanScanner);
+$infectedRejected = false;
+try {
+    stockEvidenceScanPdf($pdf, $infectedScanner);
+} catch (DomainException $error) {
+    $infectedRejected = str_contains($error->getMessage(), 'malware scanning');
+}
+expectResult($infectedRejected, 'An infected PDF scanner result was not rejected.');
+
+$missingRejected = false;
+try {
+    stockEvidenceScanPdf($pdf, '/repairtrack-test-missing-clamscan-binary');
+} catch (DomainException $error) {
+    $missingRejected = str_contains($error->getMessage(), 'malware scanning');
+} catch (RuntimeException) {
+    $missingRejected = true;
+}
+expectResult($missingRejected, 'A missing PDF scanner did not fail closed.');
+$pdfId=stockEvidenceSaveStaged($pdo,$receiverId,'RECOVERY',$recovery,
     $pdf,'signed-recovery-form.pdf',$pdfDetails);
 expectResult(stockEvidenceRead($pdo,$approver,$pdfId)['mime']==='application/pdf',
     'The authorized private PDF download failed validation.');
@@ -139,8 +162,16 @@ partsRecoveryDecide($pdo,$approver,$recovery,'approve',
     'Independently verified recovered SSD condition and signed physical inspection.',true);
 expectResult(stockEvidenceRead($pdo,$approver,$recoveryFile)['bytes']===strlen($png),
     'Recovery evidence became unavailable after case approval.');
+if ($browserFixture && ($fixturePath = getenv('PHASE3_STOCK_EVIDENCE_FIXTURE_PATH')) !== false) {
+    file_put_contents($fixturePath, json_encode([
+        'approver_email' => $run.'-proof@example.test',
+        'password' => $password,
+        'evidence_id' => $id,
+        'branch_id' => $branch,
+    ], JSON_THROW_ON_ERROR));
+}
 $after=evidenceFixturePath('png',$png);
-expectRefusal(fn()=>stockEvidenceSaveStaged($pdo,$receiver['user_id'],'RECOVERY',$recovery,
+expectRefusal(fn()=>stockEvidenceSaveStaged($pdo,$receiverId,'RECOVERY',$recovery,
     $after,'after.png',stockEvidenceInspect($after)),'before the investigation');
 unlink($after);
 echo "PASS: private image validation, cross-branch authorization, audit, checksums, six-file limit and case closure.\n";
