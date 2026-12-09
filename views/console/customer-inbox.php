@@ -36,6 +36,15 @@
                     </option>
                 <?php endforeach; ?>
             </select>
+            <label for="communication-response-state">Response state</label>
+            <select id="communication-response-state" name="response_state">
+                <option value="">All response states</option>
+                <?php foreach (['NEW','IN_REVIEW','WAITING_CUSTOMER','RESOLVED'] as $option): ?>
+                    <option value="<?= h($option) ?>" <?= $responseStateFilter === $option ? 'selected' : '' ?>>
+                        <?= h(ucwords(strtolower(str_replace('_', ' ', $option)))) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
             <button class="secondary-btn" type="submit">Apply filters</button>
         </form>
     </section>
@@ -54,7 +63,7 @@
                         <th scope="col">Conversation</th>
                         <th scope="col">Assigned technician</th>
                         <th scope="col">Latest message</th>
-                        <th scope="col">Status</th>
+                        <th scope="col">Response state</th>
                         <th scope="col">Updated</th>
                         <th scope="col">Action</th>
                     </tr></thead>
@@ -76,7 +85,8 @@
                                 <p><?= h(mb_strimwidth((string) ($thread['last_message'] ?? ''), 0, 120, '…')) ?></p>
                             </td>
                             <td>
-                                <span class="workspace-status"><?= h(str_replace('_', ' ', $thread['status'])) ?></span>
+                                <span class="workspace-status"><?= h(str_replace('_', ' ', $thread['response_state'])) ?></span>
+                                <small>Request status: <?= h(str_replace('_', ' ', $thread['status'])) ?></small>
                                 <?php if (!empty($thread['is_unread'])): ?><span class="workspace-status" aria-label="Unread customer reply">New customer reply</span><?php endif; ?>
                             </td>
                             <td><?= h(workspaceDate($thread['last_message_at'] ?? $thread['updated_at'])) ?></td>
@@ -97,7 +107,7 @@
             <?php if ($page['pages'] > 1): ?>
                 <nav class="pagination" aria-label="Conversation pages">
                     <?php for ($number = 1; $number <= $page['pages']; $number++): ?>
-                        <a href="?<?= h(http_build_query(['q' => $queryText, 'status' => $statusFilter, 'page' => $number])) ?>"
+                        <a href="?<?= h(http_build_query(['q' => $queryText, 'status' => $statusFilter, 'response_state' => $responseStateFilter, 'page' => $number])) ?>"
                            <?= $number === $page['page'] ? 'aria-current="page"' : '' ?>><?= $number ?></a>
                     <?php endfor; ?>
                 </nav>
