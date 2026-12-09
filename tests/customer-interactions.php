@@ -429,11 +429,11 @@ foreach (['timeout', 'rejection', 'acceptance', 'stale', 'exhausted', 'retry_cei
 $timeoutJob = $workerEvents['timeout'];
 $pdo->prepare("UPDATE mail_delivery_queue SET status='PROCESSING', attempt_count=1 WHERE job_id=?")->execute([$timeoutJob]);
 mailQueueFinish($pdo, $timeoutJob, false, 1, 'smtp_timeout');
-$timeoutState = $pdo->prepare('SELECT status, last_error_code, next_attempt_at > UTC_TIMESTAMP() AS delayed FROM mail_delivery_queue WHERE job_id=?');
+$timeoutState = $pdo->prepare('SELECT status, last_error_code, next_attempt_at > UTC_TIMESTAMP() AS is_delayed FROM mail_delivery_queue WHERE job_id=?');
 $timeoutState->execute([$timeoutJob]);
 $timeoutResult = $timeoutState->fetch();
 checkInteraction($timeoutResult['status'] === 'QUEUED' && $timeoutResult['last_error_code'] === 'smtp_timeout' &&
-    (int) $timeoutResult['delayed'] === 1, 'A simulated SMTP timeout was not deferred with backoff.');
+    (int) $timeoutResult['is_delayed'] === 1, 'A simulated SMTP timeout was not deferred with backoff.');
 
 $rejectionJob = $workerEvents['rejection'];
 $pdo->prepare("UPDATE mail_delivery_queue SET status='PROCESSING', attempt_count=2 WHERE job_id=?")->execute([$rejectionJob]);
