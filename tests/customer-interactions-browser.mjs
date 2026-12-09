@@ -154,7 +154,7 @@ try {
     path: site + '/customer-interaction-staff-review.png',
     fullPage: false
   });
-  await staffCancellation.getByRole('button', { name: 'Send reply and save status' }).click();
+  await staffCancellation.getByRole('button', { name: 'Save message and workflow' }).click();
   await staffPage.waitForTimeout(1000);
   assert.match(staffPage.url(), /saved=1/,
     'Staff reply did not save. URL: ' + staffPage.url() +
@@ -191,7 +191,7 @@ try {
   await technicianConversation.locator('select[name=response_state]').selectOption('IN_REVIEW');
   await Promise.all([
     technicianPage.waitForURL(/saved=1/),
-    technicianConversation.getByRole('button', { name: 'Send reply and save status' }).click(),
+    technicianConversation.getByRole('button', { name: 'Save message and workflow' }).click(),
   ]);
   const technicianReplyInStaffView = technicianConversation.getByText(
     'I have checked the device and will update you after the diagnostic test.',
