@@ -44,7 +44,8 @@ function customerInteractionInbox(PDO $pdo, array $user, array $filters = []): a
         ) AS is_unread,
         EXISTS (
             SELECT 1 FROM customer_interaction_messages customer_msg
-            WHERE customer_msg.thread_id = th.thread_id
+            WHERE th.response_state <> 'RESOLVED'
+              AND customer_msg.thread_id = th.thread_id
               AND customer_msg.sender_type = 'CUSTOMER'
               AND customer_msg.visibility = 'CUSTOMER'
               AND NOT EXISTS (
