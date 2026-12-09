@@ -210,7 +210,7 @@
                     <p class="public-message"><?= h($device['public_summary']) ?></p>
                 <?php endif; ?>
                 <?php if ($interactionStorageReady): ?>
-                <section class="public-interactions" data-live-refresh="conversation" aria-live="polite" aria-labelledby="interactions-heading-<?= $deviceIndex + 1 ?>">
+                <section class="public-interactions" data-live-refresh="conversation" aria-labelledby="interactions-heading-<?= $deviceIndex + 1 ?>">
                     <h4 id="interactions-heading-<?= $deviceIndex + 1 ?>">Messages and service requests</h4>
                     <p>Use this private thread to ask the team a question or request a change. A request is not an automatic approval or repair cancellation.</p>
                     <?php foreach ($device['interactions'] as $thread): ?>
