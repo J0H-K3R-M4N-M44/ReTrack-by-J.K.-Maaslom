@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="../css/issuance.css">
     <link rel="stylesheet" href="../css/workspace-design.css">
     <script src="../js/workspace-design.js" defer></script>
+    <script src="../js/intake-signature.js" defer></script>
 </head>
 <body class="dashboard-body rt-layout">
 <?php
@@ -184,16 +185,26 @@ require __DIR__ . '/../workspace/navigation.php';
                             <label>Overall-condition photo<input type="file" name="photo_<?= $index + 2 ?>" accept="image/jpeg,image/png" required></label>
                         </fieldset>
                     <?php endforeach; ?>
-                    <label>Customer-signed intake form<input type="file" name="signed_form" accept="image/jpeg,image/png" required></label>
-                    <p class="form-help">JPEG or PNG, up to 5 MB each. Use one legible signed form covering every device and the shop terms. Choose the images again after editing or a validation error.</p>
+                    <fieldset class="customer-signature" data-signature-capture>
+                        <legend>Customer acknowledgement and signature</legend>
+                        <p>Ask the customer to review the saved customer, device, reported-problem, visible-condition and accessory details above. The customer must also review the shop's intake terms identified by the version below before signing.</p>
+                        <label>Customer / authorized signer's full name<input name="signer_name" maxlength="160" required autocomplete="name" value="<?= h($values['signer_name'] ?? $draft['customer_name']) ?>"></label>
+                        <label>Terms version shown to the customer<input name="terms_version" maxlength="40" value="<?= h($values['terms_version']) ?>" required placeholder="For example: Intake terms v1"></label>
+                        <div class="signature-pad-wrap">
+                            <div class="signature-pad-heading"><strong>Customer signature</strong><span>Sign using touch, mouse or trackpad.</span></div>
+                            <canvas data-signature-canvas width="1200" height="320" role="img" aria-label="Customer signature drawing area"></canvas>
+                            <div class="signature-pad-actions">
+                                <button type="button" class="secondary-btn" data-signature-clear>Clear signature</button>
+                                <span data-signature-status role="status" aria-live="polite">No signature captured.</span>
+                            </div>
+                        </div>
+                        <label>Or upload a photograph/scan of the signed paper form<input type="file" name="signed_form" accept="image/jpeg,image/png" required></label>
+                        <p class="form-help">A drawn signature is saved as a private PNG evidence file. Paper-form uploads remain supported as a fallback. JPEG or PNG up to 5 MB; choose photos again after editing or a validation error.</p>
+                        <label class="check-row"><input type="checkbox" name="signature_confirmed" value="1" required<?= $values['signature_confirmed'] === '1' ? ' checked' : '' ?>>The customer confirms that they reviewed the intake details and the shop's terms version above, and agrees to the recorded condition and intake information.</label>
+                    </fieldset>
                     <label>Terms version on the signed form<input name="terms_version" maxlength="40" value="<?= h(
                         $values['terms_version'],
                     ) ?>" required placeholder="For example: Intake terms v1"></label>
-                    <label class="check-row"><input type="checkbox" name="signature_confirmed" value="1" required<?= $values[
-                        'signature_confirmed'
-                    ] === '1'
-                        ? ' checked'
-                        : '' ?>>The named customer signed and confirmed the condition assessment and this version of the terms during this intake.</label>
                     <label class="check-row"><input type="checkbox" name="duplicate_confirmed" value="1" required<?= $values[
                         'duplicate_confirmed'
                     ] === '1'
