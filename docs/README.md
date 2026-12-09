@@ -2,6 +2,10 @@
 
 **Recommended current starting point:** [MVP scope and stabilization](mvp-stabilization.md). The current branch is a reviewable MVP effort, **not a production release**.
 
+## Recovery workstream
+
+- [RepairTrack recovery control plan](REPAIRTRACK_RECOVERY_CONTROL_PLAN.md): adopted on `integrate-main-features`; contains the flaw register, branch-reconciliation boundary, safety invariants, work packages, verification gates and session handoff. Source-branch findings must be re-verified against this destination branch.
+
 ## Current verification and handover
 
 - [Current MVP requirements traceability](requirements-traceability-current.md): source/test/status/acceptance mapping and scope boundaries
