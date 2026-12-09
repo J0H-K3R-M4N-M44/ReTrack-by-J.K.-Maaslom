@@ -384,6 +384,7 @@ customerInteractionNotifyAssignedTechnician(
     $first,
     $customerMessageId,
 );
+customerInteractionNotifyBranchStaff($pdo, $queueTicket, $first, $customerMessageId);
 customerInteractionQueueCustomerReply($pdo, (int) $queueTicket['ticket_id'], $upgrade, $staffMessageId);
 putenv('REPAIRTRACK_DISABLE_NOTIFICATIONS=1');
 checkInteraction(!queueRepairTrackEmail(
@@ -396,8 +397,14 @@ checkInteraction(!queueRepairTrackEmail(
 ), 'Duplicate customer reply notification was not suppressed.');
 $queueCount = $pdo->prepare('SELECT COUNT(*) FROM mail_delivery_queue WHERE event_key IN (?, ?)');
 $queueCount->execute([$techEvent, $customerEvent]);
-checkInteraction((int) $queueCount->fetchColumn() === 2, 'Conversation services did not enqueue exactly two unique jobs.');
-$pdo->prepare('DELETE FROM mail_delivery_queue WHERE event_key IN (?, ?)')->execute([$techEvent, $customerEvent]);
+checkInteraction((int) $queueCount->fetchColumn() === 2, 'Conversation services did not enqueue exactly two unique technician/customer jobs.');
+$branchStaffQueueCount = $pdo->prepare(
+    "SELECT COUNT(*) FROM mail_delivery_queue WHERE template_key = 'BRANCH_STAFF_MESSAGE' AND message_id = ?",
+);
+$branchStaffQueueCount->execute([$customerMessageId]);
+checkInteraction((int) $branchStaffQueueCount->fetchColumn() >= 1,
+    'Customer messages did not enqueue a branch-manager or Front Desk notification.');
+$pdo->prepare('DELETE FROM mail_delivery_queue WHERE message_id IN (?, ?)')->execute([$customerMessageId, $staffMessageId]);
 checkInteraction(mailQueueRetryDelaySeconds(1) === 60 &&
     mailQueueRetryDelaySeconds(2) === 300 &&
     mailQueueRetryDelaySeconds(3) === 900 &&
