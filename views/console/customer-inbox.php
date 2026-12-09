@@ -52,6 +52,7 @@
                     <thead><tr>
                         <th scope="col">Customer / repair</th>
                         <th scope="col">Conversation</th>
+                        <th scope="col">Assigned technician</th>
                         <th scope="col">Latest message</th>
                         <th scope="col">Status</th>
                         <th scope="col">Updated</th>
@@ -69,6 +70,7 @@
                                 <strong><?= h($thread['subject']) ?></strong>
                                 <small><?= h(ucwords(strtolower(str_replace('_', ' ', $thread['thread_type'])))) ?></small>
                             </td>
+                            <td><?= h($thread['assigned_technician'] ?: 'Unassigned') ?></td>
                             <td>
                                 <small><?= h($thread['last_sender_type'] === 'CUSTOMER' ? 'Customer' : ($thread['last_sender_type'] === 'STAFF' ? 'Staff' : 'System')) ?></small>
                                 <p><?= h(mb_strimwidth((string) ($thread['last_message'] ?? ''), 0, 120, '…')) ?></p>
