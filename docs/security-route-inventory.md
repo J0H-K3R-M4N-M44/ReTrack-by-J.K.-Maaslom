@@ -39,6 +39,7 @@ The route handlers below were inspected for their direct service calls and visib
 | `admin/locations.php` | Create/update storage location | `requireAccount()`; CSRF; form key | `app/staff/locations.php` | Pending branch ownership and role denial tests |
 | `admin/login.php` | Authenticate account and create session | Public route; CSRF; login throttling | `app/auth.php::loginAccount` | Existing auth/throttle regression candidates; exact route-level coverage to reconcile |
 | `admin/logout.php` | Destroy current session | POST-only; CSRF | `app/auth.php` session lifecycle | Pending direct non-POST/invalid-CSRF assertions |
+| `admin/mail_outbox.php` | Requeue a failed mail-delivery job | `requireAccount()`; platform audit capability; CSRF; row lock and FAILED-only transition | `app/mailer.php` queue worker contract | Pending direct-POST role, replay and no-side-effect assertions |
 | `admin/part_requests.php` | Create part request; review/resolve request | `requireAccount()`; role/capability check; CSRF; form key | `app/parts/requests.php` | Pending requester/reviewer, branch and no-side-effect tests |
 | `admin/parts_transfers.php` | Dispatch/receive parts; report/decide loss and recovery; evidence upload; propose/approve valuation | `requireAccount()`; CSRF | `app/inventory/evidence.php`, `app/inventory/valuation.php`, inventory services | Pending action-level origin/recipient/capability and evidence tests |
 | `admin/quote.php` | Save quote; stock hold/release/consume/return actions | `requireAccount()`; quote capability gate; CSRF; form key | `app/quotes/repository.php`, stock workflow | Pending per-action role, quote version, device and branch denial tests |
@@ -58,7 +59,7 @@ The route handlers below were inspected for their direct service calls and visib
 
 ## Read-only admin routes
 
-`admin/customer-inbox.php` is a read-only, authenticated communication listing. It requires `repair.queue.manage` or `repair.assigned.view` and applies the same active-branch and assigned-technician scope as the repair console through `consoleScope()`. It exposes customer-visible thread summaries and the latest customer-visible message only; it does not expose private work notes or provide a mutation handler. The individual reply/status mutation remains in `admin/customer-interactions.php` and is separately CSRF-protected.
+`admin/customer-inbox.php` is a read-only, authenticated communication listing. It requires `repair.queue.manage` or `repair.assigned.view` and applies the same active-branch and assigned-technician scope as the repair console through `consoleScope()`. It exposes thread summaries and the latest message, including clearly labelled internal staff notes, only to authorized staff; customer tracking separately filters to `visibility = CUSTOMER`. The inbox has no mutation handler. The individual reply/status mutation remains in `admin/customer-interactions.php` and is separately CSRF-protected.
 
 ## Read-only API routes
 
