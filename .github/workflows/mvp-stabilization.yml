@@ -362,6 +362,8 @@ jobs:
           php -l app/customer/inbox.php
           php -l app/mailer.php
           php -l app/notify.php
+          php -l tools/migration_support.php
+          php -l tools/process_mail_queue.php
           php -l app/password_reset.php
           php -l admin/mail_outbox.php
           php -l admin/reset_password.php
@@ -417,7 +419,7 @@ jobs:
           node tests/workspace-browser.mjs
           case "${{ matrix.suite }}" in
             quotes) node tests/quotes-browser.mjs && node tests/storage-locations-browser.mjs && node tests/consoles-browser.mjs ;;
-            public) php tests/public-tracking.php && php tests/customer-interactions.php && node tests/mvp-accessibility-browser.mjs && node tests/public-browser.mjs && node tests/customer-interactions-browser.mjs && node tests/home-browser.mjs && node tests/phase3-interaction-audit-browser.mjs && node tests/phase3-screen-audit-browser.mjs && node tests/phase3-resource-screen-audit-browser.mjs && node tests/phase3-keyboard-semantics-browser.mjs ;;
+            public) php tests/public-tracking.php && php tests/customer-interactions.php && php tools/process_mail_queue.php --dry-run && node tests/mvp-accessibility-browser.mjs && node tests/public-browser.mjs && node tests/customer-interactions-browser.mjs && node tests/home-browser.mjs && node tests/phase3-interaction-audit-browser.mjs && node tests/phase3-screen-audit-browser.mjs && node tests/phase3-resource-screen-audit-browser.mjs && node tests/phase3-keyboard-semantics-browser.mjs ;;
             *) exit 2 ;;
           esac
       - name: Upload fictional quote/customer tracking screenshots
