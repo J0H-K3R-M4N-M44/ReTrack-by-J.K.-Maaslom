@@ -101,6 +101,21 @@ try {
   // The refresh loop pauses while its tab is hidden; bring the staff inbox back
   // to the foreground to exercise its visibilitychange-triggered refresh.
   await staffPage.bringToFront();
+  const currentRevision = await staffPage.locator('[data-live-refresh="inbox"]')
+    .getAttribute('data-refresh-revision');
+  const freshInboxResponse = await staffPage.request.get(base + '/admin/customer-inbox.php');
+  const freshInboxHtml = await freshInboxResponse.text();
+  const revisionMarker = 'data-refresh-revision="';
+  const revisionOffset = freshInboxHtml.indexOf(revisionMarker);
+  const latestRevision = revisionOffset < 0 ? ''
+    : freshInboxHtml.slice(revisionOffset + revisionMarker.length,
+        revisionOffset + revisionMarker.length + 64);
+  const refreshVisibility = await staffPage.evaluate(() => document.visibilityState);
+  const refreshFocus = await staffPage.locator('[data-live-refresh="inbox"]')
+    .evaluate(root => Boolean(root.querySelector(':focus')));
+  console.log('Inbox refresh diagnostic:', JSON.stringify({
+    currentRevision, latestRevision, refreshVisibility, refreshFocus,
+  }));
   const refreshedInboxConversation = staffPage.locator('.workspace-table tbody tr').filter({ hasText: liveReply });
   // Allow two full 15-second polling windows; the first poll may occur
   // just before the customer submits the reply.
