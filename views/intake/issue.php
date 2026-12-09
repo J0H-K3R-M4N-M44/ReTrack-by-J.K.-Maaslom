@@ -188,7 +188,7 @@ require __DIR__ . '/../workspace/navigation.php';
                     <?php endforeach; ?>
                     <fieldset class="customer-signature" data-signature-capture>
                         <legend>Customer acknowledgement and signature</legend>
-                        <p>Ask the customer to review the saved customer, device, reported-problem, visible-condition and accessory details above. The customer must also review the shop's intake terms identified by the version below before signing.</p>
+                        <p>Show the customer the approved shop intake-terms document and review the saved customer, device, reported-problem, visible-condition and accessory details above. Record the exact terms version from that document. This screen captures the acknowledgement but does not display or archive the full terms text.</p>
                         <label>Customer / authorized signer's full name<input name="signer_name" maxlength="160" required autocomplete="name" value="<?= h($values['signer_name'] ?? $draft['customer_name']) ?>"></label>
                         <label>Terms version shown to the customer<input name="terms_version" maxlength="40" value="<?= h($values['terms_version']) ?>" required placeholder="For example: Intake terms v1"></label>
                         <div class="signature-pad-wrap">
@@ -201,7 +201,7 @@ require __DIR__ . '/../workspace/navigation.php';
                         </div>
                         <label>Or upload a photograph/scan of the signed paper form<input type="file" name="signed_form" accept="image/jpeg,image/png" required></label>
                         <p class="form-help">A drawn signature is saved as a private PNG evidence file. Paper-form uploads remain supported as a fallback. JPEG or PNG up to 5 MB; choose photos again after editing or a validation error.</p>
-                        <label class="check-row"><input type="checkbox" name="signature_confirmed" value="1" required<?= $values['signature_confirmed'] === '1' ? ' checked' : '' ?>>The customer confirms that they reviewed the intake details and the shop's terms version above, and agrees to the recorded condition and intake information.</label>
+                        <label class="check-row"><input type="checkbox" name="signature_confirmed" value="1" required<?= $values['signature_confirmed'] === '1' ? ' checked' : '' ?>>The customer confirms that staff showed the approved intake-terms document for the version above, reviewed the intake details and recorded condition with them, and that they agree to this acknowledgement.</label>
                     </fieldset>
                     <label class="check-row"><input type="checkbox" name="duplicate_confirmed" value="1" required<?= $values[
                         'duplicate_confirmed'
