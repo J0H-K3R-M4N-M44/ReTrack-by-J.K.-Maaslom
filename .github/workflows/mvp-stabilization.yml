@@ -433,10 +433,15 @@ jobs:
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null http://127.0.0.1:8742/admin/login.php
+          reset_login_throttle() {
+            local throttle_dir
+            throttle_dir="$(php -r 'echo sys_get_temp_dir() . "/repairtrack-login-" . hash("sha256", realpath("app"));')"
+            rm -rf "$throttle_dir"
+          }
           node tests/workspace-browser.mjs
           case "${{ matrix.suite }}" in
             quotes) node tests/quotes-browser.mjs && node tests/storage-locations-browser.mjs && node tests/consoles-browser.mjs ;;
-            public) php tests/public-tracking.php && php tests/customer-interactions.php && php tools/process_mail_queue.php --dry-run && node tests/mvp-accessibility-browser.mjs && node tests/public-browser.mjs && node tests/customer-interactions-browser.mjs && node tests/home-browser.mjs && node tests/phase3-interaction-audit-browser.mjs && node tests/phase3-screen-audit-browser.mjs && node tests/phase3-resource-screen-audit-browser.mjs && node tests/phase3-keyboard-semantics-browser.mjs ;;
+            public) php tests/public-tracking.php && php tests/customer-interactions.php && php tools/process_mail_queue.php --dry-run && reset_login_throttle && node tests/mvp-accessibility-browser.mjs && reset_login_throttle && node tests/public-browser.mjs && reset_login_throttle && node tests/customer-interactions-browser.mjs && reset_login_throttle && node tests/home-browser.mjs && reset_login_throttle && node tests/phase3-interaction-audit-browser.mjs && reset_login_throttle && node tests/phase3-screen-audit-browser.mjs && reset_login_throttle && node tests/phase3-resource-screen-audit-browser.mjs && reset_login_throttle && node tests/phase3-keyboard-semantics-browser.mjs ;;
             *) exit 2 ;;
           esac
       - name: Upload fictional quote/customer tracking screenshots
