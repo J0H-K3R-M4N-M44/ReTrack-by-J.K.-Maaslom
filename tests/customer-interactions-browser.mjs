@@ -264,7 +264,12 @@ try {
   await technicianReplyInCustomerView.first().waitFor();
   assert((await technicianReplyInCustomerView.count()) >= 1,
     'The customer should see the technician reply.');
-  assert((await card.innerText()).includes('Under review'),
+  const publicResponseState = await technicianReply.locator('.public-thread-state').innerText();
+  const staffResponseState = await technicianConversation.locator('select[name=response_state]').inputValue();
+  console.log('Customer conversation state after technician reply:', JSON.stringify({
+    publicResponseState, staffResponseState,
+  }));
+  assert(publicResponseState.includes('Under review'),
     'The customer should see the current conversation response state.');
   assert(await customerPage.locator('[data-live-refresh="conversation"]').count() >= 1,
     'Customer conversation live refresh root is missing.');
