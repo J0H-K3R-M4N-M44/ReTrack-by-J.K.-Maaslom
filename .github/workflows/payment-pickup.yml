@@ -60,6 +60,8 @@ jobs:
           sed -e 's/^CREATE DATABASE IF NOT EXISTS repairtrack$/CREATE DATABASE IF NOT EXISTS repairtrack_test_pickup/' \
               -e 's/^USE repairtrack;$/USE repairtrack_test_pickup;/' database/schema.sql | mysql -h 127.0.0.1 -u root
       - name: Run PHP payment and pickup check
+        env:
+          MYSQL_PWD: root
         run: |
           php -r 'foreach (["pdo_mysql","mbstring","fileinfo"] as $extension) { if (!extension_loaded($extension)) { exit(1); } }'
           mkdir -p "$RUNNER_TEMP/repairtrack-evidence" "$RUNNER_TEMP/repairtrack-inventory-evidence"
