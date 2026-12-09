@@ -37,7 +37,7 @@ Customer-visible messages and private repair notes remain separate. Customer-fac
 - Customer replies are queued for the customer's preferred verified email address. New customer messages are queued for the currently assigned active technician. Both are enqueued after the message transaction commits.
 - The durable `mail_delivery_queue` stores only event keys, template names and foreign-key identifiers; it does not duplicate email addresses, message bodies or recovery tokens.
 - `tools/process_mail_queue.php` is a CLI-only worker with a single-worker database lock, stale-worker recovery, event deduplication, six bounded attempts and retry delays of 1m, 5m, 15m, 1h and 4h. It supports `--dry-run` and `--retry-failed`.
-- SMTP acceptance marks a queue job as sent; it does not claim inbox delivery. Failed sends remain queued for retry, and terminal failures can be manually requeued.
+- SMTP acceptance marks a queue job as sent; it does not claim inbox delivery. Failed sends remain queued for retry, and terminal failures can be manually requeued. Delivery is at-least-once, not exactly-once: a crash after provider acceptance but before the status update can cause a duplicate on recovery. The unique event key prevents duplicate job creation, not provider-side duplicates.
 - Automated browser/PHP fixtures explicitly suppress external notification dispatch.
 - SMTP exceptions are logged by exception class, not raw message text.
 - Outbox directory/file permissions are tightened on Unix-like filesystems; the root Apache rules deny direct HTTP access to `storage/`.
