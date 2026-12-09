@@ -6,6 +6,7 @@ if (PHP_SAPI !== 'cli') {
 }
 require_once __DIR__ . '/../app/console/repository.php';
 require_once __DIR__ . '/../app/customer/interactions.php';
+require_once __DIR__ . '/../app/customer/inbox.php';
 
 $pdo = getPDO();
 if (!str_starts_with((string) $pdo->query('SELECT DATABASE()')->fetchColumn(), 'repairtrack_test_')) {
@@ -226,6 +227,22 @@ checkInteraction(
     $afterTicketQuery->fetchColumn() === $beforeTicketState &&
     (int) $afterBillQuery->fetchColumn() === $beforeBillCount,
     'Approving a cancellation request must not close the ticket or change billing.',
+);
+
+// The unified inbox uses the same branch/assignment scope as the device console.
+$managerInbox = customerInteractionInbox($pdo, $manager, ['q' => 'Could you explain']);
+$managerInboxIds = array_map(static fn(array $row): int => (int) $row['thread_id'], $managerInbox['rows']);
+checkInteraction(in_array($first, $managerInboxIds, true), 'Branch Manager inbox omitted an authorized customer conversation.');
+$techInbox = customerInteractionInbox($pdo, $tech, ['q' => 'Could you explain']);
+$techInboxIds = array_map(static fn(array $row): int => (int) $row['thread_id'], $techInbox['rows']);
+checkInteraction(in_array($first, $techInboxIds, true), 'Assigned technician inbox omitted an assigned conversation.');
+$outsideItem = $pdo->prepare('SELECT item_code FROM ticket_devices WHERE ticket_device_id = ?');
+$outsideItem->execute([(int) $staff['outside']]);
+$outsideSearch = customerInteractionInbox($pdo, $manager, ['q' => (string) $outsideItem->fetchColumn()]);
+checkInteraction($outsideSearch['total'] === 0, 'Branch Manager inbox exposed another branch conversation.');
+rejectInteraction(
+    fn() => customerInteractionInbox($pdo, $staff['accounts']['VIEWER']),
+    'Viewer role was allowed to access the customer inbox.',
 );
 
 // A technician can see/reply only where normal device assignment scope permits.
