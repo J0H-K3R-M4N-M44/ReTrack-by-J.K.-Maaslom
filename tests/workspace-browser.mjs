@@ -169,6 +169,13 @@ try {
   await navTooltip.waitFor({ state: 'hidden' });
   await rail.click();
 
+  // Branch Managers intentionally receive an oversight-focused navigation.
+  // Run queue/board/history interaction checks as a Technician, who is authorized
+  // for assigned operational work and has those destinations in the workspace.
+  await page.locator('.rt-side form[action="logout.php"] button').click();
+  await page.waitForURL('**/admin/login.php');
+  await login(page, 'technician.console@example.test', 'ConsoleDemo2026!');
+
   const workspacePages = page.getByRole('navigation', { name: 'Primary navigation' });
   await workspacePages.getByRole('link', { name: 'Repair queue', exact: true }).click();
   assert((await page.locator('tbody tr').count()) <= 10);
