@@ -17,7 +17,7 @@ const rootRoutes = ['index.php','learn.php','track.php'];
 const mutationRoutes = [
   'acquisition_costs.php','activate.php','activity.php','branches.php','cash-exceptions.php','cash.php',
   'customer-interactions.php','deliveries.php','device.php','forgot_password.php','intake_create.php',
-  'intake_issue.php','inventory.php','locations.php','login.php','logout.php','part_requests.php',
+  'intake_issue.php','inventory.php','locations.php','login.php','logout.php','mail_outbox.php','part_requests.php',
   'parts_transfers.php','quote.php','reset_password.php','staff.php','stocktaking.php','ticket.php','transfers.php',
 ];
 const publicAdminRoutes = new Set([
