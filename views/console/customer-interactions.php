@@ -101,6 +101,8 @@ require __DIR__ . '/../workspace/navigation.php';
                         </select>
                     <?php endif; ?>
                     <label for="thread-response-state-<?= (int) $thread['thread_id'] ?>">Response state</label>
+                    <?php $selectedResponseState = in_array($thread['response_state'], ['NEW', 'IN_REVIEW'], true)
+                        ? 'WAITING_CUSTOMER' : $thread['response_state']; ?>
                     <?php $responseStateOptions = match ($thread['response_state']) {
                         'NEW' => ['NEW', 'IN_REVIEW', 'WAITING_CUSTOMER', 'RESOLVED'],
                         'IN_REVIEW' => ['IN_REVIEW', 'WAITING_CUSTOMER', 'RESOLVED'],
@@ -110,7 +112,7 @@ require __DIR__ . '/../workspace/navigation.php';
                     }; ?>
                     <select id="thread-response-state-<?= (int) $thread['thread_id'] ?>" name="response_state">
                         <?php foreach ($responseStateOptions as $responseOption): ?>
-                            <option value="<?= h($responseOption) ?>" <?= $thread['response_state'] === $responseOption ? 'selected' : '' ?>>
+                            <option value="<?= h($responseOption) ?>" <?= $selectedResponseState === $responseOption ? 'selected' : '' ?>>
                                 <?= h(ucwords(strtolower(str_replace('_', ' ', $responseOption)))) ?>
                             </option>
                         <?php endforeach; ?>
