@@ -125,6 +125,9 @@ $outboxSource = file_get_contents(__DIR__ . '/../admin/mail_outbox.php');
 $resetPageSource = file_get_contents(__DIR__ . '/../admin/reset_password.php');
 $resetScriptSource = file_get_contents(__DIR__ . '/../js/password-reset.js');
 $queueWorkerSource = file_get_contents(__DIR__ . '/../tools/process_mail_queue.php');
+$queueWorkerSource = is_string($queueWorkerSource)
+    ? str_replace(["\r\n", "\r"], "\n", $queueWorkerSource)
+    : $queueWorkerSource;
 $redactionTool = file_get_contents(__DIR__ . '/../tools/redact_mail_outbox.php');
 mailSecurityCheck(
     is_string($resetSource) &&
