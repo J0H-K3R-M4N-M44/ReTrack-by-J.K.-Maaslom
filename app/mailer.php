@@ -75,6 +75,15 @@ function mailQueueIsTerminalError(string $errorCode): bool
     ], true);
 }
 
+/** Reduce provider exceptions to safe, non-secret retry codes. */
+function mailTransportFailureCode(Throwable $error): string
+{
+    $message = strtolower($error->getMessage());
+    return str_contains($message, 'timeout') || str_contains($message, 'timed out')
+        ? 'smtp_timeout'
+        : 'provider_rejected';
+}
+
 /** Persist one worker outcome. Provider acceptance is not proof of inbox delivery. */
 function mailQueueFinish(PDO $pdo, int $jobId, bool $accepted, int $attempt, string $errorCode = '', int $maxAttempts = 6): void
 {
@@ -268,6 +277,7 @@ function sendRepairTrackMail(
     $mode = 'outbox';
     $providerAccepted = false;
     $providerAttempted = false;
+    $providerFailureCode = 'provider_rejected';
     $transportStatus = repairTrackMailTransportStatus($cfg);
 
     if ($allowTransport && $transportStatus['mode'] === 'smtp') {
@@ -309,6 +319,7 @@ function sendRepairTrackMail(
                     $providerAccepted = true;
                 }
             } catch (Throwable $error) {
+                $providerFailureCode = mailTransportFailureCode($error);
                 error_log('RepairTrack SMTP delivery failed: ' . get_class($error));
             }
         } else {
@@ -356,7 +367,7 @@ function sendRepairTrackMail(
     }
     $status = $providerAccepted
         ? 'provider_accepted'
-        : ($outboxSaved && $providerAttempted ? 'queued_for_manual_retry' : ($outboxSaved ? 'outbox_logged' : 'failed'));
+        : ($providerAttempted ? $providerFailureCode : ($outboxSaved ? 'outbox_logged' : 'failed'));
     return [
         'ok' => $providerAccepted,
         'mode' => $mode,
