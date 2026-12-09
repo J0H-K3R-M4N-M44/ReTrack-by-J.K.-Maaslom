@@ -22,7 +22,8 @@ Type the exact database name when prompted. If PHP is already in PATH, use `php`
 The runner applies supported pending migrations in dependency order from `database/migrations/`:
 
 1. `password_reset.sql` — password recovery token storage.
-2. `staff_workspace.sql` — repair start time/backfill, tracking code/PIN fields and CASHIER role.
+2. `role_model_compatibility.sql` — adds canonical Super Admin, Branch Manager and Front Desk enum values without rewriting user rows or branch assignments.
+3. `staff_workspace.sql` — repair start time/backfill, tracking code/PIN fields and CASHIER role.
 3. `payment_handover.sql` — counter-cash payment history.
 4. `staff_activity.sql` — per-user activity read receipts.
 5. `bill_corrections.sql` — bill correction records.
