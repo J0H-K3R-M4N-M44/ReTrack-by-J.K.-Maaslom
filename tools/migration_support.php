@@ -164,6 +164,10 @@ function migrationPending(PDO $pdo): array
     if (!migrationHasTable($pdo, 'mail_delivery_queue')) {
         $pending[] = 'mail_delivery_queue.sql';
     }
+    $mailTemplateType = migrationColumnType($pdo, 'mail_delivery_queue', 'template_key');
+    if ($mailTemplateType !== null && !str_contains($mailTemplateType, "'BRANCH_STAFF_MESSAGE'")) {
+        $pending[] = 'mail_delivery_queue_branch_staff_template.sql';
+    }
     if (migrationHasTable($pdo, 'customer_interaction_threads') &&
         !migrationHasColumn($pdo, 'customer_interaction_threads', 'request_category')) {
         $pending[] = 'customer_request_categories.sql';
@@ -203,7 +207,7 @@ function migrationPending(PDO $pdo): array
 function migrationPrintStatus(array $pending): void
 {
     foreach (
-        ['role_model_compatibility.sql', 'password_reset.sql', 'staff_workspace.sql', 'payment_handover.sql', 'staff_activity.sql', 'audit_events_append_only.sql', 'repair_qa.sql', 'bill_corrections.sql', 'stock_reservations.sql', 'stock_quarantine.sql', 'stock_approvals.sql', 'stock_transfer_losses.sql', 'stock_transfer_recoveries.sql', 'stock_transfer_evidence.sql', 'stock_transfer_loss_valuations.sql', 'part_acquisition_cost_records.sql', 'inventory_stocktaking.sql', 'repair_part_requests.sql', 'customer_interactions.sql', 'customer_request_categories.sql', 'customer_interaction_response_state.sql', 'customer_interaction_waiting_internal_state.sql', 'customer_interaction_message_visibility.sql', 'mail_delivery_queue.sql', 'cod_delivery.sql', 'branch_coordinates.sql', 'courier_locations.sql']
+        ['role_model_compatibility.sql', 'password_reset.sql', 'staff_workspace.sql', 'payment_handover.sql', 'staff_activity.sql', 'audit_events_append_only.sql', 'repair_qa.sql', 'bill_corrections.sql', 'stock_reservations.sql', 'stock_quarantine.sql', 'stock_approvals.sql', 'stock_transfer_losses.sql', 'stock_transfer_recoveries.sql', 'stock_transfer_evidence.sql', 'stock_transfer_loss_valuations.sql', 'part_acquisition_cost_records.sql', 'inventory_stocktaking.sql', 'repair_part_requests.sql', 'customer_interactions.sql', 'customer_request_categories.sql', 'customer_interaction_response_state.sql', 'customer_interaction_waiting_internal_state.sql', 'customer_interaction_message_visibility.sql', 'mail_delivery_queue.sql', 'mail_delivery_queue_branch_staff_template.sql', 'cod_delivery.sql', 'branch_coordinates.sql', 'courier_locations.sql']
         as $filename
     ) {
         echo (in_array($filename, $pending, true) ? '[pending] ' : '[ready]   ') . $filename . "\n";
