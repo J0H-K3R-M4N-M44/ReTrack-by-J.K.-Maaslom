@@ -16,8 +16,6 @@ try {
     route.request().url().startsWith(url) ? route.continue() : route.abort()
   );
   const page = await context.newPage();
-  const pageErrors = [];
-  page.on('pageerror', error => pageErrors.push(error.message));
   const landing = await page.goto(url + '/admin/forgot_password.php');
   const headers = landing.headers();
   assert.equal(headers['x-content-type-options'], 'nosniff', 'Session-backed routes disable MIME sniffing');
@@ -87,22 +85,7 @@ try {
 
   await page.goto(url + '/admin/reset_password.php#token=' + resetFixture.valid_token);
   await page.getByRole('heading', { name: 'Choose a new password' }).waitFor();
-  await page.waitForFunction(() => !window.location.hash.includes('token='), { timeout: 5000 }).catch(async () => {
-    const debug = await page.evaluate(() => ({
-      hash: window.location.hash,
-      tokenField: !!document.querySelector('#reset-token'),
-      hasForm: !!document.querySelector('#reset-token')?.form,
-      tokenValue: document.querySelector('#reset-token')?.value || '',
-      scriptLoaded: [...document.scripts].some(script => script.src.includes('password-reset.js')),
-      scriptType: document.querySelector('script[src*=password-reset]')?.type || '',
-      scriptResponse: null,
-    }));
-    debug.scriptResponse = await page.evaluate(async () => {
-      const response = await fetch('/js/password-reset.js');
-      return { status: response.status, contentType: response.headers.get('content-type'), body: (await response.text()).slice(0, 500) };
-    });
-    throw new Error('Recovery fragment handler did not run: ' + JSON.stringify({ debug, pageErrors }));
-  });
+  await page.waitForFunction(() => !window.location.hash.includes('token='));
   assert.equal(await page.locator('[name=token]').inputValue(), resetFixture.valid_token,
     'Valid fragment token must be transferred into the POST form before browser history is cleaned.');
   const validCsrf = await page.locator('[name=csrf_token]').inputValue();
