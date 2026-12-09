@@ -25,7 +25,7 @@ try {
     const deviceReceipt = card(suffix);
     await deviceReceipt.getByText('Demo Customer Signer', { exact: true }).waitFor();
     await deviceReceipt.getByText('TEST-ONLY-v1', { exact: true }).waitFor();
-    await deviceReceipt.getByText('Recorded', { exact: true }).waitFor();
+    await deviceReceipt.getByText(/Customer acknowledgement: Recorded/).waitFor();
     await deviceReceipt.getByText(/UTC$/).waitFor();
   }
   for (const link of [photo(card('-01')), photo(card('-02')), signed]) {
