@@ -118,10 +118,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (window.location.search || window.location.hash) {
                 window.history.replaceState(null, document.title, window.location.pathname);
             }
-            if (!/^[a-f0-9]{64}$/.test(tokenField.value)) {
+            if (tokenField.value === '') {
                 if (help) help.hidden = false;
                 form.addEventListener('submit', event => {
-                    if (!/^[a-f0-9]{64}$/.test(tokenField.value)) {
+                    if (tokenField.value === '') {
                         event.preventDefault();
                         if (help) help.hidden = false;
                     }
