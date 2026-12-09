@@ -18,6 +18,9 @@ The flaw register below records owner-reported issues and source-branch findings
 
 Draft PR #66 remains open and unmerged from `integrity-review-2026-12-04` to `main`; it is not the integration PR for this branch. Do not retarget or merge it as part of this reconciliation.
 
+**WP-0 progress (9 December 2026):** The source/destination file inventory is recorded in the companion register. The destination security workflow's pull-request target was corrected, and the integration branch was added to the relevant security, MVP, payment, staff-activity, demand-analytics and webroot workflow triggers. The detailed [WP-0 destination security review](WP0_DESTINATION_SECURITY_REVIEW.md) records source-vs-destination findings and current CI evidence. Application reconciliation remains unstarted; do not treat the source authorization implementation as adopted. The selected integration CI runs must finish and the remaining route/session/database review must close before WP-0 is complete.
+
+
 ## 1. Purpose and recovery objective
 
 RepairTrack is intended to make repair intake, repair operations, customer communication, tracking and management easier. The recent review indicates that users instead encounter too many choices, duplicated navigation, unclear handoffs, hard-to-discover features and inconsistent document handling. The codebase is also difficult to reason about confidently without tracing the full workflow.
