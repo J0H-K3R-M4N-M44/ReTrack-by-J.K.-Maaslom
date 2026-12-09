@@ -164,6 +164,7 @@ $phpContracts = [
     'tests/learning-center-contract.php',
     'tests/mail-security-contract.php',
     'tests/demo-seeder-contract.php',
+    'tests/database-preflight-contract.php',
 ];
 foreach ($phpContracts as $relative) {
     $path = $root . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative);
