@@ -39,6 +39,8 @@ on:
       - 'app/inventory/**'
       - 'database/migrations/stock_reservations.sql'
       - 'docs/requirements-traceability.md'
+  pull_request:
+    branches: [integrate-main-features]
   workflow_dispatch:
 
 permissions:
