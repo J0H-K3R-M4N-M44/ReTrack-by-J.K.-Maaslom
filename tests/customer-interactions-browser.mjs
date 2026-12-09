@@ -235,6 +235,15 @@ try {
     'I have checked the device and will update you after the diagnostic test.'
   );
   await technicianConversation.locator('select[name=response_state]').selectOption('IN_REVIEW');
+  const technicianFormState = await technicianConversation.locator('select[name=response_state]')
+    .evaluate(select => ({
+      value: select.value,
+      disabled: select.disabled,
+      submittedValue: new FormData(select.form).get('response_state'),
+    }));
+  console.log('Technician response-state form before submit:', JSON.stringify(technicianFormState));
+  assert.equal(technicianFormState.value, 'IN_REVIEW');
+  assert.equal(technicianFormState.submittedValue, 'IN_REVIEW');
   await Promise.all([
     technicianPage.waitForURL(/saved=1/),
     technicianConversation.getByRole('button', { name: 'Save message and workflow' }).click(),
