@@ -12,7 +12,7 @@
 
 This recovery plan is being adopted on `integrate-main-features`, whose baseline at adoption is `7da4e64861cd79b55ccdbb9c00afe4190f0fbd8c`. Its source material was prepared on `integrity-review-2026-12-04` (source head `ff192012b94cde0354f6ec1c87f5380e6151f755`). These branches have unrelated Git histories.
 
-A recursive tree comparison at adoption found 375 source files and 330 destination files: 85 paths exist only on the source, 47 only on the destination, 167 shared paths differ, and 68 shared paths are byte-identical. Therefore, this is a controlled reconciliation—not a normal fast-forward pull or wholesale branch replacement. The source's current exact-head required CI passed; the destination head had no push workflow run returned at the time of baseline inspection. Source CI does not verify the destination.
+A recursive tree comparison at adoption found 333 source files and 291 destination files: 98 paths exist only on the source, 56 only on the destination, 167 shared paths differ, and 68 shared paths are byte-identical. (The raw recursive Git tree responses contained 375 and 330 entries respectively, including directory entries; those are not file counts.) Therefore, this is a controlled reconciliation—not a normal fast-forward pull or wholesale branch replacement. The source's current exact-head required CI passed; the destination head had no push workflow run returned at the time of baseline inspection. Source CI does not verify the destination.
 
 The flaw register below records owner-reported issues and source-branch findings. Any `[SOURCE CONFIRMED]` item must be rechecked against `integrate-main-features` before it is treated as a confirmed destination defect. Preserve destination-only behavior and docs. Port source-only files only after dependency and purpose review. For shared files, compare behavior and tests before deciding whether to keep, merge or replace content.
 
@@ -359,7 +359,7 @@ Do not merge/deploy/migrate real data without separate approval.
 - The source branch's public landing page has a Track your repair entry point. Its public tracking requires private credentials; the handoff and usability need improvement, not weakened access control. Verify whether destination behavior is equivalent.
 - The source branch has a private intake evidence storage helper. File management usability and end-to-end lifecycle still need audit; verify the destination's storage implementation before porting or changing it.
 - Glance-Quote visibility has been reported as defective. Its exact rendering/permission/state cause remains unverified.
-- No application code changes for the recovery work packages are made by adopting this plan. The first destination change is documentation only. The 85 source-only paths, 47 destination-only paths and 167 differing shared paths require staged review; they are not approved for bulk replacement.
+- No application code changes for the recovery work packages are made by adopting this plan. The first destination change is documentation only. The 98 source-only paths, 56 destination-only paths and 167 differing shared paths require staged review; they are not approved for bulk replacement.
 - No local XAMPP/browser/human UAT verification is claimed by this document.
 
 ## 10. Change log
