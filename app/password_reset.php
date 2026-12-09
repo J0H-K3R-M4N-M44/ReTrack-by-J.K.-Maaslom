@@ -94,13 +94,15 @@ function requestAdminPasswordReset(string $email): void
         "A password reset was requested for your RepairTrack staff account.\n\n" .
         "Use this one-time link within 30 minutes:\n{$resetUrl}\n\n" .
         'If you did not request this, you can ignore this email.';
-    $htmlMessage =
-        '<div style="font-family:Georgia,serif;max-width:560px;margin:0 auto;padding:20px;background:#fffbeb;border:1px solid #b7791f;border-radius:8px;color:#1c0d02;">' .
-        '<h2 style="margin:0 0 12px;color:#451a03;">RepairTrack password reset</h2>' .
+    $htmlContent =
         '<p>A password reset was requested for your RepairTrack staff account.</p>' .
-        '<p><a href="' . h($resetUrl) . '" style="display:inline-block;padding:10px 16px;background:#a16207;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold;">Reset password</a></p>' .
-        '<p style="font-size:12px;color:#5b3215;word-break:break-all;">One-time link (expires in 30 minutes): ' . h($resetUrl) . '</p>' .
-        '</div>';
+        '<p><a href="' . h($resetUrl) . '" style="display:inline-block;padding:11px 16px;background:#285fce;color:#fff;text-decoration:none;border-radius:8px;font-weight:700;">Reset password</a></p>' .
+        '<p>If the button does not work, use the one-time link supplied in this email.</p>';
+    $htmlMessage = repairTrackEmailTemplate(
+        'Reset your RepairTrack password',
+        $htmlContent,
+        'This one-time link expires in 30 minutes. If you did not request this, you can ignore this email.',
+    );
 
     $providerAccepted = false;
     try {
