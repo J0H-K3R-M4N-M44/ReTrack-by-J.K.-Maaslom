@@ -43,7 +43,7 @@ Customer-visible messages and private repair notes remain separate. Customer-fac
 
 - Recovery emails are sent with the sensitive-content flag.
 - If SMTP/PHP mail does not accept the recovery email, the newly issued token is revoked. A local outbox archive is not treated as a usable delivery channel.
-- The reset page removes the token query string from the visible address/history after the page loads and sends `Referrer-Policy: no-referrer` and `Cache-Control: no-store`.
+- New recovery URLs carry the token in a URL fragment, which browsers do not send in HTTP requests or access-log query strings. The reset page extracts it into the POST form and removes it from browser history; legacy query-string links are cleaned after load. The page sends `Referrer-Policy: no-referrer` and `Cache-Control: no-store`.
 - Existing hashed-token storage, 30-minute expiry, single-use locking, active-account check, CSRF protection and password policy are retained.
 - Password changes continue to invalidate old sessions through the existing credential-version check; the user must sign in again.
 
