@@ -309,3 +309,39 @@ jobs:
           path: ${{ github.workspace }}/customer-interaction-*.png
           if-no-files-found: warn
           retention-days: 7
+
+  staff-governance-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      MYSQL_PWD: root
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, mbstring
+      - name: Prepare isolated staff governance database
+        run: |
+          set -euo pipefail
+          sudo systemctl start mysql
+          sed 's/^CREATE DATABASE IF NOT EXISTS repairtrack$/CREATE DATABASE IF NOT EXISTS repairtrack_test_staff_governance/;s/^USE repairtrack;$/USE repairtrack_test_staff_governance;/' database/schema.sql | mysql -h 127.0.0.1 -u root
+          sed 's/repairtrack_demo/repairtrack_test_staff_governance/g' tests/fixtures/demo/seed_demo.sql | mysql -h 127.0.0.1 -u root
+          cat > config/config.php <<'PHP'
+          <?php
+          return [
+              'host' => '127.0.0.1',
+              'database' => 'repairtrack_test_staff_governance',
+              'username' => 'root',
+              'migration_username' => 'root',
+              'migration_password' => getenv('MYSQL_PWD'),
+              'password' => getenv('MYSQL_PWD'),
+              'app_url' => 'http://127.0.0.1:8743',
+          ];
+          PHP
+          php -l app/auth.php
+          php -l app/staff/repository.php
+          php -l app/staff/branches.php
+          php -l admin/staff.php
+          php -l tests/staff-management.php
+          php tests/staff-management.php
