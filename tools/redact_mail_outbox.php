@@ -58,7 +58,7 @@ foreach ($files as $path) {
         fwrite(STDERR, "Could not write a redacted temporary record; stopping.\n");
         exit(1);
     }
-    if (DIRECTORY_SEPARATOR !== '\\\\') {
+    if (DIRECTORY_SEPARATOR !== '\\') {
         @chmod($temporary, 0600);
     }
     if (!@rename($temporary, $path)) {
