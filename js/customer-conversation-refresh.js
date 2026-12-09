@@ -23,7 +23,19 @@
     if (root.querySelector(':focus')) return true;
     return [...root.querySelectorAll('input, textarea, select')].some((field) => {
       if (field.type === 'checkbox' || field.type === 'radio') return field.checked !== field.defaultChecked;
-      if (field.tagName === 'SELECT') return [...field.options].some((option) => option.selected !== option.defaultSelected);
+      if (field.tagName === 'SELECT') {
+        if (field.multiple) {
+          const selected = [...field.selectedOptions].map((option) => option.value).sort().join('\\u0000');
+          const defaults = [...field.options].filter((option) => option.defaultSelected)
+            .map((option) => option.value).sort().join('\\u0000');
+          return selected !== defaults;
+        }
+        // A single-select implicitly defaults to its first option when no option
+        // carries a selected attribute; compare values rather than selected flags.
+        const defaultOption = [...field.options].find((option) => option.defaultSelected)
+          || field.options[0];
+        return field.value !== (defaultOption ? defaultOption.value : '');
+      }
       return field.value !== field.defaultValue;
     });
   }
