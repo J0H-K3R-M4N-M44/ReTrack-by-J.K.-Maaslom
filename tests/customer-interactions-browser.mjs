@@ -309,7 +309,7 @@ try {
     hasText: 'Thank you. I understand this is a request only.'
   });
   await unreadRow.waitFor();
-  assert((await unreadRow.innerText()).includes('New customer reply'),
+  assert((await unreadRow.innerText()).includes('Unread activity'),
     'The shared inbox should identify a new customer reply as unread.');
   await Promise.all([
     staffPage.waitForURL(/customer-interactions\.php\?id=.*read=1/),
@@ -321,7 +321,7 @@ try {
     hasText: 'Thank you. I understand this is a request only.'
   });
   await readRow.waitFor();
-  assert(!(await readRow.innerText()).includes('New customer reply'),
+  assert(!(await readRow.innerText()).includes('Unread activity'),
     'Marking a conversation read should clear the current staff member unread badge.');
   for (const width of [1440, 768, 390, 320]) {
     await staffPage.setViewportSize({ width, height: 900 });
