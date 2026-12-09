@@ -1,4 +1,4 @@
-/* Modular, accessible, offline-ready 35-route Interactive Coaching Tour (zero CDN dependencies) */
+/* Modular, accessible, offline-ready 36-route Interactive Coaching Tour (zero CDN dependencies) */
 (() => {
   const style = document.createElement('style');
   style.textContent = `
@@ -98,6 +98,9 @@
     ],
     'admin/quote.php': [
       { selector: 'main h1', title: 'Itemized quotation', text: 'Prepare itemized labor and parts estimates for customer review and approval.' },
+    ],
+    'admin/customer-inbox.php': [
+      { selector: 'main h1', title: 'Customer communication inbox', text: 'Search conversations within your authorized branch and assignment scope, then open the repair thread to reply.' },
     ],
     'admin/customer-interactions.php': [
       { selector: 'main h1', title: 'Customer conversations', text: 'Respond to customer messages and review upgrade, customization, or cancellation requests.' },
