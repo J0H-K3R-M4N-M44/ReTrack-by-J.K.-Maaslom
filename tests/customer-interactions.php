@@ -291,6 +291,7 @@ $lastMessage = $messages[count($messages) - 1] ?? [];
 checkInteraction(
     $conversation !== null &&
     ($lastMessage['sender_type'] ?? '') === 'STAFF' &&
+    ($lastMessage['sender_label'] ?? '') === 'Technician' &&
     ($lastMessage['message_body'] ?? '') ===
         'I have checked the device and will update you after the diagnostic test.',
     'Assigned technician could not reply to the customer conversation.',
