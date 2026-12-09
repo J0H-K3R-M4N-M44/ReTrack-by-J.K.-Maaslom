@@ -239,7 +239,7 @@ function customerInteractionCreate(
             if ($threadId > 0) {
                 $messageId = customerInteractionInsertMessage($pdo, $threadId, 'CUSTOMER', null, $message);
                 $pdo->prepare(
-                    'UPDATE customer_interaction_threads SET updated_at = UTC_TIMESTAMP() WHERE thread_id = ?',
+                    'UPDATE customer_interaction_threads SET response_state = 'NEW', updated_at = UTC_TIMESTAMP() WHERE thread_id = ?',
                 )->execute([$threadId]);
                 $pdo->commit();
                 customerInteractionNotifyAssignedTechnician($pdo, $ticket, $device, $threadId, $messageId);
@@ -354,7 +354,7 @@ function customerInteractionWithdraw(
         }
         $pdo->prepare(
             "UPDATE customer_interaction_threads
-             SET status = 'WITHDRAWN', updated_at = UTC_TIMESTAMP() WHERE thread_id = ?",
+             SET status = 'WITHDRAWN', response_state = 'RESOLVED', updated_at = UTC_TIMESTAMP() WHERE thread_id = ?",
         )->execute([$threadId]);
         customerInteractionInsertMessage(
             $pdo,
@@ -384,7 +384,7 @@ function customerInteractionWithdraw(
 function customerInteractionPortalData(PDO $pdo, int $deviceId): array
 {
     $query = $pdo->prepare(
-        'SELECT thread_id, thread_type, subject, request_category, status, created_at, updated_at
+        'SELECT thread_id, thread_type, subject, request_category, status, response_state, created_at, updated_at
          FROM customer_interaction_threads
          WHERE ticket_device_id = ? ORDER BY updated_at DESC, thread_id DESC',
     );
