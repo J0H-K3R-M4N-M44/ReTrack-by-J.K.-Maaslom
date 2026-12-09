@@ -59,6 +59,9 @@ on:
       - 'app/console/repository.php'
       - 'app/public/tracking.php'
       - 'app/customer/interactions.php'
+      - 'app/customer/inbox.php'
+      - 'admin/customer-inbox.php'
+      - 'views/console/customer-inbox.php'
       - 'admin/customer-interactions.php'
       - 'views/console/customer-interactions.php'
       - 'tests/customer-interactions.php'
@@ -346,6 +349,8 @@ jobs:
             -e "DROP TABLE customer_interaction_messages; DROP TABLE customer_interaction_threads;"
           php -l tools/migrate.php
           php -l app/customer/interactions.php
+          php -l app/customer/inbox.php
+          php -l admin/customer-inbox.php
           php -l admin/customer-interactions.php
           php -l views/console/customer-interactions.php
           php -l tests/customer-interactions.php
