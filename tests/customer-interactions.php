@@ -416,7 +416,7 @@ checkInteraction(mailQueueRetryDelaySeconds(1) === 60 &&
 // Exercise queue outcomes for simulated SMTP timeout, provider rejection,
 // bounded retry exhaustion, provider acceptance and abandoned-worker recovery.
 $workerEvents = [];
-foreach (['timeout', 'rejection', 'acceptance', 'stale', 'exhausted'] as $case) {
+foreach (['timeout', 'rejection', 'acceptance', 'stale', 'exhausted', 'retry_ceiling'] as $case) {
     $event = 'worker-regression-' . $case . '-' . bin2hex(random_bytes(5));
     queueRepairTrackEmail(
         $pdo, $event, 'TECHNICIAN_MESSAGE', (int) $queueTicket['assigned_technician_id'], null,
@@ -453,6 +453,15 @@ $acceptedResult = $acceptedState->fetch();
 checkInteraction($acceptedResult['status'] === 'SENT' && $acceptedResult['sent_at'] !== null,
     'Provider acceptance did not mark the queue item as sent.');
 
+$retryCeilingJob = $workerEvents['retry_ceiling'];
+$pdo->prepare("UPDATE mail_delivery_queue SET status='PROCESSING', attempt_count=6 WHERE job_id=?")->execute([$retryCeilingJob]);
+mailQueueFinish($pdo, $retryCeilingJob, false, 6, 'smtp_timeout');
+$retryCeilingState = $pdo->prepare('SELECT status, last_error_code FROM mail_delivery_queue WHERE job_id=?');
+$retryCeilingState->execute([$retryCeilingJob]);
+$retryCeilingResult = $retryCeilingState->fetch();
+checkInteraction($retryCeilingResult['status'] === 'FAILED' && $retryCeilingResult['last_error_code'] === 'smtp_timeout',
+    'A provider failure on the final allowed attempt was not exhausted.');
+
 $staleJob = $workerEvents['stale'];
 $pdo->prepare("UPDATE mail_delivery_queue SET status='PROCESSING', attempt_count=2, updated_at=UTC_TIMESTAMP() - INTERVAL 11 MINUTE WHERE job_id=?")->execute([$staleJob]);
 $staleRecovery = mailQueueRecoverStale($pdo, 6, 600);
@@ -472,7 +481,7 @@ $exhaustedResult = $exhaustedState->fetch();
 checkInteraction($exhaustedRecovery['exhausted'] >= 1 && $exhaustedResult['status'] === 'FAILED' &&
     $exhaustedResult['last_error_code'] === 'worker_attempts_exhausted',
     'A stale job already at its retry ceiling was not failed.');
-$pdo->prepare('DELETE FROM mail_delivery_queue WHERE job_id IN (?, ?, ?, ?, ?)')->execute(array_values($workerEvents));
+$pdo->prepare('DELETE FROM mail_delivery_queue WHERE job_id IN (?, ?, ?, ?, ?, ?)')->execute(array_values($workerEvents));
 
 // Unanswered customer messages remain prioritized even when an internal note follows them.
 $priorityThread = customerInteractionCreate(
