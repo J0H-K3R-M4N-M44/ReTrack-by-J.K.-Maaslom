@@ -229,6 +229,28 @@ checkInteraction(
     'Approving a cancellation request must not close the ticket or change billing.',
 );
 
+// Each staff account has an independent read cursor. A new customer reply is unread
+// until that particular staff member opens the thread through the inbox.
+customerInteractionReply(
+    $pdo, $code, $pin, $deviceId, $first,
+    'I have another question about the expected completion date.',
+);
+$managerUnread = customerInteractionInbox($pdo, $manager, ['q' => 'expected completion date']);
+checkInteraction($managerUnread['total'] === 1 && (int) $managerUnread['rows'][0]['is_unread'] === 1,
+    'New customer reply was not marked unread for the Branch Manager.');
+customerInteractionMarkRead($pdo, $manager, $deviceId, $first);
+$managerRead = customerInteractionInbox($pdo, $manager, ['q' => 'expected completion date']);
+checkInteraction((int) $managerRead['rows'][0]['is_unread'] === 0,
+    'Opening a conversation did not clear the manager unread indicator.');
+$techStillUnread = customerInteractionInbox($pdo, $tech, ['q' => 'expected completion date']);
+checkInteraction((int) $techStillUnread['rows'][0]['is_unread'] === 1,
+    'One staff member marking a conversation read incorrectly cleared another staff member unread state.');
+customerInteractionMarkRead($pdo, $tech, $deviceId, $first);
+rejectInteraction(
+    fn() => customerInteractionMarkRead($pdo, $staff['accounts']['VIEWER'], $deviceId, $first),
+    'Viewer role was allowed to mark customer conversations read.',
+);
+
 // The unified inbox uses the same branch/assignment scope as the device console.
 $managerInbox = customerInteractionInbox($pdo, $manager, ['q' => 'Could you explain']);
 $managerInboxIds = array_map(static fn(array $row): int => (int) $row['thread_id'], $managerInbox['rows']);
