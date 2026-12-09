@@ -160,3 +160,25 @@ Source proposes:
 - `migration_username/password` and `setup_username/password` in local configuration.
 
 Do not change this until the complete call graph and every CI-generated `config/config.php` fixture are reconciled. In particular, several existing CI jobs create root-backed test configuration differently; a migration password omitted from one fixture would cause an unexpected failure under strict credential separation. The next database slice must update config examples, setup/migration/seed tools, docs, tests and workflow fixtures together. No credentials or grants have been changed.
+
+
+## 9. Database credential separation — implemented, full CI rerun pending
+
+The destination now separates connection roles:
+
+- `getPDO()` remains the runtime application connection and uses only `username/password`.
+- `getMigrationPDO()` requires explicit `migration_username/password`; no silent runtime fallback is allowed.
+- `getSetupPDO()` requires explicit `setup_username/password` and connects before the application database exists.
+- `tools/migrate.php` now uses the migration account.
+- `tools/setup_db.php` now uses the setup account.
+- `config/config.example.php` now defaults the runtime account name to `repairtrack_app` and documents the separate CLI credentials.
+- `docs/migration-runner.md` documents account purpose, setup requirements and example grants.
+- All CI-generated database config fixtures in the integration workflows now explicitly define migration credentials. The payment workflow's migration step also explicitly receives its isolated `MYSQL_PWD` environment.
+
+A static `tests/db-connection-contract.php` now verifies the three connection helpers, fail-closed credential requirements, CLI tool routing, config example fields, and migration credentials in every CI workflow that generates `config/config.php`.
+
+### CI correction history
+
+The first CI attempts after changing the migration runner exposed missing migrator credentials in existing generated fixtures. These were configuration/test-fixture failures, not database data loss. The affected workflow fixtures were updated and the payment step now receives its environment variable. The subsequent full reruns are still in progress at the time of this record; do not mark the database transition fully verified until those runs pass.
+
+No real MySQL user, grant, local config, database or schema was changed. Operators must update their own ignored `config/config.php` with the three account settings before using the new setup/migration commands. The example runtime account name is `repairtrack_app`; the actual local account and password must be provisioned by the database administrator.
