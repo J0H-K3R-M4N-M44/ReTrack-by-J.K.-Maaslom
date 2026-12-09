@@ -77,7 +77,8 @@ migrationAssert(
     $code === 0 && str_contains($output, 'Upgrade verified'),
     'Upgrade failed: ' . $output,
 );
-migrationAssert(migrationPending($pdo) === [], 'Upgrade still pending');
+$remainingMigrations = migrationPending($pdo);
+migrationAssert($remainingMigrations === [], 'Upgrade still pending: ' . implode(', ', $remainingMigrations));
 $roleType = (string) $pdo->query("SELECT COLUMN_TYPE FROM information_schema.COLUMNS
     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'role'")->fetchColumn();
 foreach (['SUPER_ADMIN', 'BRANCH_MANAGER', 'FRONT_DESK'] as $canonicalRole) {
