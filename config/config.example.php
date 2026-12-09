@@ -26,6 +26,16 @@ return [
     // Use a real sender address accepted by your configured PHP mail server.
     'mail_from' => 'no-reply@example.com',
 
+    // SMTP is the preferred transport. Leave host/port blank for local outbox-only mode.
+    'mail_host' => '',
+    'mail_port' => '',
+    'mail_username' => '',
+    'mail_password' => '',
+    'mail_encryption' => 'tls', // tls, ssl or none
+    // PHP mail() is disabled unless explicitly enabled and no SMTP settings are supplied.
+    'mail_allow_php_mail' => false,
+
+
     // Google Maps JavaScript API key. Restrict it to your website referrers in Google Cloud.
     // Enable Maps JavaScript API and configure billing; leave blank to use navigation links only.
     'google_maps_api_key' => '',
