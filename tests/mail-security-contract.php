@@ -94,7 +94,7 @@ mailSecurityCheck(
     is_string($outboxSource) && str_contains($outboxSource, 'Sensitive notification content is withheld') &&
     str_contains($outboxSource, 'new repairtrack reply') &&
     is_string($queueWorkerSource) && str_contains($queueWorkerSource, "\$payload['text'],\n                true,"),
-    'Outbox must suppress both new and legacy password-reset message bodies.',
+    'Outbox must suppress password-reset and conversation-notification message bodies.',
 );
 mailSecurityCheck(
     is_string($redactionTool) && str_contains($redactionTool, 'if (!$apply)') &&
