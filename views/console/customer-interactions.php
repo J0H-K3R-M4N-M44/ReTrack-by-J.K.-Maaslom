@@ -28,6 +28,7 @@ require __DIR__ . '/../workspace/navigation.php';
         <a class="secondary-btn" href="device.php?id=<?= $id ?>" data-rt-modal-close>Back to device</a>
     </header>
     <?php if ($saved): ?><p class="staff-notice" role="status">Your reply and status update were saved.</p><?php endif; ?>
+    <?php if ($markedRead): ?><p class="staff-notice" role="status">Conversation marked as read for your account.</p><?php endif; ?>
     <?php if ($error): ?><p class="field-error" role="alert"><?= h($error) ?></p><?php endif; ?>
     <section class="dashboard-card">
         <h2>Handling guidance</h2>
