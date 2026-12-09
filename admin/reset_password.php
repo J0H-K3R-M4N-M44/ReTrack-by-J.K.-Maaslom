@@ -100,35 +100,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
         </div>
     </main>
-    <script>
-        (() => {
-            const tokenField = document.getElementById('reset-token');
-            const form = tokenField?.form;
-            const help = document.getElementById('reset-token-help');
-            if (!tokenField || !form) return;
-
-            // New links carry the credential in the URL fragment. Fragments are
-            // not sent in HTTP requests or access-log query strings.
-            const fragmentToken = new URLSearchParams(window.location.hash.slice(1)).get('token') || '';
-            if (/^[a-f0-9]{64}$/.test(fragmentToken)) tokenField.value = fragmentToken;
-
-            // Also clean legacy query-string links after copying their token into
-            // the hidden POST field. Never retain the credential in browser history.
-            if (window.location.search || window.location.hash) {
-                window.history.replaceState(null, document.title, window.location.pathname);
-            }
-            if (tokenField.value === '') {
-                if (help) help.hidden = false;
-                form.addEventListener('submit', event => {
-                    if (tokenField.value === '') {
-                        event.preventDefault();
-                        if (help) help.hidden = false;
-                    }
-                });
-            }
-        })();
-    </script>
-    <script src="../js/trans.js"></script>
+    <script src="../js/password-reset.js"></script>    <script src="../js/trans.js"></script>
     <script src="../js/rt-tour.js" defer></script>
 </body>
 </html>
