@@ -66,7 +66,7 @@ The route inventory also contains `api/all_courier_locations.php`, `api/get_loca
 
 ## Evidence status and next actions
 
-- The static route inventory currently expects 33 admin PHP files, 5 API PHP files, and 3 root PHP entry points. It identifies 24 state-changing admin routes, 2 mutating API routes, and the public tracking POST route.
+- The static route inventory currently expects 34 admin PHP files, 5 API PHP files, and 3 root PHP entry points. It identifies 25 state-changing admin routes, 2 mutating API routes, and the public tracking POST route.
 - The static POST-form check establishes token presence in rendered forms or recognized helpers; it does not prove every handler rejects invalid CSRF before side effects.
 - The role-policy unit test establishes the declared role/capability table and branch helper behavior; it does not prove route or service adoption.
 - CI on PR head `24f10263a8ce683254a4d4371a0405130b92c1a8` currently has two successful push-triggered workflows visible: required integrity CI and MVP dashboard usability regression. The PHP shop workflow result listed in the PR description belongs to an earlier checkpoint until an exact-head run is confirmed.
