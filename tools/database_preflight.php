@@ -49,14 +49,13 @@ try {
     $add('Local database host', $localHost, $localHost ? 'Configured host is local.' : 'Configured host is not a recognized local host; no remote connection attempted.');
 
     $runtimeDatabase = trim((string) ($config['database'] ?? ''));
-    $protected = ['repairtrack', 'repairtrack_test_xampp'];
-    $safeRuntimeTarget = $runtimeDatabase !== '' && !in_array($runtimeDatabase, $protected, true);
+    $safeRuntimeTarget = $runtimeDatabase !== '' && $runtimeDatabase !== 'repairtrack_demo';
     $add(
         'Configured runtime database',
         $safeRuntimeTarget,
         $runtimeDatabase === '' ? 'No runtime database is configured.' :
-            ($safeRuntimeTarget ? 'Configured database name: ' . $runtimeDatabase :
-                'Configured database is a protected operational/XAMPP database: ' . $runtimeDatabase . '.'),
+            ($safeRuntimeTarget ? 'Configured database name: ' . $runtimeDatabase . '. It is not used by this read-only preflight.' :
+                'Runtime configuration points at repairtrack_demo; separate runtime and demo targets are required.'),
     );
 
     if (!$localHost) {
