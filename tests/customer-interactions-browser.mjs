@@ -90,6 +90,7 @@ try {
   const liveReplyForm = publicConversation.locator('.public-thread-reply');
   await liveReplyForm.locator('textarea[name=message]').fill(liveReply);
   await liveReplyForm.getByRole('button', { name: 'Send reply' }).click();
+  await customerPage.getByText(liveReply, { exact: true }).waitFor();
   // The refresh loop pauses while its tab is hidden; bring the staff inbox back
   // to the foreground to exercise its visibilitychange-triggered refresh.
   await staffPage.bringToFront();
