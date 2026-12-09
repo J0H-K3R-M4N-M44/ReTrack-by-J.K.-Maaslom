@@ -79,7 +79,10 @@ function mailQueueIsTerminalError(string $errorCode): bool
 function mailTransportFailureCode(Throwable $error): string
 {
     $message = strtolower($error->getMessage());
-    return str_contains($message, 'timeout') || str_contains($message, 'timed out')
+    // PHPMailer reports SMTP stream read timeouts as "timed-out" (hyphenated).
+    return str_contains($message, 'timeout')
+        || str_contains($message, 'timed out')
+        || str_contains($message, 'timed-out')
         ? 'smtp_timeout'
         : 'provider_rejected';
 }
