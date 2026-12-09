@@ -483,10 +483,23 @@ try {
     };
   }, { csrf: portalCsrf, deviceId: fixture.device_id, message });
 
-  // Five customer writes per tracking token are allowed in the 15-minute window.
-  const fifthWrite = await postPortalWrite('Fifth customer message within the test window.');
-  assert.equal(fifthWrite.status, 200, 'Fifth customer write should still be allowed');
-  assert.equal(fifthWrite.redirected, true, 'Fifth customer write should complete the normal post/redirect/get flow');
+  // Exercise the full allowance: five successful writes, then a sixth denied
+  // within the same authenticated session and tracking-token window.
+  for (let writeNumber = 1; writeNumber <= 5; writeNumber++) {
+    const allowedWrite = await postPortalWrite(
+      'Customer rate-limit allowance write ' + writeNumber + '.'
+    );
+    assert.equal(
+      allowedWrite.status,
+      200,
+      'Customer write ' + writeNumber + ' should still be allowed'
+    );
+    assert.equal(
+      allowedWrite.redirected,
+      true,
+      'Customer write ' + writeNumber + ' should complete the normal post/redirect/get flow'
+    );
+  }
   const sixthWrite = await postPortalWrite('Sixth customer write should be throttled.');
   assert.equal(sixthWrite.status, 429, 'Sixth customer write must be throttled; got ' + JSON.stringify({ status: sixthWrite.status, redirected: sixthWrite.redirected, retryAfter: sixthWrite.retryAfter, body: sixthWrite.body.slice(0, 300) }));
   assert.equal(sixthWrite.retryAfter, '900');
