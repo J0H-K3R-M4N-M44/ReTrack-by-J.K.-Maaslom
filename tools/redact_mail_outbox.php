@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 // CLI-only, non-destructive cleanup for legacy outbox records that may contain
-// password-reset URLs created before sensitive-message redaction was added.
+// password-reset URLs and customer conversation notifications created before sensitive-message redaction was added.
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit();
@@ -49,7 +49,7 @@ foreach ($files as $path) {
     }
     $record['content_redacted'] = true;
     $record['html_body'] = null;
-    $record['text_body'] = '[Sensitive account-security content withheld]';
+    $record['text_body'] = '[Sensitive notification content withheld]';
     $record['redacted_at_utc'] = gmdate('Y-m-d H:i:s');
     $json = json_encode($record, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     $temporary = $path . '.redact-' . bin2hex(random_bytes(4)) . '.tmp';
