@@ -68,7 +68,9 @@ $currentSection = 'mail-outbox';
                         To: <strong><?= h((string) ($msg['to_email'] ?? '')) ?></strong>
                         · UTC: <?= h((string) ($msg['created_at_utc'] ?? '')) ?>
                     </p>
-                    <?php $sensitiveMail = !empty($msg['content_redacted']) || preg_match('/password\\s+reset/i', (string) ($msg['subject'] ?? '')) === 1; ?>
+                    <?php $sensitiveMail = !empty($msg['content_redacted']) ||
+                        preg_match('/password\\s+reset/i', (string) ($msg['subject'] ?? '')) === 1 ||
+                        preg_match('/reset_password\\.php[^\\s]*token=|token=[a-f0-9]{64}/i', (string) ($msg['text_body'] ?? '')) === 1; ?>
                     <?php if ($sensitiveMail): ?>
                         <p class="muted">Sensitive account-security content is withheld. Recovery links are never displayed in the outbox.</p>
                     <?php else: ?>
