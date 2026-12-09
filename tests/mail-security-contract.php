@@ -15,6 +15,41 @@ function mailSecurityCheck(bool $condition, string $message): void
     }
 }
 
+$outboxOnlyTransport = repairTrackMailTransportStatus([
+    'mail_from' => 'no-reply@example.test',
+]);
+mailSecurityCheck(
+    $outboxOnlyTransport['mode'] === 'outbox' && !$outboxOnlyTransport['ready'],
+    'Missing SMTP must be reported as outbox-only, not as delivered.',
+);
+$invalidSmtpTransport = repairTrackMailTransportStatus([
+    'mail_from' => 'no-reply@example.test',
+    'mail_host' => 'smtp.example.test',
+    'mail_port' => 0,
+    'mail_username' => 'test-user',
+    'mail_password' => 'test-secret',
+    'mail_encryption' => 'tls',
+    'mail_allow_php_mail' => true,
+]);
+mailSecurityCheck(
+    $invalidSmtpTransport['mode'] === 'smtp' && !$invalidSmtpTransport['ready'] &&
+    in_array('SMTP port must be an integer between 1 and 65535.', $invalidSmtpTransport['issues'], true) &&
+    !$invalidSmtpTransport['php_mail_enabled'],
+    'Invalid SMTP configuration must not silently fall back to PHP mail.',
+);
+mailSecurityCheck(
+    !str_contains(json_encode($invalidSmtpTransport, JSON_THROW_ON_ERROR), 'test-secret'),
+    'Transport diagnostics must never expose SMTP credentials.',
+);
+$phpMailTransport = repairTrackMailTransportStatus([
+    'mail_from' => 'no-reply@example.test',
+    'mail_allow_php_mail' => true,
+]);
+mailSecurityCheck(
+    $phpMailTransport['mode'] === 'php_mail' && $phpMailTransport['ready'],
+    'PHP mail must only be selected when explicitly enabled and valid.',
+);
+
 $template = repairTrackEmailTemplate('<script>alert(1)</script>', '<p>Safe message</p>', '<script>footer</script>');
 mailSecurityCheck(str_contains($template, '&lt;script&gt;alert(1)&lt;/script&gt;'),
     'Email template headline must be HTML escaped.');
