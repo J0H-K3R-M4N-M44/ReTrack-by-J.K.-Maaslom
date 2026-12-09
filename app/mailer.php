@@ -190,7 +190,7 @@ function notifyCustomerRepairEmail(
              JOIN customers c ON c.customer_id = t.customer_id
              JOIN branches b ON b.branch_id = COALESCE(t.accountable_branch_id, t.intake_branch_id)
              JOIN customer_contacts cc ON cc.customer_id = c.customer_id AND cc.contact_type = 'EMAIL'
-             WHERE t.ticket_id = ?
+             WHERE t.ticket_id = ? AND cc.verified_at IS NOT NULL
              ORDER BY cc.preferred_for_notifications DESC, cc.is_primary DESC, cc.contact_id ASC
              LIMIT 1",
         );
