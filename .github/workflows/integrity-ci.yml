@@ -142,6 +142,7 @@ jobs:
               'migration_username' => 'root',
               'migration_password' => getenv('MYSQL_PWD'),
               'mail_from' => 'repairtrack@example.test',
+              'app_url' => 'http://127.0.0.1:8742',
               'intake_storage_path' => getenv('RUNNER_TEMP') . '/security-intake',
               'inventory_evidence_path' => getenv('RUNNER_TEMP') . '/security-stock',
               'intake_hmac_key' => str_repeat('ab', 32),
