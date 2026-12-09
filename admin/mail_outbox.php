@@ -25,6 +25,24 @@ if (is_dir($outboxDir)) {
     }
 }
 
+$queueSummary = [];
+$queueJobs = [];
+$queueUnavailable = false;
+try {
+    $pdo = getPDO();
+    $queueSummary = $pdo->query(
+        'SELECT status, COUNT(*) AS total FROM mail_delivery_queue GROUP BY status ORDER BY status',
+    )->fetchAll();
+    $queueJobs = $pdo->query(
+        'SELECT job_id, template_key, status, attempt_count, next_attempt_at,
+                last_error_code, created_at, sent_at
+         FROM mail_delivery_queue ORDER BY created_at DESC, job_id DESC LIMIT 20',
+    )->fetchAll();
+} catch (Throwable $error) {
+    $queueUnavailable = true;
+    error_log('RepairTrack mail queue overview failed: ' . get_class($error));
+}
+
 $workspaceUser = $user;
 $currentSection = 'mail-outbox';
 ?>
@@ -52,6 +70,41 @@ $currentSection = 'mail-outbox';
         </div>
         <a class="secondary-btn" href="dashboard.php">Back to dashboard</a>
     </header>
+
+    <section class="dashboard-card rt-card">
+        <h2>Notification delivery queue</h2>
+        <p class="muted">This view contains delivery metadata only. Recipient addresses, message bodies and recovery credentials are not stored in the queue.</p>
+        <?php if ($queueUnavailable): ?>
+            <p class="muted">Queue data is unavailable. Confirm that database migrations have been applied.</p>
+        <?php else: ?>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;margin:12px 0;">
+                <?php foreach ($queueSummary as $statusRow): ?>
+                    <span class="workspace-status"><?= h((string) $statusRow['status']) ?> · <?= h((string) $statusRow['total']) ?></span>
+                <?php endforeach; ?>
+                <?php if (!$queueSummary): ?><span class="muted">No notification jobs are queued.</span><?php endif; ?>
+            </div>
+            <?php if ($queueJobs): ?>
+                <div class="workspace-table-wrap">
+                    <table class="workspace-table">
+                        <thead><tr><th>Job</th><th>Template</th><th>Status</th><th>Attempts</th><th>Next attempt</th><th>Last error</th></tr></thead>
+                        <tbody>
+                        <?php foreach ($queueJobs as $job): ?>
+                            <tr>
+                                <td><?= h((string) $job['job_id']) ?></td>
+                                <td><?= h((string) $job['template_key']) ?></td>
+                                <td><?= h((string) $job['status']) ?></td>
+                                <td><?= h((string) $job['attempt_count']) ?></td>
+                                <td><?= h((string) $job['next_attempt_at']) ?></td>
+                                <td><?= h((string) ($job['last_error_code'] ?? '—')) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+            <p class="muted">Process due jobs with <code>php tools/process_mail_queue.php --limit=25</code>. Requeue terminal failures with <code>php tools/process_mail_queue.php --retry-failed --limit=25</code>.</p>
+        <?php endif; ?>
+    </section>
 
     <section class="dashboard-card rt-card">
         <?php if (!$messages): ?>
