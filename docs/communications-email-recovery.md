@@ -4,7 +4,7 @@
 
 This work extends the existing per-device customer conversation model. It does not create a second messaging system, change repair status when a message is sent, or turn customer request approval into an automatic cancellation, bill reversal or refund.
 
-Customer-visible messages and private repair notes remain separate. Customer-facing interaction queries explicitly select the conversation message table; they do not read internal repair notes. The customer portal continues to authenticate with the private tracking code and PIN.
+Customer-visible messages and private staff notes are stored in the same conversation history with an explicit `visibility` value (`CUSTOMER` or `INTERNAL`). Customer-facing queries always filter to `CUSTOMER`; authorized staff views can see both. Internal notes never enter customer email notifications. The customer portal continues to authenticate with the private tracking code and PIN.
 
 ## Implemented in the current development increment
 
@@ -17,8 +17,9 @@ Customer-visible messages and private repair notes remain separate. Customer-fac
 - Access uses the existing `consoleScope()` contract. Branch staff are limited to active assigned branches; technicians are additionally limited to devices assigned to them.
 - Viewer and read-only roles do not receive conversation inbox access.
 - A guided tour entry and workspace navigation item are included.
-- Conversation response state is separate from request-decision status: NEW, IN_REVIEW, WAITING_CUSTOMER and RESOLVED. Customer replies reopen the response state; only a Branch Manager can manually reopen a resolved conversation. The staff inbox filters by response state, and customer tracking shows a plain-language state.
-- Staff transitions and customer-triggered reopening are recorded in audit events with before/after state values. Existing rows are backfilled by `customer_interaction_response_state.sql`.
+- Conversation response state is separate from request-decision status: NEW, IN_REVIEW, WAITING_CUSTOMER, WAITING_INTERNAL and RESOLVED. Customer replies reopen the response state; only a Branch Manager can manually reopen a resolved conversation. The staff inbox filters by response state, and customer tracking shows a plain-language state.
+- Staff can post either a customer-visible reply or a clearly labelled internal coordination note. Internal notes move the response state to WAITING_INTERNAL, are visible only to authorized staff, and create unread activity for other authorized staff.
+- Staff transitions and customer-triggered reopening are recorded in audit events with before/after state values. Additive migrations are `customer_interaction_response_state.sql`, `customer_interaction_waiting_internal_state.sql` and `customer_interaction_message_visibility.sql`.
 
 ### Per-user unread state
 
@@ -36,9 +37,9 @@ Customer-visible messages and private repair notes remain separate. Customer-fac
 - The outbox's `ok` value now means provider acceptance, not merely that a local archive file was written.
 - The result distinguishes provider acceptance, local archive persistence and whether manual retry is required.
 - A shared branded transactional-email shell is now used for queued customer/technician notifications and password recovery; headline/footer text is escaped and content bodies remain authored HTML.
-- Customer replies are queued for the customer's preferred verified email address. New customer messages are queued for the currently assigned active technician. Both are enqueued after the message transaction commits.
+- Customer-visible staff replies are queued for a verified customer email explicitly marked `preferred_for_notifications`; if no such address exists, the worker marks the job as a non-retryable recipient/configuration failure instead of silently using a non-preferred address. Emails include the current conversation response state. New customer messages are queued for the currently assigned active technician and the branch's active Front Desk and Branch Manager accounts. Notifications are enqueued after the message transaction commits.
 - The durable `mail_delivery_queue` stores only event keys, template names and foreign-key identifiers; it does not duplicate email addresses, message bodies or recovery tokens.
-- The Super Admin outbox shows metadata-only queue status and offers a CSRF-protected, audited requeue action for individual FAILED jobs. Requeueing does not send immediately; the CLI worker processes it.
+- The Super Admin outbox shows metadata-only queue status and offers a CSRF-protected, audited requeue action for individual FAILED jobs. Requeueing does not send immediately; the CLI worker processes it. The requeue POST is included in the route mutation inventory.
 - `tools/process_mail_queue.php` is a CLI-only worker with a single-worker database lock, stale-worker recovery, event deduplication, six bounded attempts and retry delays of 1m, 5m, 15m, 1h and 4h. It supports `--dry-run` and `--retry-failed`.
 - Mail transport diagnostics are available in the Super Admin outbox. SMTP requires `mail_host`, `mail_port`, a valid `mail_from`, a supported `mail_encryption` (`tls`, `ssl` or `none`) and Composer-installed PHPMailer. Credentials must be set only in the private local configuration.
 - PHP `mail()` fallback is disabled by default. It can be enabled explicitly with `mail_allow_php_mail => true` only when no SMTP configuration is supplied. A configured but failing SMTP transport never falls back to PHP mail, avoiding accidental duplicate sends.
@@ -107,15 +108,12 @@ This operation preserves the JSON records and their delivery metadata but replac
 - `tests/learning-center-contract.php` checks tour coverage for the new route.
 - The MVP stabilization workflow lints and runs the mail security contract and includes the inbox/migration files in its trigger filters.
 
-## Not yet complete
+## Remaining verification and operational work
 
-The current increment is not the full approved communications project. Remaining work includes:
+The main communication, internal-note privacy, staff notification routing, email transport diagnostics and password-reset flows are implemented. Remaining work is verification rather than a new parallel messaging design:
 
-1. Expand staff notification routing to Front Desk and Branch Manager.
-2. Extend queued customer notifications to important thread transitions and connect notification preferences to the queue.
-3. Add SMTP/TLS configuration validation and richer operator diagnostics.
-4. Add end-to-end queue-worker tests for provider acceptance, timeouts, retries, terminal failure and stale-worker recovery. Actual SMTP delivery still requires a configured test provider.
-5. Complete password-recovery tests for rate limits, expiry, replay, concurrent use, delivery failure and session invalidation.
-6. Complete integrated regression and final evidence/handover.
+1. Add isolated worker tests for provider acceptance, timeout, retry exhaustion and stale-worker recovery. The current CI exercises queue idempotency/backoff and the CLI dry-run; it does not claim a live SMTP acceptance test.
+2. Extend password-recovery regression to cover concurrent token consumption, provider delivery failure and explicit confirmation that an already-authenticated session is rejected after the password changes. The credential-version check already enforces session invalidation at the authentication boundary.
+3. Complete integrated regression and final evidence/handover. Actual SMTP delivery still requires a configured test provider.
 
 SMTP acceptance is not proof of inbox delivery. No real SMTP delivery or local XAMPP browser test is claimed by this documentation.
