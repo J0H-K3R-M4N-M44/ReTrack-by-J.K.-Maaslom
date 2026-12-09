@@ -1,9 +1,14 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../app/auth.php';
+require_once __DIR__ . '/../app/authorization/policy.php';
 require_once __DIR__ . '/../app/staff/repository.php';
 startAppSession();
-$admin = requireAdmin();
+$admin = requireAccount();
+if (!rtRoleHasCapability((string) $admin['role'], 'platform.staff.oversee') &&
+    !rtRoleHasCapability((string) $admin['role'], 'branch.staff.manage')) {
+    unavailablePage('You do not have permission to manage staff accounts.', 403);
+}
 $adminId = (int) $admin['user_id'];
 header('Cache-Control: no-store, private');
 header('Referrer-Policy: no-referrer');
@@ -12,15 +17,25 @@ $review = false;
 $values = staffReadValues([]);
 $editingId = 0;
 $action = '';
+$branches = [];
+$allowedRoles = [];
+$canOverseePlatform = rtRoleHasCapability((string) $admin['role'], 'platform.staff.oversee');
+$staffBackUrl = $canOverseePlatform
+    ? 'dashboard.php'
+    : 'staff_home.php';
 try {
     $pdo = getPDO();
-    $branches = intakeBranches($pdo, $adminId);
+    $branches = staffBranches($pdo, $adminId);
+    $allowedRoles = staffAllowedRoles($pdo, $adminId);
     foreach ($_SESSION['staff_forms'] ?? [] as $key => $state) {
         if ($state['expires'] < time()) {
             unset($_SESSION['staff_forms'][$key]);
         }
     }
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        if ($canOverseePlatform) {
+            unavailablePage('Super Admin staff oversight is read-only. Branch Managers create and administer ordinary staff.', 403);
+        }
         if (!csrfIsValid(requestText($_POST, 'csrf_token'))) {
             unavailablePage('The form expired. Reload Staff and try again.', 403);
         }
@@ -94,7 +109,7 @@ try {
             $values = [
                 'full_name' => $user['full_name'],
                 'email' => $user['email'],
-                'role' => $user['role'],
+                'role' => rtCanonicalRole((string) $user['role']) ?? '',
                 'branches' => array_map('intval', array_column($user['assignments'], 'branch_id')),
                 'default_branch' => '',
             ];
