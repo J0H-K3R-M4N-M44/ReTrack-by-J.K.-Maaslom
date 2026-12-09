@@ -1189,6 +1189,34 @@ CREATE TABLE IF NOT EXISTS customer_interaction_reads (
     REFERENCES customer_interaction_messages(message_id)
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS mail_delivery_queue (
+  job_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  event_key VARCHAR(190) NOT NULL,
+  template_key ENUM('CUSTOMER_REPLY','TECHNICIAN_MESSAGE') NOT NULL,
+  recipient_user_id BIGINT UNSIGNED NULL,
+  customer_id BIGINT UNSIGNED NULL,
+  ticket_id BIGINT UNSIGNED NOT NULL,
+  thread_id BIGINT UNSIGNED NOT NULL,
+  message_id BIGINT UNSIGNED NOT NULL,
+  status ENUM('QUEUED','PROCESSING','SENT','FAILED') NOT NULL DEFAULT 'QUEUED',
+  attempt_count TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  next_attempt_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  last_error_code VARCHAR(80) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  sent_at DATETIME NULL,
+  PRIMARY KEY (job_id),
+  UNIQUE KEY uq_mail_delivery_event (event_key),
+  KEY idx_mail_delivery_due (status, next_attempt_at, job_id),
+  KEY idx_mail_delivery_recipient (recipient_user_id, status),
+  KEY idx_mail_delivery_customer (customer_id, status),
+  CONSTRAINT fk_mail_delivery_user FOREIGN KEY (recipient_user_id) REFERENCES users(user_id),
+  CONSTRAINT fk_mail_delivery_customer FOREIGN KEY (customer_id) REFERENCES customers(customer_id),
+  CONSTRAINT fk_mail_delivery_ticket FOREIGN KEY (ticket_id) REFERENCES repair_tickets(ticket_id),
+  CONSTRAINT fk_mail_delivery_thread FOREIGN KEY (thread_id) REFERENCES customer_interaction_threads(thread_id),
+  CONSTRAINT fk_mail_delivery_message FOREIGN KEY (message_id) REFERENCES customer_interaction_messages(message_id)
+) ENGINE=InnoDB;
+
 -- Customer delivery and COD collection. Addresses and contact details are staff-only snapshots.
 CREATE TABLE IF NOT EXISTS delivery_runs (
   delivery_run_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
