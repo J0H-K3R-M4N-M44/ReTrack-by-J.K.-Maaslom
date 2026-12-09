@@ -11,6 +11,7 @@ $token = is_string($_POST['token'] ?? ($_GET['token'] ?? null))
     ? (string) ($_POST['token'] ?? $_GET['token'])
     : '';
 $tokenIsValid = preg_match('/^[a-f0-9]{64}$/', $token) === 1;
+$initialGet = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET';
 $message = '';
 $success = false;
 
@@ -35,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ? 'Your password has been updated. You can now sign in.'
                 : 'This reset link is invalid or has expired. Request a new one.';
         } catch (Throwable $exception) {
-            error_log('RepairTrack password reset completion failed: ' . $exception->getMessage());
+            error_log('RepairTrack password reset completion failed: ' . get_class($exception));
             $message = 'We could not update the password right now. Please try again later.';
         }
     }
@@ -74,10 +75,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         </div>
                     <?php endif; ?>
 
-                    <?php if (!$success): ?>
+                    <?php if (!$success && ($initialGet || $tokenIsValid)): ?>
                         <form action="reset_password.php" method="POST" autocomplete="on">
                             <input type="hidden" name="csrf_token" value="<?php echo h($csrf); ?>">
-                            <input type="hidden" name="token" value="<?php echo h($token); ?>">
+                            <input type="hidden" id="reset-token" name="token" value="<?php echo h($token); ?>">
+                            <p id="reset-token-help" class="reset-copy" hidden>Open this page from your password-reset email to load its one-time link.</p>
+                            <noscript><p class="reset-copy">Enable JavaScript to load the one-time token securely from this email link.</p></noscript>
 
                             <label class="field-label" for="password">New password</label>
                             <div class="input-wrap">
@@ -99,10 +102,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
     </main>
     <script>
-        // Keep the one-time credential out of the visible address bar and later history entries.
-        if (window.location.search.includes('token=')) {
-            window.history.replaceState(null, document.title, window.location.pathname);
-        }
+        (() => {
+            const tokenField = document.getElementById('reset-token');
+            const form = tokenField?.form;
+            const help = document.getElementById('reset-token-help');
+            if (!tokenField || !form) return;
+
+            // New links carry the credential in the URL fragment. Fragments are
+            // not sent in HTTP requests or access-log query strings.
+            const fragmentToken = new URLSearchParams(window.location.hash.slice(1)).get('token') || '';
+            if (/^[a-f0-9]{64}$/.test(fragmentToken)) tokenField.value = fragmentToken;
+
+            // Also clean legacy query-string links after copying their token into
+            // the hidden POST field. Never retain the credential in browser history.
+            if (window.location.search || window.location.hash) {
+                window.history.replaceState(null, document.title, window.location.pathname);
+            }
+            if (!/^[a-f0-9]{64}$/.test(tokenField.value)) {
+                if (help) help.hidden = false;
+                form.addEventListener('submit', event => {
+                    if (!/^[a-f0-9]{64}$/.test(tokenField.value)) {
+                        event.preventDefault();
+                        if (help) help.hidden = false;
+                    }
+                });
+            }
+        })();
     </script>
     <script src="../js/trans.js"></script>
     <script src="../js/rt-tour.js" defer></script>
