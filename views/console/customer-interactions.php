@@ -63,7 +63,12 @@ require __DIR__ . '/../workspace/navigation.php';
                     <li class="console-event">
                         <strong><?= h(match ($message['sender_type']) {
                             'CUSTOMER' => 'Customer',
-                            'STAFF' => 'Staff reply',
+                            'STAFF' => match (rtCanonicalRole((string) ($message['sender_role'] ?? ''))) {
+                                RT_ROLE_TECHNICIAN => 'Technician reply',
+                                RT_ROLE_FRONT_DESK => 'Front Desk reply',
+                                RT_ROLE_BRANCH_MANAGER => 'Branch Manager reply',
+                                default => 'Staff reply',
+                            },
                             default => 'System update',
                         }) ?></strong>
                         <time><?= h($messageTime->format('M j, Y · g:i a')) ?> PH time</time>
