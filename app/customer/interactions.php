@@ -440,3 +440,55 @@ function customerInteractionStaffSave(
         throw $error;
     }
 }
+
+
+/** Persist the latest visible message read by one authorized staff member. */
+function customerInteractionMarkRead(PDO $pdo, array $user, int $deviceId, int $threadId): void
+{
+    if (!rtRoleHasCapability((string) ($user['role'] ?? ''), 'repair.queue.manage') &&
+        !rtRoleHasCapability((string) ($user['role'] ?? ''), 'repair.assigned.view')) {
+        throw new DomainException('Your role cannot mark customer conversations as read.');
+    }
+    if (!function_exists('consoleDevice')) {
+        throw new RuntimeException('Staff device scope is unavailable.');
+    }
+
+    $pdo->beginTransaction();
+    try {
+        $account = $pdo->prepare('SELECT user_id, role, is_active FROM users WHERE user_id = ? FOR UPDATE');
+        $account->execute([(int) $user['user_id']]);
+        $freshUser = $account->fetch();
+        if (!$freshUser || !(int) $freshUser['is_active'] ||
+            (!rtRoleHasCapability((string) $freshUser['role'], 'repair.queue.manage') &&
+             !rtRoleHasCapability((string) $freshUser['role'], 'repair.assigned.view'))) {
+            throw new DomainException('Your staff account cannot access customer conversations.');
+        }
+
+        consoleDevice($pdo, $freshUser, $deviceId, true);
+        $latest = $pdo->prepare(
+            'SELECT MAX(m.message_id)
+             FROM customer_interaction_threads th
+             JOIN customer_interaction_messages m ON m.thread_id = th.thread_id
+             WHERE th.thread_id = ? AND th.ticket_device_id = ?',
+        );
+        $latest->execute([$threadId, $deviceId]);
+        $messageId = $latest->fetchColumn();
+        if ($messageId === false || $messageId === null) {
+            throw new DomainException('Conversation unavailable or outside your assigned work.');
+        }
+
+        $pdo->prepare(
+            'INSERT INTO customer_interaction_reads (thread_id, user_id, last_read_message_id, last_read_at)
+             VALUES (?, ?, ?, UTC_TIMESTAMP())
+             ON DUPLICATE KEY UPDATE
+                last_read_message_id = GREATEST(COALESCE(last_read_message_id, 0), VALUES(last_read_message_id)),
+                last_read_at = UTC_TIMESTAMP()',
+        )->execute([$threadId, (int) $freshUser['user_id'], (int) $messageId]);
+        $pdo->commit();
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $error;
+    }
+}
