@@ -86,7 +86,9 @@ try {
   const liveReplyForm = publicConversation.locator('.public-thread-reply');
   await liveReplyForm.locator('textarea[name=message]').fill(liveReply);
   await liveReplyForm.getByRole('button', { name: 'Send reply' }).click();
-  await inboxConversation.getByText(liveReply, { exact: true }).waitFor({ timeout: 25000 });
+  const refreshedInboxConversation = staffPage.locator('.workspace-table tbody tr').filter({ hasText: liveReply });
+  await refreshedInboxConversation.waitFor({ timeout: 25000 });
+  await refreshedInboxConversation.getByText(liveReply, { exact: true }).waitFor();
   assert(await staffPage.locator('[data-live-refresh="inbox"]').count() === 1,
     'Staff inbox live refresh root is missing.');
 
