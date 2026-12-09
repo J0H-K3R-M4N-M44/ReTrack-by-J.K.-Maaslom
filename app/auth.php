@@ -6,8 +6,17 @@ require_once __DIR__ . '/web.php';
 require_once __DIR__ . '/login_throttle.php';
 
 // Start the staff session and expire it after 30 minutes without activity.
-function startAppSession(): void
+function startAppSession(bool $allowSameOriginFrame = false): void
 {
+    // Apply safe defaults to every session-backed application response.
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: ' . ($allowSameOriginFrame ? 'SAMEORIGIN' : 'DENY'));
+    if ($allowSameOriginFrame) {
+        header("Content-Security-Policy: frame-ancestors 'self'");
+    }
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Cache-Control: no-store, private');
+
     if (session_status() === PHP_SESSION_ACTIVE) {
         return;
     }
@@ -16,7 +25,8 @@ function startAppSession(): void
     ini_set('session.use_only_cookies', '1');
     session_name('repairtrack_admin');
 
-    $isHttps = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+    $isHttps = getenv('REPAIRTRACK_FORCE_SECURE_COOKIES') === '1' ||
+        (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
 
     session_set_cookie_params([
         'lifetime' => 0,
