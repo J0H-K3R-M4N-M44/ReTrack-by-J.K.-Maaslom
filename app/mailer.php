@@ -219,7 +219,7 @@ function sendRepairTrackMail(
             try {
                 require_once __DIR__ . '/../vendor/autoload.php';
                 if (class_exists('PHPMailer\\PHPMailer\\PHPMailer')) {
-                    $mail = new \\PHPMailer\\PHPMailer\\PHPMailer(true);
+                    $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
                     $mail->isSMTP();
                     $mail->Host = trim((string) $cfg['mail_host']);
                     $mail->Port = (int) $cfg['mail_port'];
@@ -232,9 +232,9 @@ function sendRepairTrackMail(
                     }
                     $encryption = strtolower(trim((string) ($cfg['mail_encryption'] ?? 'tls')));
                     if ($encryption === 'tls') {
-                        $mail->SMTPSecure = \\PHPMailer\\PHPMailer\\PHPMailer::ENCRYPTION_STARTTLS;
+                        $mail->SMTPSecure = \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
                     } elseif ($encryption === 'ssl') {
-                        $mail->SMTPSecure = \\PHPMailer\\PHPMailer\\PHPMailer::ENCRYPTION_SMTPS;
+                        $mail->SMTPSecure = \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_SMTPS;
                     } else {
                         $mail->SMTPSecure = '';
                         $mail->SMTPAutoTLS = false;
