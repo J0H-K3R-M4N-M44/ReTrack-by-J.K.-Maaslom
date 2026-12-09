@@ -72,9 +72,11 @@ try {
         migrationRunFile($pdo, __DIR__ . '/../database/migrations/' . $filename);
         echo "done\n";
     }
-    if (migrationPending($pdo)) {
+    $remaining = migrationPending($pdo);
+    if ($remaining) {
         throw new RuntimeException(
-            'Some expected schema changes are still missing. Check database permissions and the migration files.',
+            'Some expected schema changes are still missing: ' . implode(', ', $remaining) .
+            '. Check database permissions and the migration files.',
         );
     }
     echo "\nUpgrade verified. Existing accounts and repair records were preserved.\n";
