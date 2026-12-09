@@ -104,5 +104,5 @@ assert(source('admin/intake_evidence.php').includes('user_branch_assignments') &
 assert(source('admin/stock_evidence.php').includes('stockEvidenceRead'),
   'Stock evidence must be loaded through its scoped evidence service.');
 
-console.log('PASS: route inventory matches 32 admin, 5 API and 3 public PHP entry points; ' +
+console.log('PASS: route inventory matches 33 admin, 5 API and 3 public PHP entry points; ' +
   mutationRoutes.length + ' state-changing admin routes, both mutating APIs and the public tracking POST route are inventoried.');
