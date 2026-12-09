@@ -104,9 +104,9 @@ require __DIR__ . '/../workspace/navigation.php';
                     <?php $selectedResponseState = in_array($thread['response_state'], ['NEW', 'IN_REVIEW'], true)
                         ? 'WAITING_CUSTOMER' : $thread['response_state']; ?>
                     <?php $responseStateOptions = match ($thread['response_state']) {
-                        'NEW' => ['NEW', 'IN_REVIEW', 'WAITING_CUSTOMER', 'RESOLVED'],
-                        'IN_REVIEW' => ['IN_REVIEW', 'WAITING_CUSTOMER', 'RESOLVED'],
-                        'WAITING_CUSTOMER' => ['WAITING_CUSTOMER', 'IN_REVIEW', 'RESOLVED'],
+                        'NEW' => ['NEW', 'IN_REVIEW', 'WAITING_CUSTOMER', 'WAITING_INTERNAL', 'RESOLVED'],
+                        'IN_REVIEW' => ['IN_REVIEW', 'WAITING_CUSTOMER', 'WAITING_INTERNAL', 'RESOLVED'],
+                        'WAITING_CUSTOMER' => ['WAITING_CUSTOMER', 'IN_REVIEW', 'WAITING_INTERNAL', 'RESOLVED'],
                         'RESOLVED' => ['RESOLVED', 'IN_REVIEW'],
                         default => ['NEW'],
                     }; ?>
