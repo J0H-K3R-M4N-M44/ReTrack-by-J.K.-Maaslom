@@ -65,6 +65,7 @@ This operation preserves the JSON records and their delivery metadata but replac
 ## Verification added
 
 - `tests/customer-interactions.php` now covers branch/assignment-scoped inbox results, viewer denial, independent per-user read cursors and mark-read authorization.
+- `tests/customer-interactions-browser.mjs` now exercises the shared inbox, unread customer-reply badge, CSRF-protected mark-read POST, badge clearing and inbox overflow at 1440/768/390/320px.
 - `tests/migrations.php` simulates a missing read-state table and verifies the additive migration restores it.
 - `tests/mail-security-contract.php` writes a synthetic sensitive email to the outbox, verifies that its token and bodies are absent, checks provider-acceptance semantics and verifies the legacy-redaction contract.
 - `tests/route-security-inventory.mjs` includes the new read-only inbox route.
