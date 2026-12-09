@@ -77,6 +77,12 @@ mailSecurityCheck(mailQueueIsTerminalError('technician_assignment_no_longer_vali
     'A stale technician assignment must fail without repeated retries.');
 mailSecurityCheck(!mailQueueIsTerminalError('provider_failed'),
     'Transient provider failures must remain eligible for bounded retry.');
+mailSecurityCheck(mailTransportFailureCode(new RuntimeException('SMTP connection timed out')) === 'smtp_timeout',
+    'SMTP timeout exceptions must be classified distinctly for retry diagnostics.');
+mailSecurityCheck(mailTransportFailureCode(new RuntimeException('SMTP server rejected the message')) === 'provider_rejected',
+    'SMTP provider rejection must be classified distinctly for retry diagnostics.');
+mailSecurityCheck(!mailQueueIsTerminalError('smtp_timeout') && !mailQueueIsTerminalError('provider_rejected'),
+    'SMTP timeout and provider rejection must remain retryable until the attempt ceiling.');
 
 mailSecurityCheck(
     $phpMailTransport['mode'] === 'php_mail' && $phpMailTransport['ready'],
