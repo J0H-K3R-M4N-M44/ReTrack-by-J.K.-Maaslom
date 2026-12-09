@@ -10,9 +10,10 @@ require_once __DIR__ . '/../app/mailer.php';
 $queueWorker = file_get_contents(__DIR__ . '/../tools/process_mail_queue.php');
 mailSecurityCheck(is_string($queueWorker) &&
     str_contains($queueWorker, "m.visibility = 'CUSTOMER'") &&
-    str_contains($queueWorker, "cc.preferred_for_notifications = 1") &&
+    str_contains($queueWorker, "cc.verified_at IS NOT NULL") &&
+    str_contains($queueWorker, "ORDER BY cc.preferred_for_notifications DESC, cc.is_primary DESC") &&
     str_contains($queueWorker, "th.response_state"),
-    'Customer reply delivery must use only public messages, a preferred verified contact and current response state.');
+    'Customer reply delivery must use only public messages and a verified contact, preferring configured contacts when present.');
 mailSecurityCheck(str_contains($queueWorker, "'WAITING_INTERNAL' => 'The service team is coordinating your repair'"),
     'Customer email status labels must safely represent internal coordination without exposing internal note content.');
 
@@ -68,6 +69,15 @@ $phpMailTransport = repairTrackMailTransportStatus([
     'mail_from' => 'no-reply@example.test',
     'mail_allow_php_mail' => true,
 ]);
+mailSecurityCheck(mailQueueIsTerminalError('no_preferred_verified_customer_email'),
+    'Missing preferred/verified customer email must fail without pointless retries.');
+mailSecurityCheck(mailQueueIsTerminalError('branch_staff_assignment_no_longer_valid'),
+    'A stale branch staff assignment must fail without repeated retries.');
+mailSecurityCheck(mailQueueIsTerminalError('technician_assignment_no_longer_valid'),
+    'A stale technician assignment must fail without repeated retries.');
+mailSecurityCheck(!mailQueueIsTerminalError('provider_failed'),
+    'Transient provider failures must remain eligible for bounded retry.');
+
 mailSecurityCheck(
     $phpMailTransport['mode'] === 'php_mail' && $phpMailTransport['ready'],
     'PHP mail must only be selected when explicitly enabled and valid.',
