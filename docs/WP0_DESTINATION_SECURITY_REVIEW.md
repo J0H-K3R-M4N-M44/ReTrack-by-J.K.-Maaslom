@@ -25,13 +25,13 @@ The staff-activity, demand-analytics and webroot workflows previously did not in
 | Workflow | Run | Result | Tested workflow-change commit |
 |---|---:|---|---|
 | Integration security guardrails | [48258467419](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/48258467419) | PASS | `4957bbecbd9ac3de59cb9e39699bef2999b64982` |
-| Staff activity isolation | [48258948582](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/48258948582) | Pending at report creation | `0e875bce5af6603d0681425f5101ffd38c63328c` |
+| Staff activity isolation | [48258948582](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/48258948582) | PASS (2/2 jobs) | `0e875bce5af6603d0681425f5101ffd38c63328c` |
 | Demand analytics browser acceptance | [48258955826](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/48258955826) | PASS | `d6964543b650439e0c4d1fdae7db84e070914a6a` |
 | MVP dashboard usability regression | [48258964512](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/48258964512) | PASS | `c8244bfec1ce7b115d181332b9656be63613011c` |
 | PHP shop workflow checks | [48258971019](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/48258971019) | PASS | `80d2c2fd95a9eb2161e0f4d0b6ffa8155265c8d4` |
 | Release webroot guardrail | [48258976201](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/48258976201) | PASS | `c901c0c1d1c8e913bdf4fcf08435cfc512c4653c` |
 
-These workflow edits did not change application source, schema, migrations, seed data or configuration. The workflow runs were created on successive commits; do not describe all of them as running on one identical exact SHA. The staff-activity run must finish before its result is marked green.
+These workflow edits did not change application source, schema, migrations, seed data or configuration. The workflow runs were created on successive commits; do not describe all of them as running on one identical exact SHA. All six workflows have now completed successfully on their respective workflow-change commits. The staff-activity run completed both jobs, including intake/ticket issuance, staff authorization, repair QA and customer-interaction browser checks.
 
 ## 2. Destination baseline observations
 
