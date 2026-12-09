@@ -413,6 +413,67 @@ checkInteraction(mailQueueRetryDelaySeconds(1) === 60 &&
     mailQueueRetryDelaySeconds(5) === 14400,
     'Mail queue retry backoff schedule is incorrect.');
 
+// Exercise queue outcomes for simulated SMTP timeout, provider rejection,
+// bounded retry exhaustion, provider acceptance and abandoned-worker recovery.
+$workerEvents = [];
+foreach (['timeout', 'rejection', 'acceptance', 'stale', 'exhausted'] as $case) {
+    $event = 'worker-regression-' . $case . '-' . bin2hex(random_bytes(5));
+    queueRepairTrackEmail(
+        $pdo, $event, 'TECHNICIAN_MESSAGE', (int) $queueTicket['assigned_technician_id'], null,
+        (int) $queueTicket['ticket_id'], $first, $customerMessageId,
+    );
+    $lookup = $pdo->prepare('SELECT job_id FROM mail_delivery_queue WHERE event_key = ?');
+    $lookup->execute([$event]);
+    $workerEvents[$case] = (int) $lookup->fetchColumn();
+}
+$timeoutJob = $workerEvents['timeout'];
+$pdo->prepare("UPDATE mail_delivery_queue SET status='PROCESSING', attempt_count=1 WHERE job_id=?")->execute([$timeoutJob]);
+mailQueueFinish($pdo, $timeoutJob, false, 1, 'smtp_timeout');
+$timeoutState = $pdo->prepare('SELECT status, last_error_code, next_attempt_at > UTC_TIMESTAMP() AS delayed FROM mail_delivery_queue WHERE job_id=?');
+$timeoutState->execute([$timeoutJob]);
+$timeoutResult = $timeoutState->fetch();
+checkInteraction($timeoutResult['status'] === 'QUEUED' && $timeoutResult['last_error_code'] === 'smtp_timeout' &&
+    (int) $timeoutResult['delayed'] === 1, 'A simulated SMTP timeout was not deferred with backoff.');
+
+$rejectionJob = $workerEvents['rejection'];
+$pdo->prepare("UPDATE mail_delivery_queue SET status='PROCESSING', attempt_count=2 WHERE job_id=?")->execute([$rejectionJob]);
+mailQueueFinish($pdo, $rejectionJob, false, 2, 'provider_rejected');
+$rejectionState = $pdo->prepare('SELECT status, last_error_code FROM mail_delivery_queue WHERE job_id=?');
+$rejectionState->execute([$rejectionJob]);
+$rejectionResult = $rejectionState->fetch();
+checkInteraction($rejectionResult['status'] === 'QUEUED' && $rejectionResult['last_error_code'] === 'provider_rejected',
+    'A simulated SMTP provider rejection was not deferred for retry.');
+
+$acceptanceJob = $workerEvents['acceptance'];
+$pdo->prepare("UPDATE mail_delivery_queue SET status='PROCESSING', attempt_count=1 WHERE job_id=?")->execute([$acceptanceJob]);
+mailQueueFinish($pdo, $acceptanceJob, true, 1);
+$acceptedState = $pdo->prepare('SELECT status, sent_at FROM mail_delivery_queue WHERE job_id=?');
+$acceptedState->execute([$acceptanceJob]);
+$acceptedResult = $acceptedState->fetch();
+checkInteraction($acceptedResult['status'] === 'SENT' && $acceptedResult['sent_at'] !== null,
+    'Provider acceptance did not mark the queue item as sent.');
+
+$staleJob = $workerEvents['stale'];
+$pdo->prepare("UPDATE mail_delivery_queue SET status='PROCESSING', attempt_count=2, updated_at=UTC_TIMESTAMP() - INTERVAL 11 MINUTE WHERE job_id=?")->execute([$staleJob]);
+$staleRecovery = mailQueueRecoverStale($pdo, 6, 600);
+$staleState = $pdo->prepare('SELECT status, last_error_code FROM mail_delivery_queue WHERE job_id=?');
+$staleState->execute([$staleJob]);
+$staleResult = $staleState->fetch();
+checkInteraction($staleRecovery['recovered'] >= 1 && $staleResult['status'] === 'QUEUED' &&
+    $staleResult['last_error_code'] === 'stale_worker_recovery',
+    'An abandoned in-progress job was not safely returned to the queue.');
+
+$exhaustedJob = $workerEvents['exhausted'];
+$pdo->prepare("UPDATE mail_delivery_queue SET status='PROCESSING', attempt_count=6, updated_at=UTC_TIMESTAMP() - INTERVAL 11 MINUTE WHERE job_id=?")->execute([$exhaustedJob]);
+$exhaustedRecovery = mailQueueRecoverStale($pdo, 6, 600);
+$exhaustedState = $pdo->prepare('SELECT status, last_error_code FROM mail_delivery_queue WHERE job_id=?');
+$exhaustedState->execute([$exhaustedJob]);
+$exhaustedResult = $exhaustedState->fetch();
+checkInteraction($exhaustedRecovery['exhausted'] >= 1 && $exhaustedResult['status'] === 'FAILED' &&
+    $exhaustedResult['last_error_code'] === 'worker_attempts_exhausted',
+    'A stale job already at its retry ceiling was not failed.');
+$pdo->prepare('DELETE FROM mail_delivery_queue WHERE job_id IN (?, ?, ?, ?, ?)')->execute(array_values($workerEvents));
+
 // Unanswered customer messages remain prioritized even when an internal note follows them.
 $priorityThread = customerInteractionCreate(
     $pdo, $code, $pin, $deviceId, 'CONVERSATION', 'Priority inbox follow-up',
