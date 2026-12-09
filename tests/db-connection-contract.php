@@ -31,6 +31,7 @@ $assert(str_contains($db, "Configure setup_username and setup_password"), 'Missi
 $assert(str_contains($db, '$usernameOverride ??'), 'Connection helper does not support dedicated credentials.');
 $assert(str_contains($migrate, '$pdo = getMigrationPDO();'), 'Migration runner still uses the runtime account.');
 $assert(str_contains($setup, '$pdo = getSetupPDO();'), 'Setup runner still uses the runtime account.');
+$assert(str_contains($config, "'username' => 'repairtrack_app'"), 'Config example must default to the restricted runtime account.');
 foreach (['migration_username', 'migration_password', 'setup_username', 'setup_password'] as $key) {
     $assert(str_contains($config, "'$key' =>"), 'Config example is missing ' . $key . '.');
 }
