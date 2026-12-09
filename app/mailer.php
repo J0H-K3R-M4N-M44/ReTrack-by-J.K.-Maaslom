@@ -8,6 +8,18 @@ require_once __DIR__ . '/web.php';
  * Submit email through PHPMailer/SMTP or PHP mail() and retain a local outbox
  * record for diagnostics. Local archival is not considered provider acceptance.
  */
+/** Shared branded HTML shell for RepairTrack transactional email templates. */
+function repairTrackEmailTemplate(string $headline, string $contentHtml, string $footer = ''): string
+{
+    return '<!doctype html><html lang="en"><body style="margin:0;padding:24px;background:#f1f5f9;color:#17243a;font-family:Arial,Helvetica,sans-serif;">'
+        . '<main style="max-width:600px;margin:0 auto;padding:28px;background:#ffffff;border:1px solid #dbe5f2;border-radius:14px;">'
+        . '<p style="margin:0 0 8px;color:#285fce;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;">RepairTrack</p>'
+        . '<h1 style="margin:0 0 18px;font-size:22px;line-height:1.3;color:#17243a;">' . h($headline) . '</h1>'
+        . '<div style="font-size:15px;line-height:1.65;color:#334155;">' . $contentHtml . '</div>'
+        . ($footer !== '' ? '<p style="margin:22px 0 0;padding-top:14px;border-top:1px solid #e2e8f0;font-size:12px;line-height:1.5;color:#64748b;">' . h($footer) . '</p>' : '')
+        . '</main></body></html>';
+}
+
 function sendRepairTrackMail(
     string $toEmail,
     string $toName,
