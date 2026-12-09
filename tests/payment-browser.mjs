@@ -195,8 +195,13 @@ async function checkRole(role, destination) {
     } else {
       nav = page.locator('.rt-side');
     }
-    const cashLink = nav.locator('a[href$="view=cash"]');
-    assert.equal(await cashLink.count(), ['manager', 'cashier', 'intake_agent'].includes(role) ? 1 : 0);
+    const cashLink = nav.getByRole('link', { name: 'Cash desk', exact: true });
+    assert.equal(
+      await cashLink.count(),
+      ['manager', 'cashier', 'intake_agent'].includes(role) ? 1 : 0,
+      role + ' cash-desk navigation mismatch at ' + width + 'px; nav=' +
+        (await nav.innerText()).replace(/\\s+/g, ' ').slice(0, 500),
+    );
     await nav.getByRole('link', { name: destination, exact: true }).click();
     await page.locator('#work-list').waitFor();
     await checkWidth(page);
