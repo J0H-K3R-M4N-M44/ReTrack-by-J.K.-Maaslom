@@ -18,6 +18,7 @@ $schema = file_get_contents($root . '/database/schema.sql');
 $migration = file_get_contents($root . '/database/migrations/role_model_compatibility.sql');
 $support = file_get_contents($root . '/tools/migration_support.php');
 $migrationTest = file_get_contents($root . '/tests/migrations.php');
+$workspaceMigration = file_get_contents($root . '/database/migrations/staff_workspace.sql');
 
 foreach ([
     'ADMIN', 'MANAGER', 'INTAKE_AGENT', 'CASHIER', 'TECHNICIAN', 'COURIER', 'VIEWER',
@@ -30,6 +31,13 @@ foreach ([
     roleMigrationAssert(
         str_contains((string) $migration, "'" . $role . "'"),
         'Compatibility migration is missing role value: ' . $role,
+    );
+}
+
+foreach (['SUPER_ADMIN', 'BRANCH_MANAGER', 'FRONT_DESK'] as $canonicalRole) {
+    roleMigrationAssert(
+        str_contains((string) $workspaceMigration, "'" . $canonicalRole . "'"),
+        'Staff workspace migration must preserve canonical role value: ' . $canonicalRole,
     );
 }
 
