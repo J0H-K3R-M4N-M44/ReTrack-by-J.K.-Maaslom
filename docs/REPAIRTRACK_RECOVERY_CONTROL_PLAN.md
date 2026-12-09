@@ -356,6 +356,4 @@ Do not merge/deploy/migrate real data without separate approval.
 | Date | Change |
 |---|---|
 | 2026-12-10 | Source trace for INT-01/02/10: current intake uses one customer-record selector plus a search input; there is no existing-active-device selection path. `customer_devices` and `ticket_devices.customer_device_id` exist in schema, but intake creation does not link them and draft edits clear the link. Do not implement the requested three-path UI as a cosmetic change; first specify device identity, active-repair matching, historical multi-device compatibility and downstream consumers. |
-| Date | Change |
-|---|---|
 | 2026-12-09 | Initial consolidated flaw register, invariants, recovery protocol, work packages and session handoff created from the project owner's review and source inspection on the working branch. |
