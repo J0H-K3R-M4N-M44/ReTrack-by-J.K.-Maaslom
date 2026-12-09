@@ -81,6 +81,13 @@ try {
   assert((await inboxConversation.innerText()).includes('NEW'),
     'The shared inbox should display the new conversation response state.');
 
+  // Clear the NEW-only filter before the customer replies: a reply may advance
+  // the response state, but the conversation must remain visible in the inbox.
+  await staffPage.locator('select[name=response_state]').selectOption('');
+  await staffPage.getByRole('button', { name: 'Apply filters' }).click();
+  await staffPage.waitForURL(url => !url.searchParams.has('response_state')
+    || url.searchParams.get('response_state') === '');
+
   // Live refresh intentionally pauses while focus remains inside a form.
   // Blur the submitted filter control to model a staff member returning to the inbox.
   await staffPage.evaluate(() => document.activeElement?.blur());
