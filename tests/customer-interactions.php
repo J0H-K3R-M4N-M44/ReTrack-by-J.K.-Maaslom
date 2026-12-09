@@ -385,6 +385,7 @@ customerInteractionNotifyAssignedTechnician(
     $customerMessageId,
 );
 customerInteractionNotifyBranchStaff($pdo, $queueTicket, $first, $customerMessageId);
+customerInteractionNotifyBranchStaff($pdo, $queueTicket, $first, $customerMessageId);
 customerInteractionQueueCustomerReply($pdo, (int) $queueTicket['ticket_id'], $upgrade, $staffMessageId);
 putenv('REPAIRTRACK_DISABLE_NOTIFICATIONS=1');
 checkInteraction(!queueRepairTrackEmail(
