@@ -32,7 +32,7 @@ require __DIR__ . '/../workspace/navigation.php';
     <?php if ($error): ?><p class="field-error" role="alert"><?= h($error) ?></p><?php endif; ?>
     <section class="dashboard-card">
         <h2>Handling guidance</h2>
-        <p>Messages are visible to the customer holding the private tracking code. Keep replies professional and do not include passwords, private diagnostics, payment credentials or another customer's information.</p>
+        <p>Customer-visible replies appear in private tracking and may be emailed to the customer's preferred verified email address. Use internal staff notes for repair coordination that the customer does not need to see. Never include passwords, payment credentials or another customer's information in either channel.</p>
         <p>Approving a cancellation request records the service team's decision only. It does not cancel the repair ticket, reverse a bill or issue a refund. Complete those separate workflows where applicable.</p>
     </section>
     <?php if (!$data['threads']): ?>
