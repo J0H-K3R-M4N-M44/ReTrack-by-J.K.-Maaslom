@@ -441,6 +441,18 @@
   min-width: 0;
 }
 .public-thread header p { margin: 5px 0; overflow-wrap: anywhere; }
+.public-thread-state {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 4px;
+  padding: 4px 9px;
+  border: 1px solid rgba(96, 165, 250, .35);
+  border-radius: 999px;
+  background: rgba(37, 99, 235, .16);
+  color: #bfdbfe;
+  font-size: .78rem;
+  font-weight: 700;
+}
 .public-thread-messages {
   display: grid;
   gap: 12px;
