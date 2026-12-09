@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/reservations.php';
+require_once __DIR__ . '/../authorization/policy.php';
 
 // Work in integer thousandths so a shelf count never depends on float arithmetic.
 function stockUnits(string $raw): int
@@ -25,19 +26,56 @@ function stockSigned(int $units): string
     return ($units < 0 ? '-' : '') . stockNumber(abs($units));
 }
 
-// The role and active branch assignment are checked again inside each write transaction.
+// Inventory scope is deliberately narrower than platform administration:
+// a Branch Manager must have exactly one active branch assignment.
+function stockActorBranch(PDO $pdo, int $actorId, string $capability, bool $lock = false): int
+{
+    $staff = stockRun(
+        $pdo,
+        'SELECT role,is_active FROM users WHERE user_id=?' . ($lock ? ' FOR UPDATE' : ''),
+        [$actorId],
+    )->fetch();
+    if (!$staff || !(int) $staff['is_active'] ||
+        !rtRoleHasCapability((string) $staff['role'], $capability)) {
+        throw new DomainException('An active branch manager with the required inventory capability is required.');
+    }
+    $branches = stockRun(
+        $pdo,
+        'SELECT a.branch_id FROM user_branch_assignments a
+         JOIN branches b ON b.branch_id=a.branch_id
+         WHERE a.user_id=? AND b.is_active=1 ORDER BY a.branch_id' . ($lock ? ' FOR UPDATE' : ''),
+        [$actorId],
+    )->fetchAll(PDO::FETCH_COLUMN);
+    if (count($branches) !== 1) {
+        throw new DomainException('Inventory access requires exactly one active assigned branch.');
+    }
+    return (int) $branches[0];
+}
+
+function stockRequireBranchCapability(
+    PDO $pdo,
+    int $actorId,
+    int $branchId,
+    string $capability,
+): void {
+    if (stockActorBranch($pdo, $actorId, $capability) !== $branchId) {
+        throw new DomainException('Your account is not assigned to this active branch.');
+    }
+}
+
+function stockRequireAnyBranchCapability(PDO $pdo, int $actorId, array $branchIds, string $capability): void
+{
+    $assigned = stockActorBranch($pdo, $actorId, $capability);
+    $allowed = array_map('intval', $branchIds);
+    if (!in_array($assigned, $allowed, true)) {
+        throw new DomainException('Your account is not assigned to either branch for this inventory record.');
+    }
+}
+
+// Rechecked under row locks inside each inventory write transaction.
 function stockAuthorizeManager(PDO $pdo, int $actorId, int $branchId): void
 {
-    $staff = stockRun($pdo, 'SELECT role,is_active FROM users WHERE user_id=? FOR UPDATE', [$actorId])->fetch();
-    if (!$staff || !(int) $staff['is_active'] ||
-        !in_array($staff['role'], ['ADMIN','MANAGER'], true)) {
-        throw new DomainException('Only an active branch manager or administrator can change inventory counts.');
-    }
-    $assignment = stockRun($pdo, 'SELECT a.user_id FROM user_branch_assignments a
-        JOIN branches b ON b.branch_id=a.branch_id
-        WHERE a.user_id=? AND a.branch_id=? AND b.is_active=1 FOR UPDATE',
-        [$actorId,$branchId])->fetchColumn();
-    if (!$assignment) {
+    if (stockActorBranch($pdo, $actorId, 'inventory.manage', true) !== $branchId) {
         throw new DomainException('Your account is not assigned to this active branch.');
     }
 }
@@ -282,6 +320,7 @@ function stockDecideQuarantine(PDO $pdo, int $actorId, int $quarantineId,
     $pdo->beginTransaction();
     try {
         stockAuthorizeManager($pdo,$actorId,$branch);
+        stockRequireBranchCapability($pdo,$actorId,$branch,'inventory.exception.approve');
         // Match ordinary shelf operations: lock the shelf before the quarantine row.
         $state=stockShelfState($pdo,$branch,$part,true);
         $q=stockRun($pdo,'SELECT quarantine_id,quantity,source_type,recorded_by_user_id
@@ -354,6 +393,9 @@ function stockDecideCount(PDO $pdo, int $actorId, int $reviewId,
     $pdo->beginTransaction();
     try {
         stockAuthorizeManager($pdo,$actorId,$branch);
+        if ($decision !== 'cancel') {
+            stockRequireBranchCapability($pdo,$actorId,$branch,'inventory.exception.approve');
+        }
         $state=stockShelfState($pdo,$branch,$part,true);
         $review=stockRun($pdo,'SELECT * FROM stock_count_reviews
             WHERE stock_count_review_id=? AND branch_id=? AND part_id=? FOR UPDATE',
