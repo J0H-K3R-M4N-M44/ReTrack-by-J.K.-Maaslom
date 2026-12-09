@@ -34,7 +34,11 @@ function customerInteractionInbox(PDO $pdo, array $user, array $filters = []): a
         t.ticket_code, b.branch_name, c.full_name AS customer_name, tech.full_name AS assigned_technician,
         lm.message_id AS last_message_id, lm.sender_type AS last_sender_type, lm.visibility AS last_visibility, lm.message_body AS last_message,
         lm.created_at AS last_message_at,
-        (lm.sender_type = 'CUSTOMER' AND lm.message_id > COALESCE(cr.last_read_message_id, 0)) AS is_unread
+        EXISTS (
+            SELECT 1 FROM customer_interaction_messages unread
+            WHERE unread.thread_id = th.thread_id AND unread.sender_type = 'CUSTOMER'
+              AND unread.message_id > COALESCE(cr.last_read_message_id, 0)
+        ) AS is_unread
         FROM customer_interaction_threads th
         JOIN ticket_devices d ON d.ticket_device_id = th.ticket_device_id
         JOIN repair_tickets t ON t.ticket_id = d.ticket_id
