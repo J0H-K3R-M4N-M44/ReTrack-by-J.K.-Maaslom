@@ -8,8 +8,9 @@ return [
     'host' => 'localhost',
     'port' => 3306,
     'database' => 'repairtrack',
-    'username' => 'root',
-    'password' => '', // Enter your local MySQL password here.
+    // Web application account: grant only required table-level DML; never use root for web requests.
+    'username' => 'repairtrack_app',
+    'password' => '', // Set the runtime account's unique password.
 
     // CLI-only schema upgrades; never use these credentials for web requests.
     'migration_username' => '',
