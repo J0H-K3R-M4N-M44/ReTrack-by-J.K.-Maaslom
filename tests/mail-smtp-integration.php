@@ -51,7 +51,10 @@ try {
         && $results['timeout']['status'] === 'smtp_timeout'
         && $results['timeout']['retry_required'] === true
         && $results['timeout']['outbox_saved'] === true,
-        'real SMTP greeting timeout is classified and remains retryable');
+        'real SMTP greeting timeout is classified and remains retryable; actual='
+            . json_encode(array_intersect_key($results['timeout'], array_flip([
+                'status', 'retry_required', 'outbox_saved', 'provider_accepted',
+            ]))));
 } finally {
     foreach ($results as $result) {
         if (!empty($result['outbox_file'])) {
