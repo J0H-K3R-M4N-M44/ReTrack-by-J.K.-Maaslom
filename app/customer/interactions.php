@@ -45,7 +45,7 @@ function customerInteractionAccess(
     }
 
     $deviceQuery = $pdo->prepare(
-        'SELECT ticket_device_id, repair_status, custody_state
+        'SELECT ticket_device_id, repair_status, custody_state, assigned_technician_id
          FROM ticket_devices WHERE ticket_device_id = ? AND ticket_id = ?' .
             ($lock ? ' FOR UPDATE' : ''),
     );
