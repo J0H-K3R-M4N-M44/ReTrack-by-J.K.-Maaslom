@@ -8,6 +8,12 @@ on:
       - 'api/**'
       - 'database/schema.sql'
       - 'database/migrations/**'
+      - 'database/schema.sql'
+      - 'tools/migration_support.php'
+      - 'tests/migrations.php'
+      - 'app/authorization/**'
+      - 'tests/authorization-policy.php'
+      - 'tests/role-migration-contract.php'
       - 'views/public/tracking.php'
       - 'views/workspace/navigation.php'
       - 'js/public-location-map.js'
@@ -37,9 +43,16 @@ jobs:
           php -l tests/integration-security-guardrails.php
           php -l tests/session-hardening-contract.php
           php -l tests/db-connection-contract.php
+          php -l app/authorization/policy.php
+          php -l tests/authorization-policy.php
+          php -l tests/role-migration-contract.php
       - name: Verify session hardening contract
         run: php tests/session-hardening-contract.php
       - name: Verify database privilege separation contract
         run: php tests/db-connection-contract.php
+      - name: Verify canonical role policy and additive migration contracts
+        run: |
+          php tests/authorization-policy.php
+          php tests/role-migration-contract.php
       - name: Verify integration security boundaries
         run: php tests/integration-security-guardrails.php
