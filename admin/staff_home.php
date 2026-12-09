@@ -9,6 +9,9 @@ $user = requireAccount();
 header('Cache-Control: no-store, private');
 
 $role = $user['role'];
+$canCash = rtRoleHasCapability($role, 'billing.issue') ||
+    rtRoleHasCapability($role, 'billing.payment.record') ||
+    rtRoleHasCapability($role, 'billing.pickup.complete');
 $descriptions = [
     'ADMIN' => ['Repair operations', 'Assign technicians and inspect branch repair records.'],
     'MANAGER' => [
@@ -59,9 +62,6 @@ if ($view === 'overview') {
 $returnQuery = workspaceReturnQuery($user, http_build_query($_GET));
 $isCourier = $role === 'COURIER';
 $canIntake = in_array($role, ['ADMIN', 'MANAGER', 'INTAKE_AGENT'], true);
-$canCash = rtRoleHasCapability($role, 'billing.issue') ||
-    rtRoleHasCapability($role, 'billing.payment.record') ||
-    rtRoleHasCapability($role, 'billing.pickup.complete');
 
 try {
     $pdo = getPDO();
