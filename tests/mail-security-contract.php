@@ -93,6 +93,9 @@ mailSecurityCheck(
 mailSecurityCheck(
     is_string($outboxSource) && str_contains($outboxSource, 'Sensitive notification content is withheld') &&
     str_contains($outboxSource, 'new repairtrack reply') &&
+    str_contains($outboxSource, 'requeue_mail_job') &&
+    str_contains($outboxSource, 'csrfIsValid') &&
+    str_contains($outboxSource, 'MAIL_QUEUE_REQUEUED') &&
     is_string($queueWorkerSource) && str_contains($queueWorkerSource, "\$payload['text'],\n                true,"),
     'Outbox must suppress password-reset and conversation-notification message bodies.',
 );
