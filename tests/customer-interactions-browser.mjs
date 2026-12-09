@@ -202,34 +202,6 @@ try {
 
   await technicianReplyInCustomerView.first().waitFor();
 
-  // A follow-up customer message appears as unread in the shared branch inbox.
-  const unreadMessage = 'Browser unread test: please confirm the pickup estimate.';
-  const customerConversation = customerPage.locator('.public-thread').filter({ hasText: customerMessage });
-  await customerConversation.locator('textarea[name=message]').fill(unreadMessage);
-  await customerConversation.getByRole('button', { name: 'Send reply' }).click();
-  await customerConversation.getByText(unreadMessage, { exact: true }).waitFor();
-
-  await staffPage.goto(base + '/admin/customer-inbox.php?q=' + encodeURIComponent('Browser unread test'));
-  const unreadRow = staffPage.locator('tbody tr').filter({ hasText: 'Browser unread test' });
-  await unreadRow.waitFor();
-  assert((await unreadRow.innerText()).includes('New customer reply'),
-    'The shared inbox should identify a new customer reply as unread.');
-  await Promise.all([
-    staffPage.waitForURL(/customer-interactions\.php\?id=.*read=1/),
-    unreadRow.getByRole('button', { name: 'Open conversation' }).click(),
-  ]);
-  await staffPage.getByRole('status').filter({ hasText: 'Conversation marked as read' }).waitFor();
-  await staffPage.goto(base + '/admin/customer-inbox.php?q=' + encodeURIComponent('Browser unread test'));
-  const readRow = staffPage.locator('tbody tr').filter({ hasText: 'Browser unread test' });
-  await readRow.waitFor();
-  assert(!(await readRow.innerText()).includes('New customer reply'),
-    'Marking a conversation read should clear the current staff member unread badge.');
-  for (const width of [1440, 768, 390, 320]) {
-    await staffPage.setViewportSize({ width, height: 900 });
-    assert(await staffPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-      'Customer inbox overflows at ' + width + 'px');
-  }
-  await staffPage.setViewportSize({ width: 1440, height: 1000 });
 
 
   for (const width of [1440, 768, 390, 320]) {
@@ -264,6 +236,33 @@ try {
     path: site + '/customer-interaction-customer-reply.png',
     fullPage: false
   });
+
+  // The customer's existing follow-up is shown as unread until the manager opens the inbox thread.
+  await staffPage.goto(base + '/admin/customer-inbox.php?q=' + encodeURIComponent('Thank you. I understand this is a request only.'));
+  const unreadRow = staffPage.locator('tbody tr').filter({
+    hasText: 'Thank you. I understand this is a request only.'
+  });
+  await unreadRow.waitFor();
+  assert((await unreadRow.innerText()).includes('New customer reply'),
+    'The shared inbox should identify a new customer reply as unread.');
+  await Promise.all([
+    staffPage.waitForURL(/customer-interactions\\.php\\?id=.*read=1/),
+    unreadRow.getByRole('button', { name: 'Open conversation' }).click(),
+  ]);
+  await staffPage.getByRole('status').filter({ hasText: 'Conversation marked as read' }).waitFor();
+  await staffPage.goto(base + '/admin/customer-inbox.php?q=' + encodeURIComponent('Thank you. I understand this is a request only.'));
+  const readRow = staffPage.locator('tbody tr').filter({
+    hasText: 'Thank you. I understand this is a request only.'
+  });
+  await readRow.waitFor();
+  assert(!(await readRow.innerText()).includes('New customer reply'),
+    'Marking a conversation read should clear the current staff member unread badge.');
+  for (const width of [1440, 768, 390, 320]) {
+    await staffPage.setViewportSize({ width, height: 900 });
+    assert(await staffPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'Customer inbox overflows at ' + width + 'px');
+  }
+  await staffPage.setViewportSize({ width: 1440, height: 1000 });
 
   // The same real code/PIN must authenticate successfully inside the landing modal.
   const modalContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
