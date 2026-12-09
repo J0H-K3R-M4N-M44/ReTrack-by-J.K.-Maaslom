@@ -64,6 +64,7 @@ on:
       - 'app/password_reset.php'
       - 'admin/mail_outbox.php'
       - 'admin/reset_password.php'
+      - 'tools/redact_mail_outbox.php'
       - 'tests/mail-security-contract.php'
       - 'admin/customer-inbox.php'
       - 'views/console/customer-inbox.php'
@@ -359,6 +360,7 @@ jobs:
           php -l app/password_reset.php
           php -l admin/mail_outbox.php
           php -l admin/reset_password.php
+          php -l tools/redact_mail_outbox.php
           php -l tests/mail-security-contract.php
           php tests/mail-security-contract.php
           php -l admin/customer-inbox.php
