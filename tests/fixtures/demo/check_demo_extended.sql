@@ -23,6 +23,7 @@ UNION ALL SELECT 'customer_interaction_threads', COUNT(*), 1 FROM customer_inter
 UNION ALL SELECT 'customer_interaction_messages', COUNT(*), 2 FROM customer_interaction_messages
 UNION ALL SELECT 'customer_interaction_reads', COUNT(*), 0 FROM customer_interaction_reads
 UNION ALL SELECT 'mail_delivery_queue', COUNT(*), 0 FROM mail_delivery_queue
+UNION ALL SELECT 'invalid_customer_thread_response_states', COUNT(*), 0 FROM customer_interaction_threads WHERE response_state NOT IN ('NEW','IN_REVIEW','WAITING_CUSTOMER','RESOLVED')
 UNION ALL SELECT 'delivery_runs', COUNT(*), 1 FROM delivery_runs
 UNION ALL SELECT 'delivery_run_items', COUNT(*), 1 FROM delivery_run_items
 UNION ALL SELECT 'delivery_attempts', COUNT(*), 2 FROM delivery_attempts
