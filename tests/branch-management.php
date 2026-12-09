@@ -84,6 +84,40 @@ $pdo->prepare(
 $assignedStaffId = (int)$pdo->lastInsertId();
 $pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id,is_default) VALUES (?,?,1)')
     ->execute([$assignedStaffId, $branchId]);
+
+// Existing sessions must be revoked when a staff member's assigned branch scope changes.
+$staffRowQuery = $pdo->prepare('SELECT user_id, role, email, password_hash FROM users WHERE user_id=?');
+$staffRowQuery->execute([$assignedStaffId]);
+$staffRow = $staffRowQuery->fetch();
+$staffScope = accountScopeFingerprint($pdo, $assignedStaffId);
+startAppSession();
+$_SESSION = [
+    'user_id' => $assignedStaffId,
+    'account_role' => $staffRow['role'],
+    'credential_version' => hash('sha256', $staffRow['password_hash'] . '|' . $staffRow['email']),
+    'scope_version' => $staffScope,
+    'last_activity' => time(),
+];
+branchCheck(currentAccount() !== null, 'A valid branch-scoped session was rejected.');
+$pdo->prepare('UPDATE user_branch_assignments SET is_default=0 WHERE user_id=? AND branch_id=?')
+    ->execute([$assignedStaffId, $branchId]);
+branchCheck(currentAccount() === null, 'Changing the assigned default branch did not invalidate the existing session.');
+
+// Branch deactivation must also invalidate an otherwise unchanged assignment session.
+$pdo->prepare('UPDATE user_branch_assignments SET is_default=1 WHERE user_id=? AND branch_id=?')
+    ->execute([$assignedStaffId, $branchId]);
+startAppSession();
+$_SESSION = [
+    'user_id' => $assignedStaffId,
+    'account_role' => $staffRow['role'],
+    'credential_version' => hash('sha256', $staffRow['password_hash'] . '|' . $staffRow['email']),
+    'scope_version' => accountScopeFingerprint($pdo, $assignedStaffId),
+    'last_activity' => time(),
+];
+branchCheck(currentAccount() !== null, 'A refreshed branch-scoped session was rejected.');
+$pdo->prepare('UPDATE branches SET is_active=0 WHERE branch_id=?')->execute([$branchId]);
+branchCheck(currentAccount() === null, 'Deactivating an assigned branch did not invalidate the existing session.');
+$pdo->prepare('UPDATE branches SET is_active=1 WHERE branch_id=?')->execute([$branchId]);
 branchReject(
     fn() => branchSetActive($pdo, $adminId, $branchId, $version, false),
     'Branch with active staff assignment was deactivated.',
