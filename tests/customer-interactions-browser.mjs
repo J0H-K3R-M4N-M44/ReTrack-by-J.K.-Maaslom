@@ -243,6 +243,17 @@ try {
   assert((await internalInboxRow.innerText()).includes('Unread activity'),
     'An internal note must not clear an unread customer reply.');
 
+  await technicianPage.goto(base + '/admin/customer-inbox.php');
+  await technicianPage.locator('select[name=response_state]').selectOption('WAITING_INTERNAL');
+  await technicianPage.getByRole('button', { name: 'Apply filters' }).click();
+  await technicianPage.waitForURL(/response_state=WAITING_INTERNAL/);
+  const technicianInternalRow = technicianPage.locator('.workspace-table tbody tr').filter({
+    hasText: customerMessage
+  });
+  await technicianInternalRow.waitFor();
+  assert((await technicianInternalRow.innerText()).includes('Unread activity'),
+    'An internal note from the Branch Manager should be unread for the assigned technician.');
+
   await customerPage.goto(base + '/track.php#code=' + code);
   await customerPage.locator('#tracking-code').waitFor();
   await customerPage.locator('#portal-pin').fill(fixture.portal_pin);
