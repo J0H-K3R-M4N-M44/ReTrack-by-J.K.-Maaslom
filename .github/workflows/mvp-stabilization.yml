@@ -67,6 +67,7 @@ on:
       - 'admin/mail_outbox.php'
       - 'admin/reset_password.php'
       - 'js/password-reset.js'
+      - 'js/customer-conversation-refresh.js'
       - 'tools/redact_mail_outbox.php'
       - 'tests/mail-security-contract.php'
       - 'admin/customer-inbox.php'
