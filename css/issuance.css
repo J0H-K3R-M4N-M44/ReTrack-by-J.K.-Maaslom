@@ -304,3 +304,15 @@
   }
   .issuance-page a[href]::after { content: none !important; }
 }
+
+.customer-signature { border:1px solid #b7791f; border-radius:10px; padding:16px; display:grid; gap:14px; min-width:0; }
+.customer-signature > p { margin:0; line-height:1.55; }
+.customer-signature > label:not(.check-row) { display:grid; gap:7px; }
+.customer-signature input:not([type=checkbox]) { width:100%; min-width:0; padding:12px; border:1px solid #78350f; border-radius:6px; background:#fffdf5; color:#1c0d02; font:inherit; }
+.signature-pad-wrap { min-width:0; display:grid; gap:8px; }
+.signature-pad-heading,.signature-pad-actions { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+.signature-pad-heading span,.signature-pad-actions span { font-size:.875rem; color:#53636c; }
+.signature-pad-wrap canvas { display:block; width:100%; height:auto; min-height:120px; aspect-ratio:15 / 4; background:#fff; border:1px dashed #78350f; border-radius:8px; touch-action:none; cursor:crosshair; }
+.signature-pad-actions button { min-height:40px; }
+.customer-signature .check-row { display:flex; align-items:flex-start; gap:10px; }
+@media (max-width:760px) { .customer-signature { padding:12px; } .signature-pad-wrap canvas { min-height:110px; } }
