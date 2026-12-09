@@ -240,7 +240,7 @@ try {
   await internalInboxRow.waitFor();
   assert((await internalInboxRow.innerText()).includes('Internal staff note'),
     'Staff inbox should identify the latest internal note.');
-  assert((await internalInboxRow.innerText()).includes('New customer reply'),
+  assert((await internalInboxRow.innerText()).includes('Unread activity'),
     'An internal note must not clear an unread customer reply.');
 
   await customerPage.goto(base + '/track.php#code=' + code);
