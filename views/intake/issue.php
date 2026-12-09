@@ -202,9 +202,6 @@ require __DIR__ . '/../workspace/navigation.php';
                         <p class="form-help">A drawn signature is saved as a private PNG evidence file. Paper-form uploads remain supported as a fallback. JPEG or PNG up to 5 MB; choose photos again after editing or a validation error.</p>
                         <label class="check-row"><input type="checkbox" name="signature_confirmed" value="1" required<?= $values['signature_confirmed'] === '1' ? ' checked' : '' ?>>The customer confirms that they reviewed the intake details and the shop's terms version above, and agrees to the recorded condition and intake information.</label>
                     </fieldset>
-                    <label>Terms version on the signed form<input name="terms_version" maxlength="40" value="<?= h(
-                        $values['terms_version'],
-                    ) ?>" required placeholder="For example: Intake terms v1"></label>
                     <label class="check-row"><input type="checkbox" name="duplicate_confirmed" value="1" required<?= $values[
                         'duplicate_confirmed'
                     ] === '1'
