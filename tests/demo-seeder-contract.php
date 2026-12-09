@@ -20,6 +20,8 @@ demoSeederCheck(str_contains($seeder, "PHP_SAPI !== 'cli'"), 'Seeder must be CLI
 demoSeederCheck(str_contains($seeder, "const DEMO_DATABASE = 'repairtrack_demo'"), 'Target database must be fixed.');
 demoSeederCheck(str_contains($seeder, 'getSetupPDO()'), 'Seeder must use the separate setup account.');
 demoSeederCheck(str_contains($seeder, 'demoAssertDatabaseEmpty($pdo)'), 'Seeder must refuse populated tables.');
+demoSeederCheck(str_contains($seeder, 'demoAssertTargetDatabaseAbsent($pdo)'), 'Seeder must refuse an existing demo database before executing schema SQL.');
+demoSeederCheck(strpos($seeder, 'demoAssertTargetDatabaseAbsent($pdo);') < strpos($seeder, 'demoRunSqlFile($pdo, $schemaPath)'), 'Existing-database guard must run before schema creation.');
 demoSeederCheck(str_contains($seeder, 'check_demo_integrity.sql'), 'Base integrity checks are required.');
 demoSeederCheck(str_contains($seeder, 'check_demo_extended.sql'), 'Extended relationship checks are required.');
 demoSeederCheck(str_contains($seeder, 'test_demo_constraints.sql'), 'Constraint checks are required.');
