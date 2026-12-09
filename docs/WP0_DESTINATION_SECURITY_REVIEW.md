@@ -113,3 +113,50 @@ The source branch's authorization work is extensive and has targeted regression 
 ## 6. Safety boundary
 
 No application feature files were imported from `integrity-review-2026-12-04`. No schema or migration was executed. No user/role rows, grants, credentials, production data, branches or deployments were changed. PR #66 remains open, draft and unmerged, targeting `main`.
+
+
+## 7. Session-hardening reconciliation — implemented, CI pending
+
+The portable session protections have now been applied to the destination `app/auth.php` without importing the source branch's canonical-role policy:
+
+- Default response headers: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Cache-Control: no-store, private`.
+- An explicit `startAppSession(true)` opt-in permits same-origin framing and adds `Content-Security-Policy: frame-ancestors 'self'`. No existing destination call site was changed to opt into framing.
+- `REPAIRTRACK_FORCE_SECURE_COOKIES=1` allows an operator to enforce Secure cookies behind a TLS-terminating proxy even when PHP does not receive the HTTPS server variable.
+- Existing HttpOnly, SameSite=Lax, strict-mode, cookie-only transport, session name, idle timeout, CSRF behavior and destination role checks are retained.
+
+A new `tests/session-hardening-contract.php` verifies the security-header contract, trusted TLS override, plain-HTTP local development behavior, and preservation of HttpOnly/SameSite/strict session settings. The integration security workflow now lints and executes this test.
+
+Branch-scope invalidation was also selectively added:
+- `accountScopeFingerprint()` includes assigned branch IDs, default assignment flags and branch active state.
+- Successful login stores a scope fingerprint in the session.
+- `currentAccount()` invalidates sessions when that live scope changes.
+- `tests/branch-management.php` now tests invalidation after default-branch assignment changes and branch deactivation.
+
+This scope check is additional session invalidation, not a replacement for per-request branch authorization in services. Existing sessions without the new fingerprint will be required to sign in again.
+
+### CI runs for this slice
+
+- [Integration security guardrails](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/48260134020) — PASS, including syntax checks, the new session-hardening contract and existing integration guardrails; exact SHA `e8403c80d7a27817d9c87bd86e3314710ee1826d`.
+- [Integration security guardrails after scope invalidation](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/48260466649) — PASS; exact SHA `42747fa73b302ee1ca4b30615079c6310540ab70`.
+- [Staff activity isolation](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/48260501766) — running at report time; exact SHA `c56c1d438e5938c9e6b89206186d58b25dd44978`.
+- [MVP dashboard usability regression](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/48260502022) — running at report time; exact SHA `c56c1d438e5938c9e6b89206186d58b25dd44978`.
+
+The scope-invalidation test is executed through the existing branch-management regression path. Do not mark that behavior fully verified until that workflow completes successfully.
+
+## 8. Database least-privilege transition — review only
+
+The source branch's database split is sound in principle but cannot be imported as an isolated `app/db.php` replacement. It changes the local configuration contract and affects CLI bootstrap, migrations, demo seeding and CI fixtures.
+
+Destination currently:
+- uses the configured runtime username/password for `getPDO()`;
+- has `tools/migrate.php` call `getPDO()`;
+- has `tools/setup_db.php` connect using the ordinary runtime username/password before the database exists;
+- has a config example that documents only one MySQL account.
+
+Source proposes:
+- `getPDO()` for restricted runtime DML;
+- `getMigrationPDO()` for schema upgrades, with no silent runtime-account fallback;
+- `getSetupPDO()` for initial database creation/bootstrap;
+- `migration_username/password` and `setup_username/password` in local configuration.
+
+Do not change this until the complete call graph and every CI-generated `config/config.php` fixture are reconciled. In particular, several existing CI jobs create root-backed test configuration differently; a migration password omitted from one fixture would cause an unexpected failure under strict credential separation. The next database slice must update config examples, setup/migration/seed tools, docs, tests and workflow fixtures together. No credentials or grants have been changed.
