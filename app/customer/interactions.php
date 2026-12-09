@@ -145,6 +145,57 @@ function customerInteractionNotifyAssignedTechnician(
     }
 }
 
+/**
+ * Notify authorized Front Desk and Branch Manager accounts when a customer writes.
+ * The queue stores only recipient IDs; the worker rechecks branch membership before sending.
+ */
+function customerInteractionNotifyBranchStaff(
+    PDO $pdo,
+    array $ticket,
+    int $threadId,
+    int $messageId,
+): void {
+    if (getenv('REPAIRTRACK_DISABLE_NOTIFICATIONS') === '1') {
+        return;
+    }
+    $branchId = (int) ($ticket['accountable_branch_id'] ?? 0);
+    $ticketId = (int) ($ticket['ticket_id'] ?? 0);
+    if ($branchId < 1 || $ticketId < 1 || $threadId < 1 || $messageId < 1) {
+        return;
+    }
+
+    try {
+        $query = $pdo->prepare(
+            'SELECT u.user_id, u.email, u.role
+             FROM users u
+             JOIN user_branch_assignments a ON a.user_id = u.user_id
+             WHERE a.branch_id = ? AND u.is_active = 1',
+        );
+        $query->execute([$branchId]);
+        foreach ($query->fetchAll() as $staff) {
+            $role = rtCanonicalRole((string) $staff['role']);
+            $userId = (int) $staff['user_id'];
+            if (!in_array($role, [RT_ROLE_BRANCH_MANAGER, RT_ROLE_FRONT_DESK], true) ||
+                !filter_var($staff['email'], FILTER_VALIDATE_EMAIL)) {
+                continue;
+            }
+            require_once __DIR__ . '/../mailer.php';
+            queueRepairTrackEmail(
+                $pdo,
+                'branch-staff-message:' . $messageId . ':' . $userId,
+                'BRANCH_STAFF_MESSAGE',
+                $userId,
+                null,
+                $ticketId,
+                $threadId,
+                $messageId,
+            );
+        }
+    } catch (Throwable $error) {
+        error_log('RepairTrack branch staff message queue failed: ' . get_class($error));
+    }
+}
+
 /** Queue a customer email after a staff-visible reply; no email address/body is duplicated. */
 function customerInteractionQueueCustomerReply(PDO $pdo, int $ticketId, int $threadId, int $messageId): void
 {
@@ -344,6 +395,7 @@ function customerInteractionReply(
         ]);
         $pdo->commit();
         customerInteractionNotifyAssignedTechnician($pdo, $access['ticket'], $access['device'], $threadId, $messageId);
+    customerInteractionNotifyBranchStaff($pdo, $access['ticket'], $threadId, $messageId);
     } catch (Throwable $error) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
