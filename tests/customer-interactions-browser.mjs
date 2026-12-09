@@ -154,10 +154,11 @@ try {
     path: site + '/customer-interaction-staff-review.png',
     fullPage: false
   });
-  await Promise.all([
-    staffPage.waitForURL(/saved=1/),
-    staffCancellation.getByRole('button', { name: 'Send reply and save status' }).click(),
-  ]);
+  await staffCancellation.getByRole('button', { name: 'Send reply and save status' }).click();
+  await staffPage.waitForTimeout(1000);
+  assert.match(staffPage.url(), /saved=1/,
+    'Staff reply did not save. URL: ' + staffPage.url() +
+    ' Alert: ' + (await staffPage.locator('[role=alert]').allInnerTexts()).join(' | '));
   const savedCancellation = staffPage.locator('.customer-thread-card').filter({
     hasText: 'Please explain the cancellation process'
   });
