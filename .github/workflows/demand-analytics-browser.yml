@@ -1,7 +1,7 @@
 name: Demand analytics browser acceptance
 on:
   push:
-    branches: [MVP-Cross-Role-Browser-Evidence-2026-11-29]
+    branches: [MVP-Cross-Role-Browser-Evidence-2026-11-29, integrate-main-features]
     paths:
       - '.github/workflows/demand-analytics-browser.yml'
       - 'tests/staff-reports.php'
@@ -17,6 +17,8 @@ on:
       - 'database/schema.sql'
       - 'database/migrations/customer_request_categories.sql'
       - 'tools/migration_support.php'
+  pull_request:
+    branches: [integrate-main-features]
   workflow_dispatch:
 permissions:
   contents: read
