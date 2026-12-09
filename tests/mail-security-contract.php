@@ -1,0 +1,67 @@
+<?php
+declare(strict_types=1);
+
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit();
+}
+
+require_once __DIR__ . '/../app/mailer.php';
+
+function mailSecurityCheck(bool $condition, string $message): void
+{
+    if (!$condition) {
+        throw new RuntimeException($message);
+    }
+}
+
+$token = str_repeat('a', 64);
+$dispatch = sendRepairTrackMail(
+    'security-test@example.test',
+    'Security Test',
+    'RepairTrack account password reset',
+    '<p>Reset link: https://example.test/reset?token=' . $token . '</p>',
+    'Reset link: https://example.test/reset?token=' . $token,
+    true,
+);
+
+mailSecurityCheck(!empty($dispatch['outbox_saved']), 'Sensitive diagnostic email was not archived.');
+mailSecurityCheck(isset($dispatch['outbox_file']) && is_string($dispatch['outbox_file']),
+    'Outbox did not return the generated archive identifier.');
+
+$archive = __DIR__ . '/../storage/mail_outbox/' . basename($dispatch['outbox_file']);
+try {
+    $record = json_decode((string) file_get_contents($archive), true, 512, JSON_THROW_ON_ERROR);
+    $serialized = json_encode($record, JSON_THROW_ON_ERROR);
+    mailSecurityCheck(!str_contains($serialized, $token), 'Raw reset token leaked into the outbox archive.');
+    mailSecurityCheck(($record['content_redacted'] ?? false) === true, 'Sensitive archive is not marked redacted.');
+    mailSecurityCheck(($record['html_body'] ?? null) === null, 'Sensitive HTML body was archived.');
+    mailSecurityCheck(
+        ($record['text_body'] ?? '') === '[Sensitive email content withheld]',
+        'Sensitive plain-text body was archived.',
+    );
+    mailSecurityCheck(
+        ($dispatch['ok'] ?? null) === ($dispatch['provider_accepted'] ?? null),
+        'Mailer ok flag must reflect provider acceptance, not local archive success.',
+    );
+} finally {
+    if (is_file($archive)) {
+        unlink($archive);
+    }
+}
+
+$resetSource = file_get_contents(__DIR__ . '/../app/password_reset.php');
+$outboxSource = file_get_contents(__DIR__ . '/../admin/mail_outbox.php');
+mailSecurityCheck(
+    is_string($resetSource) &&
+    str_contains($resetSource, 'sendRepairTrackMail($email, \'RepairTrack Staff\', $subject, $htmlMessage, $message, true)') &&
+    str_contains($resetSource, 'if (!$providerAccepted)') &&
+    str_contains($resetSource, 'DELETE FROM password_reset_tokens WHERE user_id = ? AND token_hash = ?'),
+    'Password recovery must redact its message and revoke tokens when no provider accepts the email.',
+);
+mailSecurityCheck(
+    is_string($outboxSource) && str_contains($outboxSource, 'Sensitive account-security content is withheld'),
+    'Outbox must suppress both new and legacy password-reset message bodies.',
+);
+
+echo "PASS: sensitive mail archive redaction, provider-acceptance semantics and recovery token fail-closed contract.\\n";
