@@ -219,6 +219,11 @@ $items = $pdo->prepare('SELECT item_code FROM ticket_devices WHERE ticket_id = ?
 $items->execute([$multiId]);
 expect($items->fetchAll(PDO::FETCH_COLUMN) === [$multiCode . '-01', $multiCode . '-02'],
     'Issued devices should have distinct item codes');
+$multiAckQuery = $pdo->prepare('SELECT a.customer_name_at_signing, a.signature_path FROM ticket_device_acknowledgments a JOIN ticket_devices d ON d.ticket_device_id = a.ticket_device_id WHERE d.ticket_id = ? ORDER BY d.child_sequence');
+$multiAckQuery->execute([$multiId]);
+$multiAcks = $multiAckQuery->fetchAll();
+expect(count($multiAcks) === 2 && array_column($multiAcks, 'customer_name_at_signing') === ['Demo Customer Signer', 'Demo Customer Signer'], 'Named signer must be recorded for every device in a multi-device ticket');
+expect($multiAcks[0]['signature_path'] === $multiAcks[1]['signature_path'], 'One signed intake evidence record must be linked to every device covered by the form');
 
 // Save a fresh draft with a fictional phone number for the public tracking browser test.
 $pdo->prepare('INSERT INTO customers (full_name, normalized_name) VALUES (?, ?)')->execute([
