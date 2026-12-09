@@ -42,6 +42,7 @@ $assignmentsBefore = $pdo->query(
 // Recreate the previous enum inside this disposable fixture to exercise the additive upgrade.
 $pdo->exec("ALTER TABLE users MODIFY COLUMN role ENUM('ADMIN','MANAGER','INTAKE_AGENT','TECHNICIAN','COURIER','VIEWER','CASHIER') NOT NULL");
 // Simulate the pre-workspace schema only inside the disposable fixture database.
+$pdo->exec('DROP TABLE IF EXISTS mail_delivery_queue');
 $pdo->exec('DROP TABLE IF EXISTS customer_interaction_reads');
 $pdo->exec('DROP TABLE IF EXISTS repair_qa_reviews');
 if (migrationHasColumn($pdo, 'customer_interaction_threads', 'request_category')) {
@@ -99,6 +100,8 @@ migrationAssert(migrationHasColumn($pdo, 'customer_interaction_threads', 'reques
     'Customer request category column missing after upgrade');
 migrationAssert(migrationHasTable($pdo, 'customer_interaction_reads'),
     'Per-user customer conversation read table missing after upgrade');
+migrationAssert(migrationHasTable($pdo, 'mail_delivery_queue'),
+    'Durable mail delivery queue missing after upgrade');
 migrationAssert(migrationHasTable($pdo, 'repair_qa_reviews'), 'Independent QA review table missing');
 migrationAssert(migrationHasTable($pdo, 'repair_bill_exception_requests'), 'Financial exception request table missing after upgrade');
 $auditTriggers = $pdo->query("SELECT TRIGGER_NAME FROM information_schema.TRIGGERS
