@@ -137,6 +137,11 @@ try {
 
 $resetSource = file_get_contents(__DIR__ . '/../app/password_reset.php');
 $mailerSource = file_get_contents(__DIR__ . '/../app/mailer.php');
+mailSecurityCheck(
+    is_string($mailerSource) && str_contains($mailerSource, '$providerFailureCode = mailTransportFailureCode($error);') &&
+    str_contains($mailerSource, "'smtp_timeout'") && str_contains($mailerSource, "'provider_rejected'"),
+    'The SMTP send path must map timeout and provider rejection to safe retry diagnostics.',
+);
 $outboxSource = file_get_contents(__DIR__ . '/../admin/mail_outbox.php');
 $resetPageSource = file_get_contents(__DIR__ . '/../admin/reset_password.php');
 $resetScriptSource = file_get_contents(__DIR__ . '/../js/password-reset.js');
