@@ -172,7 +172,7 @@ try {
     'A synthetic password reset must populate the Super Admin outbox.');
   assert((await populatedOutbox.first().innerText()).includes('admin@example.test'),
     'Populated outbox must show the seeded administrator recipient.');
-  assert((await populatedOutbox.first().innerText()).includes('Sensitive account-security content is withheld'),
+  assert((await populatedOutbox.first().innerText()).includes('Sensitive notification content is withheld'),
     'Password-reset outbox records must display a redaction notice instead of archived credentials.');
   assert.equal(await populatedOutbox.first().locator('summary').count(), 0,
     'Sensitive password-reset records must not expose an expandable archived body.');
