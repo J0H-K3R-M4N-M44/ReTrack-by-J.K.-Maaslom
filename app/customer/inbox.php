@@ -22,9 +22,14 @@ function customerInteractionInbox(PDO $pdo, array $user, array $filters = []): a
     if ($status !== '' && !in_array($status, $allowedStatuses, true)) {
         $status = '';
     }
+    $responseState = strtoupper(trim(requestText($filters, 'response_state')));
+    $allowedResponseStates = ['NEW', 'IN_REVIEW', 'WAITING_CUSTOMER', 'RESOLVED'];
+    if ($responseState !== '' && !in_array($responseState, $allowedResponseStates, true)) {
+        $responseState = '';
+    }
     $term = likePattern(mb_substr(trim(requestText($filters, 'q')), 0, 100));
 
-    $sql = "SELECT th.thread_id, th.thread_type, th.subject, th.status, th.updated_at,
+    $sql = "SELECT th.thread_id, th.thread_type, th.subject, th.status, th.response_state, th.updated_at,
         d.ticket_device_id, d.item_code, d.device_type_snapshot, d.make_snapshot, d.model_snapshot,
         t.ticket_code, b.branch_name, c.full_name AS customer_name, tech.full_name AS assigned_technician,
         lm.message_id AS last_message_id, lm.sender_type AS last_sender_type, lm.message_body AS last_message,
@@ -51,6 +56,10 @@ function customerInteractionInbox(PDO $pdo, array $user, array $filters = []): a
     if ($status !== '') {
         $sql .= ' AND th.status = ?';
         $params[] = $status;
+    }
+    if ($responseState !== '') {
+        $sql .= ' AND th.response_state = ?';
+        $params[] = $responseState;
     }
 
     return dashboardPage(
