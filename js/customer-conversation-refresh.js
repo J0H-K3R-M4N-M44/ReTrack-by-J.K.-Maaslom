@@ -64,7 +64,7 @@
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') refresh();
   });
-  window.addEventListener('pagehide', () => { stopped = true; }, { once: true });
+  window.addEventListener('pagehide', () => { stopped = true; });
   window.addEventListener('pageshow', () => {
     if (stopped) {
       stopped = false;
