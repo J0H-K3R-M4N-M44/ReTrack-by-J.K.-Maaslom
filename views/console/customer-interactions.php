@@ -63,17 +63,24 @@ require __DIR__ . '/../workspace/navigation.php';
                 <?php foreach ($thread['messages'] as $message): ?>
                     <?php $messageTime = (new DateTimeImmutable($message['created_at'], new DateTimeZone('UTC')))
                         ->setTimezone(new DateTimeZone('Asia/Manila')); ?>
-                    <li class="console-event">
-                        <strong><?= h(match ($message['sender_type']) {
-                            'CUSTOMER' => 'Customer',
-                            'STAFF' => match (rtCanonicalRole((string) ($message['sender_role'] ?? ''))) {
-                                RT_ROLE_TECHNICIAN => 'Technician reply',
-                                RT_ROLE_FRONT_DESK => 'Front Desk reply',
-                                RT_ROLE_BRANCH_MANAGER => 'Branch Manager reply',
-                                default => 'Staff reply',
-                            },
-                            default => 'System update',
-                        }) ?></strong>
+                    <li class="console-event <?= ($message['visibility'] ?? 'CUSTOMER') === 'INTERNAL' ? 'internal-note' : '' ?>">
+                        <strong><?= h(($message['visibility'] ?? 'CUSTOMER') === 'INTERNAL'
+                            ? 'Internal staff note · ' . match (rtCanonicalRole((string) ($message['sender_role'] ?? ''))) {
+                                RT_ROLE_TECHNICIAN => 'Technician',
+                                RT_ROLE_FRONT_DESK => 'Front Desk',
+                                RT_ROLE_BRANCH_MANAGER => 'Branch Manager',
+                                default => 'Staff',
+                            }
+                            : match ($message['sender_type']) {
+                                'CUSTOMER' => 'Customer',
+                                'STAFF' => match (rtCanonicalRole((string) ($message['sender_role'] ?? ''))) {
+                                    RT_ROLE_TECHNICIAN => 'Technician reply',
+                                    RT_ROLE_FRONT_DESK => 'Front Desk reply',
+                                    RT_ROLE_BRANCH_MANAGER => 'Branch Manager reply',
+                                    default => 'Staff reply',
+                                },
+                                default => 'System update',
+                            }) ?></strong>
                         <time><?= h($messageTime->format('M j, Y · g:i a')) ?> PH time</time>
                         <p class="public-message"><?= h($message['message_body']) ?></p>
                     </li>
@@ -84,8 +91,14 @@ require __DIR__ . '/../workspace/navigation.php';
                     <input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
                     <input type="hidden" name="device_id" value="<?= $id ?>">
                     <input type="hidden" name="thread_id" value="<?= (int) $thread['thread_id'] ?>">
-                    <label for="staff-message-<?= (int) $thread['thread_id'] ?>">Reply to customer</label>
+                    <label for="staff-message-<?= (int) $thread['thread_id'] ?>">Message</label>
                     <textarea id="staff-message-<?= (int) $thread['thread_id'] ?>" name="message" rows="4" maxlength="2000" required></textarea>
+                    <label for="thread-visibility-<?= (int) $thread['thread_id'] ?>">Message visibility</label>
+                    <select id="thread-visibility-<?= (int) $thread['thread_id'] ?>" name="visibility">
+                        <option value="CUSTOMER">Reply to customer</option>
+                        <option value="INTERNAL">Internal staff note</option>
+                    </select>
+                    <small class="muted">Internal notes are visible only to authorized staff and are never emailed to the customer.</small>
                     <?php if ($thread['thread_type'] === 'CONVERSATION'): ?>
                         <input type="hidden" name="status" value="<?= h((string) $thread['status']) ?>">
                     <?php else: ?>
@@ -118,7 +131,7 @@ require __DIR__ . '/../workspace/navigation.php';
                             </option>
                         <?php endforeach; ?>
                     </select>
-                    <button class="logout-btn" type="submit">Send reply and save status</button>
+                    <button class="logout-btn" type="submit">Save message and workflow</button>
                 </form>
             <?php elseif (
                 in_array($thread['status'], ['OPEN', 'IN_REVIEW'], true) &&
