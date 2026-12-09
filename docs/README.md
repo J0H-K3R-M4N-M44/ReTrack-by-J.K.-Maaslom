@@ -1,6 +1,6 @@
 # RepairTrack documentation index
 
-**Recommended current starting point:** [MVP scope and stabilization](mvp-stabilization.md). The current branch is a reviewable MVP effort, **not a production release**.
+**Recovery work starts here:** [RepairTrack recovery control plan](REPAIRTRACK_RECOVERY_CONTROL_PLAN.md). Read it before changing the integration branch. The [MVP scope and stabilization](mvp-stabilization.md) document remains the product/test baseline; this branch is a reviewable integration candidate, **not a production release**.
 
 ## Recovery workstream
 
