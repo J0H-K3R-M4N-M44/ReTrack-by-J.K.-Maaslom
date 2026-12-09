@@ -32,7 +32,7 @@ function customerInteractionInbox(PDO $pdo, array $user, array $filters = []): a
     $sql = "SELECT th.thread_id, th.thread_type, th.subject, th.status, th.response_state, th.updated_at,
         d.ticket_device_id, d.item_code, d.device_type_snapshot, d.make_snapshot, d.model_snapshot,
         t.ticket_code, b.branch_name, c.full_name AS customer_name, tech.full_name AS assigned_technician,
-        lm.message_id AS last_message_id, lm.sender_type AS last_sender_type, lm.message_body AS last_message,
+        lm.message_id AS last_message_id, lm.sender_type AS last_sender_type, lm.visibility AS last_visibility, lm.message_body AS last_message,
         lm.created_at AS last_message_at,
         (lm.sender_type = 'CUSTOMER' AND lm.message_id > COALESCE(cr.last_read_message_id, 0)) AS is_unread
         FROM customer_interaction_threads th
