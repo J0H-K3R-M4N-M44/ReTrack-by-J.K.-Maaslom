@@ -190,7 +190,7 @@ try {
   await press(manager, 'Review bill issuance');
   await captureReview(manager, 'cross-role-manager-final-bill-review.png');
   await press(manager, 'Issue final bill');
-  await manager.getByRole('heading', { name: 'Record counter cash' }).waitFor();
+  await manager.getByRole('heading', { name: 'Counter action restricted' }).waitFor();
 
   // Cashier searches by the issued ticket code, records physical cash and closes pickup.
   const cashier = await login('cashier', 360);
