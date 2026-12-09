@@ -83,8 +83,11 @@ try {
   const screens = process.env.RUNNER_TEMP + '/phase3-password-reset-screens';
   fs.mkdirSync(screens, { recursive: true });
 
-  await page.goto(url + '/admin/reset_password.php?token=' + resetFixture.valid_token);
+  await page.goto(url + '/admin/reset_password.php#token=' + resetFixture.valid_token);
   await page.getByRole('heading', { name: 'Choose a new password' }).waitFor();
+  await page.waitForFunction(() => !window.location.hash.includes('token='));
+  assert.equal(await page.locator('[name=token]').inputValue(), resetFixture.valid_token,
+    'Valid fragment token must be transferred into the POST form before browser history is cleaned.');
   const validCsrf = await page.locator('[name=csrf_token]').inputValue();
   await page.locator('#password').fill('Phase3ValidReset2026!');
   await page.locator('#confirm-password').fill('Phase3ValidReset2026!');
@@ -108,7 +111,10 @@ try {
   assert((await replay.text()).includes('This reset link is invalid or has expired. Request a new one.'),
     'A consumed reset token must render the same safe invalid/expired response.');
 
-  await page.goto(url + '/admin/reset_password.php?token=' + resetFixture.expired_token);
+  await page.goto(url + '/admin/reset_password.php#token=' + resetFixture.expired_token);
+  await page.waitForFunction(() => !window.location.hash.includes('token='));
+  assert.equal(await page.locator('[name=token]').inputValue(), resetFixture.expired_token,
+    'Expired fragment token must be transferred before the server rejects it.');
   await page.locator('#password').fill('Phase3ExpiredReset2026!');
   await page.locator('#confirm-password').fill('Phase3ExpiredReset2026!');
   await page.getByRole('button', { name: 'Update password' }).click();
