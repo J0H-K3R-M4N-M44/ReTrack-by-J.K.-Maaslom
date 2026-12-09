@@ -56,7 +56,7 @@ jobs:
           set -euo pipefail
           php -v
           mkdir -p "$RUNNER_TEMP/repairtrack-mail-deps"
-          composer require --working-dir="$RUNNER_TEMP/repairtrack-mail-deps" phpmailer/phpmailer:^6.9 --no-interaction --no-progress
+          composer require --working-dir="$RUNNER_TEMP/repairtrack-mail-deps" phpmailer/phpmailer:^7.0 --no-interaction --no-progress
           ln -s "$RUNNER_TEMP/repairtrack-mail-deps/vendor" vendor
           cat > config/config.php <<'PHP'
           <?php
