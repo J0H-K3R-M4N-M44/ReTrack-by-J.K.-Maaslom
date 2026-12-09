@@ -44,6 +44,7 @@ try {
             requestText($_POST, 'message'),
             requestText($_POST, 'status'),
             requestText($_POST, 'response_state') !== '' ? requestText($_POST, 'response_state') : null,
+            requestText($_POST, 'visibility') !== '' ? requestText($_POST, 'visibility') : 'CUSTOMER',
         );
         header('Location: customer-interactions.php?id=' . $id . '&saved=1', true, 303);
         exit();
