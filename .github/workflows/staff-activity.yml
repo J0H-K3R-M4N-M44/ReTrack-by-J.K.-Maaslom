@@ -13,6 +13,8 @@ on:
       - 'tests/public-browser.mjs'
       - 'tests/public-location-map-xss.mjs'
       - 'tests/security-output-sinks.mjs'
+      - 'tests/mail-smtp-integration.php'
+      - 'tests/fixtures/smtp-stub-server.php'
       - 'tests/workspace-browser.mjs'
       - 'tests/branch-management-browser.mjs'
       - 'tests/payment-browser.mjs'
@@ -44,6 +46,45 @@ permissions:
   contents: read
 
 jobs:
+  smtp-stub-integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PHPMailer into an isolated temporary dependency directory
+        run: |
+          set -euo pipefail
+          php -v
+          mkdir -p "$RUNNER_TEMP/repairtrack-mail-deps"
+          composer require --working-dir="$RUNNER_TEMP/repairtrack-mail-deps" phpmailer/phpmailer:^6.9 --no-interaction --no-progress
+          ln -s "$RUNNER_TEMP/repairtrack-mail-deps/vendor" vendor
+          cat > config/config.php <<'PHP'
+          <?php
+          return [
+              'mail_host' => '127.0.0.1',
+              'mail_port' => 25287,
+              'mail_from' => 'no-reply@example.test',
+              'mail_from_name' => 'RepairTrack SMTP Test',
+              'mail_encryption' => 'none',
+              'mail_username' => '',
+              'mail_password' => '',
+          ];
+          PHP
+      - name: Exercise SMTP acceptance, rejection and connection timeout against a local server
+        env:
+          REPAIRTRACK_SMTP_INTEGRATION: '1'
+        run: |
+          set -euo pipefail
+          php -l tests/mail-smtp-integration.php
+          php -l tests/fixtures/smtp-stub-server.php
+          php tests/fixtures/smtp-stub-server.php 25287 > "$RUNNER_TEMP/smtp-stub.log" 2>&1 &
+          smtp_pid=$!
+          trap 'kill "$smtp_pid" 2>/dev/null || true; wait "$smtp_pid" 2>/dev/null || true; rm -f vendor' EXIT
+          sleep 1
+          php tests/mail-smtp-integration.php
+          wait "$smtp_pid"
+          test ! -s "$RUNNER_TEMP/smtp-stub.log" || cat "$RUNNER_TEMP/smtp-stub.log"
+
   unread-counts:
     runs-on: ubuntu-24.04
     timeout-minutes: 6
