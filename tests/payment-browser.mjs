@@ -861,21 +861,29 @@ try {
   const sidebar = await manager.locator('.rt-side').boundingBox();
   const main = await manager.locator('#rt-main').boundingBox();
   assert(main.x >= sidebar.x + sidebar.width, 'Sidebar covers the queue');
-  await manager.locator('.rt-side').getByRole('link', { name: 'Status board' }).click();
-  await manager.setViewportSize({ width: 360, height: 900 });
-  const preview = manager.locator('.board-preview').first();
+
+  // Operational queue and status-board navigation belong to the Technician
+  // workspace; the Branch Manager remains the maker for the quote workflow.
+  const tech = await login('technician', 1440);
+  const techSidebar = await tech.locator('.rt-side').boundingBox();
+  const techMain = await tech.locator('#rt-main').boundingBox();
+  assert(techMain.x >= techSidebar.x + techSidebar.width, 'Technician sidebar covers the queue');
+  await tech.locator('.rt-side').getByRole('link', { name: 'Status board' }).click();
+  await tech.setViewportSize({ width: 360, height: 900 });
+  const preview = tech.locator('.board-preview').first();
   const summary = preview.locator('summary');
   await summary.focus();
   await summary.press('Space');
   await preview.getByText(fixture.ticket, { exact: true }).waitFor();
-  await checkWidth(manager);
+  await checkWidth(tech);
   await summary.press('Enter');
   assert.equal(await preview.locator('dl').isVisible(), false);
   await summary.click();
   await preview.locator('dl').waitFor();
-  await manager.setViewportSize({ width: 1440, height: 900 });
-  await manager.locator('.rt-side').getByRole('link', { name: 'Repair queue' }).click();
-  await manager.locator('a[href*="device.php?id=' + fixture.device + '"]').getByText('Open device', { exact: true }).click();
+  await tech.setViewportSize({ width: 1440, height: 900 });
+  await tech.locator('.rt-side').getByRole('link', { name: 'Repair queue' }).click();
+  await tech.locator('a[href*="device.php?id=' + fixture.device + '"]').getByText('Open device', { exact: true }).click();
+  await manager.goto(base + '/admin/device.php?id=' + fixture.device);
   await manager.getByRole('link', {name:'Open estimate'}).click();
   await manager.locator('summary').filter({hasText:'Prepare a revised estimate'}).click();
   await manager.locator('[name=labor_description]').fill('Diagnosis');
@@ -899,7 +907,7 @@ try {
   await press(manager,'Reserve quoted quantity');
   await manager.getByText('Reserved for this device', {exact:false}).waitFor();
   const deviceUrl = base + '/admin/device.php?id=' + fixture.device;
-  const tech = await login('technician',360);
+  await tech.setViewportSize({ width: 360, height: 900 });
   async function stage(status) {
     await tech.goto(deviceUrl);
     const repairFieldSizes = await tech.locator(
