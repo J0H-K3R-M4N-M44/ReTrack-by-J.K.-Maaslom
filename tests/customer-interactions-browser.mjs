@@ -116,6 +116,10 @@ try {
   // just before the customer submits the reply.
   await refreshedInboxConversation.waitFor({ timeout: 45000 });
   await refreshedInboxConversation.getByText(liveReply, { exact: true }).waitFor();
+  const refreshedRevision = await staffPage.locator('[data-live-refresh="inbox"]')
+    .getAttribute('data-refresh-revision');
+  assert.notEqual(refreshedRevision, currentRevision,
+    'Staff inbox should refresh after the customer message revision changes.');
   assert(await staffPage.locator('[data-live-refresh="inbox"]').count() === 1,
     'Staff inbox live refresh root is missing.');
 
