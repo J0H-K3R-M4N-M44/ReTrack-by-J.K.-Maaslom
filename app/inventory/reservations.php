@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/../authorization/policy.php';
+
 // A hold reduces available stock. Only installation changes physical stock on hand.
 function stockRun(PDO $pdo, string $sql, array $params): PDOStatement
 {
@@ -66,17 +68,31 @@ function stockChange(PDO $pdo, int $actorId, int $deviceId, int $itemId, int $ex
     try {
         $actor = stockRun($pdo, 'SELECT user_id, role, is_active FROM users WHERE user_id = ? FOR UPDATE',
             [$actorId])->fetch();
-        if (!$actor || !$actor['is_active'] || !in_array($actor['role'], ['ADMIN','MANAGER','TECHNICIAN'], true)) {
-            throw new DomainException('This account cannot change branch stock.');
+        if (!$actor || !$actor['is_active'] ||
+            (!rtRoleHasCapability((string) $actor['role'], 'inventory.manage') &&
+             !rtRoleHasCapability((string) $actor['role'], 'repair.parts.install'))) {
+            throw new DomainException('Only an assigned Branch Manager or the assigned Technician may change branch stock.');
         }
         if (!in_array($action, ['reserve', 'release', 'install', 'return', 'quarantine'], true)) {
             throw new DomainException('Choose a supported stock action.');
         }
-        if ($actor['role'] === 'TECHNICIAN' && $action !== 'install') {
+        if (!rtRoleHasCapability((string) $actor['role'], 'inventory.manage') && $action !== 'install') {
             throw new DomainException('Ask a branch manager to reserve, return, quarantine, or release stock.');
         }
         $device = consoleDevice($pdo, $actor, $deviceId, true);
         $branch = (int) $device['accountable_branch_id'];
+        if (rtRoleHasCapability((string) $actor['role'], 'inventory.manage')) {
+            $assignedBranches = $pdo->prepare(
+                'SELECT a.branch_id FROM user_branch_assignments a
+                 JOIN branches b ON b.branch_id=a.branch_id
+                 WHERE a.user_id=? AND b.is_active=1 ORDER BY a.branch_id FOR UPDATE',
+            );
+            $assignedBranches->execute([$actorId]);
+            $assigned = $assignedBranches->fetchAll(PDO::FETCH_COLUMN);
+            if (count($assigned) !== 1 || (int) $assigned[0] !== $branch) {
+                throw new DomainException('Inventory access requires exactly one active assigned branch.');
+            }
+        }
         $location = stockRun($pdo, 'SELECT branch_id FROM storage_locations WHERE location_id = ?',
             [$device['physical_location_id']])->fetchColumn();
         $quote = quoteLatest($pdo, $deviceId, true);
