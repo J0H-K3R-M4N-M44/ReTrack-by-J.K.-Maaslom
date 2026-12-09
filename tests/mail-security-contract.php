@@ -63,13 +63,22 @@ try {
 
 $resetSource = file_get_contents(__DIR__ . '/../app/password_reset.php');
 $outboxSource = file_get_contents(__DIR__ . '/../admin/mail_outbox.php');
+$resetPageSource = file_get_contents(__DIR__ . '/../admin/reset_password.php');
 $redactionTool = file_get_contents(__DIR__ . '/../tools/redact_mail_outbox.php');
 mailSecurityCheck(
     is_string($resetSource) &&
     str_contains($resetSource, 'sendRepairTrackMail($email, \'RepairTrack Staff\', $subject, $htmlMessage, $message, true)') &&
     str_contains($resetSource, 'if (!$providerAccepted)') &&
+    str_contains($resetSource, "'/admin/reset_password.php#token='") &&
+    !str_contains($resetSource, "'/admin/reset_password.php?token='") &&
     str_contains($resetSource, 'DELETE FROM password_reset_tokens WHERE user_id = ? AND token_hash = ?'),
     'Password recovery must redact its message and revoke tokens when no provider accepts the email.',
+);
+mailSecurityCheck(
+    is_string($resetPageSource) && str_contains($resetPageSource, 'URLSearchParams') &&
+    str_contains($resetPageSource, 'history.replaceState') &&
+    str_contains($resetPageSource, "header('Referrer-Policy: no-referrer')"),
+    'Reset page must extract fragment tokens, clean browser history and suppress referrers.',
 );
 mailSecurityCheck(
     is_string($outboxSource) && str_contains($outboxSource, 'Sensitive account-security content is withheld'),
