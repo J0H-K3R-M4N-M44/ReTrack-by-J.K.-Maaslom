@@ -8,8 +8,17 @@ require_once __DIR__ . '/../app/db.php';
 require_once __DIR__ . '/../tools/migration_support.php';
 $pdo = getPDO();
 $database = (string) $pdo->query('SELECT DATABASE()')->fetchColumn();
-if (!str_starts_with($database, 'repairtrack_test_')) {
-    throw new RuntimeException('Disposable test database required.');
+$approvedDatabase = trim((string) (getenv('REPAIRTRACK_MIGRATION_TEST_DATABASE') ?: ''));
+if (
+    $approvedDatabase === '' ||
+    !preg_match('/^repairtrack_test_[a-z0-9_]+$/D', $database) ||
+    !hash_equals($approvedDatabase, $database)
+) {
+    throw new RuntimeException(
+        'Migration test refused. This test destructively rewrites schema fixtures and requires ' .
+        'REPAIRTRACK_MIGRATION_TEST_DATABASE to exactly match a separately provisioned disposable database. ' .
+        'Database-name prefix alone is not sufficient authorization.',
+    );
 }
 function migrationAssert(bool $ok, string $message): void
 {
