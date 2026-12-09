@@ -12,6 +12,7 @@ on:
       - 'views/workspace/navigation.php'
       - 'js/public-location-map.js'
       - 'tests/integration-security-guardrails.php'
+      - 'tests/session-hardening-contract.php'
       - '.github/workflows/integration-security-guardrails.yml'
       - 'Deep Research Findings for RepairTrack UI_UX.docx'
   pull_request:
@@ -27,7 +28,11 @@ jobs:
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@v4
-      - name: Check guardrail test syntax
-        run: php -l tests/integration-security-guardrails.php
+      - name: Check security test syntax
+        run: |
+          php -l tests/integration-security-guardrails.php
+          php -l tests/session-hardening-contract.php
+      - name: Verify session hardening contract
+        run: php tests/session-hardening-contract.php
       - name: Verify integration security boundaries
         run: php tests/integration-security-guardrails.php
