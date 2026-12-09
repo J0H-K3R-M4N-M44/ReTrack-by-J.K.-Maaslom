@@ -10,7 +10,7 @@
 
 ## 0. Integration branch adoption and reconciliation boundary
 
-This recovery plan is being adopted on `integrate-main-features`, whose baseline at adoption is `7da4e64861cd79b55ccdbb9c00afe4190f0fbd8c`. Its source material was prepared on `integrity-review-2026-12-04` (source head `ff192012b94cde0354f6ec1c87f5380e6151f755`). These branches have unrelated Git histories.
+This recovery plan is being adopted on `integrate-main-features`, whose baseline at adoption is `7da4e64861cd79b55ccdbb9c00afe4190f0fbd8c`. The companion [Integration Reconciliation Register](INTEGRATION_RECONCILIATION_REGISTER.md) records the exact path inventory and preservation rules. Its source material was prepared on `integrity-review-2026-12-04` (source head `ff192012b94cde0354f6ec1c87f5380e6151f755`). These branches have unrelated Git histories.
 
 A recursive tree comparison at adoption found 333 source files and 291 destination files: 98 paths exist only on the source, 56 only on the destination, 167 shared paths differ, and 68 shared paths are byte-identical. (The raw recursive Git tree responses contained 375 and 330 entries respectively, including directory entries; those are not file counts.) Therefore, this is a controlled reconciliation—not a normal fast-forward pull or wholesale branch replacement. The source's current exact-head required CI passed; the destination head had no push workflow run returned at the time of baseline inspection. Source CI does not verify the destination.
 
