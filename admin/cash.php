@@ -4,7 +4,10 @@ require_once __DIR__ . '/../app/auth.php';
 require_once __DIR__ . '/../app/payments/repository.php';
 require_once __DIR__ . '/../app/staff/repository.php';
 startAppSession();
-$user = requireRoles(['ADMIN', 'MANAGER', 'CASHIER']);
+$user = requireAccount();
+if (!cashCanOpen($user)) {
+    unavailablePage('Your role cannot access the cash desk.', 403);
+}
 header('Cache-Control: no-store, private');
 
 $pdo = getPDO();
@@ -43,12 +46,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($intent === 'review') {
             $formValues = cashPostedValues($pageAction, $_POST);
             cashValidateReview($pageAction, $formValues);
-            if ($pageAction === 'payment') {
-                $currentBill = cashBillDetails($pdo, $user, $pageId);
-                if (cashAmountCents($formValues['amount']) > $currentBill['balance_cents']) {
-                    throw new DomainException('The amount cannot be greater than the current balance due.');
-                }
-            }
             $_SESSION['cash_forms'][$formKey]['values'] = $formValues;
             $formState = $_SESSION['cash_forms'][$formKey];
             $review = true;
@@ -80,20 +77,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 );
                 $_SESSION['cash_saved'] = 'Counter-cash payment recorded.';
                 $billId = $pageId;
-            } elseif ($pageAction === 'void') {
-                cashVoidUnpaidBill(
-                    $pdo, (int) $user['user_id'], $pageId, $formState['version'],
-                    $formValues['reason'], $formValues['confirm'] === 'yes',
+            } elseif (in_array($pageAction, ['void', 'correction', 'refund'], true)) {
+                $exceptionAction = strtoupper($pageAction);
+                $requestId = cashRequestBillException(
+                    $pdo,
+                    (int) $user['user_id'],
+                    $pageId,
+                    $formState['version'],
+                    $exceptionAction,
+                    $pageAction === 'void' ? null : $formValues['amount'],
+                    $formValues['reason'],
+                    hash('sha256', $formKey),
+                    $formValues['confirm'] === 'yes',
                 );
-                $_SESSION['cash_saved'] = 'Unpaid bill voided. Original bill and line items remain in history.';
+                $_SESSION['cash_saved'] = 'Financial exception request #' . $requestId .
+                    ' submitted. It is awaiting an independent Branch Manager decision.';
                 $billId = $pageId;
-            } elseif (in_array($pageAction, ['correction', 'refund'], true)) {
-                cashRecordBillChange(
-                    $pdo, (int) $user['user_id'], $pageId, $formState['version'],
-                    $pageAction, $formValues['amount'], $formValues['reason'], $formValues['confirm'] === 'yes',
-                );
-                $billId = $pageId;
-                $_SESSION['cash_saved'] = $pageAction === 'refund' ? 'Cash refund recorded.' : 'Bill correction recorded.';
             } else {
                 cashCompleteHandover(
                     $pdo,
@@ -150,7 +149,7 @@ try {
             header('Location: cash.php?bill_id=' . (int) $existingBillId, true, 303);
             exit();
         }
-        if (in_array($user['role'], ['ADMIN', 'MANAGER'], true)) {
+        if (rtRoleHasCapability((string) $user['role'], 'billing.issue')) {
             $pageAction = requestText($_GET, 'cash_action') === 'cancel' ? 'cancel' : 'issue';
             $formKey = cashStartForm($pageAction, $ticketId, cashTicketVersion($ticket));
             $formState = $_SESSION['cash_forms'][$formKey];
@@ -161,11 +160,14 @@ try {
         $handover = cashHandoverPreview($pdo, $user, (int) $bill['ticket_id']);
         $pageId = (int) $bill['bill_id'];
         $requested = requestText($_GET, 'cash_action');
-        $canCorrect = in_array($user['role'], ['ADMIN', 'MANAGER'], true) &&
+        $canonicalCashRole = rtCanonicalRole((string) $user['role']);
+        $canCorrect = $canonicalCashRole === RT_ROLE_BRANCH_MANAGER &&
             cashAmountCents((string) $bill['amount_paid']) > 0;
-        $canRefund = in_array($user['role'], ['ADMIN', 'CASHIER'], true) && $bill['refund_due_cents'] > 0;
+        $canRefund = in_array($canonicalCashRole, [RT_ROLE_BRANCH_MANAGER, RT_ROLE_FRONT_DESK], true) &&
+            $bill['refund_due_cents'] > 0;
         if ($bill['bill_status'] === 'ISSUED') {
-            if ($requested === 'void' && in_array($user['role'], ['ADMIN', 'MANAGER'], true) &&
+            if ($requested === 'void' &&
+                in_array($canonicalCashRole, [RT_ROLE_BRANCH_MANAGER, RT_ROLE_FRONT_DESK], true) &&
                 cashAmountCents((string) $bill['amount_paid']) === 0 && !$bill['changes'] &&
                 !cashActiveDeliveryExists($pdo, (int) $bill['ticket_id']) && $bill['case_state'] === 'OPEN') {
                 $pageAction = 'void';
@@ -175,10 +177,10 @@ try {
             } elseif ($requested === 'refund' && $canRefund) {
                 $pageAction = 'refund';
                 $formValues['amount'] = cashAmountText($bill['refund_due_cents']);
-            } elseif ($bill['balance_cents'] > 0 && ($bill['case_state'] === 'OPEN' || $bill['latest_change_id'])) {
+            } elseif (cashCanCollect($user) && $bill['balance_cents'] > 0 && ($bill['case_state'] === 'OPEN' || $bill['latest_change_id'])) {
                 $pageAction = 'payment';
                 $formValues['amount'] = cashAmountText($bill['balance_cents']);
-            } elseif ($bill['case_state'] === 'OPEN') {
+            } elseif (cashCanCollect($user) && $bill['case_state'] === 'OPEN') {
                 $pageAction = 'handover';
             }
             if ($pageAction !== '') {
@@ -207,6 +209,14 @@ if ($formState && $pageAction !== '') {
         header('Location: cash.php?' . $parameter . '=' . $pageId, true, 303);
         exit();
     }
+}
+
+if ($pageAction === 'payment' && $review && isset($formState['values']) &&
+    cashAmountCents($formState['values']['amount']) > $bill['balance_cents']) {
+    // Validate against the same fresh snapshot used to render and version-check this review.
+    unset($_SESSION['cash_forms'][$formKey]['values'], $formState['values']);
+    $review = false;
+    $error = 'The amount cannot be greater than the current balance due.';
 }
 
 if (in_array($pageAction, ['issue', 'cancel'], true) && !$formState) {
