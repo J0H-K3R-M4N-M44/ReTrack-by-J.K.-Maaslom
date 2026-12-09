@@ -8,6 +8,57 @@ if (!rtRoleHasCapability((string) $user['role'], 'platform.audit.view')) {
 }
 header('Cache-Control: no-store, private');
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && requestText($_POST, 'action') === 'requeue_mail_job') {
+    if (!csrfIsValid(requestText($_POST, 'csrf_token'))) {
+        unavailablePage('Your session expired. Refresh the outbox and try again.', 403);
+    }
+    $jobId = filter_var($_POST['job_id'] ?? null, FILTER_VALIDATE_INT);
+    if (!$jobId || $jobId < 1) {
+        header('Location: mail_outbox.php?queue_requeued=0');
+        exit;
+    }
+    $pdo = getPDO();
+    $pdo->beginTransaction();
+    try {
+        $jobQuery = $pdo->prepare(
+            'SELECT job_id, template_key, status FROM mail_delivery_queue WHERE job_id = ? FOR UPDATE',
+        );
+        $jobQuery->execute([$jobId]);
+        $job = $jobQuery->fetch();
+        if (!$job || $job['status'] !== 'FAILED') {
+            $pdo->rollBack();
+            header('Location: mail_outbox.php?queue_requeued=0');
+            exit;
+        }
+        $pdo->prepare(
+            "UPDATE mail_delivery_queue
+             SET status = 'QUEUED', attempt_count = 0, next_attempt_at = UTC_TIMESTAMP(),
+                 last_error_code = 'manual_requeue', sent_at = NULL, updated_at = UTC_TIMESTAMP()
+             WHERE job_id = ? AND status = 'FAILED'",
+        )->execute([$jobId]);
+        $pdo->prepare(
+            "INSERT INTO audit_events
+             (actor_type, actor_user_id, entity_type, entity_id, action, before_data, after_data, created_at)
+             VALUES ('USER', ?, 'mail_delivery_queue', ?, 'MAIL_QUEUE_REQUEUED', ?, ?, UTC_TIMESTAMP())",
+        )->execute([
+            (int) $user['user_id'],
+            $jobId,
+            json_encode(['status' => 'FAILED', 'template_key' => $job['template_key']], JSON_THROW_ON_ERROR),
+            json_encode(['status' => 'QUEUED', 'attempt_count' => 0], JSON_THROW_ON_ERROR),
+        ]);
+        $pdo->commit();
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        error_log('RepairTrack mail queue requeue failed: ' . get_class($error));
+        header('Location: mail_outbox.php?queue_requeued=0');
+        exit;
+    }
+    header('Location: mail_outbox.php?queue_requeued=1');
+    exit;
+}
+
 $outboxDir = __DIR__ . '/../storage/mail_outbox';
 $messages = [];
 if (is_dir($outboxDir)) {
@@ -71,6 +122,11 @@ $currentSection = 'mail-outbox';
         <a class="secondary-btn" href="dashboard.php">Back to dashboard</a>
     </header>
 
+    <?php if (($_GET['queue_requeued'] ?? '') === '1'): ?>
+        <p class="alert alert-success" role="status">The failed notification was requeued. Run the mail worker to process it.</p>
+    <?php elseif (($_GET['queue_requeued'] ?? '') === '0'): ?>
+        <p class="alert alert-warning" role="status">The notification was not requeued. It may no longer be failed; refresh the queue and try again.</p>
+    <?php endif; ?>
     <section class="dashboard-card rt-card">
         <h2>Notification delivery queue</h2>
         <p class="muted">This view contains delivery metadata only. Recipient addresses, message bodies and recovery credentials are not stored in the queue.</p>
@@ -86,7 +142,7 @@ $currentSection = 'mail-outbox';
             <?php if ($queueJobs): ?>
                 <div class="workspace-table-wrap">
                     <table class="workspace-table">
-                        <thead><tr><th>Job</th><th>Template</th><th>Status</th><th>Attempts</th><th>Next attempt</th><th>Last error</th></tr></thead>
+                        <thead><tr><th>Job</th><th>Template</th><th>Status</th><th>Attempts</th><th>Next attempt</th><th>Last error</th><th>Action</th></tr></thead>
                         <tbody>
                         <?php foreach ($queueJobs as $job): ?>
                             <tr>
@@ -96,6 +152,18 @@ $currentSection = 'mail-outbox';
                                 <td><?= h((string) $job['attempt_count']) ?></td>
                                 <td><?= h((string) $job['next_attempt_at']) ?></td>
                                 <td><?= h((string) ($job['last_error_code'] ?? '—')) ?></td>
+                                <td>
+                                    <?php if ($job['status'] === 'FAILED'): ?>
+                                        <form method="post" class="mail-queue-retry-form">
+                                            <input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
+                                            <input type="hidden" name="action" value="requeue_mail_job">
+                                            <input type="hidden" name="job_id" value="<?= h((string) $job['job_id']) ?>">
+                                            <button type="submit" class="secondary-btn">Requeue</button>
+                                        </form>
+                                    <?php else: ?>
+                                        <span class="muted">—</span>
+                                    <?php endif; ?>
+                                </td>
                             </tr>
                         <?php endforeach; ?>
                         </tbody>
