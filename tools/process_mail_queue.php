@@ -243,6 +243,7 @@ try {
                 $payload['subject'],
                 $payload['html'],
                 $payload['text'],
+                true,
             );
             $accepted = !empty($result['provider_accepted']);
             mailQueueFinish($pdo, $jobId, $accepted, $attempt, (string) ($result['status'] ?? 'provider_not_accepted'));
