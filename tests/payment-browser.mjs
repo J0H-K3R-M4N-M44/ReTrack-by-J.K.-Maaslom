@@ -46,8 +46,12 @@ async function checkRole(role, destination) {
   if (role === 'admin') {
     assert.equal((await page.request.get(base + '/admin/cash.php')).status(), 403,
       'Super Admin must not access the branch cash desk.');
-    assert.equal((await page.request.get(base + '/admin/staff_home.php?view=cash')).status(), 403,
-      'Super Admin must not access the cash desk through the staff workspace router.');
+    const staffWorkspaceResponse = await page.request.get(base + '/admin/staff_home.php?view=cash',
+      { maxRedirects: 0 });
+    assert.equal(staffWorkspaceResponse.status(), 302,
+      'Super Admin must be redirected out of the staff workspace.');
+    assert.match(staffWorkspaceResponse.headers()['location'] || '', /dashboard\.php/,
+      'Super Admin workspace redirect must land on the platform dashboard.');
     assert.equal((await page.request.get(base + '/admin/cash-exceptions.php')).status(), 403,
       'Super Admin must not approve branch financial exceptions.');
     // Admin starts in the overview; secondary destinations are inside the closed Menu.
