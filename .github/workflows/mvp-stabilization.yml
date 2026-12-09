@@ -62,6 +62,7 @@ on:
       - 'app/customer/interactions.php'
       - 'app/customer/inbox.php'
       - 'app/mailer.php'
+      - 'app/notify.php'
       - 'app/password_reset.php'
       - 'admin/mail_outbox.php'
       - 'admin/reset_password.php'
@@ -360,6 +361,7 @@ jobs:
           php -l app/customer/interactions.php
           php -l app/customer/inbox.php
           php -l app/mailer.php
+          php -l app/notify.php
           php -l app/password_reset.php
           php -l admin/mail_outbox.php
           php -l admin/reset_password.php
