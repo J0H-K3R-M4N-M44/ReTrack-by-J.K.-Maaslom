@@ -231,6 +231,10 @@ try {
     hasText: customerMessage
   });
   await technicianConversation.waitFor();
+  assert.equal(await customerPage.getByText(
+    'I have checked the device and will update you after the diagnostic test.',
+    { exact: true }
+  ).count(), 0, 'Technician reply should not be present before it is sent.');
   await technicianConversation.locator('textarea[name=message]').fill(
     'I have checked the device and will update you after the diagnostic test.'
   );
@@ -275,8 +279,18 @@ try {
     'The customer should see the technician reply.');
   const publicResponseState = await technicianReply.locator('.public-thread-state').innerText();
   const staffResponseState = await technicianConversation.locator('select[name=response_state]').inputValue();
-  console.log('Customer conversation state after technician reply:', JSON.stringify({
-    publicResponseState, staffResponseState,
+  const customerCurrentRevision = await customerPage.locator('.public-interactions')
+    .getAttribute('data-refresh-revision');
+  const customerLatestResponse = await customerPage.request.get(customerPage.url());
+  const customerLatestHtml = await customerLatestResponse.text();
+  const customerRevisionMarker = 'data-refresh-revision="';
+  const customerRevisionOffset = customerLatestHtml.indexOf(customerRevisionMarker);
+  const customerLatestRevision = customerRevisionOffset < 0 ? ''
+    : customerLatestHtml.slice(customerRevisionOffset + customerRevisionMarker.length,
+        customerRevisionOffset + customerRevisionMarker.length + 64);
+  console.log('Customer portal refresh diagnostic:', JSON.stringify({
+    publicResponseState, staffResponseState, customerCurrentRevision, customerLatestRevision,
+    revisionMatches: customerCurrentRevision === customerLatestRevision,
   }));
   assert.equal(staffResponseState, 'IN_REVIEW',
     'The technician response-state choice should persist in the staff workflow.');
