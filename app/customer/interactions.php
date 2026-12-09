@@ -418,9 +418,11 @@ function customerInteractionPortalData(PDO $pdo, int $deviceId): array
         };
         $messages[(int) $message['thread_id']][] = $message;
     }
+    $canReopenResolved = rtRoleHasCapability((string) ($user['role'] ?? ''), 'repair.queue.manage');
     foreach ($threads as &$thread) {
         $thread['messages'] = $messages[(int) $thread['thread_id']] ?? [];
-        $thread['can_reply'] = in_array($thread['status'], ['OPEN', 'IN_REVIEW'], true);
+        $thread['can_reply'] = in_array($thread['status'], ['OPEN', 'IN_REVIEW'], true) &&
+            (($thread['response_state'] ?? 'NEW') !== 'RESOLVED' || $canReopenResolved);
         $thread['can_withdraw'] = $thread['can_reply'] &&
             $thread['thread_type'] !== 'CONVERSATION';
     }
