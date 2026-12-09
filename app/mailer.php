@@ -5,8 +5,8 @@ require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/web.php';
 
 /**
- * Send an email through PHPMailer/SMTP when configured, falling back to PHP mail()
- * and always archiving a copy in storage/mail_outbox/ for offline UAT inspection.
+ * Submit email through PHPMailer/SMTP or PHP mail() and retain a local outbox
+ * record for diagnostics. Local archival is not considered provider acceptance.
  */
 function sendRepairTrackMail(
     string $toEmail,
@@ -141,7 +141,7 @@ function sendRepairTrackMail(
         ? 'provider_accepted'
         : ($outboxSaved && $providerAttempted ? 'queued_for_manual_retry' : ($outboxSaved ? 'outbox_logged' : 'failed'));
     return [
-        'ok' => ($providerAccepted || $outboxSaved),
+        'ok' => $providerAccepted,
         'mode' => $mode,
         'status' => $status,
         'provider_accepted' => $providerAccepted,
