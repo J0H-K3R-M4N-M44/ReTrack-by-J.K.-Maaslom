@@ -92,6 +92,9 @@ function migrationPending(PDO $pdo): array
     if (!migrationHasTable($pdo, 'repair_bill_changes')) {
         $pending[] = 'bill_corrections.sql';
     }
+    if (!migrationHasTable($pdo, 'repair_bill_exception_requests')) {
+        $pending[] = 'financial_exception_approvals.sql';
+    }
     if (!migrationHasTable($pdo, 'stock_reservations') ||
         !migrationHasColumn($pdo, 'repair_quote_items', 'tracks_branch_stock')) {
         $pending[] = 'stock_reservations.sql';
@@ -162,7 +165,7 @@ function migrationPending(PDO $pdo): array
 function migrationPrintStatus(array $pending): void
 {
     foreach (
-        ['password_reset.sql', 'role_model_compatibility.sql', 'staff_workspace.sql', 'payment_handover.sql', 'staff_activity.sql', 'repair_qa.sql', 'bill_corrections.sql', 'stock_reservations.sql', 'stock_quarantine.sql', 'stock_approvals.sql', 'stock_transfer_losses.sql', 'stock_transfer_recoveries.sql', 'stock_transfer_evidence.sql', 'stock_transfer_loss_valuations.sql', 'part_acquisition_cost_records.sql', 'inventory_stocktaking.sql', 'repair_part_requests.sql', 'customer_interactions.sql', 'customer_request_categories.sql', 'cod_delivery.sql', 'branch_coordinates.sql']
+        ['password_reset.sql', 'role_model_compatibility.sql', 'staff_workspace.sql', 'payment_handover.sql', 'staff_activity.sql', 'repair_qa.sql', 'bill_corrections.sql', 'financial_exception_approvals.sql', 'stock_reservations.sql', 'stock_quarantine.sql', 'stock_approvals.sql', 'stock_transfer_losses.sql', 'stock_transfer_recoveries.sql', 'stock_transfer_evidence.sql', 'stock_transfer_loss_valuations.sql', 'part_acquisition_cost_records.sql', 'inventory_stocktaking.sql', 'repair_part_requests.sql', 'customer_interactions.sql', 'customer_request_categories.sql', 'cod_delivery.sql', 'branch_coordinates.sql']
         as $filename
     ) {
         echo (in_array($filename, $pending, true) ? '[pending] ' : '[ready]   ') . $filename . "\n";
