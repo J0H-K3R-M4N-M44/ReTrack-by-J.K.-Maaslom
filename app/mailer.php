@@ -14,6 +14,7 @@ function sendRepairTrackMail(
     string $subject,
     string $htmlBody,
     string $textBody = '',
+    bool $sensitiveContent = false,
 ): array {
     $toEmail = trim($toEmail);
     if (!filter_var($toEmail, FILTER_VALIDATE_EMAIL)) {
@@ -48,8 +49,10 @@ function sendRepairTrackMail(
             'from_email' => $fromEmail,
             'from_name' => $fromName,
             'subject' => $subject,
-            'html_body' => $htmlBody,
-            'text_body' => $plain,
+            // Sensitive credentials (especially recovery URLs) are never persisted.
+            'content_redacted' => $sensitiveContent,
+            'html_body' => $sensitiveContent ? null : $htmlBody,
+            'text_body' => $sensitiveContent ? '[Sensitive email content withheld]' : $plain,
             'delivery_mode' => 'outbox',
         ];
     }
