@@ -256,8 +256,9 @@ rejectInteraction(
 
 // Queue events contain only identifiers, deduplicate by message/recipient and use bounded backoff.
 $queueRefs = $pdo->prepare(
-    'SELECT t.ticket_id, t.customer_id FROM ticket_devices d
-     JOIN repair_tickets t ON t.ticket_id = d.ticket_id WHERE d.ticket_device_id = ?',
+    'SELECT t.ticket_id, t.customer_id, t.accountable_branch_id, d.assigned_technician_id
+     FROM ticket_devices d JOIN repair_tickets t ON t.ticket_id = d.ticket_id
+     WHERE d.ticket_device_id = ?',
 );
 $queueRefs->execute([$deviceId]);
 $queueTicket = $queueRefs->fetch();
@@ -275,30 +276,39 @@ $staffMessageIdQuery->execute([$upgrade]);
 $staffMessageId = (int) $staffMessageIdQuery->fetchColumn();
 checkInteraction($queueTicket && $customerMessageId > 0 && $staffMessageId > 0,
     'Mail queue test fixture is missing a customer or staff message.');
-$techEvent = 'test-customer-message:' . $customerMessageId . ':' . (int) $tech['user_id'];
-$customerEvent = 'test-staff-reply:' . $staffMessageId . ':' . (int) $queueTicket['customer_id'];
-checkInteraction(queueRepairTrackEmail(
-    $pdo, $techEvent, 'TECHNICIAN_MESSAGE', (int) $tech['user_id'], null,
-    (int) $queueTicket['ticket_id'], $first, $customerMessageId,
-), 'Technician notification queue job was not inserted.');
+$techEvent = 'customer-message:' . $customerMessageId . ':' . (int) $queueTicket['assigned_technician_id'];
+$customerEvent = 'staff-reply:' . $staffMessageId . ':' . (int) $queueTicket['customer_id'];
+putenv('REPAIRTRACK_DISABLE_NOTIFICATIONS');
+customerInteractionNotifyAssignedTechnician(
+    $pdo,
+    [
+        'ticket_id' => (int) $queueTicket['ticket_id'],
+        'accountable_branch_id' => (int) $queueTicket['accountable_branch_id'],
+    ],
+    ['assigned_technician_id' => (int) $queueTicket['assigned_technician_id']],
+    $first,
+    $customerMessageId,
+);
+customerInteractionQueueCustomerReply($pdo, (int) $queueTicket['ticket_id'], $upgrade, $staffMessageId);
+putenv('REPAIRTRACK_DISABLE_NOTIFICATIONS=1');
 checkInteraction(!queueRepairTrackEmail(
-    $pdo, $techEvent, 'TECHNICIAN_MESSAGE', (int) $tech['user_id'], null,
+    $pdo, $techEvent, 'TECHNICIAN_MESSAGE', (int) $queueTicket['assigned_technician_id'], null,
     (int) $queueTicket['ticket_id'], $first, $customerMessageId,
 ), 'Duplicate technician notification was not suppressed.');
-checkInteraction(queueRepairTrackEmail(
+checkInteraction(!queueRepairTrackEmail(
     $pdo, $customerEvent, 'CUSTOMER_REPLY', null, (int) $queueTicket['customer_id'],
     (int) $queueTicket['ticket_id'], $upgrade, $staffMessageId,
-), 'Customer reply notification queue job was not inserted.');
+), 'Duplicate customer reply notification was not suppressed.');
+$queueCount = $pdo->prepare('SELECT COUNT(*) FROM mail_delivery_queue WHERE event_key IN (?, ?)');
+$queueCount->execute([$techEvent, $customerEvent]);
+checkInteraction((int) $queueCount->fetchColumn() === 2, 'Conversation services did not enqueue exactly two unique jobs.');
+$pdo->prepare('DELETE FROM mail_delivery_queue WHERE event_key IN (?, ?)')->execute([$techEvent, $customerEvent]);
 checkInteraction(mailQueueRetryDelaySeconds(1) === 60 &&
     mailQueueRetryDelaySeconds(2) === 300 &&
     mailQueueRetryDelaySeconds(3) === 900 &&
     mailQueueRetryDelaySeconds(4) === 3600 &&
     mailQueueRetryDelaySeconds(5) === 14400,
     'Mail queue retry backoff schedule is incorrect.');
-$queueCount = $pdo->prepare('SELECT COUNT(*) FROM mail_delivery_queue WHERE event_key IN (?, ?)');
-$queueCount->execute([$techEvent, $customerEvent]);
-checkInteraction((int) $queueCount->fetchColumn() === 2, 'Mail queue did not persist exactly two unique jobs.');
-$pdo->prepare('DELETE FROM mail_delivery_queue WHERE event_key IN (?, ?)')->execute([$techEvent, $customerEvent]);
 
 // The unified inbox uses the same branch/assignment scope as the device console.
 $managerInbox = customerInteractionInbox($pdo, $manager, ['q' => 'Could you explain']);
