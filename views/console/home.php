@@ -7,6 +7,9 @@
     <link rel="stylesheet" href="../css/staff.css"><link rel="stylesheet" href="../css/console.css">
     <link rel="stylesheet" href="../css/workspace.css">
     <link rel="stylesheet" href="../css/workspace-design.css">
+    <link rel="stylesheet" href="../assets/css/leaflet.css">
+    <script src="../assets/js/leaflet.js" defer></script>
+    <script src="../js/leaflet-offline-map.js" defer></script>
     <script src="../js/workspace-design.js" defer></script>
 </head>
 <body class="dashboard-body rt-layout">
@@ -17,9 +20,9 @@ require __DIR__ . '/../workspace/navigation.php';
 ?>
 <main id="rt-main" class="staff-page workspace rt-content" tabindex="-1">
     <header class="staff-heading rt-page-head">
-        <div><p class="eyebrow">RepairTrack · <?= h(staffRoles()[$role] ?? 'Administrator') ?></p>
+        <div><p class="eyebrow">RepairTrack · <?= h($roleLabel) ?></p>
             <h1><?= h($title) ?></h1><p><?= h($description) ?></p></div>
-        <?php if ($canIntake): ?><a class="primary-btn" href="intake_create.php">New intake</a><?php endif; ?>
+        <?php if ($canIntake): ?><a class="primary-btn" href="intake_create.php" data-rt-modal-link>New intake</a><?php endif; ?>
     </header>
     <?php if (
         $notice
@@ -33,11 +36,11 @@ require __DIR__ . '/../workspace/navigation.php';
             $activeLoad !== null
         ): ?><p><strong><?= $activeLoad ?> / <?= technicianActiveLimit() ?></strong> active assigned devices. Waiting and ready-for-pickup devices count until the repair is closed.</p><?php endif; ?>
         <?php if (
-            $role === 'VIEWER'
+            $canonicalRole === RT_ROLE_VIEWER
         ): ?><p>Read-only access. Customer contacts and private notes are hidden.</p><?php endif; ?>
         <?php if (
             $isCourier
-        ): ?><p><a href="transfers.php">Open device handovers</a> to dispatch devices or confirm receipt.</p><?php endif; ?>
+        ): ?><p><a href="transfers.php">Open device handovers</a> to confirm receipt or report discrepancies.</p><?php endif; ?>
     </div>
     <?php if ($view === 'overview'): ?>
         <?php require __DIR__ . '/overview.php'; ?>
@@ -78,7 +81,9 @@ require __DIR__ . '/../workspace/navigation.php';
     : '' ?>><?= h(
     dashboardStatusLabel($status),
 ) ?></option><?php endforeach; ?></select></label><?php endif; ?>
-            <button class="secondary-btn">Search</button><a href="?view=<?= h(
+            <button class="secondary-btn">Search</button>
+            <button class="secondary-btn" type="button" data-qr-scan-target="queue-search">Scan QR</button>
+            <a href="?view=<?= h(
                 $view,
             ) ?>">Clear filters</a>
         </form>
@@ -197,7 +202,7 @@ require __DIR__ . '/../workspace/navigation.php';
      (float) $row['amount_paid'],
      2,
  ) ?></td><td role="cell" class="numeric" data-label="Balance"><?php $difference = (float) $row['total_amount'] - (float) $row['amount_paid']; ?>
-    <?= $difference < 0 ? 'Refund due · ' : '' ?><?= h($row['currency']) ?> <?= number_format(abs($difference), 2) ?></td><td role="cell" data-label="Action"><a href="cash.php?bill_id=<?= (int) $row['bill_id'] ?>">Open cash record</a></td>
+    <?= $difference < 0 ? 'Refund due · ' : '' ?><?= h($row['currency']) ?> <?= number_format(abs($difference), 2) ?></td><td role="cell" data-label="Action"><a href="cash.php?bill_id=<?= (int) $row['bill_id'] ?>" data-rt-full-page>Open cash record</a></td>
                     <?php elseif ($view === 'drafts'): ?>
                         <td role="cell" data-label="Draft">#<?= (int) $row['ticket_id'] ?></td><td role="cell" data-label="Customer"><?= h(
     $row['customer_name'] ?? 'Not recorded',
@@ -271,5 +276,35 @@ require __DIR__ . '/../workspace/navigation.php';
     </section>
     <?php endif; ?>
     <?php endif; ?>
-</main><script src="../js/workspace.js"></script>
+</main><script src="../assets/js/jsqr.min.js" defer></script><script src="../js/qr-scanner.js" defer></script><script src="../js/intake-wizard.js"></script><script src="../js/workspace.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const board = document.querySelector('.status-board');
+  if (!board) return;
+  let draggedLink = null;
+  board.querySelectorAll('.board-card').forEach((card) => {
+    card.setAttribute('draggable', 'true');
+    card.addEventListener('dragstart', () => {
+      draggedLink = card.querySelector('h4 a');
+      card.classList.add('is-dragging');
+    });
+    card.addEventListener('dragend', () => {
+      card.classList.remove('is-dragging');
+      board.querySelectorAll('.board-lane').forEach((l) => l.classList.remove('is-drop-target'));
+    });
+  });
+  board.querySelectorAll('.board-lane').forEach((lane) => {
+    lane.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      lane.classList.add('is-drop-target');
+    });
+    lane.addEventListener('dragleave', () => lane.classList.remove('is-drop-target'));
+    lane.addEventListener('drop', (e) => {
+      e.preventDefault();
+      lane.classList.remove('is-drop-target');
+      if (draggedLink) draggedLink.click();
+    });
+  });
+});
+</script>
 </body></html>
