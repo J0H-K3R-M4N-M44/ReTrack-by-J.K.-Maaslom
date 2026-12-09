@@ -4,6 +4,14 @@
   let stopped = false;
   let inFlight = false;
   let failures = 0;
+  const scrollKey = 'repairtrack:conversation-scroll:' + window.location.pathname + window.location.search;
+  try {
+    const savedScroll = Number(window.sessionStorage.getItem(scrollKey));
+    if (window.sessionStorage.getItem(scrollKey) !== null && Number.isFinite(savedScroll)) {
+      window.addEventListener('load', () => window.scrollTo(0, savedScroll), { once: true });
+      window.sessionStorage.removeItem(scrollKey);
+    }
+  } catch (_) {}
   const announcement = document.createElement('p');
   announcement.setAttribute('role', 'status');
   announcement.setAttribute('aria-live', 'polite');
@@ -39,6 +47,7 @@
       if (nextRevisions.length !== currentRevisions.length) throw new Error('View changed');
       if (nextRevisions.some((revision, index) => revision !== currentRevisions[index])) {
         announcement.textContent = 'A conversation update is available. Refreshing this view.';
+        try { window.sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (_) {}
         window.setTimeout(() => window.location.reload(), 150);
         stopped = true;
         return;
