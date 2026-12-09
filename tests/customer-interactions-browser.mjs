@@ -255,10 +255,8 @@ try {
   assert((await technicianInternalRow.innerText()).includes('Unread activity'),
     'An internal note from the Branch Manager should be unread for the assigned technician.');
 
-  await customerPage.goto(base + '/track.php#code=' + code);
-  await customerPage.locator('#tracking-code').waitFor();
-  await customerPage.locator('#portal-pin').fill(fixture.portal_pin);
-  await customerPage.getByRole('button', { name: 'View repair' }).click();
+  // The customer portal session is already authenticated; refresh the same private view.
+  await customerPage.reload();
   await customerPage.getByRole('heading', { name: 'Your repair, clearly recorded.' }).waitFor();
   const refreshedCard = customerPage.locator(
     '.public-device-card[data-item-code="' + fixture.item_code + '"]'
