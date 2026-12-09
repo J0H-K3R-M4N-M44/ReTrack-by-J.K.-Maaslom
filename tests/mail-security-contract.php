@@ -62,6 +62,7 @@ try {
 }
 
 $resetSource = file_get_contents(__DIR__ . '/../app/password_reset.php');
+$mailerSource = file_get_contents(__DIR__ . '/../app/mailer.php');
 $outboxSource = file_get_contents(__DIR__ . '/../admin/mail_outbox.php');
 $resetPageSource = file_get_contents(__DIR__ . '/../admin/reset_password.php');
 $redactionTool = file_get_contents(__DIR__ . '/../tools/redact_mail_outbox.php');
@@ -73,6 +74,10 @@ mailSecurityCheck(
     !str_contains($resetSource, "'/admin/reset_password.php?token='") &&
     str_contains($resetSource, 'DELETE FROM password_reset_tokens WHERE user_id = ? AND token_hash = ?'),
     'Password recovery must redact its message and revoke tokens when no provider accepts the email.',
+);
+mailSecurityCheck(
+    is_string($mailerSource) && str_contains($mailerSource, 'cc.verified_at IS NOT NULL'),
+    'Customer email notifications must only target verified email contacts.',
 );
 mailSecurityCheck(
     is_string($resetPageSource) && str_contains($resetPageSource, 'URLSearchParams') &&
