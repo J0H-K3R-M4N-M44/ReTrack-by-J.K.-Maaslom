@@ -56,7 +56,7 @@ function mailQueueLoadPayload(PDO $pdo, array $job): array
                     d.item_code, m.message_body
              FROM mail_delivery_queue q
              JOIN customer_interaction_messages m
-               ON m.message_id = q.message_id AND m.thread_id = q.thread_id AND m.sender_type = 'STAFF'
+               ON m.message_id = q.message_id AND m.thread_id = q.thread_id AND m.sender_type = 'STAFF' AND m.visibility = 'CUSTOMER'
              JOIN customer_interaction_threads th ON th.thread_id = q.thread_id
              JOIN ticket_devices d ON d.ticket_device_id = th.ticket_device_id
              JOIN repair_tickets t ON t.ticket_id = q.ticket_id AND t.ticket_id = d.ticket_id
@@ -101,7 +101,7 @@ function mailQueueLoadPayload(PDO $pdo, array $job): array
             "SELECT u.full_name, u.email, u.role, t.ticket_code, b.branch_name, d.item_code
              FROM mail_delivery_queue q
              JOIN customer_interaction_messages m
-               ON m.message_id = q.message_id AND m.thread_id = q.thread_id AND m.sender_type = 'CUSTOMER'
+               ON m.message_id = q.message_id AND m.thread_id = q.thread_id AND m.sender_type = 'CUSTOMER' AND m.visibility = 'CUSTOMER'
              JOIN customer_interaction_threads th ON th.thread_id = q.thread_id
              JOIN ticket_devices d ON d.ticket_device_id = th.ticket_device_id
              JOIN repair_tickets t ON t.ticket_id = q.ticket_id AND t.ticket_id = d.ticket_id
