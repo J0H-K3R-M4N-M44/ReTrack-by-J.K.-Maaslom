@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../app/auth.php';
 require_once __DIR__ . '/../app/staff/repository.php';
 require_once __DIR__ . '/../app/console/repository.php';
+require_once __DIR__ . '/../app/authorization/policy.php';
 startAppSession();
 $user = requireAccount();
 header('Cache-Control: no-store, private');
@@ -38,6 +39,9 @@ if ($notice && !isset($_GET['view'])) {
 }
 
 $view = consoleView($user, $_GET);
+if ($view === 'cash' && !$canCash) {
+    unavailablePage('Your role cannot access the cash desk.', 403);
+}
 $_GET['view'] = $view;
 
 if ($view === 'overview') {
@@ -55,7 +59,9 @@ if ($view === 'overview') {
 $returnQuery = workspaceReturnQuery($user, http_build_query($_GET));
 $isCourier = $role === 'COURIER';
 $canIntake = in_array($role, ['ADMIN', 'MANAGER', 'INTAKE_AGENT'], true);
-$canCash = in_array($role, ['ADMIN', 'MANAGER', 'CASHIER'], true);
+$canCash = rtRoleHasCapability($role, 'billing.issue') ||
+    rtRoleHasCapability($role, 'billing.payment.record') ||
+    rtRoleHasCapability($role, 'billing.pickup.complete');
 
 try {
     $pdo = getPDO();
@@ -82,7 +88,7 @@ try {
             if ($canIntake) {
                 $overviewDrafts = consoleDrafts($pdo, (int) $user['user_id'], ['page' => '1']);
             }
-            if (in_array($role, ['ADMIN', 'MANAGER'], true)) {
+            if ($canCash) {
                 $overviewCash = consoleCashDesk($pdo, $user, ['page' => '1']);
             }
         }
