@@ -33,8 +33,9 @@ assert.match(fixture, /Seed refused: .*not empty/i,
   'Demo seed must refuse to overwrite a non-empty fixture database.');
 
 const migrationTest = fs.readFileSync(path.resolve('tests/migrations.php'), 'utf8');
-assert.match(migrationTest, /str_starts_with\(\$database,\s*'repairtrack_test_'\)/,
-  'Migration regression must refuse databases outside the disposable test namespace.');
+assert.match(migrationTest, /REPAIRTRACK_MIGRATION_TEST_DATABASE/);
+assert.match(migrationTest, /hash_equals\(\$approvedDatabase,\s*\$database\)/,
+  'Migration regression must require an exact explicit disposable-database opt-in.');
 
 const restoreTest = fs.readFileSync(path.resolve('tests/mvp-backup-restore.sh'), 'utf8');
 assert.match(restoreTest, /I_CONFIRM_DISPOSABLE_CI/);
