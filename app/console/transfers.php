@@ -3,15 +3,18 @@ declare(strict_types=1);
 require_once __DIR__ . '/../inventory/reservations.php';
 
 // Lock the operator's branch assignment before changing physical custody.
-function transferAuthorize(PDO $pdo, int $user, int $branch): void
+function branchTransferAuthorize(PDO $pdo, int $user, int $branch, bool $receiving = false): void
 {
-    $q = $pdo->prepare("SELECT a.user_id FROM user_branch_assignments a
+    $q = $pdo->prepare("SELECT u.role FROM user_branch_assignments a
         JOIN users u ON u.user_id=a.user_id JOIN branches b ON b.branch_id=a.branch_id
-        WHERE a.user_id=? AND a.branch_id=? AND u.is_active=1 AND b.is_active=1
-        AND u.role IN ('ADMIN','MANAGER','COURIER') FOR UPDATE");
+        WHERE a.user_id=? AND a.branch_id=? AND u.is_active=1 AND b.is_active=1 FOR UPDATE");
     $q->execute([$user, $branch]);
-    if (!$q->fetchColumn()) {
-        throw new DomainException('This action requires an assignment at the handling branch.');
+    $role = $q->fetchColumn();
+    $canManage = $role && rtRoleHasCapability((string) $role, 'inventory.transfer.manage');
+    $canReceive = $receiving && $role &&
+        rtRoleHasCapability((string) $role, 'device.transfer.receive');
+    if (!$canManage && !$canReceive) {
+        throw new DomainException('This action requires an assignment at the handling branch and Branch Manager or assigned device-receiving Courier capability.');
     }
 }
 
@@ -32,7 +35,7 @@ function dispatchDevices(PDO $pdo, int $user, int $origin, int $destination, str
     sort($codes); // Concurrent manifests lock devices in the same order.
     $pdo->beginTransaction();
     try {
-        transferAuthorize($pdo,$user,$origin);
+        branchTransferAuthorize($pdo,$user,$origin);
         $q = $pdo->prepare("SELECT l.branch_id FROM storage_locations l JOIN branches b ON b.branch_id=l.branch_id
             WHERE l.location_id=? AND l.is_active=1 AND b.is_active=1 AND l.location_type IN ('BRANCH_BIN','WORKBENCH') FOR UPDATE");
         $q->execute([$destination]);
@@ -127,7 +130,7 @@ function confirmTransferItem(PDO $pdo, int $user, int $item, string $expected, s
         $q = $pdo->prepare('SELECT to_branch_id FROM device_transfers WHERE device_transfer_id=? FOR UPDATE');
         $q->execute([$manifest]);
         $branch = (int)$q->fetchColumn();
-        transferAuthorize($pdo,$user,$branch);
+        branchTransferAuthorize($pdo,$user,$branch,true);
         $q = $pdo->prepare('SELECT x.*,d.custody_state,d.physical_location_id,l.branch_id,l.is_active FROM device_transfer_items x
             JOIN ticket_devices d ON d.ticket_device_id=x.ticket_device_id JOIN storage_locations l ON l.location_id=x.to_location_id
             WHERE x.device_transfer_item_id=? FOR UPDATE');
@@ -194,13 +197,13 @@ function acceptTransferredRepair(
             throw new DomainException('The transfer manifest changed or is not fully received.');
         }
         $destination = (int) $route['to_branch_id'];
-        transferAuthorize($pdo, $actorId, $destination);
+        branchTransferAuthorize($pdo, $actorId, $destination);
         $actor = $pdo->prepare('SELECT role, is_active FROM users WHERE user_id = ? FOR UPDATE');
         $actor->execute([$actorId]);
         $staff = $actor->fetch();
         if (!$staff || !(int) $staff['is_active'] ||
-            !in_array($staff['role'], ['ADMIN', 'MANAGER'], true)) {
-            throw new DomainException('Only a receiving branch manager or administrator can accept repair responsibility.');
+            !rtRoleHasCapability((string) $staff['role'], 'inventory.transfer.manage')) {
+            throw new DomainException('Only an assigned receiving Branch Manager can accept repair responsibility.');
         }
 
         $ticketQuery = $pdo->prepare('SELECT ticket_id, accountable_branch_id, record_stage, case_state
