@@ -65,6 +65,7 @@ $resetSource = file_get_contents(__DIR__ . '/../app/password_reset.php');
 $mailerSource = file_get_contents(__DIR__ . '/../app/mailer.php');
 $outboxSource = file_get_contents(__DIR__ . '/../admin/mail_outbox.php');
 $resetPageSource = file_get_contents(__DIR__ . '/../admin/reset_password.php');
+$resetScriptSource = file_get_contents(__DIR__ . '/../js/password-reset.js');
 $redactionTool = file_get_contents(__DIR__ . '/../tools/redact_mail_outbox.php');
 mailSecurityCheck(
     is_string($resetSource) &&
@@ -80,8 +81,9 @@ mailSecurityCheck(
     'Customer email notifications must only target verified email contacts.',
 );
 mailSecurityCheck(
-    is_string($resetPageSource) && str_contains($resetPageSource, 'URLSearchParams') &&
-    str_contains($resetPageSource, 'history.replaceState') &&
+    is_string($resetPageSource) && str_contains($resetPageSource, 'password-reset.js') &&
+    is_string($resetScriptSource) && str_contains($resetScriptSource, 'URLSearchParams') &&
+    str_contains($resetScriptSource, 'history.replaceState') &&
     str_contains($resetPageSource, "header('Referrer-Policy: no-referrer')"),
     'Reset page must extract fragment tokens, clean browser history and suppress referrers.',
 );
