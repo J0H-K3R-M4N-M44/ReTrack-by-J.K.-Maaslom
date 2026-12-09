@@ -81,12 +81,12 @@ try {
   assert((await inboxConversation.innerText()).includes('NEW'),
     'The shared inbox should display the new conversation response state.');
 
-  // Clear the NEW-only filter before the customer replies: a reply may advance
-  // the response state, but the conversation must remain visible in the inbox.
-  await staffPage.locator('select[name=response_state]').selectOption('');
-  await staffPage.getByRole('button', { name: 'Apply filters' }).click();
-  await staffPage.waitForURL(url => !url.searchParams.has('response_state')
-    || url.searchParams.get('response_state') === '');
+  // Return to a clean, unfiltered inbox baseline before the customer replies.
+  // The reply may advance response state, but the thread must remain visible.
+  await staffPage.goto(base + '/admin/customer-inbox.php');
+  await staffPage.getByRole('heading', { name: 'Customer communication' }).waitFor();
+  await staffPage.locator('.workspace-table tbody tr')
+    .filter({ hasText: customerMessage }).waitFor();
 
   // Live refresh intentionally pauses while focus remains inside a form.
   // Blur the submitted filter control to model a staff member returning to the inbox.
