@@ -56,13 +56,17 @@ The route handlers below were inspected for their direct service calls and visib
 | `api/courier_location.php` | Update courier location | Fresh `currentAccount()`; CSRF | Courier location implementation | Pending non-courier, inactive account, assignment, CSRF and no-write tests |
 | `track.php` | Customer tracking login/close; quote approve/decline; customer interaction create/reply/withdraw | Public tracking session/token/PIN; CSRF; throttling; expiry/revalidation | `app/public/tracking.php`, `app/customer/interactions.php` | Existing `tests/tracking-security.php` is a regression candidate; exact action and no-side-effect coverage still to reconcile |
 
+## Read-only admin routes
+
+`admin/customer-inbox.php` is a read-only, authenticated communication listing. It requires `repair.queue.manage` or `repair.assigned.view` and applies the same active-branch and assigned-technician scope as the repair console through `consoleScope()`. It exposes customer-visible thread summaries and the latest customer-visible message only; it does not expose private work notes or provide a mutation handler. The individual reply/status mutation remains in `admin/customer-interactions.php` and is separately CSRF-protected.
+
 ## Read-only API routes
 
 The route inventory also contains `api/all_courier_locations.php`, `api/get_location.php`, and `api/tiles.php`. These are not classified as mutation routes in the current static contract. Their read authorization, cache/privacy behavior, method restrictions, and inactive-account handling still require separate read-surface verification.
 
 ## Evidence status and next actions
 
-- The static route inventory currently expects 32 admin PHP files, 5 API PHP files, and 3 root PHP entry points. It identifies 24 state-changing admin routes, 2 mutating API routes, and the public tracking POST route.
+- The static route inventory currently expects 33 admin PHP files, 5 API PHP files, and 3 root PHP entry points. It identifies 24 state-changing admin routes, 2 mutating API routes, and the public tracking POST route.
 - The static POST-form check establishes token presence in rendered forms or recognized helpers; it does not prove every handler rejects invalid CSRF before side effects.
 - The role-policy unit test establishes the declared role/capability table and branch helper behavior; it does not prove route or service adoption.
 - CI on PR head `24f10263a8ce683254a4d4371a0405130b92c1a8` currently has two successful push-triggered workflows visible: required integrity CI and MVP dashboard usability regression. The PHP shop workflow result listed in the PR description belongs to an earlier checkpoint until an exact-head run is confirmed.
