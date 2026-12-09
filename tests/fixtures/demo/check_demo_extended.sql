@@ -1,4 +1,4 @@
--- Extended read-only checks for the current 59-table RepairTrack demo schema.
+-- Extended read-only checks for the current 60-table RepairTrack demo schema.
 -- Run after create_demo_database.sql and seed_demo.sql. Every violations value must be 0.
 USE repairtrack_demo;
 SET time_zone = '+00:00';
@@ -22,6 +22,7 @@ UNION ALL SELECT 'inventory_stocktake_lines', COUNT(*), 1 FROM inventory_stockta
 UNION ALL SELECT 'customer_interaction_threads', COUNT(*), 1 FROM customer_interaction_threads
 UNION ALL SELECT 'customer_interaction_messages', COUNT(*), 2 FROM customer_interaction_messages
 UNION ALL SELECT 'customer_interaction_reads', COUNT(*), 0 FROM customer_interaction_reads
+UNION ALL SELECT 'mail_delivery_queue', COUNT(*), 0 FROM mail_delivery_queue
 UNION ALL SELECT 'delivery_runs', COUNT(*), 1 FROM delivery_runs
 UNION ALL SELECT 'delivery_run_items', COUNT(*), 1 FROM delivery_run_items
 UNION ALL SELECT 'delivery_attempts', COUNT(*), 2 FROM delivery_attempts
