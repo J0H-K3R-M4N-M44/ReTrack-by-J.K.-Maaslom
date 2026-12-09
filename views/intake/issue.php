@@ -80,6 +80,7 @@ require __DIR__ . '/../workspace/navigation.php';
                     <div><dt>Signed terms version</dt><dd><?= h(
                         $values['terms_version'],
                     ) ?></dd></div>
+                    <div><dt>Customer / authorized signer</dt><dd><?= h($values['signer_name']) ?></dd></div>
                 </dl>
                 <?php foreach (array_slice($draft['devices'], 1) as $index => $device): ?>
                     <?php $details = $values['extra_devices'][$index]; ?>
