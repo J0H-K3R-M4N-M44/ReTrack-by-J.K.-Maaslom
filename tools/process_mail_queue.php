@@ -85,6 +85,7 @@ function mailQueueLoadPayload(PDO $pdo, array $job): array
             'email' => (string) $row['email'],
             'name' => (string) $row['full_name'],
             'subject' => 'New RepairTrack reply for ' . (string) $row['item_code'],
+            'text' => 'Hello ' . (string) $row['full_name'] . ",\\n\\nThe service team replied about your repair:\\n" . (string) $row['message_body'] . "\\n\\nOpen customer tracking: " . ($appUrl !== '' ? $appUrl . '/track.php' : 'RepairTrack customer tracking') . "\\nTicket reference: " . (string) $row['ticket_code'],
             'html' => repairTrackEmailTemplate(
                 'The service team replied',
                 $content,
@@ -125,6 +126,7 @@ function mailQueueLoadPayload(PDO $pdo, array $job): array
             'email' => (string) $row['email'],
             'name' => (string) $row['full_name'],
             'subject' => 'New customer message · ' . (string) $row['ticket_code'],
+            'text' => 'A customer sent a new message about a repair assigned to you.\\nTicket reference: ' . (string) $row['ticket_code'] . "\\nOpen customer inbox: " . ($appUrl !== '' ? $appUrl . '/admin/customer-inbox.php' : 'RepairTrack Customer inbox'),
             'html' => repairTrackEmailTemplate(
                 'New customer message',
                 $content,
@@ -238,6 +240,7 @@ try {
                 $payload['name'],
                 $payload['subject'],
                 $payload['html'],
+                $payload['text'],
             );
             $accepted = !empty($result['provider_accepted']);
             mailQueueFinish($pdo, $jobId, $accepted, $attempt, (string) ($result['status'] ?? 'provider_not_accepted'));
