@@ -203,7 +203,7 @@ async function checkRole(role, destination) {
         (await nav.innerText()).replace(/\\s+/g, ' ').slice(0, 500),
     );
     await nav.getByRole('link', { name: destination, exact: true }).click();
-    await page.locator('#work-list').waitFor();
+    await page.locator(destination === 'Customer inbox' ? '.workspace-table' : '#work-list').first().waitFor();
     await checkWidth(page);
     await page.screenshot({ path: screenshots + '/' + role + '-' + width + '.png' });
   }
@@ -1088,7 +1088,7 @@ try {
   await checkWidth(cashier);
   console.log('PASS: manager billing at 1440px, cashier search, payment and pickup at 360px.');
   for (const [role, destination] of Object.entries({
-    admin: 'Repair queue', manager: 'Branch transfers', intake_agent: 'Saved drafts',
+    admin: 'Repair queue', manager: 'Customer inbox', intake_agent: 'Saved drafts',
     technician: 'Status board', courier: 'History', cashier: 'Cash desk',
     viewer: 'Status board',
   })) {
