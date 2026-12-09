@@ -64,7 +64,6 @@ function mailQueueLoadPayload(PDO $pdo, array $job): array
              JOIN customers c ON c.customer_id = q.customer_id AND c.customer_id = t.customer_id
              JOIN customer_contacts cc ON cc.customer_id = c.customer_id
                AND cc.contact_type = 'EMAIL' AND cc.verified_at IS NOT NULL
-               AND cc.preferred_for_notifications = 1
              WHERE q.job_id = ?
              ORDER BY cc.preferred_for_notifications DESC, cc.is_primary DESC, cc.contact_id ASC
              LIMIT 1",
@@ -205,8 +204,7 @@ function mailQueueFinish(PDO $pdo, int $jobId, bool $accepted, int $attempt, str
         return;
     }
 
-    $terminal = $attempt >= REPAIRTRACK_MAIL_MAX_ATTEMPTS ||
-        in_array($errorCode, ['no_verified_customer_email', 'technician_assignment_no_longer_valid', 'unknown_mail_template'], true);
+    $terminal = $attempt >= REPAIRTRACK_MAIL_MAX_ATTEMPTS || mailQueueIsTerminalError($errorCode);
     if ($terminal) {
         $pdo->prepare(
             "UPDATE mail_delivery_queue SET status = 'FAILED', last_error_code = ?,
