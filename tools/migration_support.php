@@ -147,7 +147,8 @@ function migrationPending(PDO $pdo): array
         $pending[] = 'inventory_stocktaking.sql';
     }
     if (!migrationHasTable($pdo, 'customer_interaction_threads') ||
-        !migrationHasTable($pdo, 'customer_interaction_messages')) {
+        !migrationHasTable($pdo, 'customer_interaction_messages') ||
+        !migrationHasTable($pdo, 'customer_interaction_reads')) {
         $pending[] = 'customer_interactions.sql';
     }
     if (migrationHasTable($pdo, 'customer_interaction_threads') &&
