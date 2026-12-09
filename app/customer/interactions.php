@@ -309,6 +309,7 @@ function customerInteractionCreate(
                 ]);
                 $pdo->commit();
                 customerInteractionNotifyAssignedTechnician($pdo, $ticket, $device, $threadId, $messageId);
+                customerInteractionNotifyBranchStaff($pdo, $ticket, $threadId, $messageId);
                 return $threadId;
             }
         } else {
@@ -345,6 +346,7 @@ function customerInteractionCreate(
         ]);
         $pdo->commit();
         customerInteractionNotifyAssignedTechnician($pdo, $ticket, $device, $threadId, $messageId);
+                customerInteractionNotifyBranchStaff($pdo, $ticket, $threadId, $messageId);
         return $threadId;
     } catch (Throwable $error) {
         if ($pdo->inTransaction()) {
