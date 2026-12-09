@@ -59,7 +59,7 @@ function mailQueueLoadPayload(PDO $pdo, array $job): array
              JOIN ticket_devices d ON d.ticket_device_id = th.ticket_device_id
              JOIN repair_tickets t ON t.ticket_id = q.ticket_id AND t.ticket_id = d.ticket_id
              JOIN branches b ON b.branch_id = t.accountable_branch_id
-             JOIN customers c ON c.customer_id = q.customer_id
+             JOIN customers c ON c.customer_id = q.customer_id AND c.customer_id = t.customer_id
              JOIN customer_contacts cc ON cc.customer_id = c.customer_id
                AND cc.contact_type = 'EMAIL' AND cc.verified_at IS NOT NULL
              WHERE q.job_id = ?
@@ -104,7 +104,7 @@ function mailQueueLoadPayload(PDO $pdo, array $job): array
              JOIN ticket_devices d ON d.ticket_device_id = th.ticket_device_id
              JOIN repair_tickets t ON t.ticket_id = q.ticket_id AND t.ticket_id = d.ticket_id
              JOIN branches b ON b.branch_id = t.accountable_branch_id
-             JOIN users u ON u.user_id = q.recipient_user_id AND u.is_active = 1
+             JOIN users u ON u.user_id = q.recipient_user_id AND u.is_active = 1 AND u.user_id = d.assigned_technician_id
              JOIN user_branch_assignments a ON a.user_id = u.user_id AND a.branch_id = t.accountable_branch_id
              WHERE q.job_id = ?",
         );
