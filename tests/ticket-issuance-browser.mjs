@@ -108,7 +108,15 @@ try {
   await page.mouse.up();
   assert.equal(await page.locator('[data-signature-status]').textContent(), 'Signature captured.');
   await page.getByRole('button', { name: 'Review issuance' }).click();
-  assert(await page.getByRole('heading', { name: 'Confirm ticket issuance' }).isVisible());
+  try {
+    await page.getByRole('heading', { name: 'Confirm ticket issuance' }).waitFor({ state: 'visible', timeout: 10000 });
+  } catch (error) {
+    throw new Error('Signature review did not open. URL=' + page.url() +
+      ' body=' + (await page.locator('body').innerText()).slice(0, 1800) +
+      ' pageErrors=' + JSON.stringify(pageErrors) +
+      ' consoleErrors=' + JSON.stringify(consoleErrors) +
+      ' cause=' + error.message);
+  }
   const imageUrl = await page.locator('.evidence-previews img').first().getAttribute('src');
   const image = await page.request.get(url + '/admin/' + imageUrl);
   assert.equal(image.status(), 200);
