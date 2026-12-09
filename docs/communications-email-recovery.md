@@ -17,6 +17,8 @@ Customer-visible messages and private repair notes remain separate. Customer-fac
 - Access uses the existing `consoleScope()` contract. Branch staff are limited to active assigned branches; technicians are additionally limited to devices assigned to them.
 - Viewer and read-only roles do not receive conversation inbox access.
 - A guided tour entry and workspace navigation item are included.
+- Conversation response state is separate from request-decision status: NEW, IN_REVIEW, WAITING_CUSTOMER and RESOLVED. Customer replies reopen the response state; only a Branch Manager can manually reopen a resolved conversation. The staff inbox filters by response state, and customer tracking shows a plain-language state.
+- Staff transitions and customer-triggered reopening are recorded in audit events with before/after state values. Existing rows are backfilled by `customer_interaction_response_state.sql`.
 
 ### Per-user unread state
 
@@ -90,9 +92,9 @@ This operation preserves the JSON records and their delivery metadata but replac
 
 ## Verification added
 
-- `tests/customer-interactions.php` now covers branch/assignment-scoped inbox results, viewer denial, independent per-user read cursors and mark-read authorization.
-- `tests/customer-interactions-browser.mjs` now exercises the shared inbox, unread customer-reply badge, CSRF-protected mark-read POST, badge clearing and inbox overflow at 1440/768/390/320px.
-- `tests/migrations.php` simulates a missing read-state table and verifies the additive migration restores it.
+- `tests/customer-interactions.php` now covers branch/assignment-scoped inbox results, viewer denial, independent per-user read cursors, mark-read authorization, response-state transitions, manager-only reopening and audit records.
+- `tests/customer-interactions-browser.mjs` now exercises the shared inbox, response-state filtering and customer-visible state, unread customer-reply badge, CSRF-protected mark-read POST, badge clearing and inbox overflow at 1440/768/390/320px.
+- `tests/migrations.php` simulates missing read-state and response-state schema elements and verifies additive migrations restore them.
 - `tests/mail-security-contract.php` writes a synthetic sensitive email to the outbox without attempting external transport, verifies that its token and bodies are absent, checks provider-acceptance semantics, shared-template escaping and the legacy-redaction contract.
 - `tests/staff-browser.mjs` verifies the Super Admin queue overview is metadata-only and password-reset outbox bodies remain redacted.
 - `tests/customer-interactions.php` checks notification event deduplication and the retry backoff schedule; the MVP workflow runs the worker in read-only dry-run mode.
