@@ -97,7 +97,7 @@ function mailQueueLoadPayload(PDO $pdo, array $job): array
             'email' => (string) $row['email'],
             'name' => (string) $row['full_name'],
             'subject' => 'New RepairTrack reply for ' . (string) $row['item_code'],
-            'text' => 'Hello ' . (string) $row['full_name'] . "\n\nThe service team replied about your repair:\n" . (string) $row['message_body'] . "\n\nOpen customer tracking: " . ($appUrl !== '' ? $appUrl . '/track.php' : 'RepairTrack customer tracking') . "\nTicket reference: " . (string) $row['ticket_code'],
+            'text' => 'Hello ' . (string) $row['full_name'] . "\n\nThe service team replied about your repair. Current conversation status: " . $responseStateLabel . "\n\n" . (string) $row['message_body'] . "\n\nOpen customer tracking: " . ($appUrl !== '' ? $appUrl . '/track.php' : 'RepairTrack customer tracking') . "\nTicket reference: " . (string) $row['ticket_code'],
             'html' => repairTrackEmailTemplate(
                 'The service team replied',
                 $content,
