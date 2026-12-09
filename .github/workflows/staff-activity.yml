@@ -97,7 +97,7 @@ jobs:
           php -l tests/staff-reports.php
           php tests/staff-reports.php
           php tests/seeded-workflow.php
-          php tests/migrations.php
+          REPAIRTRACK_MIGRATION_TEST_DATABASE=repairtrack_test_activity php tests/migrations.php
       - name: Verify intake and ticket issuance against the regression fixtures
         env:
           MYSQL_PWD: root
