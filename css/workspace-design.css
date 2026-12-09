@@ -1585,3 +1585,19 @@ body.rt-modal-open { overflow: hidden; }
 .console-event.internal-note strong {
   color: #92400e;
 }
+
+
+/* Customer messages awaiting a public response must stand out from ordinary unread activity. */
+.rt-layout .communication-priority {
+  border-color: #b45309;
+  color: #92400e;
+  background: #ffedd5;
+  font-weight: 700;
+}
+:root[data-theme="ember"] .rt-layout .communication-priority,
+:root[data-theme="tide"] .rt-layout .communication-priority,
+:root[data-theme="forest"] .rt-layout .communication-priority {
+  border-color: #f59e0b;
+  color: #ffdf9e;
+  background: #713f1233;
+}
