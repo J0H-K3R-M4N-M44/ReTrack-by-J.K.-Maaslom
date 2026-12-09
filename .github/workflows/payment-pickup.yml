@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/payment-pickup.yml'
       - 'tests/payment-pickup.php'
+      - 'tests/checkout-concurrency.php'
+      - 'tests/payment-browser.mjs'
       - 'tests/financial-exception-migration-contract.php'
       - 'app/**'
       - 'database/schema.sql'
