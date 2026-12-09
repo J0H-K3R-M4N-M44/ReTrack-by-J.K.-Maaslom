@@ -333,8 +333,9 @@ function sendRepairTrackMail(
                     $diagnostics .= ' ' . (string) $mail->ErrorInfo;
                     try {
                         $smtp = $mail->getSMTPInstance();
-                        $smtpHandshakeReceivedNoReply = trim((string) $smtp->getLastReply()) === ''
-                            && str_contains(strtolower($error->getMessage()), 'could not connect to smtp host');
+                        // An empty server reply means the SMTP greeting/handshake
+                        // never completed; treat it as a transient connection timeout.
+                        $smtpHandshakeReceivedNoReply = trim((string) $smtp->getLastReply()) === '';
                         $smtpError = $smtp->getError();
                         if (is_array($smtpError)) {
                             $diagnostics .= ' ' . implode(' ', array_map(
