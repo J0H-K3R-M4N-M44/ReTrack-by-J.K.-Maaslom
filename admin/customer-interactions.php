@@ -43,6 +43,7 @@ try {
             (int) $threadText,
             requestText($_POST, 'message'),
             requestText($_POST, 'status'),
+            requestText($_POST, 'response_state'),
         );
         header('Location: customer-interactions.php?id=' . $id . '&saved=1', true, 303);
         exit();
