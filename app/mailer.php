@@ -64,6 +64,17 @@ function mailQueueRetryDelaySeconds(int $attempt): int
     };
 }
 
+/** Return true only for delivery failures that cannot recover by retrying. */
+function mailQueueIsTerminalError(string $errorCode): bool
+{
+    return in_array($errorCode, [
+        'no_preferred_verified_customer_email',
+        'technician_assignment_no_longer_valid',
+        'branch_staff_assignment_no_longer_valid',
+        'unknown_mail_template',
+    ], true);
+}
+
 /** Shared branded HTML shell for RepairTrack transactional email templates. */
 function repairTrackEmailTemplate(string $headline, string $contentHtml, string $footer = ''): string
 {
