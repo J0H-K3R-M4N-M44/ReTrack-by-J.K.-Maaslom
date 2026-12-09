@@ -41,7 +41,7 @@ Customer-visible messages and private repair notes remain separate. Customer-fac
 - Automated browser/PHP fixtures explicitly suppress external notification dispatch.
 - SMTP exceptions are logged by exception class, not raw message text.
 - Outbox directory/file permissions are tightened on Unix-like filesystems; the root Apache rules deny direct HTTP access to `storage/`.
-- The administrator outbox suppresses password-reset content from both new and legacy records.
+- The administrator outbox suppresses password-reset and conversation-notification bodies from new and legacy records. Its queue panel shows only template/status/attempt metadata, never recipients or message content.
 - Added `tools/redact_mail_outbox.php`: dry-run by default; `--apply` replaces legacy password-reset and conversation-notification bodies while preserving metadata and files.
 
 ### Password recovery
@@ -94,6 +94,7 @@ This operation preserves the JSON records and their delivery metadata but replac
 - `tests/customer-interactions-browser.mjs` now exercises the shared inbox, unread customer-reply badge, CSRF-protected mark-read POST, badge clearing and inbox overflow at 1440/768/390/320px.
 - `tests/migrations.php` simulates a missing read-state table and verifies the additive migration restores it.
 - `tests/mail-security-contract.php` writes a synthetic sensitive email to the outbox without attempting external transport, verifies that its token and bodies are absent, checks provider-acceptance semantics, shared-template escaping and the legacy-redaction contract.
+- `tests/staff-browser.mjs` verifies the Super Admin queue overview is metadata-only and password-reset outbox bodies remain redacted.
 - `tests/customer-interactions.php` checks notification event deduplication and the retry backoff schedule; the MVP workflow runs the worker in read-only dry-run mode.
 - `tests/migrations.php` verifies that the additive migration restores both conversation read state and the durable mail queue.
 - `tests/route-security-inventory.mjs` includes the new read-only inbox route.
@@ -104,7 +105,7 @@ This operation preserves the JSON records and their delivery metadata but replac
 
 The current increment is not the full approved communications project. Remaining work includes:
 
-1. Expand staff notification routing to Front Desk and Branch Manager, and add operator-facing queue status/retry controls beyond the CLI worker.
+1. Expand staff notification routing to Front Desk and Branch Manager, and add a CSRF-protected UI retry action alongside the existing metadata-only queue view and CLI worker.
 2. Extend queued customer notifications to important thread transitions and connect notification preferences to the queue.
 3. Add SMTP/TLS configuration validation and richer operator diagnostics.
 4. Add end-to-end queue-worker tests for provider acceptance, timeouts, retries, terminal failure and stale-worker recovery. Actual SMTP delivery still requires a configured test provider.
