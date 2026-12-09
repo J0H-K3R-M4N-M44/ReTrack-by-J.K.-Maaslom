@@ -67,4 +67,8 @@ if (!isset($data)) {
 }
 $saved = requestText($_GET, 'saved') === '1';
 $markedRead = requestText($_GET, 'read') === '1';
+$conversationRevision = hash('sha256', json_encode(array_map(static function (array $thread): array {
+    $messageIds = array_column($thread['messages'], 'message_id');
+    return [(int) $thread['thread_id'], (string) $thread['response_state'], $messageIds ? (int) max($messageIds) : 0];
+}, $data['threads']), JSON_THROW_ON_ERROR));
 require __DIR__ . '/../views/console/customer-interactions.php';
