@@ -431,6 +431,8 @@ jobs:
           node --check js/leaflet-offline-map.js
           node --check js/workspace-drawer.js
           php -l admin/forgot_password.php
+          php -l admin/reset_password.php
+          node --check js/password-reset.js
           php -l app/password_reset.php
           php -l tests/admin-intake.php
           php tests/admin-intake.php
