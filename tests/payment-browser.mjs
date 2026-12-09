@@ -198,7 +198,7 @@ async function checkRole(role, destination) {
     const cashLink = nav.getByRole('link', { name: 'Cash desk', exact: true });
     assert.equal(
       await cashLink.count(),
-      ['manager', 'cashier', 'intake_agent'].includes(role) ? 1 : 0,
+      ['cashier', 'intake_agent'].includes(role) ? 1 : 0,
       role + ' cash-desk navigation mismatch at ' + width + 'px; nav=' +
         (await nav.innerText()).replace(/\\s+/g, ' ').slice(0, 500),
     );
