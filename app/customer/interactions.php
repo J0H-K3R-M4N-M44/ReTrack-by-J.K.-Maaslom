@@ -313,9 +313,10 @@ function customerInteractionPortalData(PDO $pdo, int $deviceId): array
     $ids = array_map(static fn(array $thread): int => (int) $thread['thread_id'], $threads);
     $marks = implode(',', array_fill(0, count($ids), '?'));
     $messagesQuery = $pdo->prepare(
-        "SELECT thread_id, sender_type, message_body, created_at
-         FROM customer_interaction_messages
-         WHERE thread_id IN ($marks)
+        "SELECT m.thread_id, m.sender_type, m.message_body, m.created_at, u.role AS sender_role
+         FROM customer_interaction_messages m
+         LEFT JOIN users u ON u.user_id = m.sender_user_id
+         WHERE m.thread_id IN ($marks)
          ORDER BY created_at, message_id",
     );
     $messagesQuery->execute($ids);
@@ -323,7 +324,12 @@ function customerInteractionPortalData(PDO $pdo, int $deviceId): array
     foreach ($messagesQuery->fetchAll() as $message) {
         $message['sender_label'] = match ($message['sender_type']) {
             'CUSTOMER' => 'You',
-            'STAFF' => 'RepairTrack team',
+            'STAFF' => match (rtCanonicalRole((string) ($message['sender_role'] ?? ''))) {
+                RT_ROLE_TECHNICIAN => 'Technician',
+                RT_ROLE_FRONT_DESK => 'Front Desk',
+                RT_ROLE_BRANCH_MANAGER => 'Branch Manager',
+                default => 'RepairTrack team',
+            },
             default => 'System update',
         };
         $messages[(int) $message['thread_id']][] = $message;
