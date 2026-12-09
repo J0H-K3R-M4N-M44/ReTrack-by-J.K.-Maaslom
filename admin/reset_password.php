@@ -11,7 +11,6 @@ $token = is_string($_POST['token'] ?? ($_GET['token'] ?? null))
     ? (string) ($_POST['token'] ?? $_GET['token'])
     : '';
 $tokenIsValid = preg_match('/^[a-f0-9]{64}$/', $token) === 1;
-$initialGet = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET';
 $message = '';
 $success = false;
 
