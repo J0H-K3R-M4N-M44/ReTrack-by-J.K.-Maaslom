@@ -268,7 +268,7 @@ jobs:
         run: |
           set -euo pipefail
           mysql -h 127.0.0.1 -u root repairtrack_test_branches \
-            -e "DROP TABLE customer_interaction_messages; DROP TABLE customer_interaction_threads;"
+            -e "DROP TABLE customer_interaction_reads; DROP TABLE customer_interaction_messages; DROP TABLE customer_interaction_threads;"
           php tools/migrate.php --apply --yes
           php -l app/staff/branches.php
           php -l admin/branches.php
@@ -352,7 +352,7 @@ jobs:
         run: |
           set -euo pipefail
           mysql -h 127.0.0.1 -u root repairtrack_test_portal \
-            -e "DROP TABLE customer_interaction_messages; DROP TABLE customer_interaction_threads;"
+            -e "DROP TABLE customer_interaction_reads; DROP TABLE customer_interaction_messages; DROP TABLE customer_interaction_threads;"
           php -l tools/migrate.php
           php -l app/customer/interactions.php
           php -l app/customer/inbox.php
