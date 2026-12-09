@@ -91,7 +91,7 @@ mailSecurityCheck(
     'Reset page must extract fragment tokens, clean browser history and suppress referrers.',
 );
 mailSecurityCheck(
-    is_string($outboxSource) && str_contains($outboxSource, 'Sensitive account-security content is withheld') &&
+    is_string($outboxSource) && str_contains($outboxSource, 'Sensitive notification content is withheld') &&
     str_contains($outboxSource, 'new repairtrack reply') &&
     is_string($queueWorkerSource) && str_contains($queueWorkerSource, "\$payload['text'],\n                true,"),
     'Outbox must suppress both new and legacy password-reset message bodies.',
