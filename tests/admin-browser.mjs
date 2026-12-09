@@ -171,9 +171,12 @@ try {
     await page.locator('[name=email]').fill('cli-admin@example.test');
     await page.locator('button[type=submit]').click();
     const mail = fs.readFileSync(process.env.REPAIRTRACK_MAIL_LOG, 'utf8');
-    assert(mail.includes('/admin/reset_password.php?token='), 'Mail handed to local sink');
-    const resetUrl = mail.match(/http[^\s]+reset_password\.php\?token=[a-f0-9]{64}/)[0];
+    assert(mail.includes('/admin/reset_password.php#token='), 'Mail handed to local sink with fragment-based recovery token');
+    const resetUrl = mail.match(/http[^\s]+reset_password\.php#token=[a-f0-9]{64}/)[0];
     await page.goto(resetUrl);
+    await page.waitForFunction(() => !window.location.hash.includes('token='));
+    assert.match(await page.locator('[name=token]').inputValue(), /^[a-f0-9]{64}$/,
+      'Reset page should transfer the fragment token into the hidden POST field and clean browser history');
     await page.locator('[name=password]').fill('Replacement2026!');
     await page.locator('[name=confirm_password]').fill('Replacement2026!');
     await page.getByRole('button', { name: 'Update password' }).click();
