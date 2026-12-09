@@ -31,6 +31,11 @@ try {
         if (!ctype_digit($threadText) || (int) $threadText < 1) {
             throw new DomainException('Choose a valid conversation or request.');
         }
+        if (requestText($_POST, 'action') === 'mark_read') {
+            customerInteractionMarkRead($pdo, $user, $id, (int) $threadText);
+            header('Location: customer-interactions.php?id=' . $id . '&read=1', true, 303);
+            exit();
+        }
         customerInteractionStaffSave(
             $pdo,
             $user,
@@ -59,4 +64,5 @@ if (!isset($data)) {
     $data = customerInteractionStaffData($pdo, $user, $id);
 }
 $saved = requestText($_GET, 'saved') === '1';
+$markedRead = requestText($_GET, 'read') === '1';
 require __DIR__ . '/../views/console/customer-interactions.php';
