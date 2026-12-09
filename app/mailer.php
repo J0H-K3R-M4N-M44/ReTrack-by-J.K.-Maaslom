@@ -95,7 +95,8 @@ function repairTrackMailTransportStatus(?array $cfg = null): array
     $mailUser = trim((string) ($cfg['mail_username'] ?? ''));
     $mailPass = (string) ($cfg['mail_password'] ?? '');
     $encryption = strtolower(trim((string) ($cfg['mail_encryption'] ?? 'tls')));
-    $smtpRequested = $mailHost !== '' || $portValue !== '' || $mailUser !== '' || $mailPass !== '';
+    $portSpecified = $portValue !== '' && $portValue !== null && (string) $portValue !== '0';
+    $smtpRequested = $mailHost !== '' || $portSpecified || $mailUser !== '' || $mailPass !== '';
     $phpMailEnabled = filter_var($cfg['mail_allow_php_mail'] ?? false, FILTER_VALIDATE_BOOLEAN);
     $issues = [];
 
