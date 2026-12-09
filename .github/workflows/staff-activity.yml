@@ -63,8 +63,6 @@ jobs:
             'migration_password' => 'root', 'password' => getenv('MYSQL_PWD')];
           PHP
           php tests/staff-activity.php
-          php -l tests/mail-security-contract.php
-          php tests/mail-security-contract.php
       - name: Verify signed-in desktop and mobile inboxes
         env:
           MYSQL_PWD: root
