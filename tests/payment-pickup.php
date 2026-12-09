@@ -578,7 +578,7 @@ if (in_array('--cancel', $argv, true) || in_array('--cancel-free', $argv, true))
     exit();
 }
 
-// Void/reissue uses a separate ticket so the normal payment/pickup fixture stays independent.
+// Direct voids are disabled; the separate financial-exception suite verifies approved void/reissue.
 $voidTicket = insertFixture($pdo,
     "INSERT INTO repair_tickets (ticket_code,record_stage,case_state,customer_id,intake_branch_id,
         accountable_branch_id,accepted_by_user_id,arrival_method,intake_date,issued_at,
@@ -599,25 +599,14 @@ $voidVersion = cashTicketVersion(cashPageTicket($pdo, $manager, $voidTicket));
 $voidBill = cashIssueFinalBill($pdo, $manager['user_id'], $voidTicket, $voidVersion);
 $voidRecord = cashBillDetails($pdo, $first, $voidBill);
 $originalLineCount = count($voidRecord['items']);
-expectRefusal(fn() => cashVoidUnpaidBill($pdo, $first['user_id'], $voidBill,
-    $voidRecord['version'], 'Wrong amount', true), 'Only an administrator or manager');
-cashVoidUnpaidBill($pdo, $manager['user_id'], $voidBill, $voidRecord['version'],
-    'Incorrect approved estimate was selected; preparing corrected bill.', true);
-$voided = cashBillDetails($pdo, $first, $voidBill);
-expectResult($voided['bill_status'] === 'VOIDED' && count($voided['items']) === $originalLineCount &&
-    trim((string) $voided['void_reason']) !== '', 'Voiding must retain the original bill and line items.');
 expectRefusal(fn() => cashVoidUnpaidBill($pdo, $manager['user_id'], $voidBill,
-    $voided['version'], 'Duplicate void', true), 'Only an issued bill');
-$replacementVersion = cashTicketVersion(cashPageTicket($pdo, $manager, $voidTicket));
-$replacementBill = cashIssueFinalBill($pdo, $manager['user_id'], $voidTicket, $replacementVersion);
-$replacement = cashBillDetails($pdo, $first, $replacementBill);
-expectResult($replacementBill !== $voidBill && $replacement['bill_status'] === 'ISSUED' &&
-    (int) $replacement['version_no'] > (int) $voided['version_no'] &&
-    count($replacement['items']) === $originalLineCount,
-    'Replacement bill must be a new version with copied line snapshots.');
-expectResult((int) $pdo->query('SELECT COUNT(*) FROM repair_bills WHERE ticket_id = ' .
-    (int) $voidTicket)->fetchColumn() === 2, 'Original and replacement bills must both remain.');
-echo "PASS: unpaid bill void, role denial, immutable original and replacement version.\\n";
+    $voidRecord['version'], 'Incorrect approved estimate was selected; preparing corrected bill.', true),
+    'Direct financial mutation is disabled');
+$stillIssued = cashBillDetails($pdo, $first, $voidBill);
+expectResult($stillIssued['bill_status'] === 'ISSUED' &&
+    count($stillIssued['items']) === $originalLineCount,
+    'A refused direct void must leave the original bill and line items unchanged.');
+echo "PASS: direct bill void is blocked pending independent financial exception approval.\\n";
 
 // Add a second device for the PHP regression while keeping the browser fixture single-device.
 $delayed = insertFixture($pdo,
@@ -652,7 +641,7 @@ $pay($first,$firstView['version'],'40.00');
 expectRefusal(fn() => $pay($second,$secondView['version'],'100.00'), 'bill changed');
 $partPaid = cashBillDetails($pdo, $manager, $bill);
 expectRefusal(fn() => cashVoidUnpaidBill($pdo, $manager['user_id'], $bill,
-    $partPaid['version'], 'Cannot void a bill after cash collection.', true), 'financial activity');
+    $partPaid['version'], 'Cannot void a bill after cash collection.', true), 'Direct financial mutation is disabled');
 $current = cashBillDetails($pdo,$second,$bill);
 expectResult($current['balance_cents'] === 16000, 'Expected a PHP 160 balance.');
 expectRefusal(fn() => $pickup($current['version']), 'full bill balance');
@@ -678,25 +667,18 @@ expectResult($returned['repair_status'] === 'COMPLETED' && $returned['custody_st
     && $returned['physical_location_id'] === null, 'Device custody mismatch.');
 echo "PASS: bill issuance, stale review, partial payment, overpayment refusal, pickup and closure.\n";
 
-// Correct a paid bill after pickup and race two refund reviews against the same version.
-cashRecordBillChange($pdo, $manager['user_id'], $bill, $closed['version'],
-    'correction', '180.00', 'Remove duplicate work charge', true);
-$corrected = cashBillDetails($pdo, $first, $bill);
-expectResult($corrected['refund_due_cents'] === 2000 && cashAmountCents($corrected['total_amount']) === 20000,
-    'The reduction should preserve the original total and create a PHP 20 refund due.');
-cashRecordBillChange($pdo, $first['user_id'], $bill, $corrected['version'],
-    'refund', '20.00', 'Returned at counter', true);
-expectRefusal(fn() => cashRecordBillChange($pdo, $second['user_id'], $bill, $corrected['version'],
-    'refund', '20.00', 'Duplicate cashier review', true), 'bill changed');
-$refunded = cashBillDetails($pdo, $first, $bill);
-expectRefusal(fn() => cashRecordBillChange($pdo, $second['user_id'], $bill, $refunded['version'],
-    'refund', '0.01', 'Excess cash', true), 'refund due');
-expectResult($refunded['refund_due_cents'] === 0 && $refunded['case_state'] === 'CLOSED'
-    && count($refunded['payments']) === 2, 'Refund changed closure or original receipts.');
-cashRecordBillChange($pdo, $manager['user_id'], $bill, $refunded['version'],
-    'correction', '190.00', 'Customer approved replacement charge', true);
-$increased = cashBillDetails($pdo, $second, $bill);
-expectResult($increased['balance_cents'] === 1000, 'Expected PHP 10 due after the second correction.');
-$pay($second, $increased['version'], '10.00');
-expectResult(cashBillDetails($pdo, $second, $bill)['balance_cents'] === 0, 'Corrected bill was not settled.');
-echo "PASS: paid bill correction, refund, stale duplicate refund refusal and extra payment.\n";
+// Direct bill corrections and refunds are disabled; the financial-exception suite
+// verifies the maker/checker path and preserves the paid bill without direct mutation.
+expectRefusal(fn() => cashRecordBillChange($pdo, $manager['user_id'], $bill, $closed['version'],
+    'correction', '180.00', 'Remove duplicate work charge', true),
+    'Direct financial mutation is disabled');
+$unchangedBill = cashBillDetails($pdo, $first, $bill);
+expectResult($unchangedBill['total_amount'] === $closed['total_amount'] &&
+    count($unchangedBill['payments']) === 2 && $unchangedBill['refund_due_cents'] === 0,
+    'A refused direct correction changed the bill or its receipts.');
+expectRefusal(fn() => cashRecordBillChange($pdo, $first['user_id'], $bill, $closed['version'],
+    'refund', '20.00', 'Returned at counter', true),
+    'Direct financial mutation is disabled');
+expectResult(cashBillDetails($pdo, $second, $bill)['total_amount'] === $closed['total_amount'],
+    'A refused direct refund changed the bill total.');
+echo "PASS: direct corrections and refunds are blocked pending maker/checker approval.\\n";
