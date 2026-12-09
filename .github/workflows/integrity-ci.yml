@@ -194,7 +194,7 @@ jobs:
         run: |
           set -euo pipefail
           php tools/migrate.php --status
-          php tests/migrations.php
+          REPAIRTRACK_MIGRATION_TEST_DATABASE=repairtrack_test_ci_migrations php tests/migrations.php
           php tests/role-migration-contract.php
 
   backup-restore-regression:
