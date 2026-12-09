@@ -95,6 +95,8 @@ try {
 
   await page.goto(url + '/admin/intake_issue.php?id=' + id);
   await fill(page);
+  // Clear the paper upload: the drawing pad must produce the evidence file itself.
+  await page.locator('[name=signed_form]').setInputFiles([]);
   const pad = page.locator('[data-signature-canvas]');
   const padBounds = await pad.boundingBox();
   assert(padBounds, 'Signature pad has a visible drawing surface');
