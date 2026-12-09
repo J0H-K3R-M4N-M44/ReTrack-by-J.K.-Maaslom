@@ -59,7 +59,7 @@ try {
   await card.getByText(customerMessage, { exact: true }).waitFor();
   const publicConversation = card.locator('.public-thread').filter({ hasText: customerMessage });
   const conversationThreadId = await publicConversation.getAttribute('data-thread-id');
-  assert.match(conversationThreadId || '', /^\\d+$/, 'Customer conversation must expose a stable thread reference.');
+  assert.match(conversationThreadId || '', /^\d+$/, 'Customer conversation must expose a stable thread reference.');
   assert.equal(await customerPage.locator('script:not([src])').count(), 0,
     'Customer message was interpreted as executable markup');
   await customerPage.setViewportSize({ width: 390, height: 900 });
