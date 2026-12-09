@@ -123,10 +123,12 @@ function customerInteractionNotifyAssignedTechnician(PDO $pdo, array $ticket, ar
             $appUrl = rtrim((string) (databaseConfig()['app_url'] ?? ''), '/');
         } catch (Throwable) {
         }
-        $inboxUrl = $appUrl !== '' ? $appUrl . '/admin/customer-inbox.php' : 'customer-inbox.php';
+        $inboxAction = $appUrl !== ''
+            ? '<p><a href="' . h($appUrl . '/admin/customer-inbox.php') . '" style="display:inline-block;padding:11px 16px;background:#285fce;color:#fff;text-decoration:none;border-radius:8px;font-weight:700;">Open customer inbox</a></p>'
+            : '<p>Sign in to RepairTrack and open Customer inbox to review this message.</p>';
         $content = '<p>A customer has sent a new message about a repair assigned to you.</p>'
             . '<p>Ticket reference: ' . h((string) ($ticket['ticket_code'] ?? '')) . '</p>'
-            . '<p><a href="' . h($inboxUrl) . '" style="display:inline-block;padding:11px 16px;background:#285fce;color:#fff;text-decoration:none;border-radius:8px;font-weight:700;">Open customer inbox</a></p>';
+            . $inboxAction;
         $html = repairTrackEmailTemplate(
             'New customer message',
             $content,
