@@ -199,6 +199,7 @@ checkInteraction((int) $responseAudit->fetchColumn() >= 4,
 
 // Internal staff notes remain visible to authorized staff but are never returned to customers or emailed.
 $internalNote = 'Internal coordination: confirm the replacement part arrival before the next customer update.';
+customerInteractionMarkRead($pdo, $tech, $deviceId, $first);
 putenv('REPAIRTRACK_DISABLE_NOTIFICATIONS');
 customerInteractionStaffSave(
     $pdo, $manager, $deviceId, $first, $internalNote,
@@ -234,6 +235,15 @@ $internalQueueCount = $pdo->prepare('SELECT COUNT(*) FROM mail_delivery_queue WH
 $internalQueueCount->execute([$internalMessageId]);
 checkInteraction((int) $internalQueueCount->fetchColumn() === 0,
     'An internal staff note was queued for customer email delivery.');
+
+$techInternalInbox = customerInteractionInbox($pdo, $tech, ['response_state' => 'WAITING_INTERNAL']);
+$techInternalRow = array_values(array_filter(
+    $techInternalInbox['rows'],
+    static fn(array $row): bool => (int) $row['thread_id'] === $first,
+))[0] ?? null;
+checkInteraction($techInternalRow !== null && (int) $techInternalRow['is_unread'] === 1 &&
+    ($techInternalRow['last_visibility'] ?? '') === 'INTERNAL',
+    'An internal note from another staff member did not create an unread staff activity.');
 
 // Branch manager review and reply. Request approval is recorded separately from ticket cancellation.
 customerInteractionStaffSave(
