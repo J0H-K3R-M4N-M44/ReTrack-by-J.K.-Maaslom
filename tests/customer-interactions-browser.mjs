@@ -376,6 +376,7 @@ try {
     hasText: 'Thank you. I understand this is a request only.'
   });
   await unreadRow.waitFor();
+  console.log('Customer follow-up inbox row:', await unreadRow.innerText());
   assert((await unreadRow.innerText()).includes('Unread activity'),
     'The shared inbox should identify a new customer reply as unread.');
   await Promise.all([
