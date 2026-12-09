@@ -113,6 +113,7 @@ function intakeIssueEntries(array $draft, array $values): array
         $details = $index === 0 ? $values : intakeIssueValues(
             [
                 'terms_version' => $values['terms_version'],
+                'signer_name' => $values['signer_name'],
                 'signature_confirmed' => $values['signature_confirmed'],
                 'duplicate_confirmed' => $values['duplicate_confirmed'],
             ] + ($values['extra_devices'][$index - 1] ?? []),
