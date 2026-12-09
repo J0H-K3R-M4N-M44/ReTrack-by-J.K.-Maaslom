@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../app/auth.php';
+require_once __DIR__ . '/../app/mailer.php';
 startAppSession();
 $user = requireAccount();
 if (!rtRoleHasCapability((string) $user['role'], 'platform.audit.view')) {
@@ -79,6 +80,7 @@ if (is_dir($outboxDir)) {
 $queueSummary = [];
 $queueJobs = [];
 $queueUnavailable = false;
+$mailTransportStatus = repairTrackMailTransportStatus();
 try {
     $pdo = getPDO();
     $queueSummary = $pdo->query(
@@ -127,6 +129,18 @@ $currentSection = 'mail-outbox';
     <?php elseif (($_GET['queue_requeued'] ?? '') === '0'): ?>
         <p class="alert alert-warning" role="status">The notification was not requeued. It may no longer be failed; refresh the queue and try again.</p>
     <?php endif; ?>
+    <section class="dashboard-card rt-card">
+        <h2>Mail transport</h2>
+        <p><strong><?= h($mailTransportStatus['label']) ?></strong></p>
+        <p class="muted">Transport diagnostics never display SMTP usernames or passwords. SMTP acceptance is not proof of inbox delivery.</p>
+        <?php if (!empty($mailTransportStatus['issues'])): ?>
+            <ul>
+                <?php foreach ($mailTransportStatus['issues'] as $issue): ?>
+                    <li><?= h((string) $issue) ?></li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+    </section>
     <section class="dashboard-card rt-card">
         <h2>Notification delivery queue</h2>
         <p class="muted">This view contains delivery metadata only. Recipient addresses, message bodies and recovery credentials are not stored in the queue.</p>
