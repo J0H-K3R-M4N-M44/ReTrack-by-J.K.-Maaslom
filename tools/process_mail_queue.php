@@ -53,7 +53,7 @@ function mailQueueLoadPayload(PDO $pdo, array $job): array
     if ($job['template_key'] === 'CUSTOMER_REPLY') {
         $query = $pdo->prepare(
             "SELECT c.full_name, cc.contact_value AS email, t.ticket_code, b.branch_name,
-                    d.item_code, m.message_body
+                    d.item_code, m.message_body, th.status, th.response_state
              FROM mail_delivery_queue q
              JOIN customer_interaction_messages m
                ON m.message_id = q.message_id AND m.thread_id = q.thread_id AND m.sender_type = 'STAFF' AND m.visibility = 'CUSTOMER'
@@ -64,6 +64,7 @@ function mailQueueLoadPayload(PDO $pdo, array $job): array
              JOIN customers c ON c.customer_id = q.customer_id AND c.customer_id = t.customer_id
              JOIN customer_contacts cc ON cc.customer_id = c.customer_id
                AND cc.contact_type = 'EMAIL' AND cc.verified_at IS NOT NULL
+               AND cc.preferred_for_notifications = 1
              WHERE q.job_id = ?
              ORDER BY cc.preferred_for_notifications DESC, cc.is_primary DESC, cc.contact_id ASC
              LIMIT 1",
@@ -71,15 +72,24 @@ function mailQueueLoadPayload(PDO $pdo, array $job): array
         $query->execute([(int) $job['job_id']]);
         $row = $query->fetch();
         if (!$row || !filter_var($row['email'], FILTER_VALIDATE_EMAIL)) {
-            throw new DomainException('no_verified_customer_email');
+            throw new DomainException('no_preferred_verified_customer_email');
         }
 
         $appUrl = rtrim((string) (databaseConfig()['app_url'] ?? ''), '/');
         $trackingAction = $appUrl !== ''
             ? '<p><a href="' . h($appUrl . '/track.php') . '" style="display:inline-block;padding:11px 16px;background:#285fce;color:#fff;text-decoration:none;border-radius:8px;font-weight:700;">Open customer tracking</a></p>'
             : '<p>Open RepairTrack customer tracking and enter your private tracking credentials.</p>';
+        $responseStateLabel = match ((string) $row['response_state']) {
+            'NEW' => 'New message received',
+            'IN_REVIEW' => 'Under review',
+            'WAITING_CUSTOMER' => 'Your response is needed',
+            'WAITING_INTERNAL' => 'The service team is coordinating your repair',
+            'RESOLVED' => 'Conversation resolved',
+            default => 'Conversation updated',
+        };
         $content = '<p>Hello ' . h((string) $row['full_name']) . ',</p>'
-            . '<p>The service team replied about your repair:</p>'
+            . '<p>The service team replied about your repair. Current conversation status: <strong>'
+            . h($responseStateLabel) . '</strong>.</p>'
             . '<blockquote style="margin:14px 0;padding:12px 16px;border-left:3px solid #285fce;background:#f1f5f9;">'
             . nl2br(h((string) $row['message_body'])) . '</blockquote>'
             . $trackingAction;
