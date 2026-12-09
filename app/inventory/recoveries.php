@@ -133,6 +133,10 @@ function partsRecoveryDecide(PDO $pdo, int $actorId, int $recoveryId,
             throw new DomainException('This shipment is unavailable for approval.');
         }
         stockAuthorizeManager($pdo,$actorId,(int)$manifest['from_branch_id']);
+        $reviewerRole=(string)stockRun($pdo,'SELECT role FROM users WHERE user_id=? AND is_active=1',[$actorId])->fetchColumn();
+        if (!rtRoleHasCapability($reviewerRole,'inventory.exception.approve')) {
+            throw new DomainException('Only an independent Branch Manager with inventory exception approval may approve recovered stock.');
+        }
         if ((int)$manifest['initiated_by_user_id']===$actorId) {
             throw new DomainException('The dispatching manager cannot approve their own recovered shipment.');
         }
