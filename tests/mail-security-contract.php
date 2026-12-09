@@ -78,6 +78,8 @@ mailSecurityCheck(mailQueueIsTerminalError('technician_assignment_no_longer_vali
 mailSecurityCheck(!mailQueueIsTerminalError('provider_failed'),
     'Transient provider failures must remain eligible for bounded retry.');
 mailSecurityCheck(mailTransportFailureCode(new RuntimeException('SMTP connection timed out')) === 'smtp_timeout',
+mailSecurityCheck(mailTransportFailureCode(new RuntimeException('SMTP -> get_lines(): timed-out.')) === 'smtp_timeout',
+    'PHPMailer hyphenated SMTP stream timeout classification');
     'SMTP timeout exceptions must be classified distinctly for retry diagnostics.');
 mailSecurityCheck(mailTransportFailureCode(new RuntimeException('SMTP server rejected the message')) === 'provider_rejected',
     'SMTP provider rejection must be classified distinctly for retry diagnostics.');
