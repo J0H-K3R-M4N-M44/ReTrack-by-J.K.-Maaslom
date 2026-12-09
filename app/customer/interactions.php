@@ -484,7 +484,7 @@ function customerInteractionStaffSave(
     if (!in_array($status, ['OPEN', 'IN_REVIEW', 'APPROVED', 'DECLINED', 'RESOLVED'], true)) {
         throw new DomainException('Choose a valid thread status.');
     }
-    $allowedResponseStates = ['NEW', 'IN_REVIEW', 'WAITING_CUSTOMER', 'RESOLVED'];
+    $allowedResponseStates = ['NEW', 'IN_REVIEW', 'WAITING_CUSTOMER', 'WAITING_INTERNAL', 'RESOLVED'];
     if ($responseState !== null) {
         $responseState = strtoupper(trim($responseState));
         if (!in_array($responseState, $allowedResponseStates, true)) {
@@ -541,9 +541,9 @@ function customerInteractionStaffSave(
             $nextResponseState = 'RESOLVED';
         }
         $transitions = [
-            'NEW' => ['NEW', 'IN_REVIEW', 'WAITING_CUSTOMER', 'RESOLVED'],
-            'IN_REVIEW' => ['IN_REVIEW', 'WAITING_CUSTOMER', 'RESOLVED'],
-            'WAITING_CUSTOMER' => ['WAITING_CUSTOMER', 'IN_REVIEW', 'RESOLVED'],
+            'NEW' => ['NEW', 'IN_REVIEW', 'WAITING_CUSTOMER', 'WAITING_INTERNAL', 'RESOLVED'],
+            'IN_REVIEW' => ['IN_REVIEW', 'WAITING_CUSTOMER', 'WAITING_INTERNAL', 'RESOLVED'],
+            'WAITING_CUSTOMER' => ['WAITING_CUSTOMER', 'IN_REVIEW', 'WAITING_INTERNAL', 'RESOLVED'],
             'RESOLVED' => ['RESOLVED', 'IN_REVIEW'],
         ];
         if (!in_array($nextResponseState, $transitions[$currentResponseState] ?? [], true)) {
