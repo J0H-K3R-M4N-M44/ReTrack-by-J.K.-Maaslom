@@ -38,8 +38,6 @@ Customer-visible messages and private repair notes remain separate. Customer-fac
 - The durable `mail_delivery_queue` stores only event keys, template names and foreign-key identifiers; it does not duplicate email addresses, message bodies or recovery tokens.
 - `tools/process_mail_queue.php` is a CLI-only worker with a single-worker database lock, stale-worker recovery, event deduplication, six bounded attempts and retry delays of 1m, 5m, 15m, 1h and 4h. It supports `--dry-run` and `--retry-failed`.
 - SMTP acceptance marks a queue job as sent; it does not claim inbox delivery. Failed sends remain queued for retry, and terminal failures can be manually requeued.
-- A customer-visible staff reply triggers a best-effort email to the customer's preferred, verified email contact after the message transaction commits. Email failure does not roll back the saved reply; SMS is not sent by this path.
-- A customer message triggers a best-effort, content-minimal email to the active assigned technician, provided the technician still has an assignment to the repair's branch. The email links to the shared inbox and does not quote the customer's message. It is sent after the customer message commits.
 - Automated browser/PHP fixtures explicitly suppress external notification dispatch.
 - SMTP exceptions are logged by exception class, not raw message text.
 - Outbox directory/file permissions are tightened on Unix-like filesystems; the root Apache rules deny direct HTTP access to `storage/`.
@@ -54,9 +52,29 @@ Customer-visible messages and private repair notes remain separate. Customer-fac
 - Existing hashed-token storage, 30-minute expiry, single-use locking, active-account check, CSRF protection and password policy are retained.
 - Password changes continue to invalidate old sessions through the existing credential-version check; the user must sign in again.
 
-## Local operator action for old outbox records
+## Local operator actions
 
-Inspect without changing files:
+Inspect the queue without sending or changing state:
+
+```bash
+php tools/process_mail_queue.php --dry-run
+```
+
+Process due notification jobs after SMTP is configured:
+
+```bash
+php tools/process_mail_queue.php --limit=25
+```
+
+Requeue terminal failures for another bounded attempt cycle:
+
+```bash
+php tools/process_mail_queue.php --retry-failed --limit=25
+```
+
+The worker is not scheduled automatically; run it manually or configure a local scheduler. Password-reset emails bypass this queue because their one-time tokens must never be persisted in queue metadata or message bodies.
+
+Inspect legacy outbox records without changing files:
 
 ```bash
 php tools/redact_mail_outbox.php
@@ -76,6 +94,8 @@ This operation preserves the JSON records and their delivery metadata but replac
 - `tests/customer-interactions-browser.mjs` now exercises the shared inbox, unread customer-reply badge, CSRF-protected mark-read POST, badge clearing and inbox overflow at 1440/768/390/320px.
 - `tests/migrations.php` simulates a missing read-state table and verifies the additive migration restores it.
 - `tests/mail-security-contract.php` writes a synthetic sensitive email to the outbox without attempting external transport, verifies that its token and bodies are absent, checks provider-acceptance semantics, shared-template escaping and the legacy-redaction contract.
+- `tests/customer-interactions.php` checks notification event deduplication and the retry backoff schedule; the MVP workflow runs the worker in read-only dry-run mode.
+- `tests/migrations.php` verifies that the additive migration restores both conversation read state and the durable mail queue.
 - `tests/route-security-inventory.mjs` includes the new read-only inbox route.
 - `tests/learning-center-contract.php` checks tour coverage for the new route.
 - The MVP stabilization workflow lints and runs the mail security contract and includes the inbox/migration files in its trigger filters.
@@ -84,12 +104,11 @@ This operation preserves the JSON records and their delivery metadata but replac
 
 The current increment is not the full approved communications project. Remaining work includes:
 
-1. Staff notification events for customer messages, with assignment-aware recipients and duplicate suppression.
-2. Customer email notifications for conversation replies and important thread transitions, integrated without coupling email failure to the message transaction.
-3. A durable delivery queue with bounded retries, backoff, deduplication keys, failure diagnostics and an operator retry action. The current outbox is a local archive/manual-retry record, not a background queue.
-4. Reusable branded templates and configuration validation for SMTP/TLS settings.
-5. End-to-end password-recovery tests for delivery failure, rate limits, expiry, replay, concurrent use and session invalidation.
-6. Browser tests for the new inbox, unread badges, mark-read POST and mobile layout.
-7. Full integrated regression and final evidence/handover.
+1. Expand staff notification routing to Front Desk and Branch Manager, and add operator-facing queue status/retry controls beyond the CLI worker.
+2. Extend queued customer notifications to important thread transitions and connect notification preferences to the queue.
+3. Add SMTP/TLS configuration validation and richer operator diagnostics.
+4. Add end-to-end queue-worker tests for provider acceptance, timeouts, retries, terminal failure and stale-worker recovery. Actual SMTP delivery still requires a configured test provider.
+5. Complete password-recovery tests for rate limits, expiry, replay, concurrent use, delivery failure and session invalidation.
+6. Complete integrated regression and final evidence/handover.
 
 SMTP acceptance is not proof of inbox delivery. No real SMTP delivery or local XAMPP browser test is claimed by this documentation.
