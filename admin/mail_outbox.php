@@ -68,10 +68,15 @@ $currentSection = 'mail-outbox';
                         To: <strong><?= h((string) ($msg['to_email'] ?? '')) ?></strong>
                         · UTC: <?= h((string) ($msg['created_at_utc'] ?? '')) ?>
                     </p>
-                    <details>
-                        <summary style="cursor:pointer;font-weight:600;">View email content</summary>
-                        <pre style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px;padding:12px;border-radius:8px;background:var(--rt-soft);"><?= h((string) ($msg['text_body'] ?? '')) ?></pre>
-                    </details>
+                    <?php $sensitiveMail = !empty($msg['content_redacted']) || preg_match('/password\\s+reset/i', (string) ($msg['subject'] ?? '')) === 1; ?>
+                    <?php if ($sensitiveMail): ?>
+                        <p class="muted">Sensitive account-security content is withheld. Recovery links are never displayed in the outbox.</p>
+                    <?php else: ?>
+                        <details>
+                            <summary style="cursor:pointer;font-weight:600;">View email content</summary>
+                            <pre style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px;padding:12px;border-radius:8px;background:var(--rt-soft);"><?= h((string) ($msg['text_body'] ?? '')) ?></pre>
+                        </details>
+                    <?php endif; ?>
                 </article>
             <?php endforeach; ?>
             </div>
