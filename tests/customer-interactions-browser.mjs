@@ -275,19 +275,18 @@ try {
     'The customer should see the technician reply.');
   const publicResponseState = await technicianReply.locator('.public-thread-state').innerText();
   const staffResponseState = await technicianConversation.locator('select[name=response_state]').inputValue();
-  const customerCurrentRevision = await customerPage.locator('.public-interactions')
+  const customerCurrentRevision = await card.locator('.public-interactions')
     .getAttribute('data-refresh-revision');
-  const customerLatestResponse = await customerPage.request.get(customerPage.url());
-  const customerLatestHtml = await customerLatestResponse.text();
-  const customerRevisionMarker = 'data-refresh-revision="';
-  const customerRevisionOffset = customerLatestHtml.indexOf(customerRevisionMarker);
-  const customerLatestRevision = customerRevisionOffset < 0 ? ''
-    : customerLatestHtml.slice(customerRevisionOffset + customerRevisionMarker.length,
-        customerRevisionOffset + customerRevisionMarker.length + 64);
-  console.log('Customer portal refresh diagnostic:', JSON.stringify({
-    publicResponseState, staffResponseState, customerCurrentRevision, customerLatestRevision,
-    revisionMatches: customerCurrentRevision === customerLatestRevision,
+  console.log('Customer portal state after automatic refresh:', JSON.stringify({
+    publicResponseState, staffResponseState, customerCurrentRevision,
   }));
+  if (!publicResponseState.includes('Under review')) {
+    // Diagnostic fallback only after capturing the automatic-refresh result.
+    await customerPage.reload();
+    await technicianReplyInCustomerView.first().waitFor();
+    console.log('Customer portal state after diagnostic manual reload:',
+      await technicianReply.locator('.public-thread-state').innerText());
+  }
   assert.equal(staffResponseState, 'IN_REVIEW',
     'The technician response-state choice should persist in the staff workflow.');
   assert(publicResponseState.includes('Under review'),
