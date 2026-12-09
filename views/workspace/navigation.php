@@ -70,7 +70,7 @@ if (rtRoleHasCapability($rtWorkspaceRole, 'delivery.manage') ||
     $rtNavigation['deliveries'] = ['Customer deliveries', 'deliveries.php', 'deliveries'];
 }
 if (rtRoleHasCapability($rtWorkspaceRole, 'inventory.transfer.manage') ||
-    rtRoleHasCapability($rtWorkspaceRole, 'inventory.transfer.receive')) {
+    rtRoleHasCapability($rtWorkspaceRole, 'device.transfer.receive')) {
     $rtNavigation['handovers'] = ['Branch transfers', 'transfers.php', 'handovers'];
 }
 if (rtRoleHasCapability($rtWorkspaceRole, 'locations.manage') ||
@@ -86,6 +86,19 @@ if (rtRoleHasCapability($rtWorkspaceRole, 'platform.audit.view')) {
     $rtNavigation['mail-outbox'] = ['Email outbox', 'mail_outbox.php', 'mail'];
 }
 $rtNavigation['learning'] = ['Learning center', 'learning.php', 'learning'];
+
+// Branch Managers oversee staff, transfers and performance; operational work
+// remains with Front Desk, Technicians and Couriers.
+if (rtCanonicalRole((string) $rtWorkspaceRole) === RT_ROLE_BRANCH_MANAGER) {
+    $rtNavigation = [
+        'overview' => ['Branch overview', 'staff_home.php?view=overview', 'overview'],
+        'staff' => ['Staff & permissions', 'staff.php', 'people'],
+        'reports' => ['Analytics & reports', 'reports.php', 'chart'],
+        'handovers' => ['Branch transfers', 'transfers.php', 'handovers'],
+        'communications' => ['Customer inbox', 'customer-inbox.php', 'communications'],
+        'audit-history' => ['Audit history', 'audit-history.php', 'history'],
+    ];
+}
 $rtSymbols = [
     'mail' => 'M3 6h18v12H3z M3 7l9 6 9-6',
     'communications' => 'M4 5h16v11H8l-4 4z M8 9h8 M8 12h5',
