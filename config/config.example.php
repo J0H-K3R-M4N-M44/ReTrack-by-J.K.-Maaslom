@@ -11,6 +11,13 @@ return [
     'username' => 'root',
     'password' => '', // Enter your local MySQL password here.
 
+    // CLI-only schema upgrades; never use these credentials for web requests.
+    'migration_username' => '',
+    'migration_password' => '',
+    // One-time schema bootstrap; this account needs database creation privileges.
+    'setup_username' => '',
+    'setup_password' => '',
+
     // Use the full site URL including the project folder, with no trailing slash.
     'app_url' => 'http://localhost/ReTrack-by-J.K.-Maaslom',
     // Use a real sender address accepted by your configured PHP mail server.
