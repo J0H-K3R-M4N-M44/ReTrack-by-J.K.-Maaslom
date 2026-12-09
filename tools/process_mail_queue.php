@@ -71,7 +71,7 @@ function mailQueueLoadPayload(PDO $pdo, array $job): array
         $query->execute([(int) $job['job_id']]);
         $row = $query->fetch();
         if (!$row || !filter_var($row['email'], FILTER_VALIDATE_EMAIL)) {
-            throw new DomainException('no_preferred_verified_customer_email');
+            throw new DomainException('no_verified_customer_email');
         }
 
         $appUrl = rtrim((string) (databaseConfig()['app_url'] ?? ''), '/');
