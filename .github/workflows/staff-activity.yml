@@ -167,6 +167,7 @@ jobs:
           test -x "$CHROME_PATH"
           php -l tests/ticket-issuance.php
           php -l admin/ticket.php
+          node --check js/intake-signature.js
           node --check js/tracking-qr.js
           node --check js/vendor/qrcode.js
           node --check tests/ticket-issuance-browser.mjs
