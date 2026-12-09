@@ -91,6 +91,61 @@ function customerInteractionInsertMessage(
     )->execute([$threadId, $senderType, $senderUserId, $message]);
 }
 
+/** Notify only the assigned technician after a customer message commits. */
+function customerInteractionNotifyAssignedTechnician(PDO $pdo, array $ticket, array $device): void
+{
+    if (getenv('REPAIRTRACK_DISABLE_NOTIFICATIONS') === '1') {
+        return;
+    }
+    $technicianId = (int) ($device['assigned_technician_id'] ?? 0);
+    $branchId = (int) ($ticket['accountable_branch_id'] ?? 0);
+    if ($technicianId < 1 || $branchId < 1) {
+        return;
+    }
+
+    try {
+        $query = $pdo->prepare(
+            'SELECT u.full_name, u.email, u.role
+             FROM users u
+             JOIN user_branch_assignments a ON a.user_id = u.user_id
+             WHERE u.user_id = ? AND a.branch_id = ? AND u.is_active = 1',
+        );
+        $query->execute([$technicianId, $branchId]);
+        $staff = $query->fetch();
+        if (!$staff || rtCanonicalRole((string) $staff['role']) !== RT_ROLE_TECHNICIAN ||
+            !filter_var($staff['email'], FILTER_VALIDATE_EMAIL)) {
+            return;
+        }
+
+        require_once __DIR__ . '/../mailer.php';
+        $appUrl = '';
+        try {
+            $appUrl = rtrim((string) (databaseConfig()['app_url'] ?? ''), '/');
+        } catch (Throwable) {
+        }
+        $inboxUrl = $appUrl !== '' ? $appUrl . '/admin/customer-inbox.php' : 'customer-inbox.php';
+        $content = '<p>A customer has sent a new message about a repair assigned to you.</p>'
+            . '<p>Ticket reference: ' . h((string) ($ticket['ticket_code'] ?? '')) . '</p>'
+            . '<p><a href="' . h($inboxUrl) . '" style="display:inline-block;padding:11px 16px;background:#285fce;color:#fff;text-decoration:none;border-radius:8px;font-weight:700;">Open customer inbox</a></p>';
+        $html = repairTrackEmailTemplate(
+            'New customer message',
+            $content,
+            'Device reference: ' . (string) ($device['item_code'] ?? ''),
+        );
+        $result = sendRepairTrackMail(
+            (string) $staff['email'],
+            (string) $staff['full_name'],
+            'New customer message · ' . (string) ($ticket['ticket_code'] ?? 'RepairTrack'),
+            $html,
+        );
+        if (empty($result['ok'])) {
+            error_log('RepairTrack technician message notification failed: ' . (string) ($result['status'] ?? 'unknown'));
+        }
+    } catch (Throwable $error) {
+        error_log('RepairTrack technician message notification failed: ' . get_class($error));
+    }
+}
+
 /** Create a new customer conversation/request, or append to the existing open conversation. */
 function customerInteractionCreate(
     PDO $pdo,
@@ -161,6 +216,7 @@ function customerInteractionCreate(
                     'UPDATE customer_interaction_threads SET updated_at = UTC_TIMESTAMP() WHERE thread_id = ?',
                 )->execute([$threadId]);
                 $pdo->commit();
+                customerInteractionNotifyAssignedTechnician($pdo, $ticket, $device);
                 return $threadId;
             }
         } else {
@@ -196,6 +252,7 @@ function customerInteractionCreate(
             ], JSON_THROW_ON_ERROR),
         ]);
         $pdo->commit();
+        customerInteractionNotifyAssignedTechnician($pdo, $ticket, $device);
         return $threadId;
     } catch (Throwable $error) {
         if ($pdo->inTransaction()) {
@@ -221,7 +278,7 @@ function customerInteractionReply(
 
     $pdo->beginTransaction();
     try {
-        customerInteractionAccess($pdo, $token, $pin, $deviceId, true);
+        $access = customerInteractionAccess($pdo, $token, $pin, $deviceId, true);
         $query = $pdo->prepare(
             'SELECT status FROM customer_interaction_threads
              WHERE thread_id = ? AND ticket_device_id = ? FOR UPDATE',
@@ -236,6 +293,7 @@ function customerInteractionReply(
             'UPDATE customer_interaction_threads SET updated_at = UTC_TIMESTAMP() WHERE thread_id = ?',
         )->execute([$threadId]);
         $pdo->commit();
+        customerInteractionNotifyAssignedTechnician($pdo, $access['ticket'], $access['device']);
     } catch (Throwable $error) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
