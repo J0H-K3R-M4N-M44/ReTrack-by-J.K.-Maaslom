@@ -107,6 +107,7 @@ require __DIR__ . '/../workspace/navigation.php';
                         'NEW' => ['NEW', 'IN_REVIEW', 'WAITING_CUSTOMER', 'WAITING_INTERNAL', 'RESOLVED'],
                         'IN_REVIEW' => ['IN_REVIEW', 'WAITING_CUSTOMER', 'WAITING_INTERNAL', 'RESOLVED'],
                         'WAITING_CUSTOMER' => ['WAITING_CUSTOMER', 'IN_REVIEW', 'WAITING_INTERNAL', 'RESOLVED'],
+                        'WAITING_INTERNAL' => ['WAITING_INTERNAL', 'IN_REVIEW', 'WAITING_CUSTOMER', 'RESOLVED'],
                         'RESOLVED' => ['RESOLVED', 'IN_REVIEW'],
                         default => ['NEW'],
                     }; ?>
