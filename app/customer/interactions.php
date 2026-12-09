@@ -453,6 +453,7 @@ function customerInteractionStaffSave(
     int $threadId,
     string $message,
     string $status,
+    ?string $responseState = null,
 ): void {
     $message = customerInteractionValidateMessage($message);
     if (!rtRoleHasCapability((string) ($user['role'] ?? ''), 'repair.queue.manage') &&
@@ -461,6 +462,13 @@ function customerInteractionStaffSave(
     }
     if (!in_array($status, ['OPEN', 'IN_REVIEW', 'APPROVED', 'DECLINED', 'RESOLVED'], true)) {
         throw new DomainException('Choose a valid thread status.');
+    }
+    $allowedResponseStates = ['NEW', 'IN_REVIEW', 'WAITING_CUSTOMER', 'RESOLVED'];
+    if ($responseState !== null) {
+        $responseState = strtoupper(trim($responseState));
+        if (!in_array($responseState, $allowedResponseStates, true)) {
+            throw new DomainException('Choose a valid conversation response state.');
+        }
     }
     if (!function_exists('consoleDevice')) {
         throw new RuntimeException('Staff device scope is unavailable.');
@@ -478,16 +486,14 @@ function customerInteractionStaffSave(
             !rtRoleHasCapability((string) $freshUser['role'], 'repair.assigned.view')) {
             throw new DomainException('Your staff account cannot respond to customer interactions.');
         }
-        if (
-            in_array($status, ['APPROVED', 'DECLINED'], true) &&
-            !rtRoleHasCapability((string) $freshUser['role'], 'repair.queue.manage')
-        ) {
+        $isManager = rtRoleHasCapability((string) $freshUser['role'], 'repair.queue.manage');
+        if (in_array($status, ['APPROVED', 'DECLINED'], true) && !$isManager) {
             throw new DomainException('Only an administrator or manager can decide a customer service request.');
         }
 
         $device = consoleDevice($pdo, $freshUser, $deviceId, true);
         $threadQuery = $pdo->prepare(
-            'SELECT thread_type, status FROM customer_interaction_threads
+            'SELECT thread_type, status, response_state FROM customer_interaction_threads
              WHERE thread_id = ? AND ticket_device_id = ? FOR UPDATE',
         );
         $threadQuery->execute([$threadId, $deviceId]);
@@ -499,18 +505,37 @@ function customerInteractionStaffSave(
             !in_array($status, ['OPEN', 'IN_REVIEW', 'RESOLVED'], true)) {
             throw new DomainException('A conversation can only remain open, be reviewed or be resolved.');
         }
-        if (
-            $thread['thread_type'] !== 'CONVERSATION' &&
-            $status === 'RESOLVED' &&
-            !rtRoleHasCapability((string) $freshUser['role'], 'repair.queue.manage')
-        ) {
+        if ($thread['thread_type'] !== 'CONVERSATION' &&
+            $status === 'RESOLVED' && !$isManager) {
             throw new DomainException('Only an administrator or manager can close a service request.');
+        }
+
+        $currentResponseState = (string) ($thread['response_state'] ?? 'NEW');
+        $nextResponseState = $responseState ?? match ($status) {
+            'IN_REVIEW' => 'IN_REVIEW',
+            'APPROVED', 'DECLINED', 'RESOLVED' => 'RESOLVED',
+            default => $currentResponseState,
+        };
+        if (in_array($status, ['APPROVED', 'DECLINED', 'RESOLVED'], true)) {
+            $nextResponseState = 'RESOLVED';
+        }
+        $transitions = [
+            'NEW' => ['NEW', 'IN_REVIEW', 'WAITING_CUSTOMER', 'RESOLVED'],
+            'IN_REVIEW' => ['IN_REVIEW', 'WAITING_CUSTOMER', 'RESOLVED'],
+            'WAITING_CUSTOMER' => ['WAITING_CUSTOMER', 'IN_REVIEW', 'RESOLVED'],
+            'RESOLVED' => ['RESOLVED', 'IN_REVIEW'],
+        ];
+        if (!in_array($nextResponseState, $transitions[$currentResponseState] ?? [], true)) {
+            throw new DomainException('That conversation response-state transition is not allowed.');
+        }
+        if ($currentResponseState === 'RESOLVED' && $nextResponseState === 'IN_REVIEW' && !$isManager) {
+            throw new DomainException('Only a Branch Manager can reopen a resolved conversation.');
         }
 
         $pdo->prepare(
             'UPDATE customer_interaction_threads
-             SET status = ?, updated_at = UTC_TIMESTAMP() WHERE thread_id = ?',
-        )->execute([$status, $threadId]);
+             SET status = ?, response_state = ?, updated_at = UTC_TIMESTAMP() WHERE thread_id = ?',
+        )->execute([$status, $nextResponseState, $threadId]);
         $messageId = customerInteractionInsertMessage($pdo, $threadId, 'STAFF', (int) $freshUser['user_id'], $message);
         $pdo->prepare(
             "INSERT INTO audit_events
@@ -519,8 +544,15 @@ function customerInteractionStaffSave(
         )->execute([
             (int) $freshUser['user_id'],
             $threadId,
-            json_encode(['status' => $thread['status']], JSON_THROW_ON_ERROR),
-            json_encode(['status' => $status, 'ticket_device_id' => $deviceId], JSON_THROW_ON_ERROR),
+            json_encode([
+                'status' => $thread['status'],
+                'response_state' => $currentResponseState,
+            ], JSON_THROW_ON_ERROR),
+            json_encode([
+                'status' => $status,
+                'response_state' => $nextResponseState,
+                'ticket_device_id' => $deviceId,
+            ], JSON_THROW_ON_ERROR),
         ]);
         $pdo->commit();
     } catch (Throwable $error) {
