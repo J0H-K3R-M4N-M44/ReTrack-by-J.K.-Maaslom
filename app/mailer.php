@@ -323,6 +323,7 @@ function sendRepairTrackMail(
                 error_log('RepairTrack SMTP delivery failed: ' . get_class($error));
             }
         } else {
+            $providerFailureCode = 'smtp_configuration_not_ready';
             error_log('RepairTrack SMTP configuration is not ready: ' . implode('; ', $transportStatus['issues']));
         }
     } elseif ($allowTransport && $transportStatus['mode'] === 'php_mail' && $transportStatus['ready']) {
