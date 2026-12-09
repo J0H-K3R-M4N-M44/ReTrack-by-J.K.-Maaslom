@@ -203,7 +203,11 @@ async function checkRole(role, destination) {
         (await nav.innerText()).replace(/\\s+/g, ' ').slice(0, 500),
     );
     await nav.getByRole('link', { name: destination, exact: true }).click();
-    await page.locator(destination === 'Customer inbox' ? '.workspace-table' : '#work-list').first().waitFor();
+    if (destination === 'Customer inbox') {
+      await page.getByRole('heading', { name: 'Customer communication' }).waitFor();
+    } else {
+      await page.locator('#work-list').waitFor();
+    }
     await checkWidth(page);
     await page.screenshot({ path: screenshots + '/' + role + '-' + width + '.png' });
   }
