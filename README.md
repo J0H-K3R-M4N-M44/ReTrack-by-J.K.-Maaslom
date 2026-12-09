@@ -13,6 +13,7 @@ RepairTrack is a PHP/MySQL student EDP project for managing computer repairs acr
 - [Security controls and limitations](docs/security-limitations.md) — source controls, residual risks and environment evidence still required.
 - [Database and migration requirements](docs/database-and-migrations.md) — fresh install, credential separation, safe upgrades and recovery.
 - [Automated test coverage and CI evidence](docs/test-coverage-and-ci.md) — test map and exact CI evidence.
+- [Local XAMPP test runner](docs/local-xampp-test-runner.md) — safe CLI-only first-pass checks and report sharing.
 - [CI integrity and release acceptance](docs/ci-integrity-and-release-acceptance.md) — workflow gate and release criteria.
 - [Database privileges, backups and retention](docs/database-privileges-and-retention.md) — least-privilege account baseline and unapproved retention proposal.
 - [Project milestone roadmap](docs/project-milestone-roadmap.md) — outstanding work and sequencing.
