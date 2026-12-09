@@ -33,7 +33,11 @@ Customer-visible messages and private repair notes remain separate. Customer-fac
 - Password-reset email content is never written to the local outbox. The archive retains delivery metadata and a redaction marker only.
 - The outbox's `ok` value now means provider acceptance, not merely that a local archive file was written.
 - The result distinguishes provider acceptance, local archive persistence and whether manual retry is required.
-- A shared branded transactional-email shell is now used for customer notification messages and password recovery; headline/footer text is escaped and content bodies remain authored HTML.
+- A shared branded transactional-email shell is now used for queued customer/technician notifications and password recovery; headline/footer text is escaped and content bodies remain authored HTML.
+- Customer replies are queued for the customer's preferred verified email address. New customer messages are queued for the currently assigned active technician. Both are enqueued after the message transaction commits.
+- The durable `mail_delivery_queue` stores only event keys, template names and foreign-key identifiers; it does not duplicate email addresses, message bodies or recovery tokens.
+- `tools/process_mail_queue.php` is a CLI-only worker with a single-worker database lock, stale-worker recovery, event deduplication, six bounded attempts and retry delays of 1m, 5m, 15m, 1h and 4h. It supports `--dry-run` and `--retry-failed`.
+- SMTP acceptance marks a queue job as sent; it does not claim inbox delivery. Failed sends remain queued for retry, and terminal failures can be manually requeued.
 - A customer-visible staff reply triggers a best-effort email to the customer's preferred, verified email contact after the message transaction commits. Email failure does not roll back the saved reply; SMS is not sent by this path.
 - A customer message triggers a best-effort, content-minimal email to the active assigned technician, provided the technician still has an assignment to the repair's branch. The email links to the shared inbox and does not quote the customer's message. It is sent after the customer message commits.
 - Automated browser/PHP fixtures explicitly suppress external notification dispatch.
