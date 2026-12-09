@@ -96,17 +96,14 @@ try {
   await page.goto(url + '/admin/intake_issue.php?id=' + id);
   await fill(page);
   const pad = page.locator('[data-signature-canvas]');
-  await pad.evaluate(canvas => {
-    const rect = canvas.getBoundingClientRect();
-    const pointer = (type, x, y) => canvas.dispatchEvent(new PointerEvent(type, {
-      bubbles: true, pointerId: 1, pointerType: 'mouse',
-      clientX: rect.left + x * rect.width, clientY: rect.top + y * rect.height
-    }));
-    pointer('pointerdown', 0.2, 0.55);
-    pointer('pointermove', 0.45, 0.35);
-    pointer('pointermove', 0.7, 0.65);
-    pointer('pointerup', 0.85, 0.4);
-  });
+  const padBounds = await pad.boundingBox();
+  assert(padBounds, 'Signature pad has a visible drawing surface');
+  await page.mouse.move(padBounds.x + padBounds.width * 0.2, padBounds.y + padBounds.height * 0.55);
+  await page.mouse.down();
+  await page.mouse.move(padBounds.x + padBounds.width * 0.45, padBounds.y + padBounds.height * 0.35);
+  await page.mouse.move(padBounds.x + padBounds.width * 0.7, padBounds.y + padBounds.height * 0.65);
+  await page.mouse.move(padBounds.x + padBounds.width * 0.85, padBounds.y + padBounds.height * 0.4);
+  await page.mouse.up();
   assert.equal(await page.locator('[data-signature-status]').textContent(), 'Signature captured.');
   await page.getByRole('button', { name: 'Review issuance' }).click();
   assert(await page.getByRole('heading', { name: 'Confirm ticket issuance' }).isVisible());
