@@ -84,14 +84,14 @@ require __DIR__ . '/../workspace/navigation.php';
                         <option value="IN_REVIEW" <?= $thread['status'] === 'IN_REVIEW' ? 'selected' : '' ?>>In review</option>
                         <?php if (
                             $thread['thread_type'] !== 'CONVERSATION' &&
-                            in_array($user['role'], ['ADMIN', 'MANAGER'], true)
+                            rtRoleHasCapability((string) $user['role'], 'repair.queue.manage')
                         ): ?>
                             <option value="APPROVED" <?= $thread['status'] === 'APPROVED' ? 'selected' : '' ?>>Request approved</option>
                             <option value="DECLINED" <?= $thread['status'] === 'DECLINED' ? 'selected' : '' ?>>Request declined</option>
                         <?php endif; ?>
                         <?php if (
                             $thread['thread_type'] === 'CONVERSATION' ||
-                            in_array($user['role'], ['ADMIN', 'MANAGER'], true)
+                            rtRoleHasCapability((string) $user['role'], 'repair.queue.manage')
                         ): ?>
                             <option value="RESOLVED" <?= $thread['status'] === 'RESOLVED' ? 'selected' : '' ?>>Resolved / closed</option>
                         <?php endif; ?>
