@@ -316,3 +316,7 @@
 .signature-pad-actions button { min-height:40px; }
 .customer-signature .check-row { display:flex; align-items:flex-start; gap:10px; }
 @media (max-width:760px) { .customer-signature { padding:12px; } .signature-pad-wrap canvas { min-height:110px; } }
+
+.receipt-acknowledgment { margin:12px 0 18px; padding:12px 14px; border-inline-start:4px solid #a16207; background:#fffdf5; }
+.receipt-acknowledgment p { margin:4px 0; }
+@media print { .receipt-acknowledgment { background:#fff !important; border-color:#555 !important; break-inside:avoid; } }
