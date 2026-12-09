@@ -31,6 +31,9 @@ if ($rtCanManageRepairs || $rtCanSeeAssignedRepairs || $rtCanSeeReadOnlyRepairs 
     $rtNavigation['queue'] = [$rtCanSeeCourierRuns ? 'Transfers' : 'Repair queue', 'staff_home.php?view=queue', $rtCanSeeCourierRuns ? 'transfers' : 'queue'];
     $rtNavigation['history'] = ['History', 'staff_home.php?view=history', 'history'];
 }
+if ($rtCanManageRepairs || $rtCanSeeAssignedRepairs) {
+    $rtNavigation['communications'] = ['Customer inbox', 'customer-inbox.php', 'communications'];
+}
 if ($rtCanManageRepairs || $rtCanSeeAssignedRepairs || $rtCanSeeReadOnlyRepairs) {
     $rtNavigation['board'] = ['Status board', 'staff_home.php?view=board', 'board'];
 }
@@ -85,6 +88,7 @@ if (rtRoleHasCapability($rtWorkspaceRole, 'platform.audit.view')) {
 $rtNavigation['learning'] = ['Learning center', 'learning.php', 'learning'];
 $rtSymbols = [
     'mail' => 'M3 6h18v12H3z M3 7l9 6 9-6',
+    'communications' => 'M4 5h16v11H8l-4 4z M8 9h8 M8 12h5',
     'overview' => 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
     'bench' => 'M3 5h18v12H3z M8 21h8 M12 17v4',
     'people' => 'M15 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M3 21v-2a8 8 0 0 1 16 0v2',
