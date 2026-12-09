@@ -437,7 +437,16 @@ try {
   await staffPage.locator('[name=confirm_share]').check();
   await staffPage.getByRole('button', { name: 'Create tracking code and PIN' }).click();
   await staffPage.locator('#private-code').waitFor();
+  // Reissue access after the conversation workflow so earlier writes cannot consume
+  // the independent rate-limit allowance being tested below.
+  await staffPage.goto(base + '/admin/ticket.php?id=' + fixture.ticket_id);
+  await staffPage.locator('[name=confirm_share]').check();
+  await staffPage.getByRole('button', { name: 'Create tracking code and PIN' }).click();
+  await staffPage.locator('#private-code').waitFor();
   const throttleCode = await staffPage.locator('#private-code').inputValue();
+  assert.match(throttleCode, /^[A-F0-9]{5}$/);
+  assert.notEqual(throttleCode, code, 'Rate-limit test must use a newly issued tracking code.');
+
   const throttleContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const throttlePage = await throttleContext.newPage();
   await throttlePage.goto(base + '/track.php#code=' + throttleCode);
