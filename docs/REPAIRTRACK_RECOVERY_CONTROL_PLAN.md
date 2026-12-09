@@ -2,6 +2,7 @@
 **Status:** Baseline and execution plan — implementation not yet authorized by this document  
 **Working branch:** `integrate-main-features`  
 **Baseline commit:** `7da4e64861cd79b55ccdbb9c00afe4190f0fbd8c`  
+**Latest documented checkpoint:** `dae7838e723ce71143f62078b15ad81938605144`  
 **Last reviewed:** 9 December 2026  
 **Document owner:** RepairTrack project / recovery workstream
 
