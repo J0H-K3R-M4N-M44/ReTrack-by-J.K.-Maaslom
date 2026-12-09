@@ -13,7 +13,7 @@ Customer-visible messages and private repair notes remain separate. Customer-fac
 - Added `admin/customer-inbox.php` and `app/customer/inbox.php`.
 - The inbox lists existing per-device conversation and service-request threads, with search by customer, ticket, device, subject or latest message.
 - Status filters cover Open, In Review, Approved, Declined, Resolved and Withdrawn.
-- The list displays branch, customer, ticket/device, assigned technician, latest message and thread status.
+- The list displays branch, customer, ticket/device, assigned technician, latest message and thread status. Customer-facing sender labels distinguish Technician, Front Desk and Branch Manager without exposing staff email addresses.
 - Access uses the existing `consoleScope()` contract. Branch staff are limited to active assigned branches; technicians are additionally limited to devices assigned to them.
 - Viewer and read-only roles do not receive conversation inbox access.
 - A guided tour entry and workspace navigation item are included.
@@ -33,6 +33,7 @@ Customer-visible messages and private repair notes remain separate. Customer-fac
 - Password-reset email content is never written to the local outbox. The archive retains delivery metadata and a redaction marker only.
 - The outbox's `ok` value now means provider acceptance, not merely that a local archive file was written.
 - The result distinguishes provider acceptance, local archive persistence and whether manual retry is required.
+- A shared branded transactional-email shell is now used for customer notification messages and password recovery; headline/footer text is escaped and content bodies remain authored HTML.
 - SMTP exceptions are logged by exception class, not raw message text.
 - Outbox directory/file permissions are tightened on Unix-like filesystems; the root Apache rules deny direct HTTP access to `storage/`.
 - The administrator outbox suppresses password-reset content from both new and legacy records.
@@ -67,7 +68,7 @@ This operation preserves the JSON records and their delivery metadata but replac
 - `tests/customer-interactions.php` now covers branch/assignment-scoped inbox results, viewer denial, independent per-user read cursors and mark-read authorization.
 - `tests/customer-interactions-browser.mjs` now exercises the shared inbox, unread customer-reply badge, CSRF-protected mark-read POST, badge clearing and inbox overflow at 1440/768/390/320px.
 - `tests/migrations.php` simulates a missing read-state table and verifies the additive migration restores it.
-- `tests/mail-security-contract.php` writes a synthetic sensitive email to the outbox, verifies that its token and bodies are absent, checks provider-acceptance semantics and verifies the legacy-redaction contract.
+- `tests/mail-security-contract.php` writes a synthetic sensitive email to the outbox without attempting external transport, verifies that its token and bodies are absent, checks provider-acceptance semantics, shared-template escaping and the legacy-redaction contract.
 - `tests/route-security-inventory.mjs` includes the new read-only inbox route.
 - `tests/learning-center-contract.php` checks tour coverage for the new route.
 - The MVP stabilization workflow lints and runs the mail security contract and includes the inbox/migration files in its trigger filters.
