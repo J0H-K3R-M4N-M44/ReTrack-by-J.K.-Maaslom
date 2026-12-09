@@ -7,6 +7,15 @@ if (PHP_SAPI !== 'cli') {
 }
 
 require_once __DIR__ . '/../app/mailer.php';
+$queueWorker = file_get_contents(__DIR__ . '/../tools/process_mail_queue.php');
+mailSecurityCheck(is_string($queueWorker) &&
+    str_contains($queueWorker, "m.visibility = 'CUSTOMER'") &&
+    str_contains($queueWorker, "cc.preferred_for_notifications = 1") &&
+    str_contains($queueWorker, "th.response_state"),
+    'Customer reply delivery must use only public messages, a preferred verified contact and current response state.');
+mailSecurityCheck(str_contains($queueWorker, "'WAITING_INTERNAL' => 'The service team is coordinating your repair'"),
+    'Customer email status labels must safely represent internal coordination without exposing internal note content.');
+
 
 function mailSecurityCheck(bool $condition, string $message): void
 {
