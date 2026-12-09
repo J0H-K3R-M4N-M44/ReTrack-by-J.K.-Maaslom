@@ -98,7 +98,7 @@ function intakeValidateIssue(PDO $pdo, array $draft, array $values, int $userId)
         $errors[] = 'Confirm the accessory checklist, including when nothing was received.';
     }
     if ($values['signature_confirmed'] !== '1') {
-        $errors[] = 'Confirm the customer signed the condition assessment and the stated terms.';
+        $errors[] = 'Obtain the customer\'s acknowledgement of the intake details and stated terms.';
     }
     if ($values['duplicate_confirmed'] !== '1') {
         $errors[] = 'Check that this is not another copy of an existing intake.';
