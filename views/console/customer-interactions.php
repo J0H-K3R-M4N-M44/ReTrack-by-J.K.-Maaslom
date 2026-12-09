@@ -18,7 +18,7 @@ $workspaceUser = $user;
 $currentSection = 'queue';
 require __DIR__ . '/../workspace/navigation.php';
 ?>
-<main id="rt-main" class="staff-page workspace rt-content" tabindex="-1" data-live-refresh="conversation">
+<main id="rt-main" class="staff-page workspace rt-content" tabindex="-1" data-live-refresh="conversation" data-refresh-revision="<?= h($conversationRevision) ?>">
     <header class="staff-heading rt-page-head">
         <div>
             <div class="eyebrow"><?= h($data['device']['branch_name']) ?></div>
