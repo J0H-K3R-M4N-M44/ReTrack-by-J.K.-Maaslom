@@ -1569,3 +1569,19 @@ body.rt-modal-open { overflow: hidden; }
   font-size: .78rem;
   text-align: right;
 }
+
+
+/* Staff-only notes are visibly distinct from customer-visible replies. */
+.customer-thread-reply-form .muted {
+  display: block;
+  margin-top: -4px;
+  color: var(--muted, #64748b);
+  font-size: .82rem;
+}
+.console-event.internal-note {
+  border-left: 3px solid #d97706;
+  background: rgba(245, 158, 11, .08);
+}
+.console-event.internal-note strong {
+  color: #92400e;
+}
