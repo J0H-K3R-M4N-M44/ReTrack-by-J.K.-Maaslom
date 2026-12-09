@@ -172,9 +172,10 @@ try {
     'A synthetic password reset must populate the Super Admin outbox.');
   assert((await populatedOutbox.first().innerText()).includes('admin@example.test'),
     'Populated outbox must show the seeded administrator recipient.');
-  const populatedDisclosure = populatedOutbox.first().locator('summary');
-  await populatedDisclosure.focus();
-  assert.equal(await populatedDisclosure.evaluate(el => document.activeElement === el), true);
+  assert((await populatedOutbox.first().innerText()).includes('Sensitive account-security content is withheld'),
+    'Password-reset outbox records must display a redaction notice instead of archived credentials.');
+  assert.equal(await populatedOutbox.first().locator('summary').count(), 0,
+    'Sensitive password-reset records must not expose an expandable archived body.');
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
