@@ -7,6 +7,8 @@ if (PHP_SAPI !== 'cli') {
 }
 
 require_once __DIR__ . '/../app/db.php';
+require_once __DIR__ . '/../app/web.php';
+require_once __DIR__ . '/../app/policy.php';
 require_once __DIR__ . '/../app/mailer.php';
 
 const REPAIRTRACK_MAIL_MAX_ATTEMPTS = 6;
