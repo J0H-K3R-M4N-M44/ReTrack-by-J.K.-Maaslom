@@ -67,6 +67,17 @@ try {
     fullPage: false
   });
 
+  // Staff can find the new message in the branch inbox and filter by response state.
+  await staffPage.goto(base + '/admin/customer-inbox.php');
+  await staffPage.getByRole('heading', { name: 'Customer communication' }).waitFor();
+  await staffPage.locator('select[name=response_state]').selectOption('NEW');
+  await staffPage.getByRole('button', { name: 'Apply filters' }).click();
+  await staffPage.waitForURL(/response_state=NEW/);
+  const inboxConversation = staffPage.locator('.workspace-table tbody tr').filter({ hasText: customerMessage });
+  await inboxConversation.waitFor();
+  assert((await inboxConversation.innerText()).includes('NEW'),
+    'The shared inbox should display the new conversation response state.');
+
   // Create a cancellation request. This is a request for review, not an automatic ticket cancellation.
   await createForm.locator('[name=interaction_type]').selectOption('CANCELLATION');
   await createForm.locator('[name=subject]').fill('Please explain the cancellation process');
