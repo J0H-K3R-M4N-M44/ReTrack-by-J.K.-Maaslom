@@ -43,6 +43,8 @@ The seeder deliberately does not use `username` / `password` from the applicatio
 
 ## Safety behavior
 
+- Before executing any schema SQL, the seeder checks `information_schema.SCHEMATA` and refuses if `repairtrack_demo` already exists. It does not add missing tables to an existing demo database. Inspect an existing database separately; use a newly provisioned empty target for a fresh seed.
+
 - The target is fixed in code as `repairtrack_demo`; there is no database-name override.
 - The command is CLI-only. Web requests receive a 404 response.
 - It does not drop or truncate databases, tables or rows.
