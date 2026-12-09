@@ -251,11 +251,14 @@ try {
   });
 
   // Customer sees the assigned technician's reply in the same conversation without a manual refresh.
+  // The customer portal pauses polling while its tab is hidden.
+  await customerPage.bringToFront();
   const technicianReply = card.locator('.public-thread').filter({ hasText: customerMessage });
   const technicianReplyInCustomerView = technicianReply.getByText(
     'I have checked the device and will update you after the diagnostic test.',
     { exact: true }
   );
+  await technicianReplyInCustomerView.first().waitFor();
   assert((await technicianReplyInCustomerView.count()) >= 1,
     'The customer should see the technician reply.');
   assert((await technicianReply.innerText()).includes('Under review'),
