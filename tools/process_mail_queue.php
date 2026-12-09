@@ -194,32 +194,6 @@ function mailQueueLoadPayload(PDO $pdo, array $job): array
     throw new DomainException('unknown_mail_template');
 }
 
-function mailQueueFinish(PDO $pdo, int $jobId, bool $accepted, int $attempt, string $errorCode = ''): void
-{
-    if ($accepted) {
-        $pdo->prepare(
-            "UPDATE mail_delivery_queue SET status = 'SENT', sent_at = UTC_TIMESTAMP(),
-             last_error_code = NULL, updated_at = UTC_TIMESTAMP() WHERE job_id = ?",
-        )->execute([$jobId]);
-        return;
-    }
-
-    $terminal = $attempt >= REPAIRTRACK_MAIL_MAX_ATTEMPTS || mailQueueIsTerminalError($errorCode);
-    if ($terminal) {
-        $pdo->prepare(
-            "UPDATE mail_delivery_queue SET status = 'FAILED', last_error_code = ?,
-             updated_at = UTC_TIMESTAMP() WHERE job_id = ?",
-        )->execute([substr($errorCode !== '' ? $errorCode : 'provider_not_accepted', 0, 80), $jobId]);
-        return;
-    }
-
-    $delay = mailQueueRetryDelaySeconds($attempt);
-    $pdo->prepare(
-        "UPDATE mail_delivery_queue SET status = 'QUEUED',
-         next_attempt_at = DATE_ADD(UTC_TIMESTAMP(), INTERVAL $delay SECOND),
-         last_error_code = ?, updated_at = UTC_TIMESTAMP() WHERE job_id = ?",
-    )->execute([substr($errorCode !== '' ? $errorCode : 'provider_not_accepted', 0, 80), $jobId]);
-}
 
 try {
     if ($dryRun) {
@@ -232,18 +206,7 @@ try {
         exit(0);
     }
 
-    $pdo->exec(
-        "UPDATE mail_delivery_queue SET status = 'FAILED', last_error_code = 'worker_attempts_exhausted',
-         updated_at = UTC_TIMESTAMP()
-         WHERE status = 'PROCESSING' AND attempt_count >= " . REPAIRTRACK_MAIL_MAX_ATTEMPTS . "
-           AND updated_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 10 MINUTE)",
-    );
-    $pdo->exec(
-        "UPDATE mail_delivery_queue SET status = 'QUEUED', next_attempt_at = UTC_TIMESTAMP(),
-         last_error_code = 'stale_worker_recovery', updated_at = UTC_TIMESTAMP()
-         WHERE status = 'PROCESSING' AND attempt_count < " . REPAIRTRACK_MAIL_MAX_ATTEMPTS . "
-           AND updated_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 10 MINUTE)",
-    );
+    mailQueueRecoverStale($pdo, REPAIRTRACK_MAIL_MAX_ATTEMPTS, 600);
 
     if ($retryFailed) {
         $pdo->exec(
