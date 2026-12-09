@@ -86,24 +86,20 @@ require __DIR__ . '/../workspace/navigation.php';
                     <input type="hidden" name="thread_id" value="<?= (int) $thread['thread_id'] ?>">
                     <label for="staff-message-<?= (int) $thread['thread_id'] ?>">Reply to customer</label>
                     <textarea id="staff-message-<?= (int) $thread['thread_id'] ?>" name="message" rows="4" maxlength="2000" required></textarea>
-                    <label for="thread-status-<?= (int) $thread['thread_id'] ?>">Conversation status</label>
-                    <select id="thread-status-<?= (int) $thread['thread_id'] ?>" name="status">
-                        <option value="OPEN" <?= $thread['status'] === 'OPEN' ? 'selected' : '' ?>>Open</option>
-                        <option value="IN_REVIEW" <?= $thread['status'] === 'IN_REVIEW' ? 'selected' : '' ?>>In review</option>
-                        <?php if (
-                            $thread['thread_type'] !== 'CONVERSATION' &&
-                            rtRoleHasCapability((string) $user['role'], 'repair.queue.manage')
-                        ): ?>
-                            <option value="APPROVED" <?= $thread['status'] === 'APPROVED' ? 'selected' : '' ?>>Request approved</option>
-                            <option value="DECLINED" <?= $thread['status'] === 'DECLINED' ? 'selected' : '' ?>>Request declined</option>
-                        <?php endif; ?>
-                        <?php if (
-                            $thread['thread_type'] === 'CONVERSATION' ||
-                            rtRoleHasCapability((string) $user['role'], 'repair.queue.manage')
-                        ): ?>
-                            <option value="RESOLVED" <?= $thread['status'] === 'RESOLVED' ? 'selected' : '' ?>>Resolved / closed</option>
-                        <?php endif; ?>
-                    </select>
+                    <?php if ($thread['thread_type'] === 'CONVERSATION'): ?>
+                        <input type="hidden" name="status" value="<?= h((string) $thread['status']) ?>">
+                    <?php else: ?>
+                        <label for="thread-status-<?= (int) $thread['thread_id'] ?>">Request status</label>
+                        <select id="thread-status-<?= (int) $thread['thread_id'] ?>" name="status">
+                            <option value="OPEN" <?= $thread['status'] === 'OPEN' ? 'selected' : '' ?>>Open</option>
+                            <option value="IN_REVIEW" <?= $thread['status'] === 'IN_REVIEW' ? 'selected' : '' ?>>In review</option>
+                            <?php if (rtRoleHasCapability((string) $user['role'], 'repair.queue.manage')): ?>
+                                <option value="APPROVED" <?= $thread['status'] === 'APPROVED' ? 'selected' : '' ?>>Request approved</option>
+                                <option value="DECLINED" <?= $thread['status'] === 'DECLINED' ? 'selected' : '' ?>>Request declined</option>
+                                <option value="RESOLVED" <?= $thread['status'] === 'RESOLVED' ? 'selected' : '' ?>>Resolved / closed</option>
+                            <?php endif; ?>
+                        </select>
+                    <?php endif; ?>
                     <label for="thread-response-state-<?= (int) $thread['thread_id'] ?>">Response state</label>
                     <?php $responseStateOptions = match ($thread['response_state']) {
                         'NEW' => ['NEW', 'IN_REVIEW', 'WAITING_CUSTOMER', 'RESOLVED'],
