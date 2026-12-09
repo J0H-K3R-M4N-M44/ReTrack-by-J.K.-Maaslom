@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const adminRoutes = [
   'acquisition_costs.php','activate.php','activity.php','audit-history.php','branches.php',
-  'cash-exceptions.php','cash.php','customer-interactions.php','dashboard.php','deliveries.php',
+  'cash-exceptions.php','cash.php','customer-inbox.php','customer-interactions.php','dashboard.php','deliveries.php',
   'device.php','forgot_password.php','intake_create.php','intake_evidence.php','intake_issue.php',
   'inventory.php','learning.php','locations.php','login.php','logout.php','mail_outbox.php',
   'part_requests.php','parts_transfers.php','quote.php','reports.php','reset_password.php',
