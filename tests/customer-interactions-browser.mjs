@@ -455,36 +455,40 @@ try {
   await throttlePage.getByRole('button', { name: 'View repair' }).click();
   await throttlePage.getByRole('heading', { name: 'Your repair, clearly recorded.' }).waitFor();
 
-  // Five customer writes per tracking token are allowed in the 15-minute window.
+  // Use the authenticated page's own same-origin fetch so the browser session
+  // cookie, CSRF token and tracking identity are exactly those used by the portal.
   const portalCsrf = await throttlePage.locator('input[name=csrf_token]').first().inputValue();
-  const fifthWrite = await throttleContext.request.post(base + '/track.php', {
-    maxRedirects: 0,
-    form: {
-      csrf_token: portalCsrf,
+  const postPortalWrite = message => throttlePage.evaluate(async ({ csrf, deviceId, message }) => {
+    const body = new URLSearchParams({
+      csrf_token: csrf,
       action: 'create_interaction',
-      device_id: String(fixture.device_id),
+      device_id: String(deviceId),
       interaction_type: 'CONVERSATION',
       subject: '',
-      message: 'Fifth customer message within the test window.',
+      message,
       request_category: '',
-    },
-  });
-  assert.equal(fifthWrite.status(), 303, 'Fifth customer write should still be allowed');
-  const sixthWrite = await throttleContext.request.post(base + '/track.php', {
-    maxRedirects: 0,
-    form: {
-      csrf_token: portalCsrf,
-      action: 'create_interaction',
-      device_id: String(fixture.device_id),
-      interaction_type: 'CONVERSATION',
-      subject: '',
-      message: 'Sixth customer message should be throttled.',
-      request_category: '',
-    },
-  });
-  assert.equal(sixthWrite.status(), 429, 'Sixth customer write for one tracking token must be throttled');
-  assert.equal(sixthWrite.headers()['retry-after'], '900');
-  assert((await sixthWrite.text()).includes('Too many messages or service requests'));
+    });
+    const response = await fetch('/track.php', {
+      method: 'POST',
+      credentials: 'same-origin',
+      redirect: 'manual',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body,
+    });
+    return {
+      status: response.status,
+      retryAfter: response.headers.get('Retry-After'),
+      body: await response.text(),
+    };
+  }, { csrf: portalCsrf, deviceId: fixture.device_id, message });
+
+  // Five customer writes per tracking token are allowed in the 15-minute window.
+  const fifthWrite = await postPortalWrite('Fifth customer message within the test window.');
+  assert.equal(fifthWrite.status, 303, 'Fifth customer write should still be allowed');
+  const sixthWrite = await postPortalWrite('Sixth customer write should be throttled.');
+  assert.equal(sixthWrite.status, 429, 'Sixth customer write for one tracking token must be throttled');
+  assert.equal(sixthWrite.retryAfter, '900');
+  assert(sixthWrite.body.includes('Too many messages or service requests'));
 
   assert.deepEqual(browserErrors, []);
   console.log(
