@@ -1088,7 +1088,7 @@ try {
   await checkWidth(cashier);
   console.log('PASS: manager billing at 1440px, cashier search, payment and pickup at 360px.');
   for (const [role, destination] of Object.entries({
-    admin: 'Repair queue', manager: 'Repair queue', intake_agent: 'Saved drafts',
+    admin: 'Repair queue', manager: 'Branch transfers', intake_agent: 'Saved drafts',
     technician: 'Status board', courier: 'History', cashier: 'Cash desk',
     viewer: 'Status board',
   })) {
