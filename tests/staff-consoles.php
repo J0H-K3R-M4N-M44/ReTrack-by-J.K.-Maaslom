@@ -29,6 +29,9 @@ function denied(callable $action, string $message): void
     }
     throw new RuntimeException($message);
 }
+verify(consoleCanAssignTechnicians(['role' => 'BRANCH_MANAGER']), 'Canonical Branch Manager must receive technician assignment controls');
+verify(consoleCanAssignTechnicians(['role' => 'MANAGER']), 'Legacy Manager must retain technician assignment controls');
+verify(!consoleCanAssignTechnicians(['role' => 'SUPER_ADMIN']), 'Super Admin must not receive branch technician assignment controls');
 $branch = (int) $pdo->query('SELECT MIN(branch_id) FROM branches')->fetchColumn();
 $otherBranch = (int) $pdo->query('SELECT MAX(branch_id) FROM branches')->fetchColumn();
 $accounts = [];
@@ -48,6 +51,7 @@ foreach (['MANAGER', 'INTAKE_AGENT', 'TECHNICIAN', 'COURIER', 'VIEWER'] as $role
     $accounts[$role] = ['user_id' => $id, 'role' => $role];
 }
 $admin = ['user_id' => 1, 'role' => 'ADMIN'];
+$accounts['ADMIN'] = $admin;
 $deviceId = (int) $pdo
     ->query(
         "SELECT d.ticket_device_id FROM ticket_devices d JOIN repair_tickets t ON t.ticket_id = d.ticket_id
@@ -58,7 +62,7 @@ verify($deviceId > 0, 'Issued fixture exists');
 $pdo->prepare(
     "UPDATE ticket_devices SET repair_status = 'RECEIVED', custody_state = 'AT_LOCATION', assigned_technician_id = NULL WHERE ticket_device_id = ?",
 )->execute([$deviceId]);
-$device = consoleDevice($pdo, $admin, $deviceId);
+$device = consoleDevice($pdo, $accounts['MANAGER'], $deviceId);
 consoleSave($pdo, $accounts['MANAGER']['user_id'], $deviceId, consoleVersion($device), [
     'action' => 'assign',
     'technician' => (string) $accounts['TECHNICIAN']['user_id'],
@@ -238,8 +242,49 @@ verify(
     intakeChoiceState('Old custom note', intakeProblemChoices())['details'] === 'Old custom note',
     'Legacy notes preserved',
 );
+
+// Deactivating a branch must block existing branch-scoped reads and new intake,
+// even when the staff account itself remains active.
+$pdo->prepare('UPDATE branches SET is_active=0 WHERE branch_id=?')->execute([$branch]);
+denied(
+    fn() => consoleDevice($pdo, $accounts['MANAGER'], $deviceId),
+    'Deactivated branch must block repair detail access',
+);
+verify(
+    intakeBranches($pdo, $accounts['INTAKE_AGENT']['user_id']) === [],
+    'Deactivated branch must disappear from the active intake branch list',
+);
+denied(
+    fn() => intakeSaveDraft($pdo, $quick, $accounts['INTAKE_AGENT']['user_id']),
+    'Deactivated branch must block new intake drafts',
+);
+$pdo->prepare('UPDATE branches SET is_active=1 WHERE branch_id=?')->execute([$branch]);
+
+$ticketIdQuery = $pdo->prepare('SELECT ticket_id FROM ticket_devices WHERE ticket_device_id = ?');
+$ticketIdQuery->execute([$deviceId]);
+$workspaceTicketId = (int) $ticketIdQuery->fetchColumn();
+// staff-workspace.php adds multiple synthetic devices to the console fixture's
+// ticket. Use a different single-device ticket for a representative receipt.
+$receiptTicketQuery = $pdo->prepare(
+    "SELECT t.ticket_id FROM repair_tickets t
+      JOIN ticket_devices d ON d.ticket_id = t.ticket_id
+     WHERE t.record_stage = 'ISSUED' AND t.accountable_branch_id = ?
+       AND t.ticket_id <> ? AND t.case_state IN ('OPEN', 'CLOSED')
+     GROUP BY t.ticket_id
+    HAVING COUNT(d.ticket_device_id) = 1
+     ORDER BY t.ticket_id LIMIT 1",
+);
+$receiptTicketQuery->execute([$branch, $workspaceTicketId]);
+$ticketId = (int) $receiptTicketQuery->fetchColumn();
+verify($ticketId > 0 && $draft > 0, 'Single-device ticket and intake draft screen fixtures exist');
 file_put_contents(
     __DIR__ . '/console-fixture.json',
-    json_encode(['device' => $deviceId, 'outside' => $outside, 'accounts' => $accounts]),
+    json_encode([
+        'device' => $deviceId,
+        'ticket' => $ticketId,
+        'intake_draft' => $draft,
+        'outside' => $outside,
+        'accounts' => $accounts,
+    ], JSON_THROW_ON_ERROR),
 );
 echo "PASS: role/branch scope, assignments, stages, approval gate, stale writes, rollback, dashboard scope, intake menus and intake-role guards.\n";
