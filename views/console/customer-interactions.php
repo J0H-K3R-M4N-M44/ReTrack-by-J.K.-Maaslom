@@ -114,7 +114,7 @@ require __DIR__ . '/../workspace/navigation.php';
                         </select>
                     <?php endif; ?>
                     <label for="thread-response-state-<?= (int) $thread['thread_id'] ?>">Response state</label>
-                    <?php $selectedResponseState = in_array($thread['response_state'], ['NEW', 'IN_REVIEW'], true)
+                    <?php $selectedResponseState = $thread['response_state'] === 'NEW'
                         ? 'WAITING_CUSTOMER' : $thread['response_state']; ?>
                     <?php $responseStateOptions = match ($thread['response_state']) {
                         'NEW' => ['NEW', 'IN_REVIEW', 'WAITING_CUSTOMER', 'WAITING_INTERNAL', 'RESOLVED'],
