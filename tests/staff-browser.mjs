@@ -167,6 +167,9 @@ try {
 
   await page.goto(url + '/admin/mail_outbox.php');
   await page.getByRole('heading', { name: 'Email outbox' }).waitFor();
+  await page.getByRole('heading', { name: 'Notification delivery queue' }).waitFor();
+  assert((await page.locator('main').innerText()).includes('Recipient addresses, message bodies and recovery credentials are not stored in the queue.'),
+    'Queue diagnostics must expose metadata only.');
   const populatedOutbox = page.locator('article.console-event');
   assert(await populatedOutbox.count() >= 1,
     'A synthetic password reset must populate the Super Admin outbox.');
