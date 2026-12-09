@@ -269,6 +269,8 @@ try {
   console.log('Customer conversation state after technician reply:', JSON.stringify({
     publicResponseState, staffResponseState,
   }));
+  assert.equal(staffResponseState, 'IN_REVIEW',
+    'The technician response-state choice should persist in the staff workflow.');
   assert(publicResponseState.includes('Under review'),
     'The customer should see the current conversation response state.');
   assert(await customerPage.locator('[data-live-refresh="conversation"]').count() >= 1,
