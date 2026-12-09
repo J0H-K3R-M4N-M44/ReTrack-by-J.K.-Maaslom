@@ -197,6 +197,44 @@ $responseAudit->execute([$first]);
 checkInteraction((int) $responseAudit->fetchColumn() >= 4,
     'Conversation response-state transitions and customer reopening were not fully audited.');
 
+// Internal staff notes remain visible to authorized staff but are never returned to customers or emailed.
+$internalNote = 'Internal coordination: confirm the replacement part arrival before the next customer update.';
+putenv('REPAIRTRACK_DISABLE_NOTIFICATIONS');
+customerInteractionStaffSave(
+    $pdo, $manager, $deviceId, $first, $internalNote,
+    'IN_REVIEW', 'WAITING_CUSTOMER', 'INTERNAL',
+);
+putenv('REPAIRTRACK_DISABLE_NOTIFICATIONS=1');
+$responseStateQuery->execute([$first]);
+checkInteraction($responseStateQuery->fetchColumn() === 'WAITING_INTERNAL',
+    'An internal note did not move the conversation into internal coordination.');
+$staffConversationData = customerInteractionStaffData($pdo, $manager, $deviceId);
+$staffConversation = array_values(array_filter(
+    $staffConversationData['threads'],
+    static fn(array $row): bool => (int) $row['thread_id'] === $first,
+))[0] ?? null;
+$customerConversationData = customerInteractionPortalData($pdo, $deviceId);
+$customerConversation = array_values(array_filter(
+    $customerConversationData,
+    static fn(array $row): bool => (int) $row['thread_id'] === $first,
+))[0] ?? null;
+$staffBodies = array_column($staffConversation['messages'] ?? [], 'message_body');
+$customerBodies = array_column($customerConversation['messages'] ?? [], 'message_body');
+checkInteraction(in_array($internalNote, $staffBodies, true),
+    'Authorized staff cannot see the internal coordination note.');
+checkInteraction(!in_array($internalNote, $customerBodies, true),
+    'Internal coordination note leaked into the customer portal.');
+$internalMessageIdQuery = $pdo->prepare(
+    "SELECT message_id FROM customer_interaction_messages
+     WHERE thread_id = ? AND visibility = 'INTERNAL' ORDER BY message_id DESC LIMIT 1",
+);
+$internalMessageIdQuery->execute([$first]);
+$internalMessageId = (int) $internalMessageIdQuery->fetchColumn();
+$internalQueueCount = $pdo->prepare('SELECT COUNT(*) FROM mail_delivery_queue WHERE message_id = ?');
+$internalQueueCount->execute([$internalMessageId]);
+checkInteraction((int) $internalQueueCount->fetchColumn() === 0,
+    'An internal staff note was queued for customer email delivery.');
+
 // Branch manager review and reply. Request approval is recorded separately from ticket cancellation.
 customerInteractionStaffSave(
     $pdo, $manager, $deviceId, $upgrade, 'We can offer a compatible SSD. A revised estimate is required.', 'IN_REVIEW',
