@@ -81,7 +81,9 @@
                             </td>
                             <td><?= h($thread['assigned_technician'] ?: 'Unassigned') ?></td>
                             <td>
-                                <small><?= h($thread['last_sender_type'] === 'CUSTOMER' ? 'Customer' : ($thread['last_sender_type'] === 'STAFF' ? 'Staff' : 'System')) ?></small>
+                                <small><?= h(($thread['last_visibility'] ?? 'CUSTOMER') === 'INTERNAL'
+                                    ? 'Internal staff note'
+                                    : ($thread['last_sender_type'] === 'CUSTOMER' ? 'Customer' : ($thread['last_sender_type'] === 'STAFF' ? 'Staff' : 'System'))) ?></small>
                                 <p><?= h(mb_strimwidth((string) ($thread['last_message'] ?? ''), 0, 120, '…')) ?></p>
                             </td>
                             <td>
