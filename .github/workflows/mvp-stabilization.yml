@@ -77,6 +77,7 @@ on:
       - 'tests/customer-interactions-browser.mjs'
       - 'database/migrations/customer_interactions.sql'
       - 'database/migrations/customer_interaction_response_state.sql'
+      - 'database/migrations/customer_interaction_waiting_internal_state.sql'
       - 'database/migrations/mail_delivery_queue.sql'
       - 'database/schema.sql'
       - 'tools/migration_support.php'
