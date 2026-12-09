@@ -81,6 +81,15 @@ try {
   assert((await inboxConversation.innerText()).includes('NEW'),
     'The shared inbox should display the new conversation response state.');
 
+  // A new customer reply should appear in the open staff inbox without a manual reload.
+  const liveReply = 'Please confirm whether the diagnostic update is ready.';
+  const liveReplyForm = publicConversation.locator('.public-thread-reply');
+  await liveReplyForm.locator('textarea[name=message]').fill(liveReply);
+  await liveReplyForm.getByRole('button', { name: 'Send reply' }).click();
+  await inboxConversation.getByText(liveReply, { exact: true }).waitFor({ timeout: 25000 });
+  assert(await staffPage.locator('[data-live-refresh="inbox"]').count() === 1,
+    'Staff inbox live refresh root is missing.');
+
   // Create a cancellation request. This is a request for review, not an automatic ticket cancellation.
   await createForm.locator('[name=interaction_type]').selectOption('CANCELLATION');
   await createForm.locator('[name=subject]').fill('Please explain the cancellation process');
@@ -207,8 +216,7 @@ try {
     fullPage: false
   });
 
-  // Customer sees the assigned technician's reply in the same conversation.
-  await customerPage.reload();
+  // Customer sees the assigned technician's reply in the same conversation without reloading.
   const technicianReply = card.locator('.public-thread').filter({ hasText: customerMessage });
   const technicianReplyInCustomerView = technicianReply.getByText(
     'I have checked the device and will update you after the diagnostic test.',
@@ -218,6 +226,8 @@ try {
     'The customer should see the technician reply.');
   assert((await technicianReply.innerText()).includes('Under review'),
     'The customer should see the current conversation response state.');
+  assert(await customerPage.locator('[data-live-refresh="conversation"]').count() === 1,
+    'Customer conversation live refresh root is missing.');
 
   // Branch Manager can add an internal coordination note; the customer must never receive it.
   const internalNote = 'Internal staff note: confirm parts availability before the next update.';
