@@ -109,19 +109,22 @@ $manifestItems = array_map('intval', stockRun($pdo,
 expectResult(count($manifestItems) === 2, 'Full-ticket dispatch did not include both devices.');
 expectRefusal(fn() => confirmTransferItem($pdo, $manager['user_id'], $manifestItems[0],
     'IN_TRANSIT', 'receive', 'Received at next branch'), 'assignment at the handling branch');
+$receivingManagerId = insertFixture($pdo,
+    "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'BRANCH_MANAGER')",
+    ['Receiving Branch Manager', $run.'-receiving-manager@example.test', 'unused']);
 stockRun($pdo, 'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
-    [$manager['user_id'], $neighbor]);
-confirmTransferItem($pdo, $manager['user_id'], $manifestItems[0], 'IN_TRANSIT',
+    [$receivingManagerId, $neighbor]);
+confirmTransferItem($pdo, $receivingManagerId, $manifestItems[0], 'IN_TRANSIT',
     'receive', 'Received at next branch');
-expectRefusal(fn() => acceptTransferredRepair($pdo, $manager['user_id'], $manifestId,
-    $ticket, $branch, 'Source manager approved handoff to destination shop.', true),
+expectRefusal(fn() => acceptTransferredRepair($pdo, $receivingManagerId, $manifestId,
+    $ticket, $branch, 'Receiving manager review before complete receipt.', true),
     'manifest changed or is not fully received');
-confirmTransferItem($pdo, $manager['user_id'], $manifestItems[1], 'IN_TRANSIT',
+confirmTransferItem($pdo, $receivingManagerId, $manifestItems[1], 'IN_TRANSIT',
     'receive', 'Received at next branch');
-expectRefusal(fn() => acceptTransferredRepair($pdo, $manager['user_id'], $manifestId,
-    $ticket, $branch, 'Source manager approved handoff to destination shop.', false),
+expectRefusal(fn() => acceptTransferredRepair($pdo, $receivingManagerId, $manifestId,
+    $ticket, $branch, 'Receiving manager accepted incomplete ticket.', false),
     'Confirm whole-ticket receipt');
-acceptTransferredRepair($pdo, $manager['user_id'], $manifestId,
+acceptTransferredRepair($pdo, $receivingManagerId, $manifestId,
     $ticket, $branch, 'Receiving manager accepted complete ticket and customer quote.', true);
 $accepted = stockRun($pdo, 'SELECT accountable_branch_id FROM repair_tickets WHERE ticket_id=?',
     [$ticket])->fetchColumn();
@@ -129,7 +132,7 @@ expectResult((int) $accepted === $neighbor, 'Whole-ticket branch responsibility 
 expectResult(stockRun($pdo, 'SELECT assigned_technician_id FROM ticket_devices WHERE ticket_device_id=?',
     [$device])->fetchColumn() === null, 'Original branch technician was not cleared.');
 expectRefusal(fn() => consoleDevice($pdo, $otherManager, $device), 'outside your assigned work');
-expectRefusal(fn() => acceptTransferredRepair($pdo, $manager['user_id'], $manifestId,
+expectRefusal(fn() => acceptTransferredRepair($pdo, $receivingManagerId, $manifestId,
     $ticket, $branch, 'Repeated acceptance must not succeed.', true),
     'ticket changed');
 $receivingTechId = insertFixture($pdo,
@@ -137,18 +140,19 @@ $receivingTechId = insertFixture($pdo,
     ['Receiving technician', $run.'-receiving-tech@example.test', 'unused']);
 stockRun($pdo, 'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
     [$receivingTechId,$neighbor]);
-consoleSave($pdo, $manager['user_id'], $device, consoleVersion(consoleDevice($pdo, $manager, $device)),
+consoleSave($pdo, $receivingManagerId, $device, consoleVersion(consoleDevice($pdo,
+    ['user_id'=>$receivingManagerId,'role'=>'BRANCH_MANAGER'], $device)),
     ['action'=>'assign', 'technician'=>(string) $receivingTechId]);
 expectResult((int) stockRun($pdo, 'SELECT assigned_technician_id FROM ticket_devices WHERE ticket_device_id=?',
     [$device])->fetchColumn() === $receivingTechId, 'Receiving branch could not assign its technician.');
 expectResult((int) consoleDevice($pdo, ['user_id'=>$receivingTechId,'role'=>'TECHNICIAN'], $device)['ticket_device_id']
     === $device, 'Receiving technician cannot view the accepted repair.');
-stockChange($pdo, $manager['user_id'], $device, $handoffItem, 0, 'reserve');
+stockChange($pdo, $receivingManagerId, $device, $handoffItem, 0, 'reserve');
 $destinationHold = (int) stockRun($pdo,
     'SELECT reservation_id FROM stock_reservations WHERE quote_item_id=? AND branch_id=?',
     [$handoffItem,$neighbor])->fetchColumn();
 expectResult($destinationHold > 0, 'Destination branch did not reserve the approved catalog part.');
-stockChange($pdo, $manager['user_id'], $device, $handoffItem, $destinationHold, 'release');
+stockChange($pdo, $receivingManagerId, $device, $handoffItem, $destinationHold, 'release');
 expectResult((int) stockRun($pdo, 'SELECT COUNT(*) FROM inventory_transactions
     WHERE ticket_device_id=? AND transaction_type=\'TICKET_USE\'', [$device])->fetchColumn() === 0,
     'Destination handoff incorrectly installed or consumed stock.');
@@ -210,6 +214,82 @@ expectResult($replacementMovement > $originalMovement,
     'New installation did not supersede the returned one.');
 expectResult((int) stockRun($pdo, 'SELECT COUNT(*) FROM ticket_parts_used WHERE ticket_device_id=?',
     [$id])->fetchColumn() === 2, 'Installation history was lost after the return.');
+$unlinkedUses = (int) stockRun($pdo, "SELECT COUNT(*) FROM inventory_transactions m
+    LEFT JOIN ticket_parts_used u ON u.inventory_transaction_id=m.inventory_transaction_id
+    WHERE m.ticket_device_id=? AND m.transaction_type='TICKET_USE'
+      AND (u.ticket_part_use_id IS NULL OR u.ticket_device_id<>m.ticket_device_id
+        OR u.part_id<>m.part_id OR u.quantity_used<>-m.quantity_delta)", [$id])->fetchColumn();
+expectResult($unlinkedUses === 0, 'Every installation movement must match exactly one repair-part usage record.');
+$invalidReturns = (int) stockRun($pdo, "SELECT COUNT(*) FROM inventory_transactions r
+    JOIN inventory_transactions m
+      ON r.reference_code=CONCAT('RETURN-USE-',m.inventory_transaction_id)
+    WHERE m.ticket_device_id=? AND m.transaction_type='TICKET_USE'
+      AND r.transaction_type='RETURN'
+      AND (r.ticket_device_id<>m.ticket_device_id OR r.branch_id<>m.branch_id
+        OR r.part_id<>m.part_id OR r.quantity_delta<>-m.quantity_delta)", [$id])->fetchColumn();
+expectResult($invalidReturns === 0, 'Every return must reverse the exact original device, branch, part and quantity.');
+
+// Audit attribution must accompany the physical movements, not merely the ticket state.
+$installAuditCount = (int) stockRun($pdo, "SELECT COUNT(*) FROM audit_events
+    WHERE entity_type='quote_item' AND entity_id=? AND action='STOCK_INSTALL'
+      AND actor_user_id=?", [(int)$waiting['item_id'], (int)$technician['user_id']])->fetchColumn();
+$returnAuditCount = (int) stockRun($pdo, "SELECT COUNT(*) FROM audit_events
+    WHERE entity_type='quote_item' AND entity_id=? AND action='STOCK_RETURN'
+      AND actor_user_id=?", [(int)$waiting['item_id'], (int)$manager['user_id']])->fetchColumn();
+expectResult($installAuditCount === 2 && $returnAuditCount === 1,
+    'Each installation and return must have one correctly attributed audit event.');
+
+// Deliberately introduce a usage-to-movement quantity mismatch. The reconciliation
+// query must detect it, then the fixture restores the row before continuing.
+$useRow = stockRun($pdo, 'SELECT ticket_part_use_id,quantity_used FROM ticket_parts_used
+    WHERE inventory_transaction_id=?', [$replacementMovement])->fetch();
+expectResult((bool)$useRow, 'Replacement movement is missing its usage record.');
+stockRun($pdo, 'UPDATE ticket_parts_used SET quantity_used=? WHERE ticket_part_use_id=?',
+    ['0.500', (int)$useRow['ticket_part_use_id']]);
+$detectedUseMismatch = (int) stockRun($pdo, "SELECT COUNT(*) FROM inventory_transactions m
+    LEFT JOIN ticket_parts_used u ON u.inventory_transaction_id=m.inventory_transaction_id
+    WHERE m.ticket_device_id=? AND m.transaction_type='TICKET_USE'
+      AND (u.ticket_part_use_id IS NULL OR u.ticket_device_id<>m.ticket_device_id
+        OR u.part_id<>m.part_id OR u.quantity_used<>-m.quantity_delta)", [$id])->fetchColumn();
+expectResult($detectedUseMismatch === 1,
+    'Reconciliation failed to detect an intentionally inconsistent repair-part usage quantity.');
+stockRun($pdo, 'UPDATE ticket_parts_used SET quantity_used=? WHERE ticket_part_use_id=?',
+    [$useRow['quantity_used'], (int)$useRow['ticket_part_use_id']]);
+
+// A partial return is not currently a supported business operation: returns are
+// all-or-nothing against the exact installed quantity. Prove that a partial ledger
+// reversal is detected as inconsistent rather than silently accepted as a full return.
+$returnRow = stockRun($pdo, "SELECT inventory_transaction_id,quantity_delta FROM inventory_transactions
+    WHERE ticket_device_id=? AND transaction_type='RETURN' AND reference_code=?",
+    [$id, 'RETURN-USE-' . $originalMovement])->fetch();
+expectResult((bool)$returnRow, 'Original return movement is missing.');
+stockRun($pdo, 'UPDATE inventory_transactions SET quantity_delta=? WHERE inventory_transaction_id=?',
+    ['0.500', (int)$returnRow['inventory_transaction_id']]);
+$detectedPartialReturn = (int) stockRun($pdo, "SELECT COUNT(*) FROM inventory_transactions r
+    JOIN inventory_transactions m
+      ON r.reference_code=CONCAT('RETURN-USE-',m.inventory_transaction_id)
+    WHERE m.ticket_device_id=? AND m.transaction_type='TICKET_USE'
+      AND r.transaction_type='RETURN'
+      AND (r.ticket_device_id<>m.ticket_device_id OR r.branch_id<>m.branch_id
+        OR r.part_id<>m.part_id OR r.quantity_delta<>-m.quantity_delta)", [$id])->fetchColumn();
+expectResult($detectedPartialReturn === 1,
+    'Reconciliation failed to detect a partial/under-quantity return against a full installation.');
+stockRun($pdo, 'UPDATE inventory_transactions SET quantity_delta=? WHERE inventory_transaction_id=?',
+    [$returnRow['quantity_delta'], (int)$returnRow['inventory_transaction_id']]);
+stockRun($pdo, 'UPDATE inventory_transactions SET quantity_delta=? WHERE inventory_transaction_id=?',
+    ['1.500', (int)$returnRow['inventory_transaction_id']]);
+$detectedOverReturn = (int) stockRun($pdo, "SELECT COUNT(*) FROM inventory_transactions r
+    JOIN inventory_transactions m
+      ON r.reference_code=CONCAT('RETURN-USE-',m.inventory_transaction_id)
+    WHERE m.ticket_device_id=? AND m.transaction_type='TICKET_USE'
+      AND r.transaction_type='RETURN'
+      AND (r.ticket_device_id<>m.ticket_device_id OR r.branch_id<>m.branch_id
+        OR r.part_id<>m.part_id OR r.quantity_delta<>-m.quantity_delta)", [$id])->fetchColumn();
+expectResult($detectedOverReturn === 1,
+    'Reconciliation failed to detect an over-quantity return against a full installation.');
+stockRun($pdo, 'UPDATE inventory_transactions SET quantity_delta=? WHERE inventory_transaction_id=?',
+    [$returnRow['quantity_delta'], (int)$returnRow['inventory_transaction_id']]);
+
 pilotProgress($pdo,$technician,$id,'TESTING');
 $current = consoleDevice($pdo, $manager, $id);
 consoleSave($pdo, $manager['user_id'], $id, consoleVersion($current), [
