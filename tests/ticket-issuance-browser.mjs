@@ -198,7 +198,7 @@ try {
   assert.equal((await other.request.get(url + '/admin/' + evidenceLink)).status(), 403);
   await otherContext.close();
   console.log(
-    'PASS: real HTTP uploads, invalid-image cleanup, private previews, no-JS review/issue, mobile, receipt, replay rejection and issued draft protection.'
+    'PASS: HTTP evidence uploads, customer signature-pad capture, named acknowledgement, invalid-image cleanup, private previews, mobile, receipt, replay rejection and issued draft protection.'
   );
 } finally {
   await browser.close();
