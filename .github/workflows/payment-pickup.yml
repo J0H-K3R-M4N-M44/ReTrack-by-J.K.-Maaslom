@@ -144,7 +144,7 @@ jobs:
           "
           php tools/migrate.php --apply --yes
           php tools/migrate.php --status
-          php tests/migrations.php
+          REPAIRTRACK_MIGRATION_TEST_DATABASE=repairtrack_test_pickup php tests/migrations.php
           php -l app/authorization/policy.php
           php -l tests/authorization-policy.php
           php tests/authorization-policy.php
