@@ -89,7 +89,7 @@
                             <td>
                                 <span class="workspace-status"><?= h(str_replace('_', ' ', $thread['response_state'])) ?></span>
                                 <small>Request status: <?= h(str_replace('_', ' ', $thread['status'])) ?></small>
-                                <?php if (!empty($thread['is_unread'])): ?><span class="workspace-status" aria-label="Unread customer reply">New customer reply</span><?php endif; ?>
+                                <?php if (!empty($thread['is_unread'])): ?><span class="workspace-status" aria-label="Unread customer reply">Unread activity</span><?php endif; ?>
                             </td>
                             <td><?= h(workspaceDate($thread['last_message_at'] ?? $thread['updated_at'])) ?></td>
                             <td>
