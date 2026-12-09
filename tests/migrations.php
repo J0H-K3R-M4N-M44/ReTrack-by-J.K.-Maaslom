@@ -43,6 +43,7 @@ $assignmentsBefore = $pdo->query(
 $pdo->exec("ALTER TABLE users MODIFY COLUMN role ENUM('ADMIN','MANAGER','INTAKE_AGENT','TECHNICIAN','COURIER','VIEWER','CASHIER') NOT NULL");
 // Simulate the pre-workspace schema only inside the disposable fixture database.
 $pdo->exec('ALTER TABLE customer_interaction_threads DROP COLUMN response_state');
+$pdo->exec('ALTER TABLE customer_interaction_messages DROP COLUMN visibility');
 $pdo->exec('DROP TABLE IF EXISTS mail_delivery_queue');
 $pdo->exec('DROP TABLE IF EXISTS customer_interaction_reads');
 $pdo->exec('DROP TABLE IF EXISTS repair_qa_reviews');
@@ -105,6 +106,8 @@ migrationAssert(migrationHasTable($pdo, 'mail_delivery_queue'),
     'Durable mail delivery queue missing after upgrade');
 migrationAssert(migrationHasColumn($pdo, 'customer_interaction_threads', 'response_state'),
     'Independent conversation response state missing after upgrade');
+migrationAssert(migrationHasColumn($pdo, 'customer_interaction_messages', 'visibility'),
+    'Customer/internal message visibility missing after upgrade');
 $pdo->exec("ALTER TABLE customer_interaction_threads
     MODIFY response_state ENUM('NEW','IN_REVIEW','WAITING_CUSTOMER','RESOLVED') NOT NULL DEFAULT 'NEW'");
 migrationAssert(
