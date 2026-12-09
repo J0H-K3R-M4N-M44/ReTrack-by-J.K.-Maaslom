@@ -356,7 +356,9 @@ try {
     fullPage: true
   });
 
-  // Customer sees the staff response and may reply while the thread is open.
+  // Customer sees the staff response and may reply. Move staff away from the
+  // conversation first; an actively open thread should correctly mark new replies read.
+  await staffPage.goto(base + '/admin/staff_home.php');
   await customerPage.reload();
   const updatedCustomerThread = customerPage.locator('.public-thread').filter({
     hasText: 'Please explain the cancellation process'
