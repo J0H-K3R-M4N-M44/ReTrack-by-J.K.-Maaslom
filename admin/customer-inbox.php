@@ -22,4 +22,5 @@ $workspaceUser = $user;
 $currentSection = 'communications';
 $queryText = requestText($_GET, 'q');
 $statusFilter = requestText($_GET, 'status');
+$responseStateFilter = requestText($_GET, 'response_state');
 require __DIR__ . '/../views/console/customer-inbox.php';
