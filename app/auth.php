@@ -63,6 +63,21 @@ function csrfIsValid(string $sentToken): bool
         hash_equals($_SESSION['csrf_token'], $sentToken);
 }
 
+/** Stable fingerprint of the account's live branch scope, including default-branch changes. */
+function accountScopeFingerprint(PDO $pdo, int $userId): string
+{
+    // Include live branch status so deactivation invalidates existing staff sessions.
+    // Services must still enforce branch scope independently on every operation.
+    $query = $pdo->prepare(
+        'SELECT a.branch_id, a.is_default, b.is_active AS branch_active
+         FROM user_branch_assignments a
+         JOIN branches b ON b.branch_id = a.branch_id
+         WHERE a.user_id = ? ORDER BY a.branch_id',
+    );
+    $query->execute([$userId]);
+    return hash('sha256', json_encode($query->fetchAll(PDO::FETCH_ASSOC), JSON_THROW_ON_ERROR));
+}
+
 // Keep the admin-only helper for existing CLI/tests. The shared sign-in page
 // uses loginAccount and sends non-admin accounts to their own workspace.
 function loginAdmin(string $email, string $password): bool
@@ -89,12 +104,16 @@ function loginAccount(string $email, string $password, bool $adminOnly = false):
         'UPDATE users SET last_login_at = UTC_TIMESTAMP() WHERE user_id = ?',
     );
     $update->execute([$user['user_id']]);
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        startAppSession();
+    }
     session_regenerate_id(true);
     // Clear old role, review and invitation state when the account changes.
     $_SESSION = [
         'user_id' => (int) $user['user_id'],
         'account_role' => $user['role'],
         'credential_version' => hash('sha256', $user['password_hash'] . '|' . $user['email']),
+        'scope_version' => accountScopeFingerprint(getPDO(), (int) $user['user_id']),
         'last_activity' => time(),
     ];
     if ($user['role'] === 'ADMIN') {
@@ -129,7 +148,12 @@ function currentAccount(): ?array
             !hash_equals(
                 $_SESSION['credential_version'],
                 hash('sha256', $user['password_hash'] . '|' . $user['email']),
-            ))
+            ) ||
+        !isset($_SESSION['scope_version']) ||
+        !hash_equals(
+            $_SESSION['scope_version'],
+            accountScopeFingerprint(getPDO(), (int) $user['user_id']),
+        ))
     ) {
         logoutAdmin();
         return null;
