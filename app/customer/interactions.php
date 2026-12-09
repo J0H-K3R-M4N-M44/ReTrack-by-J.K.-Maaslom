@@ -556,6 +556,9 @@ function customerInteractionStaffSave(
         if (in_array($status, ['APPROVED', 'DECLINED', 'RESOLVED'], true)) {
             $nextResponseState = 'RESOLVED';
         }
+        if ($visibility === 'INTERNAL' && $nextResponseState === 'WAITING_CUSTOMER') {
+            $nextResponseState = 'WAITING_INTERNAL';
+        }
         $transitions = [
             'NEW' => ['NEW', 'IN_REVIEW', 'WAITING_CUSTOMER', 'WAITING_INTERNAL', 'RESOLVED'],
             'IN_REVIEW' => ['IN_REVIEW', 'WAITING_CUSTOMER', 'WAITING_INTERNAL', 'RESOLVED'],
