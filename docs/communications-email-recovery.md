@@ -105,11 +105,12 @@ This operation preserves the JSON records and their delivery metadata but replac
 
 The current increment is not the full approved communications project. Remaining work includes:
 
-1. Expand staff notification routing to Front Desk and Branch Manager, and add a CSRF-protected UI retry action alongside the existing metadata-only queue view and CLI worker.
-2. Extend queued customer notifications to important thread transitions and connect notification preferences to the queue.
-3. Add SMTP/TLS configuration validation and richer operator diagnostics.
-4. Add end-to-end queue-worker tests for provider acceptance, timeouts, retries, terminal failure and stale-worker recovery. Actual SMTP delivery still requires a configured test provider.
-5. Complete password-recovery tests for rate limits, expiry, replay, concurrent use, delivery failure and session invalidation.
-6. Complete integrated regression and final evidence/handover.
+1. Formalize conversation response states and guarded transitions (including Waiting for Customer and Waiting for Internal Action) separately from repair and request decisions.
+2. Expand staff notification routing to Front Desk and Branch Manager, and add a CSRF-protected UI retry action alongside the existing metadata-only queue view and CLI worker.
+3. Extend queued customer notifications to important thread transitions and connect notification preferences to the queue.
+4. Add SMTP/TLS configuration validation and richer operator diagnostics.
+5. Add end-to-end queue-worker tests for provider acceptance, timeouts, retries, terminal failure and stale-worker recovery. Actual SMTP delivery still requires a configured test provider.
+6. Complete password-recovery tests for rate limits, expiry, replay, concurrent use, delivery failure and session invalidation.
+7. Complete integrated regression and final evidence/handover.
 
 SMTP acceptance is not proof of inbox delivery. No real SMTP delivery or local XAMPP browser test is claimed by this documentation.
