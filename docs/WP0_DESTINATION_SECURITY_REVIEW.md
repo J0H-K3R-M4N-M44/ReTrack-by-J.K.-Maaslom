@@ -182,3 +182,29 @@ A static `tests/db-connection-contract.php` now verifies the three connection he
 The first CI attempts after changing the migration runner exposed missing migrator credentials in existing generated fixtures. These were configuration/test-fixture failures, not database data loss. The affected workflow fixtures were updated and the payment step now receives its environment variable. The corrected reruns completed successfully: [integration security guardrails](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/48261460621) passed the database connection contract on SHA `530e66a5757cc448687f95674560015fa7df8298`; [staff activity isolation](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/48261460805) passed migration, seeded-workflow, intake and QA checks on the same SHA; [PHP shop workflow checks](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/48261390524) passed after the payment step received its explicit test credential environment on SHA `1800c6d873c12e18ca915ae20b792e55954cecf9`; [MVP regression](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/48261004237) passed on SHA `c7be5317e6fbc75cb29a9ee1e11c5f58bcd4c8e1`; and [demand analytics browser acceptance](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/48260995961) passed on SHA `ffc2e79fb9550d372c7b5b11efadf5b3e520da60`. Initial fixture failures were corrected and rerun successfully.
 
 No real MySQL user, grant, local config, database or schema was changed. Operators must update their own ignored `config/config.php` with the three account settings before using the new setup/migration commands. The example runtime account name is `repairtrack_app`; the actual local account and password must be provisioned by the database administrator.
+
+
+## 10. Canonical role policy foundation — added; service adoption remains open
+
+The destination now contains the approved canonical role/capability policy and its unit/compatibility contracts:
+
+- `app/authorization/policy.php` defines Super Admin, Branch Manager, Front Desk, Technician, Courier and Viewer capability sets.
+- Super Admin receives platform governance capabilities only; no branch-operational, intake, billing, repair, inventory, delivery or financial-exception approval capability is granted.
+- Branch/resource authorization is explicitly separate; global governance capabilities cannot pass the branch-scope helper.
+- Legacy role aliases normalize without rewriting account rows or merging identities.
+- Fresh schema and the additive `role_model_compatibility.sql` migration include canonical role values.
+- The older `staff_workspace.sql` migration was corrected to preserve canonical role enum values rather than remove them during upgrades.
+- Migration discovery/status output includes the role migration and customer request category migration.
+- `tests/migrations.php` now downgrades only its disposable fixture enum, runs the migration, and verifies role rows and branch assignments remain unchanged.
+- `tests/authorization-policy.php` freezes the capability matrix and sensitive deny pairs; `tests/role-migration-contract.php` guards the migration and legacy enum preservation.
+
+### Important boundary
+
+This is a policy/schema foundation only. Destination login, route gates, staff-management, console, payments, inventory and delivery services have not yet all adopted the capability API. Do not claim Super Admin is fully restricted throughout the application until those consumers and direct-route tests are reconciled. The legacy `ADMIN` alias maps to `SUPER_ADMIN` inside the new policy helper, but no account rows were changed and the current destination auth flow has not yet been switched to canonical role enforcement.
+
+### CI evidence and discovered migration defect
+
+- [Canonical policy and migration static contracts](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/48263280316) — PASS on SHA `a69dd8c49b57aea39b3660a254e2cd0fcc18a348`.
+- [Staff activity/migration regression](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/actions/runs/48263133882) — PASS on SHA `9eb19a84d800e94723b61a955ba82e09f13bde1f`.
+
+The first full migration runs found that `staff_workspace.sql` removed the canonical enum values added by the new role migration. The older migration now retains all canonical values, and the role contract test checks that it cannot regress. Payment and MVP full reruns after this correction are pending; earlier failures are retained as evidence and are not counted as passes.
