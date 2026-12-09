@@ -158,8 +158,9 @@ try {
       );
       assert(names.includes('Overview') && names.includes('Workbench') &&
         names.includes('Customers') && names.includes('Staff accounts') &&
-        names.includes('Cash desk') && names.includes('Reports'),
-        'Admin More menu is missing a destination: ' + JSON.stringify(names));
+        names.includes('Reports') && !names.includes('Cash desk'),
+        'Super Admin navigation must include governance destinations and exclude the branch cash desk: ' +
+          JSON.stringify(names));
       assert(await destinations.count() >= 10,
         'Admin More menu should expose the remaining authorized destinations');
     }
