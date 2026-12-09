@@ -20,15 +20,14 @@ async function fill(page) {
   const location = await page.locator('[name=location_id] option').nth(1).getAttribute('value');
   await page.locator('[name=location_id]').selectOption(location);
   await page.locator('[name=terms_version]').fill('TEST-ONLY-v1');
+  await page.locator('[name=signer_name]').fill('Browser Test Customer');
   for (const name of ['checklist_confirmed', 'signature_confirmed', 'duplicate_confirmed'])
     await page.locator('[name=' + name + ']').check();
-  for (const name of ['photo', 'signed_form'])
-    await page
-      .locator('[name=' + name + ']')
-      .setInputFiles({ name: name + '.png', mimeType: 'image/png', buffer: pixel });
+  await page.locator('[name=photo]').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: pixel });
+  await page.locator('[name=signed_form]').setInputFiles({ name: 'signed-form.png', mimeType: 'image/png', buffer: pixel });
 }
 try {
-  const context = await browser.newContext({ javaScriptEnabled: false, reducedMotion: 'reduce' });
+  const context = await browser.newContext({ javaScriptEnabled: true, reducedMotion: 'reduce' });
   await context.route('**/*', (route) =>
     route.request().url().startsWith(url) ? route.continue() : route.abort()
   );
@@ -47,6 +46,8 @@ try {
   await page.goto(url + '/admin/intake_create.php?id=' + id);
   await page.getByRole('link', { name: 'Complete checks and issue ticket' }).click();
   assert(await page.getByRole('heading', { name: 'Complete intake checks' }).isVisible());
+  assert(await page.locator('[data-signature-canvas]').isVisible(), 'Customer signature pad is available');
+  assert(await page.locator('[name=signer_name]').isVisible(), 'Signer identity is captured');
   await page.setViewportSize({ width: 1440, height: 1000 });
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.screenshot({ path: screenshots + '/issue-entry-desktop.png', fullPage: true });
@@ -94,6 +95,19 @@ try {
 
   await page.goto(url + '/admin/intake_issue.php?id=' + id);
   await fill(page);
+  const pad = page.locator('[data-signature-canvas]');
+  await pad.evaluate(canvas => {
+    const rect = canvas.getBoundingClientRect();
+    const pointer = (type, x, y) => canvas.dispatchEvent(new PointerEvent(type, {
+      bubbles: true, pointerId: 1, pointerType: 'mouse',
+      clientX: rect.left + x * rect.width, clientY: rect.top + y * rect.height
+    }));
+    pointer('pointerdown', 0.2, 0.55);
+    pointer('pointermove', 0.45, 0.35);
+    pointer('pointermove', 0.7, 0.65);
+    pointer('pointerup', 0.85, 0.4);
+  });
+  assert.equal(await page.locator('[data-signature-status]').textContent(), 'Signature captured.');
   await page.getByRole('button', { name: 'Review issuance' }).click();
   assert(await page.getByRole('heading', { name: 'Confirm ticket issuance' }).isVisible());
   const imageUrl = await page.locator('.evidence-previews img').first().getAttribute('src');
