@@ -2,7 +2,7 @@
 **Status:** Baseline and execution plan — implementation not yet authorized by this document  
 **Working branch:** `integrity-review-2026-12-04`  
 **Baseline commit:** `6fcdc9f4b6e36db1382c119720cc196de3a2c4e1`  
-**Last reviewed:** 9 December 2026  
+**Last reviewed:** 10 December 2026  
 **Document owner:** RepairTrack project / recovery workstream
 
 > **This is the recovery control document. Read it before making any RepairTrack recovery change.** After a conversation or assistant-memory reset, reopen this exact file first, then verify the branch head and inspect the relevant source and tests. This document is a guide, not evidence that listed work has been implemented or tested.
@@ -42,8 +42,8 @@ Do not silently upgrade a reported issue or hypothesis into a confirmed defect. 
 
 | ID | Finding | Evidence | Required investigation / outcome |
 |---|---|---|---|
-| INT-01 | Intake asks users to choose between an existing customer with an ongoing device, a returning customer, or a new customer; the current flow is confusing. | [REPORTED] | Build three explicit paths with customer search and clear next steps. Define duplicate/active-ticket handling before implementation. |
-| INT-02 | A redundant customer-record dropdown causes confusion. | [REPORTED] | Trace all customer selectors and remove only the duplicate control; retain one authoritative customer identity selection. |
+| INT-01 | Intake asks users to choose between an existing customer with an ongoing device, a returning customer, or a new customer; the current flow is confusing. | [REPORTED; SOURCE CONFIRMED PARTIAL] Current form has a customer search field and a separate result selector, but no explicit existing-active-device path. | Define three explicit paths only after tracing the customer-device lifecycle. Keep returning-customer matching and new-customer creation distinct; define duplicate/active-ticket handling before implementation. |
+| INT-02 | A redundant customer-record dropdown causes confusion. | [REPORTED; SOURCE INSPECTED] Current intake view contains one `customer_id` select plus a search input; the search input is not a second customer-record selector. | Confirm whether the reported duplicate control occurs in another route/modal or is a usability complaint about the search-then-select sequence. Do not remove the only authoritative customer selector without replacing its selection contract. |
 | INT-03 | Optional input boxes remain visible when their checkbox/option is not selected. | [REPORTED] | Audit conditional fields; hidden fields must not validate or submit stale values. Server-side validation remains authoritative. |
 | INT-04 | Adding a device feels manual and insufficiently automated. | [REPORTED] | Inventory current device catalog, make/model fields, duplicate checks and device lookup. Add useful defaults without silently inventing device data. |
 | INT-05 | Brand/make and model controls lack useful predictive suggestions. | [REPORTED] | Prefer an internal, database-backed suggestion endpoint using existing normalized catalog values. Model suggestions must be scoped to the selected make. Rate-limit, validate and escape input; do not depend on a third-party API without a demonstrated need. |
@@ -51,7 +51,7 @@ Do not silently upgrade a reported issue or hypothesis into a confirmed defect. 
 | INT-07 | Review with the customer looks like a long form rather than a compact receipt. | [PARTIAL / IMPLEMENTED IN BRANCH; CI PENDING] The issued ticket reference is already a paginated A4 print view with per-device condition details, accessories and private evidence links. It now also displays the named customer/authorized signer, acknowledged terms version, consent state and recorded signing timestamp for each device. | Verify the drawn-signature submission and multi-device receipt in browser CI. Keep the document readable across page breaks; do not clip content to force a fixed height. It is an intake acknowledgment, not a payment receipt or legal certification. |
 | INT-08 | The intake review language and current one-ticket/one-device goal may conflict. | [SOURCE CONFIRMED] Current intake presentation includes multi-device wording and the architecture blueprint describes adding up to five devices to one draft/ticket. | Decide the target domain model before changing UI. Determine whether one ticket per device requires a migration, ticket splitting, compatibility handling for historical multi-device tickets, and updates to billing, quote, tracking, audit and reports. Never merely hide extra-device controls while leaving ambiguous backend semantics. |
 | INT-09 | A customer-signed intake form is missing as an integrated customer signing experience. | [PARTIAL / IMPLEMENTED IN BRANCH; CI PENDING] Intake issuance now provides a touch/mouse signature pad, named signer field, explicit customer acknowledgement, private evidence storage and per-device acknowledgment attribution; paper-form upload remains as a fallback. | Verify signature capture and paper fallback in browser CI, confirm the named signer and evidence hash/path are recorded for every device, and determine whether the actual terms text/version needs an immutable snapshot before treating the workflow as complete. A signature image alone does not establish legal validity. |
-| INT-10 | Customer identity and ongoing-device selection can result in duplicate or mis-associated records if poorly guided. | [HYPOTHESIS] | Define matching rules, ambiguous-match handling, multiple active devices, repeat repairs, and authorized creation of a new ticket. Never auto-merge customer records based on a weak match. |
+| INT-10 | Customer identity and ongoing-device selection can result in duplicate or mis-associated records if poorly guided. | [SOURCE CONFIRMED / IMPLEMENTATION GAP] `customer_devices` exists in the schema and `ticket_devices.customer_device_id` references it, but intake creation does not associate a device record; draft editing explicitly clears that reference. | Trace all ticket/device lifecycle consumers before introducing association. Define matching rules, ambiguous-match handling, multiple active devices, repeat repairs, and authorized creation of a new ticket. Never auto-merge customer records based on a weak match. |
 
 ### 3.3 Ticket and staff workflow
 
@@ -353,6 +353,9 @@ Do not merge/deploy/migrate real data without separate approval.
 
 ## 10. Change log
 
+| Date | Change |
+|---|---|
+| 2026-12-10 | Source trace for INT-01/02/10: current intake uses one customer-record selector plus a search input; there is no existing-active-device selection path. `customer_devices` and `ticket_devices.customer_device_id` exist in schema, but intake creation does not link them and draft edits clear the link. Do not implement the requested three-path UI as a cosmetic change; first specify device identity, active-repair matching, historical multi-device compatibility and downstream consumers. |
 | Date | Change |
 |---|---|
 | 2026-12-09 | Initial consolidated flaw register, invariants, recovery protocol, work packages and session handoff created from the project owner's review and source inspection on the working branch. |
