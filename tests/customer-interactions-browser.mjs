@@ -431,9 +431,24 @@ try {
   assert.equal(new URL(modalPage.url()).pathname, '/index.php');
   await modalContext.close();
 
+  // Use a fresh, dedicated tracking token so earlier conversation workflow writes
+  // cannot consume the independent five-write rate-limit allowance under test.
+  await staffPage.goto(base + '/admin/ticket.php?id=' + fixture.ticket_id);
+  await staffPage.locator('[name=confirm_share]').check();
+  await staffPage.getByRole('button', { name: 'Create tracking code and PIN' }).click();
+  await staffPage.locator('#private-code').waitFor();
+  const throttleCode = await staffPage.locator('#private-code').inputValue();
+  const throttleContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const throttlePage = await throttleContext.newPage();
+  await throttlePage.goto(base + '/track.php#code=' + throttleCode);
+  await throttlePage.locator('#tracking-code').waitFor();
+  await throttlePage.locator('#portal-pin').fill(fixture.portal_pin);
+  await throttlePage.getByRole('button', { name: 'View repair' }).click();
+  await throttlePage.getByRole('heading', { name: 'Your repair, clearly recorded.' }).waitFor();
+
   // Five customer writes per tracking token are allowed in the 15-minute window.
-  const portalCsrf = await customerPage.locator('input[name=csrf_token]').first().inputValue();
-  const fifthWrite = await customerContext.request.post(base + '/track.php', {
+  const portalCsrf = await throttlePage.locator('input[name=csrf_token]').first().inputValue();
+  const fifthWrite = await throttleContext.request.post(base + '/track.php', {
     maxRedirects: 0,
     form: {
       csrf_token: portalCsrf,
@@ -446,7 +461,7 @@ try {
     },
   });
   assert.equal(fifthWrite.status(), 303, 'Fifth customer write should still be allowed');
-  const sixthWrite = await customerContext.request.post(base + '/track.php', {
+  const sixthWrite = await throttleContext.request.post(base + '/track.php', {
     maxRedirects: 0,
     form: {
       csrf_token: portalCsrf,
@@ -466,6 +481,7 @@ try {
   console.log(
     'PASS: customer message/request submission, safe text rendering, five-character code + PIN access, manager and technician replies/status, customer reply and 320/390/768/1440 responsive layouts.'
   );
+  await throttleContext.close();
   await customerContext.close();
   await technicianContext.close();
   await staffContext.close();
