@@ -138,7 +138,7 @@ $childCode = 'require getenv("REPAIRTRACK_RESET_BOOTSTRAP"); echo completeAdminP
 $children = [];
 for ($i = 0; $i < 2; $i++) {
     $pipes = [];
-    $process = proc_open([PHP_BINARY, '-r', $childCode], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, array_merge($_ENV, [
+    $process = proc_open([PHP_BINARY, '-r', $childCode], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, array_merge(getenv(), [
         'REPAIRTRACK_RESET_BOOTSTRAP' => __DIR__ . '/../app/password_reset.php',
         'REPAIRTRACK_RESET_TOKEN' => $raceToken,
     ]));
