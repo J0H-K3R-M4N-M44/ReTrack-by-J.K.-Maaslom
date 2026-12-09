@@ -150,6 +150,45 @@ rejectInteraction(
     'Technician was allowed to close a customer request.',
 );
 
+// Conversation response state is independent of request decisions and follows guarded transitions.
+customerInteractionStaffSave(
+    $pdo, $manager, $deviceId, $first,
+    'Please confirm whether you still need anything from the customer.',
+    'IN_REVIEW',
+    'WAITING_CUSTOMER',
+);
+$responseStateQuery = $pdo->prepare('SELECT response_state FROM customer_interaction_threads WHERE thread_id = ?');
+$responseStateQuery->execute([$first]);
+checkInteraction($responseStateQuery->fetchColumn() === 'WAITING_CUSTOMER',
+    'Branch Manager could not move a conversation to Waiting for Customer.');
+customerInteractionReply($pdo, $code, $pin, $deviceId, $first,
+    'I have confirmed the additional details requested.');
+$responseStateQuery->execute([$first]);
+checkInteraction($responseStateQuery->fetchColumn() === 'NEW',
+    'A customer reply did not reopen the conversation response state.');
+customerInteractionStaffSave(
+    $pdo, $manager, $deviceId, $first,
+    'The conversation has been resolved.',
+    'IN_REVIEW',
+    'RESOLVED',
+);
+rejectInteraction(
+    fn() => customerInteractionStaffSave(
+        $pdo, $tech, $deviceId, $first, 'Technician cannot reopen a resolved conversation.',
+        'IN_REVIEW', 'IN_REVIEW',
+    ),
+    'Technician was allowed to reopen a resolved conversation.',
+);
+customerInteractionStaffSave(
+    $pdo, $manager, $deviceId, $first,
+    'The customer has followed up; reopening for review.',
+    'IN_REVIEW',
+    'IN_REVIEW',
+);
+$responseStateQuery->execute([$first]);
+checkInteraction($responseStateQuery->fetchColumn() === 'IN_REVIEW',
+    'Branch Manager could not reopen a resolved conversation.');
+
 // Branch manager review and reply. Request approval is recorded separately from ticket cancellation.
 customerInteractionStaffSave(
     $pdo, $manager, $deviceId, $upgrade, 'We can offer a compatible SSD. A revised estimate is required.', 'IN_REVIEW',
