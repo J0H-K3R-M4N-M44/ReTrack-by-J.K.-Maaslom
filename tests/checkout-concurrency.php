@@ -54,6 +54,23 @@ function runCheckoutWorker(): void
             case 'handover':
                 cashCompleteHandover($pdo, $actor, $id, $version, 'Test recipient', 'CUSTOMER', 'yes');
                 break;
+            case 'exception-request':
+                $request = json_decode((string) $technicianId, true, flags: JSON_THROW_ON_ERROR);
+                if (!is_array($request)) {
+                    throw new RuntimeException('Exception request worker needs a JSON payload.');
+                }
+                $requestId = cashRequestBillException(
+                    $pdo, $actor, $id, (string) $version, (string) $request['action'],
+                    $request['amount'] ?? null, (string) $request['reason'],
+                    (string) $request['nonce'], true,
+                );
+                echo 'ok:' . $requestId;
+                return;
+            case 'exception-approve':
+                echo cashDecideBillException(
+                    $pdo, $actor, $id, (string) $version === 'approve', (string) $technicianId,
+                );
+                return;
             default:
                 throw new RuntimeException('Unexpected worker action.');
         }
