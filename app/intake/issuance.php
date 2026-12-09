@@ -42,6 +42,7 @@ function intakeIssueValues(array $input): array
             'location_id',
             'alternative_identifiers',
             'terms_version',
+            'signer_name',
             'other_accessories',
             'checklist_confirmed',
             'signature_confirmed',
@@ -83,6 +84,9 @@ function intakeValidateIssue(PDO $pdo, array $draft, array $values, int $userId)
     }
     if (mb_strlen($values['alternative_identifiers']) > 1000) {
         $errors[] = 'Keep identifying details within 1000 characters.';
+    }
+    if ($values['signer_name'] === '' || mb_strlen($values['signer_name']) > 160) {
+        $errors[] = 'Enter the full name of the customer or authorized signer.';
     }
     if ($values['terms_version'] === '' || mb_strlen($values['terms_version']) > 40) {
         $errors[] = 'Enter the terms version printed on the signed form (up to 40 characters).';
@@ -283,7 +287,7 @@ function intakeIssueTicket(
             );
             $ack->execute([
                 $deviceId,
-                $entry['customer_name'],
+                $values['signer_name'],
                 $evidence['signed_form']['name'],
                 $details['terms_version'],
             ]);
@@ -329,6 +333,8 @@ function intakeIssueTicket(
                     'location_id' => $values['location_id'],
                     'terms_version' => $values['terms_version'],
                     'signed_form_sha256' => $evidence['signed_form']['hash'],
+                    'signer_name' => $values['signer_name'],
+                    'signature_evidence_type' => 'COUNTER_CAPTURE_OR_PAPER_UPLOAD',
                 ],
                 JSON_THROW_ON_ERROR,
             ),
