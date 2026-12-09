@@ -75,6 +75,50 @@ function mailQueueIsTerminalError(string $errorCode): bool
     ], true);
 }
 
+/** Persist one worker outcome. Provider acceptance is not proof of inbox delivery. */
+function mailQueueFinish(PDO $pdo, int $jobId, bool $accepted, int $attempt, string $errorCode = '', int $maxAttempts = 6): void
+{
+    if ($accepted) {
+        $pdo->prepare(
+            "UPDATE mail_delivery_queue SET status = 'SENT', sent_at = UTC_TIMESTAMP(),
+             last_error_code = NULL, updated_at = UTC_TIMESTAMP() WHERE job_id = ?"
+        )->execute([$jobId]);
+        return;
+    }
+    if ($attempt >= $maxAttempts || mailQueueIsTerminalError($errorCode)) {
+        $pdo->prepare(
+            "UPDATE mail_delivery_queue SET status = 'FAILED', last_error_code = ?,
+             updated_at = UTC_TIMESTAMP() WHERE job_id = ?"
+        )->execute([substr($errorCode !== '' ? $errorCode : 'provider_not_accepted', 0, 80), $jobId]);
+        return;
+    }
+    $delay = mailQueueRetryDelaySeconds($attempt);
+    $pdo->prepare(
+        "UPDATE mail_delivery_queue SET status = 'QUEUED',
+         next_attempt_at = DATE_ADD(UTC_TIMESTAMP(), INTERVAL $delay SECOND),
+         last_error_code = ?, updated_at = UTC_TIMESTAMP() WHERE job_id = ?"
+    )->execute([substr($errorCode !== '' ? $errorCode : 'provider_not_accepted', 0, 80), $jobId]);
+}
+
+/** Recover jobs abandoned by a crashed worker, while exhausting jobs at the attempt ceiling. */
+function mailQueueRecoverStale(PDO $pdo, int $maxAttempts = 6, int $staleSeconds = 600): array
+{
+    $staleSeconds = max(60, min(86400, $staleSeconds));
+    $exhausted = $pdo->exec(
+        "UPDATE mail_delivery_queue SET status = 'FAILED', last_error_code = 'worker_attempts_exhausted',
+         updated_at = UTC_TIMESTAMP()
+         WHERE status = 'PROCESSING' AND attempt_count >= " . max(1, $maxAttempts) . "
+           AND updated_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL $staleSeconds SECOND)"
+    );
+    $recovered = $pdo->exec(
+        "UPDATE mail_delivery_queue SET status = 'QUEUED', next_attempt_at = UTC_TIMESTAMP(),
+         last_error_code = 'stale_worker_recovery', updated_at = UTC_TIMESTAMP()
+         WHERE status = 'PROCESSING' AND attempt_count < " . max(1, $maxAttempts) . "
+           AND updated_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL $staleSeconds SECOND)"
+    );
+    return ['recovered' => (int) $recovered, 'exhausted' => (int) $exhausted];
+}
+
 /** Shared branded HTML shell for RepairTrack transactional email templates. */
 function repairTrackEmailTemplate(string $headline, string $contentHtml, string $footer = ''): string
 {
