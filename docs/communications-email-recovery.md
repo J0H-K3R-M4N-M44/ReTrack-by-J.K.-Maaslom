@@ -30,7 +30,7 @@ Customer-visible messages and private repair notes remain separate. Customer-fac
 ### Email outbox security
 
 - `sendRepairTrackMail()` accepts an explicit sensitive-content flag.
-- Password-reset email content is never written to the local outbox. The archive retains delivery metadata and a redaction marker only.
+- Password-reset and queued customer-conversation email content are never written to the local outbox. The archive retains delivery metadata and a redaction marker only.
 - The outbox's `ok` value now means provider acceptance, not merely that a local archive file was written.
 - The result distinguishes provider acceptance, local archive persistence and whether manual retry is required.
 - A shared branded transactional-email shell is now used for queued customer/technician notifications and password recovery; headline/footer text is escaped and content bodies remain authored HTML.
@@ -42,7 +42,7 @@ Customer-visible messages and private repair notes remain separate. Customer-fac
 - SMTP exceptions are logged by exception class, not raw message text.
 - Outbox directory/file permissions are tightened on Unix-like filesystems; the root Apache rules deny direct HTTP access to `storage/`.
 - The administrator outbox suppresses password-reset content from both new and legacy records.
-- Added `tools/redact_mail_outbox.php`: dry-run by default; `--apply` replaces legacy password-reset bodies while preserving metadata and files.
+- Added `tools/redact_mail_outbox.php`: dry-run by default; `--apply` replaces legacy password-reset and conversation-notification bodies while preserving metadata and files.
 
 ### Password recovery
 
