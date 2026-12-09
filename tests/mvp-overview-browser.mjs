@@ -13,6 +13,7 @@ async function signedIn(javaScriptEnabled = true) {
   const context = await browser.newContext({
     javaScriptEnabled,
     viewport: { width: 390, height: 844 },
+    reducedMotion: 'reduce',
   });
   await context.route('**/*', (route) =>
     route.request().url().startsWith(base + '/') ? route.continue() : route.abort()
@@ -56,8 +57,18 @@ async function noOverflow(page, label) {
 }
 
 
-async function verifyLinenStatusContrast(page) {
-  const returnUrl = page.url();
+async function verifyLinenStatusContrast() {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await context.route('**/*', (route) =>
+    route.request().url().startsWith(base + '/') ? route.continue() : route.abort()
+  );
+  const page = await context.newPage();
+  page.setDefaultTimeout(12000);
+  await page.goto(base + '/admin/login.php');
+  await page.locator('[name=email]').fill(fixture.manager);
+  await page.locator('[name=password]').fill(fixture.password);
+  await page.getByRole('button', { name: 'Login', exact: true }).click();
+  await page.waitForURL('**/admin/staff_home.php');
   await page.goto(base + '/admin/staff_home.php?view=queue');
   const results = await page.evaluate(() => {
     document.documentElement.dataset.theme = 'linen';
@@ -111,21 +122,40 @@ async function verifyLinenStatusContrast(page) {
     assert(row.contrast >= 4.5,
       'Linen status badge contrast below 4.5:1: ' + JSON.stringify(row));
   }
-  await page.goto(returnUrl);
-  console.log('PASS: nine repair status badges meet 4.5:1 contrast in Linen.');
+  await context.close();
+  console.log('PASS: nine repair status badges meet 4.5:1 contrast in Linen for a Branch Manager workspace.');
 }
 
 try {
   const session = await signedIn();
-  await verifyLinenStatusContrast(session.page);
+  await verifyLinenStatusContrast();
   const page = session.page;
-  assert.equal(await page.getByRole('heading', { name: 'Operations overview' }).count(), 1);
+  await page.goto(base + '/admin/dashboard.php?tab=overview');
+  await page.waitForURL('**/admin/dashboard.php?tab=overview');
+  await page.goto(base + '/admin/staff_home.php?view=queue');
+  await page.waitForURL('**/admin/dashboard.php');
+  assert.equal(new URL(page.url()).pathname, '/admin/dashboard.php',
+    'Super Admin was not redirected out of the branch workspace.');
+  const overviewResponse = await page.goto(base + '/admin/dashboard.php?tab=overview');
+  await page.waitForLoadState('load');
+  const overviewState = await page.evaluate(() => ({
+    title: document.title,
+    headings: [...document.querySelectorAll('h1,h2')].map(element => element.innerText),
+    body: document.body.innerText.slice(0, 900),
+  }));
+  assert.equal(overviewResponse?.status(), 200,
+    'Platform dashboard returned a non-200 response: ' + page.url() + ' ' + JSON.stringify(overviewState));
+  assert.equal(await page.getByRole('heading', { name: 'Operations overview' }).count(), 1,
+    'Platform overview did not render after the branch workspace redirect: ' + page.url() + ' ' + JSON.stringify(overviewState));
   assert.equal(await page.getByText('Under construction', { exact: true }).count(), 0);
   assert.equal(await page.locator('.construction-mark').count(), 0);
   const quick = page.getByRole('navigation', { name: 'Quick actions' });
-  assert.equal(await quick.getByRole('link', { name: 'New intake', exact: true }).count(), 1);
-  assert.equal(await quick.getByRole('link', { name: 'Review repairs', exact: true }).count(), 1);
-  assert.equal(await quick.getByRole('link', { name: 'Cash desk', exact: true }).count(), 1);
+  assert.equal(await quick.getByRole('link', { name: 'Staff accounts', exact: true }).count(), 1);
+  assert.equal(await quick.getByRole('link', { name: 'Branches', exact: true }).count(), 1);
+  assert.equal(await quick.getByRole('link', { name: 'Audit history', exact: true }).count(), 1);
+  assert.equal(await quick.getByRole('link', { name: 'Platform reports', exact: true }).count(), 1);
+  assert.equal(await quick.getByRole('link', { name: 'New intake', exact: true }).count(), 0);
+  assert.equal(await quick.getByRole('link', { name: 'Cash desk', exact: true }).count(), 0);
   assert.equal(await page.getByRole('heading', { name: 'Recently updated devices' }).count(), 1);
   assert((await page.locator('.system-status').innerText()).includes('data loaded'));
   assert(!(await page.locator('.system-status').evaluate(el => el.classList.contains('is-unavailable'))));
@@ -135,7 +165,9 @@ try {
     await page.setViewportSize({ width, height: 900 });
     await page.reload();
     await noOverflow(page, 'Overview at ' + width + 'px');
-    assert(await page.getByRole('link', { name: 'New intake' }).isVisible());
+    if (width >= 768) {
+      assert(await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Staff accounts', exact: true }).isVisible());
+    }
     if (width <= 720) {
       const mobileNavigation = await page.locator('.rt-dock > a').evaluateAll(items =>
         items.map(item => ({
@@ -158,10 +190,10 @@ try {
       );
       assert(names.includes('Overview') && names.includes('Workbench') &&
         names.includes('Customers') && names.includes('Staff accounts') &&
-        names.includes('Reports') && !names.includes('Cash desk'),
-        'Super Admin navigation must include governance destinations and exclude the branch cash desk: ' +
-          JSON.stringify(names));
-      assert(await destinations.count() >= 10,
+        names.includes('Branches') && names.includes('Audit history') && names.includes('Reports') &&
+        !names.includes('Cash desk') && !names.includes('Repair queue'),
+        'Admin More menu is missing a destination: ' + JSON.stringify(names));
+      assert(await destinations.count() >= 8,
         'Admin More menu should expose the remaining authorized destinations');
     }
   }
@@ -178,19 +210,19 @@ try {
   assert(!(await page.locator('.welcome-actions').isVisible()),
     'Quick actions leaked into the customer roster.');
   await page.goto(base + '/admin/dashboard.php');
-  await page.getByRole('navigation', { name: 'Quick actions' }).getByRole('link', { name: 'New intake' }).click();
-  assert(page.url().endsWith('/admin/intake_create.php'));
+  await page.getByRole('navigation', { name: 'Quick actions' }).getByRole('link', { name: 'Staff accounts' }).click();
+  assert(page.url().endsWith('/admin/staff.php'));
   await session.context.close();
 
   const noJs = await signedIn(false);
   await noJs.page.goto(base + '/admin/dashboard.php');
-  assert(await noJs.page.getByRole('navigation', { name: 'Quick actions' }).getByRole('link', { name: 'Review repairs', exact: true }).isVisible());
+  assert(await noJs.page.getByRole('navigation', { name: 'Quick actions' }).getByRole('link', { name: 'Staff accounts', exact: true }).isVisible());
   await noOverflow(noJs.page, 'No-JS mobile overview');
 
   // Emulate one query failure on the disposable runner, then restore source.
   const dataFile = 'app/dashboard_data.php';
   const original = readFileSync(dataFile, 'utf8');
-  const anchor = '    $metrics = [];';
+  const anchor = '    $metrics = [';
   assert.equal(original.split(anchor).length, 2);
   try {
     writeFileSync(dataFile, original.replace(anchor,
