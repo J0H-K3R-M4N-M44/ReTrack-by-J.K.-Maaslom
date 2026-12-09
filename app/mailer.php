@@ -28,16 +28,17 @@ function queueRepairTrackEmail(
         $ticketId < 1 || $threadId < 1 || $messageId < 1) {
         throw new InvalidArgumentException('Invalid RepairTrack mail queue event.');
     }
-    if (($templateKey === 'CUSTOMER_REPLY' && ($customerId === null || $recipientUserId !== null)) ||
-        ($templateKey === 'TECHNICIAN_MESSAGE' && ($recipientUserId === null || $customerId !== null))) {
+    if (($templateKey === 'CUSTOMER_REPLY' && ($customerId === null || $customerId < 1 || $recipientUserId !== null)) ||
+        ($templateKey === 'TECHNICIAN_MESSAGE' && ($recipientUserId === null || $recipientUserId < 1 || $customerId !== null))) {
         throw new InvalidArgumentException('Mail queue recipient does not match its template.');
     }
 
     $insert = $pdo->prepare(
-        'INSERT IGNORE INTO mail_delivery_queue
+        'INSERT INTO mail_delivery_queue
          (event_key, template_key, recipient_user_id, customer_id, ticket_id, thread_id, message_id,
           status, attempt_count, next_attempt_at, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, \'QUEUED\', 0, UTC_TIMESTAMP(), UTC_TIMESTAMP(), UTC_TIMESTAMP())',
+         VALUES (?, ?, ?, ?, ?, ?, ?, \'QUEUED\', 0, UTC_TIMESTAMP(), UTC_TIMESTAMP(), UTC_TIMESTAMP())
+         ON DUPLICATE KEY UPDATE job_id = job_id',
     );
     $insert->execute([
         $eventKey,
