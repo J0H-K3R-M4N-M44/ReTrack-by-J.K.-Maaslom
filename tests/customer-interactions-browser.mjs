@@ -173,7 +173,7 @@ try {
   await technicianConversation.locator('textarea[name=message]').fill(
     'I have checked the device and will update you after the diagnostic test.'
   );
-  await technicianConversation.locator('select[name=status]').selectOption('OPEN');
+  await technicianConversation.locator('select[name=response_state]').selectOption('IN_REVIEW');
   await Promise.all([
     technicianPage.waitForURL(/saved=1/),
     technicianConversation.getByRole('button', { name: 'Send reply and save status' }).click(),
@@ -184,6 +184,8 @@ try {
   );
   assert((await technicianReplyInStaffView.count()) >= 1,
     'The technician reply should be visible in the conversation.');
+  assert((await technicianConversation.innerText()).includes('IN REVIEW'),
+    'The technician should be able to move the conversation into review.');
   await technicianReplyInStaffView.first().waitFor();
   await technicianPage.screenshot({
     path: site + '/customer-interaction-technician-reply.png',
@@ -199,6 +201,8 @@ try {
   );
   assert((await technicianReplyInCustomerView.count()) >= 1,
     'The customer should see the technician reply.');
+  assert((await technicianReply.innerText()).includes('Under review'),
+    'The customer should see the current conversation response state.');
 
   await technicianReplyInCustomerView.first().waitFor();
 
