@@ -21,6 +21,15 @@ Customer-visible messages and private staff notes are stored in the same convers
 - Staff can post either a customer-visible reply or a clearly labelled internal coordination note. Internal notes move the response state to WAITING_INTERNAL, are visible only to authorized staff, and create unread activity for other authorized staff.
 - Staff transitions and customer-triggered reopening are recorded in audit events with before/after state values. Additive migrations are `customer_interaction_response_state.sql`, `customer_interaction_waiting_internal_state.sql` and `customer_interaction_message_visibility.sql`.
 
+### Live conversation refresh and inbox prioritization
+
+- Customer tracking, the staff conversation view and the shared branch inbox poll their existing authenticated page every 15 seconds while the tab is visible.
+- Refresh uses same-origin credentials and no-store caching. It updates only the conversation/inbox region, not the whole page.
+- Polling pauses while a user is focused in or has edited a form, preserving unsent messages and filter changes. Hidden tabs do not poll; returning to a visible tab triggers a refresh. Temporary failures use bounded backoff.
+- A concise accessible status announcement reports that a conversation changed without reading private message contents aloud.
+- The shared inbox sorts conversations awaiting a public staff response first, then unread activity, then most recently updated. An internal note does not count as a customer-facing reply and cannot clear the reply-needed priority. Resolved conversations are excluded from that priority.
+- The browser regression posts a customer reply while the staff inbox remains open and waits for it to appear without reloading. It also verifies that a technician reply appears in the customer portal without a manual reload.
+
 ### Per-user unread state
 
 - Added `customer_interaction_reads` to the fresh schema and the idempotent `customer_interactions.sql` migration.
@@ -112,8 +121,8 @@ This operation preserves the JSON records and their delivery metadata but replac
 
 The main communication, internal-note privacy, staff notification routing, email transport diagnostics and password-reset flows are implemented. The worker now falls back across verified customer email contacts when no preferred address is configured, and permanent recipient/assignment failures are classified as terminal rather than pointlessly retried. Remaining work is verification rather than a new parallel messaging design:
 
-1. Add isolated worker tests for provider acceptance, timeout, retry exhaustion and stale-worker recovery. CI runs the mail security contract, which checks verified-contact selection policy, terminal-versus-retryable classification, sensitive archive redaction and provider-acceptance semantics; it does not claim a live SMTP acceptance test.
-2. Extend password-recovery regression to cover concurrent token consumption, provider delivery failure and explicit confirmation that an already-authenticated session is rejected after the password changes. The credential-version check already enforces session invalidation at the authentication boundary.
+1. Add a real local SMTP-stub integration test for PHPMailer timeout and rejection behavior. Current worker regression simulates timeout/rejection outcomes at the queue boundary, verifies bounded retry state transitions and stale-worker recovery; it does not claim a live SMTP handshake.
+2. Extend password-recovery regression to cover provider delivery failure and browser-level recovery after SMTP acceptance. The PHP regression now races two independent processes against one token and confirms credential-version session invalidation. The credential-version check already enforces session invalidation at the authentication boundary.
 3. Complete integrated regression and final evidence/handover. Actual SMTP delivery still requires a configured test provider.
 
 SMTP acceptance is not proof of inbox delivery. No real SMTP delivery or local XAMPP browser test is claimed by this documentation.
