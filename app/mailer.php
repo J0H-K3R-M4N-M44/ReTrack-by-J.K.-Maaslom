@@ -205,21 +205,21 @@ function notifyCustomerRepairEmail(
         } catch (Throwable) {
         }
         $trackLink = $appUrl !== '' ? $appUrl . '/track.php' : 'track.php';
-        $html = '<div style="font-family:Georgia,serif;max-width:560px;margin:0 auto;padding:20px;background:#fffbeb;border:1px solid #b7791f;border-radius:8px;color:#1c0d02;">'
-            . '<p style="margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#854d0e;">RepairTrack · ' . h($row['branch_name']) . '</p>'
-            . '<h2 style="margin:0 0 12px;color:#451a03;">' . h($headline) . '</h2>'
-            . '<p>Hello ' . h($row['full_name']) . ',</p>'
+        $content = '<p>Hello ' . h($row['full_name']) . ',</p>'
             . $bodyHtml
-            . '<p style="margin-top:16px;"><a href="' . h($trackLink) . '" style="display:inline-block;padding:10px 16px;background:#a16207;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold;">Open customer tracking</a></p>'
-            . '<p style="font-size:12px;color:#5b3215;margin-top:16px;">Ticket reference: ' . h((string) ($row['ticket_code'] ?? '')) . '</p>'
-            . '</div>';
+            . '<p style="margin-top:18px;"><a href="' . h($trackLink) . '" style="display:inline-block;padding:11px 16px;background:#285fce;color:#fff;text-decoration:none;border-radius:8px;font-weight:700;">Open customer tracking</a></p>';
+        $html = repairTrackEmailTemplate(
+            $headline,
+            $content,
+            'Branch: ' . (string) $row['branch_name'] . ' · Ticket reference: ' . (string) ($row['ticket_code'] ?? ''),
+        );
         $result = sendRepairTrackMail((string) $row['email'], (string) $row['full_name'], $subject, $html);
         if (empty($result['ok'])) {
             error_log('RepairTrack customer email notification failed: ' . (string) ($result['status'] ?? 'unknown'));
         }
         return $result;
     } catch (Throwable $error) {
-        error_log('RepairTrack customer email notify failed: ' . $error->getMessage());
+        error_log('RepairTrack customer email notify failed: ' . get_class($error));
         return ['ok' => false, 'status' => 'failed', 'error' => 'Notification dispatch failed.'];
     }
 }
