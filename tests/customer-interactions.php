@@ -271,7 +271,7 @@ $staffMessageIdQuery = $pdo->prepare(
     "SELECT message_id FROM customer_interaction_messages
      WHERE thread_id = ? AND sender_type = 'STAFF' ORDER BY message_id DESC LIMIT 1",
 );
-$staffMessageIdQuery->execute([$first]);
+$staffMessageIdQuery->execute([$upgrade]);
 $staffMessageId = (int) $staffMessageIdQuery->fetchColumn();
 checkInteraction($queueTicket && $customerMessageId > 0 && $staffMessageId > 0,
     'Mail queue test fixture is missing a customer or staff message.');
@@ -287,7 +287,7 @@ checkInteraction(!queueRepairTrackEmail(
 ), 'Duplicate technician notification was not suppressed.');
 checkInteraction(queueRepairTrackEmail(
     $pdo, $customerEvent, 'CUSTOMER_REPLY', null, (int) $queueTicket['customer_id'],
-    (int) $queueTicket['ticket_id'], $first, $staffMessageId,
+    (int) $queueTicket['ticket_id'], $upgrade, $staffMessageId,
 ), 'Customer reply notification queue job was not inserted.');
 checkInteraction(mailQueueRetryDelaySeconds(1) === 60 &&
     mailQueueRetryDelaySeconds(2) === 300 &&
