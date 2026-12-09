@@ -5188,3 +5188,12 @@ CALL seed_repairtrack_demo();
 DROP PROCEDURE seed_repairtrack_demo;
 
 SELECT 'Sample records inserted. Run check_demo_integrity.sql next.' AS result;
+
+
+-- Keep the independent communication lifecycle aligned with seeded request outcomes.
+UPDATE customer_interaction_threads
+SET response_state = CASE
+  WHEN status IN ('APPROVED','DECLINED','WITHDRAWN','RESOLVED') THEN 'RESOLVED'
+  WHEN status = 'IN_REVIEW' THEN 'IN_REVIEW'
+  ELSE 'NEW'
+END;
