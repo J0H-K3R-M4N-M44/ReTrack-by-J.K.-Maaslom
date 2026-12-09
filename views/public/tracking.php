@@ -214,7 +214,7 @@
                     <h4 id="interactions-heading-<?= $deviceIndex + 1 ?>">Messages and service requests</h4>
                     <p>Use this private thread to ask the team a question or request a change. A request is not an automatic approval or repair cancellation.</p>
                     <?php foreach ($device['interactions'] as $thread): ?>
-                        <article class="public-thread">
+                        <article class="public-thread" data-thread-id="<?= (int) $thread['thread_id'] ?>">
                             <header>
                                 <strong><?= h(match ($thread['thread_type']) {
                                     'CONVERSATION' => 'Conversation',
