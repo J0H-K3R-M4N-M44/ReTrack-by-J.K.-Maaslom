@@ -73,9 +73,20 @@
                                 <small><?= h($thread['last_sender_type'] === 'CUSTOMER' ? 'Customer' : ($thread['last_sender_type'] === 'STAFF' ? 'Staff' : 'System')) ?></small>
                                 <p><?= h(mb_strimwidth((string) ($thread['last_message'] ?? ''), 0, 120, '…')) ?></p>
                             </td>
-                            <td><span class="workspace-status"><?= h(str_replace('_', ' ', $thread['status'])) ?></span></td>
+                            <td>
+                                <span class="workspace-status"><?= h(str_replace('_', ' ', $thread['status'])) ?></span>
+                                <?php if (!empty($thread['is_unread'])): ?><span class="workspace-status" aria-label="Unread customer reply">New customer reply</span><?php endif; ?>
+                            </td>
                             <td><?= h(workspaceDate($thread['last_message_at'] ?? $thread['updated_at'])) ?></td>
-                            <td><a class="secondary-btn" href="customer-interactions.php?id=<?= (int) $thread['ticket_device_id'] ?>">Open conversation</a></td>
+                            <td>
+                                <form method="post" action="customer-interactions.php" class="inbox-open-form">
+                                    <input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
+                                    <input type="hidden" name="action" value="mark_read">
+                                    <input type="hidden" name="device_id" value="<?= (int) $thread['ticket_device_id'] ?>">
+                                    <input type="hidden" name="thread_id" value="<?= (int) $thread['thread_id'] ?>">
+                                    <button class="secondary-btn" type="submit">Open conversation</button>
+                                </form>
+                            </td>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>
