@@ -75,7 +75,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         </div>
                     <?php endif; ?>
 
-                    <?php if (!$success && ($initialGet || $tokenIsValid)): ?>
+                    <?php if (!$success): ?>
                         <form action="reset_password.php" method="POST" autocomplete="on">
                             <input type="hidden" name="csrf_token" value="<?php echo h($csrf); ?>">
                             <input type="hidden" id="reset-token" name="token" value="<?php echo h($token); ?>">
