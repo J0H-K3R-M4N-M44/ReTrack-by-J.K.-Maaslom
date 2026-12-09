@@ -8,6 +8,60 @@ require_once __DIR__ . '/web.php';
  * Submit email through PHPMailer/SMTP or PHP mail() and retain a local outbox
  * record for diagnostics. Local archival is not considered provider acceptance.
  */
+/**
+ * Queue only notification metadata and foreign keys; never store message bodies,
+ * recipient addresses or account-recovery credentials in this queue.
+ */
+function queueRepairTrackEmail(
+    PDO $pdo,
+    string $eventKey,
+    string $templateKey,
+    ?int $recipientUserId,
+    ?int $customerId,
+    int $ticketId,
+    int $threadId,
+    int $messageId,
+): bool {
+    $eventKey = trim($eventKey);
+    if ($eventKey === '' || strlen($eventKey) > 190 ||
+        !in_array($templateKey, ['CUSTOMER_REPLY', 'TECHNICIAN_MESSAGE'], true) ||
+        $ticketId < 1 || $threadId < 1 || $messageId < 1) {
+        throw new InvalidArgumentException('Invalid RepairTrack mail queue event.');
+    }
+    if (($templateKey === 'CUSTOMER_REPLY' && ($customerId === null || $recipientUserId !== null)) ||
+        ($templateKey === 'TECHNICIAN_MESSAGE' && ($recipientUserId === null || $customerId !== null))) {
+        throw new InvalidArgumentException('Mail queue recipient does not match its template.');
+    }
+
+    $insert = $pdo->prepare(
+        'INSERT IGNORE INTO mail_delivery_queue
+         (event_key, template_key, recipient_user_id, customer_id, ticket_id, thread_id, message_id,
+          status, attempt_count, next_attempt_at, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, \'QUEUED\', 0, UTC_TIMESTAMP(), UTC_TIMESTAMP(), UTC_TIMESTAMP())',
+    );
+    $insert->execute([
+        $eventKey,
+        $templateKey,
+        $recipientUserId,
+        $customerId,
+        $ticketId,
+        $threadId,
+        $messageId,
+    ]);
+    return $insert->rowCount() === 1;
+}
+
+function mailQueueRetryDelaySeconds(int $attempt): int
+{
+    return match (max(1, $attempt)) {
+        1 => 60,
+        2 => 300,
+        3 => 900,
+        4 => 3600,
+        default => 14400,
+    };
+}
+
 /** Shared branded HTML shell for RepairTrack transactional email templates. */
 function repairTrackEmailTemplate(string $headline, string $contentHtml, string $footer = ''): string
 {
