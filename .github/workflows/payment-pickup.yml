@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/payment-pickup.yml'
       - 'tests/payment-pickup.php'
+      - 'tests/financial-exception-migration-contract.php'
       - 'app/**'
       - 'database/schema.sql'
       - 'database/migrations/**'
@@ -80,6 +81,9 @@ jobs:
               'intake_hmac_key' => str_repeat('a', 64),
           ];
           PHP
+          php -l admin/cash-exceptions.php
+          php -l views/payments/exceptions.php
+          php -l tests/financial-exception-migration-contract.php
           php -l app/inventory/stock_ops.php
           php -l app/inventory/transfers.php
           php -l app/inventory/losses.php
@@ -130,6 +134,7 @@ jobs:
           php tests/migrations.php
           php tests/cod-delivery.php
           php tests/payment-pickup.php
+          php tests/payment-pickup.php --financial-exceptions
           php tests/payment-pickup.php --cancel
           php tests/payment-pickup.php --cancel-free
           php tests/payment-pickup.php --concurrency
