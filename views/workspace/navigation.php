@@ -2,6 +2,7 @@
 // The page sets $workspaceUser and $currentSection after its normal access check.
 // Prefix every internal variable because this include shares the caller's PHP scope.
 require_once __DIR__ . '/../../app/console/workspace.php';
+require_once __DIR__ . '/../../app/authorization/policy.php';
 $rtWorkspaceRole = $workspaceUser['role'];
 $rtNavigation = [];
 if ($rtWorkspaceRole !== 'ADMIN') {
@@ -28,7 +29,9 @@ if ($rtWorkspaceRole !== 'CASHIER') {
 if (in_array($rtWorkspaceRole, ['ADMIN', 'MANAGER', 'INTAKE_AGENT'], true)) {
     $rtNavigation['drafts'] = ['Saved drafts', 'staff_home.php?view=drafts', 'drafts'];
 }
-if (in_array($rtWorkspaceRole, ['ADMIN', 'MANAGER', 'CASHIER'], true)) {
+if (rtRoleHasCapability($rtWorkspaceRole, 'billing.issue') ||
+    rtRoleHasCapability($rtWorkspaceRole, 'billing.payment.record') ||
+    rtRoleHasCapability($rtWorkspaceRole, 'billing.pickup.complete')) {
     $rtNavigation['cash'] = ['Cash desk', 'staff_home.php?view=cash', 'cash'];
 }
 if ($rtWorkspaceRole !== 'ADMIN' && consoleCanViewReports($workspaceUser)) {
