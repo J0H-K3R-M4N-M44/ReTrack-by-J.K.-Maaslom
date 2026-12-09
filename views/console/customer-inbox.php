@@ -85,7 +85,7 @@
                 <nav class="pagination" aria-label="Conversation pages">
                     <?php for ($number = 1; $number <= $page['pages']; $number++): ?>
                         <a href="?<?= h(http_build_query(['q' => $queryText, 'status' => $statusFilter, 'page' => $number])) ?>"
-                           <?= $number === $page['current'] ? 'aria-current="page"' : '' ?>><?= $number ?></a>
+                           <?= $number === $page['page'] ? 'aria-current="page"' : '' ?>><?= $number ?></a>
                     <?php endfor; ?>
                 </nav>
             <?php endif; ?>
