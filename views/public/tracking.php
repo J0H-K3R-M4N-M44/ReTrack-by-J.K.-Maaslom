@@ -223,6 +223,13 @@
                                     'CANCELLATION' => 'Cancellation request',
                                     default => 'Customer request',
                                 }) ?> · <?= h(str_replace('_', ' ', $thread['status'])) ?></strong>
+                                <span class="public-thread-state"><?= h(match ($thread['response_state']) {
+                                    'NEW' => 'New message received',
+                                    'IN_REVIEW' => 'Under review',
+                                    'WAITING_CUSTOMER' => 'Your response is needed',
+                                    'RESOLVED' => 'Conversation resolved',
+                                    default => 'Conversation update',
+                                }) ?></span>
                                 <p><?= h($thread['subject']) ?></p>
                                 <?php if ($thread['request_category'] !== null): ?>
                                     <p class="report-note">Request area: <?= h(customerInteractionRequestCategories()[$thread['request_category']] ?? 'Other') ?></p>
