@@ -14,7 +14,7 @@
 </head>
 <body class="dashboard-body rt-layout">
 <?php require __DIR__ . '/../workspace/navigation.php'; ?>
-<main id="rt-main" class="staff-page workspace rt-content" tabindex="-1" data-live-refresh="inbox" aria-live="polite">
+<main id="rt-main" class="staff-page workspace rt-content" tabindex="-1" data-live-refresh="inbox">
     <header class="staff-heading rt-page-head">
         <div>
             <p class="eyebrow">RepairTrack · Customer service</p>
