@@ -23,7 +23,7 @@ function customerInteractionInbox(PDO $pdo, array $user, array $filters = []): a
         $status = '';
     }
     $responseState = strtoupper(trim(requestText($filters, 'response_state')));
-    $allowedResponseStates = ['NEW', 'IN_REVIEW', 'WAITING_CUSTOMER', 'RESOLVED'];
+    $allowedResponseStates = ['NEW', 'IN_REVIEW', 'WAITING_CUSTOMER', 'WAITING_INTERNAL', 'RESOLVED'];
     if ($responseState !== '' && !in_array($responseState, $allowedResponseStates, true)) {
         $responseState = '';
     }
