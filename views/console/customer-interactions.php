@@ -54,7 +54,10 @@ require __DIR__ . '/../workspace/navigation.php';
                         <p class="eyebrow">Request area: <?= h(customerInteractionRequestCategories()[$thread['request_category']] ?? 'Other') ?></p>
                     <?php endif; ?>
                 </div>
-                <span class="workspace-status"><?= h(str_replace('_', ' ', $thread['status'])) ?></span>
+                <div class="thread-state-stack">
+                    <span class="workspace-status"><?= h(str_replace('_', ' ', $thread['response_state'])) ?></span>
+                    <small>Request status: <?= h(str_replace('_', ' ', $thread['status'])) ?></small>
+                </div>
             </div>
             <ol class="public-thread-messages">
                 <?php foreach ($thread['messages'] as $message): ?>
@@ -101,8 +104,28 @@ require __DIR__ . '/../workspace/navigation.php';
                             <option value="RESOLVED" <?= $thread['status'] === 'RESOLVED' ? 'selected' : '' ?>>Resolved / closed</option>
                         <?php endif; ?>
                     </select>
+                    <label for="thread-response-state-<?= (int) $thread['thread_id'] ?>">Response state</label>
+                    <?php $responseStateOptions = match ($thread['response_state']) {
+                        'NEW' => ['NEW', 'IN_REVIEW', 'WAITING_CUSTOMER', 'RESOLVED'],
+                        'IN_REVIEW' => ['IN_REVIEW', 'WAITING_CUSTOMER', 'RESOLVED'],
+                        'WAITING_CUSTOMER' => ['WAITING_CUSTOMER', 'IN_REVIEW', 'RESOLVED'],
+                        'RESOLVED' => ['RESOLVED', 'IN_REVIEW'],
+                        default => ['NEW'],
+                    }; ?>
+                    <select id="thread-response-state-<?= (int) $thread['thread_id'] ?>" name="response_state">
+                        <?php foreach ($responseStateOptions as $responseOption): ?>
+                            <option value="<?= h($responseOption) ?>" <?= $thread['response_state'] === $responseOption ? 'selected' : '' ?>>
+                                <?= h(ucwords(strtolower(str_replace('_', ' ', $responseOption)))) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
                     <button class="logout-btn" type="submit">Send reply and save status</button>
                 </form>
+            <?php elseif (
+                in_array($thread['status'], ['OPEN', 'IN_REVIEW'], true) &&
+                $thread['response_state'] === 'RESOLVED'
+            ): ?>
+                <p>This conversation is resolved. A new customer reply will reopen it; only a Branch Manager can reopen it manually.</p>
             <?php else: ?>
                 <p>This thread is closed. Its message history remains available for review.</p>
             <?php endif; ?>
