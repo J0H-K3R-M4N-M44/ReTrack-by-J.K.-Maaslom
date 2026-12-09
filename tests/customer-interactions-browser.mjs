@@ -81,6 +81,10 @@ try {
   assert((await inboxConversation.innerText()).includes('NEW'),
     'The shared inbox should display the new conversation response state.');
 
+  // Live refresh intentionally pauses while focus remains inside a form.
+  // Blur the submitted filter control to model a staff member returning to the inbox.
+  await staffPage.evaluate(() => document.activeElement?.blur());
+
   // A new customer reply should appear in the open staff inbox without a manual refresh.
   const liveReply = 'Please confirm whether the diagnostic update is ready.';
   const liveReplyForm = publicConversation.locator('.public-thread-reply');
