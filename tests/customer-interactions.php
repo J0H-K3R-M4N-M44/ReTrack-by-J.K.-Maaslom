@@ -189,6 +189,14 @@ $responseStateQuery->execute([$first]);
 checkInteraction($responseStateQuery->fetchColumn() === 'IN_REVIEW',
     'Branch Manager could not reopen a resolved conversation.');
 
+$responseAudit = $pdo->prepare(
+    "SELECT COUNT(*) FROM audit_events WHERE entity_type = 'customer_interaction'
+     AND entity_id = ? AND action IN ('CUSTOMER_INTERACTION_REPLIED','STAFF_THREAD_UPDATED')",
+);
+$responseAudit->execute([$first]);
+checkInteraction((int) $responseAudit->fetchColumn() >= 4,
+    'Conversation response-state transitions and customer reopening were not fully audited.');
+
 // Branch manager review and reply. Request approval is recorded separately from ticket cancellation.
 customerInteractionStaffSave(
     $pdo, $manager, $deviceId, $upgrade, 'We can offer a compatible SSD. A revised estimate is required.', 'IN_REVIEW',
