@@ -106,19 +106,11 @@ try {
   await staffPage.bringToFront();
   const currentRevision = await staffPage.locator('[data-live-refresh="inbox"]')
     .getAttribute('data-refresh-revision');
-  const freshInboxResponse = await staffPage.request.get(base + '/admin/customer-inbox.php');
-  const freshInboxHtml = await freshInboxResponse.text();
-  const revisionMarker = 'data-refresh-revision="';
-  const revisionOffset = freshInboxHtml.indexOf(revisionMarker);
-  const latestRevision = revisionOffset < 0 ? ''
-    : freshInboxHtml.slice(revisionOffset + revisionMarker.length,
-        revisionOffset + revisionMarker.length + 64);
   const refreshVisibility = await staffPage.evaluate(() => document.visibilityState);
   const refreshFocus = await staffPage.locator('[data-live-refresh="inbox"]')
     .evaluate(root => Boolean(root.querySelector(':focus')));
-  console.log('Inbox refresh diagnostic:', JSON.stringify({
-    currentRevision, latestRevision, refreshVisibility, refreshFocus,
-  }));
+  assert.equal(refreshVisibility, 'visible', 'Staff inbox should be visible for live refresh.');
+  assert.equal(refreshFocus, false, 'Staff inbox should not have a focused unsaved form control.');
   const refreshedInboxConversation = staffPage.locator('.workspace-table tbody tr').filter({ hasText: liveReply });
   // Allow two full 15-second polling windows; the first poll may occur
   // just before the customer submits the reply.
@@ -231,6 +223,8 @@ try {
     hasText: customerMessage
   });
   await technicianConversation.waitFor();
+  const customerRevisionBeforeTechnicianReply = await card.locator('.public-interactions')
+    .getAttribute('data-refresh-revision');
   const technicianReplyText = 'Technician update for ' + fixture.item_code
     + ': I have checked the device and will update you after the diagnostic test.';
   assert.equal(await customerPage.getByText(technicianReplyText, { exact: true }).count(), 0,
@@ -277,16 +271,8 @@ try {
   const staffResponseState = await technicianConversation.locator('select[name=response_state]').inputValue();
   const customerCurrentRevision = await card.locator('.public-interactions')
     .getAttribute('data-refresh-revision');
-  console.log('Customer portal state after automatic refresh:', JSON.stringify({
-    publicResponseState, staffResponseState, customerCurrentRevision,
-  }));
-  if (!publicResponseState.includes('Under review')) {
-    // Diagnostic fallback only after capturing the automatic-refresh result.
-    await customerPage.reload();
-    await technicianReplyInCustomerView.first().waitFor();
-    console.log('Customer portal state after diagnostic manual reload:',
-      await technicianReply.locator('.public-thread-state').innerText());
-  }
+  assert.notEqual(customerCurrentRevision, customerRevisionBeforeTechnicianReply,
+    'Customer portal should refresh its conversation revision without a manual reload.');
   assert.equal(staffResponseState, 'IN_REVIEW',
     'The technician response-state choice should persist in the staff workflow.');
   assert(publicResponseState.includes('Under review'),
