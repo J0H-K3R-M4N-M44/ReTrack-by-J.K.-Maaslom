@@ -1554,3 +1554,18 @@ body.rt-modal-open { overflow: hidden; }
     width: 100%;
   }
 }
+
+
+/* Conversation response state is distinct from request-decision status. */
+.thread-state-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  min-width: 0;
+}
+.thread-state-stack small {
+  color: var(--muted, #64748b);
+  font-size: .78rem;
+  text-align: right;
+}
