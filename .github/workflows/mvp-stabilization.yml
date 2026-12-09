@@ -80,6 +80,7 @@ on:
       - 'database/migrations/customer_interaction_waiting_internal_state.sql'
       - 'database/migrations/customer_interaction_message_visibility.sql'
       - 'database/migrations/mail_delivery_queue.sql'
+      - 'database/migrations/mail_delivery_queue_branch_staff_template.sql'
       - 'database/schema.sql'
       - 'tools/migration_support.php'
       - 'tools/process_mail_queue.php'
