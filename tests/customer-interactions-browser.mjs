@@ -221,7 +221,7 @@ try {
 
   // Branch Manager can add an internal coordination note; the customer must never receive it.
   const internalNote = 'Internal staff note: confirm parts availability before the next update.';
-  await staffPage.goto(base + '/admin/customer-interactions.php?device_id=' + fixture.device_id);
+  await staffPage.goto(base + '/admin/customer-interactions.php?id=' + fixture.device_id);
   const internalNoteForm = staffPage.locator('.customer-thread-reply-form').filter({
     has: staffPage.locator('input[name="thread_id"][value="' + conversationThreadId + '"]')
   });
