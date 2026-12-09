@@ -23,6 +23,7 @@ $dispatch = sendRepairTrackMail(
     '<p>Reset link: https://example.test/reset?token=' . $token . '</p>',
     'Reset link: https://example.test/reset?token=' . $token,
     true,
+    false,
 );
 
 mailSecurityCheck(!empty($dispatch['outbox_saved']), 'Sensitive diagnostic email was not archived.');
@@ -70,4 +71,4 @@ mailSecurityCheck(
     'Legacy outbox redaction utility must default to a non-destructive dry run.',
 );
 
-echo "PASS: sensitive mail archive redaction, provider-acceptance semantics and recovery token fail-closed contract.\\n";
+echo "PASS: sensitive mail archive redaction, provider-acceptance semantics and recovery token fail-closed contract.\n";
