@@ -11,6 +11,7 @@ on:
       - 'tools/*.php'
       - 'admin/*.php'
       - 'database/*.sql'
+      - 'database/migrations/**'
       - 'track.php'
       - 'tests/activity-browser.mjs'
       - 'tests/mvp-staff-accessibility.mjs'
