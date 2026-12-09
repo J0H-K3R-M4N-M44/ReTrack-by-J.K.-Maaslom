@@ -41,6 +41,20 @@ mailSecurityCheck(
     !str_contains(json_encode($invalidSmtpTransport, JSON_THROW_ON_ERROR), 'test-secret'),
     'Transport diagnostics must never expose SMTP credentials.',
 );
+$unencryptedAuthTransport = repairTrackMailTransportStatus([
+    'mail_from' => 'no-reply@example.test',
+    'mail_host' => 'smtp.example.test',
+    'mail_port' => 25,
+    'mail_username' => 'test-user',
+    'mail_password' => 'test-secret',
+    'mail_encryption' => 'none',
+]);
+mailSecurityCheck(
+    !$unencryptedAuthTransport['ready'] &&
+    in_array('SMTP authentication requires TLS or SSL; credentials cannot be sent with encryption disabled.',
+        $unencryptedAuthTransport['issues'], true),
+    'SMTP authentication must not permit plaintext credentials.',
+);
 $phpMailTransport = repairTrackMailTransportStatus([
     'mail_from' => 'no-reply@example.test',
     'mail_allow_php_mail' => true,
