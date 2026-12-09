@@ -22,6 +22,7 @@ function customerInteractionInbox(PDO $pdo, array $user, array $filters = []): a
     if ($status !== '' && !in_array($status, $allowedStatuses, true)) {
         $status = '';
     }
+    $viewerId = (int) ($user['user_id'] ?? 0);
     $responseState = strtoupper(trim(requestText($filters, 'response_state')));
     $allowedResponseStates = ['NEW', 'IN_REVIEW', 'WAITING_CUSTOMER', 'WAITING_INTERNAL', 'RESOLVED'];
     if ($responseState !== '' && !in_array($responseState, $allowedResponseStates, true)) {
@@ -36,8 +37,10 @@ function customerInteractionInbox(PDO $pdo, array $user, array $filters = []): a
         lm.created_at AS last_message_at,
         EXISTS (
             SELECT 1 FROM customer_interaction_messages unread
-            WHERE unread.thread_id = th.thread_id AND unread.sender_type = 'CUSTOMER'
+            WHERE unread.thread_id = th.thread_id
               AND unread.message_id > COALESCE(cr.last_read_message_id, 0)
+              AND (unread.sender_type = 'CUSTOMER' OR
+                   (unread.sender_type = 'STAFF' AND COALESCE(unread.sender_user_id, 0) <> {$viewerId}))
         ) AS is_unread
         FROM customer_interaction_threads th
         JOIN ticket_devices d ON d.ticket_device_id = th.ticket_device_id
