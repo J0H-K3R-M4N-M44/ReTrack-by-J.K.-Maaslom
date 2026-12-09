@@ -35,6 +35,7 @@ Customer-visible messages and private repair notes remain separate. Customer-fac
 - The result distinguishes provider acceptance, local archive persistence and whether manual retry is required.
 - A shared branded transactional-email shell is now used for customer notification messages and password recovery; headline/footer text is escaped and content bodies remain authored HTML.
 - A customer-visible staff reply triggers a best-effort email to the customer's preferred, verified email contact after the message transaction commits. Email failure does not roll back the saved reply; SMS is not sent by this path.
+- A customer message triggers a best-effort, content-minimal email to the active assigned technician, provided the technician still has an assignment to the repair's branch. The email links to the shared inbox and does not quote the customer's message. It is sent after the customer message commits.
 - Automated browser/PHP fixtures explicitly suppress external notification dispatch.
 - SMTP exceptions are logged by exception class, not raw message text.
 - Outbox directory/file permissions are tightened on Unix-like filesystems; the root Apache rules deny direct HTTP access to `storage/`.
