@@ -488,7 +488,7 @@ try {
   assert.equal(fifthWrite.status, 200, 'Fifth customer write should still be allowed');
   assert.equal(fifthWrite.redirected, true, 'Fifth customer write should complete the normal post/redirect/get flow');
   const sixthWrite = await postPortalWrite('Sixth customer write should be throttled.');
-  assert.equal(sixthWrite.status, 429, 'Sixth customer write for one tracking token must be throttled');
+  assert.equal(sixthWrite.status, 429, 'Sixth customer write must be throttled; got ' + JSON.stringify({ status: sixthWrite.status, redirected: sixthWrite.redirected, retryAfter: sixthWrite.retryAfter, body: sixthWrite.body.slice(0, 300) }));
   assert.equal(sixthWrite.retryAfter, '900');
   assert(sixthWrite.body.includes('Too many messages or service requests'));
 
