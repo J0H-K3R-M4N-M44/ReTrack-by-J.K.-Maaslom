@@ -69,7 +69,7 @@ $phpMailTransport = repairTrackMailTransportStatus([
     'mail_from' => 'no-reply@example.test',
     'mail_allow_php_mail' => true,
 ]);
-mailSecurityCheck(mailQueueIsTerminalError('no_preferred_verified_customer_email'),
+mailSecurityCheck(mailQueueIsTerminalError('no_verified_customer_email'),
     'Missing preferred/verified customer email must fail without pointless retries.');
 mailSecurityCheck(mailQueueIsTerminalError('branch_staff_assignment_no_longer_valid'),
     'A stale branch staff assignment must fail without repeated retries.');
