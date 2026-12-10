@@ -21,7 +21,6 @@ use App\Controllers\SettingsController;
 use App\Controllers\SupplyController;
 use App\Controllers\TechnicianController;
 use App\Core\Auth;
-use App\Core\Database;
 use App\Core\Helpers;
 use App\Core\Router;
 
@@ -49,24 +48,7 @@ Auth::startSession();
 $router = new Router();
 
 // --- Online Deployment Health Check ---
-$router->get('/health', static function (): void {
-    header('Content-Type: application/json; charset=utf-8');
-    $dbOk = false;
-    try {
-        Database::getConnection()->query('SELECT 1');
-        $dbOk = true;
-    } catch (\Throwable $e) {
-        $dbOk = false;
-    }
-    http_response_code($dbOk ? 200 : 503);
-    echo json_encode([
-        'status'    => $dbOk ? 'ok' : 'degraded',
-        'env'       => Helpers::appEnv(),
-        'demo_mode' => Helpers::isDemoMode(),
-        'db'        => $dbOk ? 'ok' : 'error',
-        'php'       => PHP_VERSION,
-    ]);
-});
+$router->get('/health', [SettingsController::class, 'health']);
 
 // --- Public Customer Portal ---
 $router->get('/', [CustomerController::class, 'home']);

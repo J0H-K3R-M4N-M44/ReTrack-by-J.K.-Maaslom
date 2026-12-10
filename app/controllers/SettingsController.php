@@ -319,4 +319,24 @@ class SettingsController
         $_SESSION['staff_user']['preferences'] = $prefs;
         ApiResponse::ok(['tour_completed' => true]);
     }
+
+    public function health(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        $dbOk = false;
+        try {
+            Database::getConnection()->query('SELECT 1');
+            $dbOk = true;
+        } catch (\Throwable $e) {
+            $dbOk = false;
+        }
+        http_response_code($dbOk ? 200 : 503);
+        echo json_encode([
+            'status'    => $dbOk ? 'ok' : 'degraded',
+            'env'       => Helpers::appEnv(),
+            'demo_mode' => Helpers::isDemoMode(),
+            'db'        => $dbOk ? 'ok' : 'error',
+            'php'       => PHP_VERSION,
+        ]);
+    }
 }
