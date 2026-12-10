@@ -48,10 +48,20 @@ learningCheck(is_string($tourSource) && str_contains($tourSource, 'window.RTTour
 learningCheck(is_string($navigationSource) && str_contains($navigationSource, 'js/rt-tour.js'), 'Staff navigation does not load the tour engine.');
 preg_match_all("/'([^']+\\.php)'\\s*:/", (string) $tourSource, $routeMatches);
 $tourRoutes = $routeMatches[1] ?? [];
+// JSON/service endpoints are not staff-facing pages and must not receive page tours.
+$nonPageAdminRoutes = ['intake_suggestions.php'];
 foreach (glob(__DIR__ . '/../admin/*.php') ?: [] as $routeFile) {
-    $route = 'admin/' . basename($routeFile);
-    learningCheck(in_array($route, $tourRoutes, true), 'Admin route has no tour: ' . $route);
+    $fileName = basename($routeFile);
+    if (in_array($fileName, $nonPageAdminRoutes, true)) {
+        continue;
+    }
+    $route = 'admin/' . $fileName;
+    learningCheck(in_array($route, $tourRoutes, true), 'Admin page route has no tour: ' . $route);
 }
+learningCheck(
+    str_contains((string) file_get_contents(__DIR__ . '/../admin/intake_suggestions.php'), "Content-Type: application/json"),
+    'Read-only intake suggestion endpoint must remain a JSON service, not a page route.',
+);
 foreach (['index.php', 'learn.php', 'track.php'] as $route) {
     learningCheck(in_array($route, $tourRoutes, true), 'Public route has no tour: ' . $route);
 }
