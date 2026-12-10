@@ -100,6 +100,7 @@ check(
 $id = intakeSaveDraft($pdo, $values, $intakeUserId);
 check(count(intakeSearchCustomers($pdo, 'Regression %_')) === 1, 'Literal customer lookup');
 check(count(intakeSearchCustomers($pdo, '0917-123')) > 0, 'Formatted phone lookup');
+$before = intakeLoadDraft($pdo, $id, $intakeUserId);
 // Existing active repairs must be visible only to users assigned to the accountable branch.
 $activeCode = 'RT-ACT-' . strtoupper(bin2hex(random_bytes(3)));
 $activePortal = substr(strtoupper(bin2hex(random_bytes(3))), 0, 5);
@@ -128,7 +129,6 @@ check(intakeActiveCustomerDevices($pdo, $intakeUserId, (int) $before['customer_i
 $pdo->prepare('DELETE FROM ticket_devices WHERE ticket_id=?')->execute([$activeTicketId]);
 $pdo->prepare('DELETE FROM repair_tickets WHERE ticket_id=?')->execute([$activeTicketId]);
 check(intakeValidate($pdo, $values, $branches) !== [], 'Duplicate customer flagged');
-$before = intakeLoadDraft($pdo, $id, $intakeUserId);
 $version = intakeDraftVersion($before);
 $values['customer_id'] = (string) $before['customer_id'];
 $values['condition_notes'] = 'Scratch on lid';
