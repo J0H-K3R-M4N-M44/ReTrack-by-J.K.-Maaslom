@@ -121,6 +121,17 @@ $pdo->prepare("INSERT INTO ticket_devices
 $activeRows = intakeActiveCustomerDevices($pdo, $intakeUserId, (int) $before['customer_id']);
 check(count($activeRows) === 1 && $activeRows[0]['item_code'] === $activeItem,
     'Selected customer active repair is returned in assigned branch scope');
+$assignedBranchIds = array_map(static fn(array $branch): int => (int) $branch['branch_id'], $branches);
+$makeSuggestions = intakeDeviceSuggestions($pdo, $assignedBranchIds, 'make', 'TEST');
+check(in_array('Test make', $makeSuggestions, true),
+    'Make suggestions include previously issued devices in assigned branches');
+$modelSuggestions = intakeDeviceSuggestions($pdo, $assignedBranchIds, 'model', 'Existing', 'test MAKE');
+check(in_array('Existing active model', $modelSuggestions, true),
+    'Model suggestions are brand-scoped and case-insensitive');
+check(intakeDeviceSuggestions($pdo, $assignedBranchIds, 'model', 'Existing', 'Different brand') === [],
+    'Model suggestions do not cross brand boundaries');
+check(intakeDeviceSuggestions($pdo, [], 'make', 'Test') === [],
+    'No branch assignments means no device suggestions');
 check(intakeActiveCustomerDevices($pdo, $intakeUserId, 999999) === [],
     'A different customer cannot see this active repair');
 $pdo->prepare("UPDATE repair_tickets SET case_state='CLOSED' WHERE ticket_id=?")->execute([$activeTicketId]);
