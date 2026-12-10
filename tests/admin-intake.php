@@ -102,7 +102,7 @@ check(count(intakeSearchCustomers($pdo, 'Regression %_')) === 1, 'Literal custom
 check(count(intakeSearchCustomers($pdo, '0917-123')) > 0, 'Formatted phone lookup');
 // Existing active repairs must be visible only to users assigned to the accountable branch.
 $activeCode = 'RT-ACT-' . strtoupper(bin2hex(random_bytes(3)));
-$activePortal = strtoupper(bin2hex(random_bytes(3)));
+$activePortal = substr(strtoupper(bin2hex(random_bytes(3))), 0, 5);
 $pdo->prepare("INSERT INTO repair_tickets
     (ticket_code,record_stage,case_state,customer_id,intake_branch_id,accountable_branch_id,
      accepted_by_user_id,arrival_method,intake_date,portal_code,terms_version,terms_accepted,
