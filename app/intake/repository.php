@@ -79,6 +79,45 @@ function intakeActiveCustomerDevices(PDO $pdo, int $userId, int $customerId): ar
     return $query->fetchAll();
 }
 
+// Suggestions are read-only historical values, limited to issued devices in assigned active branches.
+function intakeDeviceSuggestions(PDO $pdo, array $branchIds, string $kind, string $term, string $make = ''): array
+{
+    $branchIds = array_values(array_unique(array_filter(array_map('intval', $branchIds), static fn(int $id): bool => $id > 0)));
+    $term = trim($term);
+    if ($branchIds === [] || !in_array($kind, ['make', 'model'], true) ||
+        mb_strlen($term) < 2 || mb_strlen($term) > 80 || ($kind === 'model' && trim($make) === '')) {
+        return [];
+    }
+    $placeholders = implode(',', array_fill(0, count($branchIds), '?'));
+    $prefix = strtr(mb_strtolower($term, 'UTF-8'), ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+    if ($kind === 'make') {
+        $sql = "SELECT MIN(TRIM(d.make_snapshot)) AS suggestion
+            FROM ticket_devices d JOIN repair_tickets t ON t.ticket_id = d.ticket_id
+            WHERE t.record_stage = 'ISSUED' AND t.accountable_branch_id IN ($placeholders)
+              AND d.make_snapshot IS NOT NULL AND TRIM(d.make_snapshot) <> ''
+              AND LOWER(TRIM(d.make_snapshot)) LIKE ? ESCAPE '!'
+            GROUP BY LOWER(TRIM(d.make_snapshot))
+            ORDER BY suggestion LIMIT 10";
+        $params = [...$branchIds, $prefix];
+    } else {
+        $sql = "SELECT MIN(TRIM(d.model_snapshot)) AS suggestion
+            FROM ticket_devices d JOIN repair_tickets t ON t.ticket_id = d.ticket_id
+            WHERE t.record_stage = 'ISSUED' AND t.accountable_branch_id IN ($placeholders)
+              AND d.model_snapshot IS NOT NULL AND TRIM(d.model_snapshot) <> ''
+              AND LOWER(TRIM(d.make_snapshot)) = LOWER(TRIM(?))
+              AND LOWER(TRIM(d.model_snapshot)) LIKE ? ESCAPE '!'
+            GROUP BY LOWER(TRIM(d.model_snapshot))
+            ORDER BY suggestion LIMIT 10";
+        $params = [...$branchIds, $make, $prefix];
+    }
+    $query = $pdo->prepare($sql);
+    $query->execute($params);
+    return array_values(array_filter(array_map(
+        static fn(array $row): string => (string) $row['suggestion'],
+        $query->fetchAll(PDO::FETCH_ASSOC),
+    ), static fn(string $value): bool => $value !== ''));
+}
+
 // The controller validates first. Keep customer, ticket, device and audit atomic.
 function intakeSaveDraft(PDO $pdo, array $values, int $userId): int
 {
