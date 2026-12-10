@@ -19,7 +19,15 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     header('Allow: GET');
     $respond(['suggestions' => [], 'error' => 'Method not allowed.'], 405);
 }
-$account = requireAccount();
+try {
+    $account = currentAccount();
+} catch (Throwable $error) {
+    error_log('RepairTrack intake suggestion authentication: ' . $error->getMessage());
+    $respond(['suggestions' => [], 'error' => 'Authentication is temporarily unavailable.'], 503);
+}
+if (!$account) {
+    $respond(['suggestions' => [], 'error' => 'Authentication required.'], 401);
+}
 if (!rtRoleHasCapability((string) $account['role'], 'intake.register')) {
     $respond(['suggestions' => [], 'error' => 'Not authorized.'], 403);
 }
