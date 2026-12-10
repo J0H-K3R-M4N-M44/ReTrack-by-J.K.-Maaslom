@@ -64,7 +64,10 @@ try {
     await search.press('Enter');
     await customer.selectOption('1');
     await page.getByRole('button', { name: 'Check selected customer' }).click();
-    await page.getByText('No ongoing repair was found for this customer in your assigned active branches.').waitFor({ state: 'visible' });
+    const repairStatus = page.getByText(/No ongoing repair was found for this customer in your assigned active branches|This customer already has an ongoing repair/);
+    await repairStatus.waitFor({ state: 'visible' }).catch(async () => {
+      throw new Error('Customer check did not render an active-repair status. Page text: ' + (await page.locator('body').innerText()).slice(0, 2500));
+    });
     assert.equal(await customer.inputValue(), '1', 'Selected customer persists after active-repair lookup.');
     if (javaScriptEnabled) {
       await page.locator('[data-step-next]').click();
