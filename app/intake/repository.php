@@ -57,6 +57,28 @@ function intakeSearchCustomers(PDO $pdo, string $term): array
     return $customerQuery->fetchAll();
 }
 
+// Return only currently open repairs for a selected customer within the actor's active branch scope.
+// These are existing repairs to continue, not candidates for silently creating duplicate tickets.
+function intakeActiveCustomerDevices(PDO $pdo, int $userId, int $customerId): array
+{
+    if ($customerId < 1 || $userId < 1) {
+        return [];
+    }
+    $query = $pdo->prepare("SELECT d.ticket_device_id, t.ticket_id, t.ticket_code,
+        d.item_code, d.device_type_snapshot, d.make_snapshot, d.model_snapshot,
+        d.serial_number_snapshot, d.repair_status, b.branch_name
+        FROM ticket_devices d
+        JOIN repair_tickets t ON t.ticket_id = d.ticket_id
+        JOIN branches b ON b.branch_id = t.accountable_branch_id AND b.is_active = 1
+        JOIN user_branch_assignments a ON a.branch_id = b.branch_id AND a.user_id = ?
+        WHERE t.customer_id = ? AND t.record_stage = 'ISSUED' AND t.case_state = 'OPEN'
+          AND d.repair_status NOT IN ('COMPLETED', 'CANCELLED')
+        ORDER BY d.updated_at DESC, d.ticket_device_id DESC
+        LIMIT 20");
+    $query->execute([$userId, $customerId]);
+    return $query->fetchAll();
+}
+
 // The controller validates first. Keep customer, ticket, device and audit atomic.
 function intakeSaveDraft(PDO $pdo, array $values, int $userId): int
 {
