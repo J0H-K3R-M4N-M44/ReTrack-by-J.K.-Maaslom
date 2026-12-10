@@ -1,901 +1,801 @@
 <?php
 use App\Core\Csrf;
 use App\Core\Helpers;
+
+$flashes = Helpers::getFlashes();
 ?>
-<style>
-/* ==========================================================================
-   RepairTrack Editorial Homepage (Aligned with integrity-review layout,
-   Flat Zero-Gradient Solid Colors & Responsive Zero-Overflow Grid)
-   ========================================================================== */
-.rt-lp {
-    color: var(--rt-ink);
-}
-.rt-lp-hero {
-    background: #0f172a;
-    color: #f8fafc;
-    border: 1px solid #1e293b;
-    border-radius: 16px;
-    padding: clamp(24px, 4vw, 48px);
-    margin-bottom: 28px;
-}
-.rt-lp-hero-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
-    gap: clamp(24px, 4vw, 48px);
-    align-items: start;
-}
-@media (max-width: 991.98px) {
-    .rt-lp-hero-grid {
-        grid-template-columns: 1fr;
-    }
-}
-.rt-lp-eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.74rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: #93c5fd;
-    margin-bottom: 14px;
-}
-.rt-lp-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #3b82f6;
-    display: inline-block;
-}
-.rt-lp-dot.is-live {
-    background: #22c55e;
-}
-.rt-lp-hero h1 {
-    font-size: clamp(2rem, 3.8vw, 3.15rem);
-    font-weight: 800;
-    line-height: 1.06;
-    letter-spacing: -0.035em;
-    color: #ffffff;
-    margin-bottom: 16px;
-}
-.rt-lp-hero h1 em {
-    font-style: normal;
-    color: #93c5fd;
-}
-.rt-lp-hero-lede {
-    font-size: 1rem;
-    line-height: 1.68;
-    color: #cbd5e1;
-    max-width: 580px;
-    margin-bottom: 22px;
-}
-.rt-lp-hero-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 22px;
-}
-.rt-lp-hero-trust {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px 18px;
-    font-size: 0.82rem;
-    color: #cbd5e1;
-    margin-bottom: 18px;
-}
-.rt-lp-hero-trust i {
-    color: #93c5fd;
-}
-.rt-lp-hero-meta {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.78rem;
-    color: #94a3b8;
-}
-.rt-lp-showcase {
-    background: #17243a;
-    border: 1px solid #263854;
-    border-radius: 14px;
-    padding: 18px;
-    color: #f8fafc;
-}
-.rt-lp-showcase-photo {
-    margin: 0 0 14px;
-    position: relative;
-    border-radius: 10px;
-    overflow: hidden;
-    border: 1px solid #263854;
-}
-.rt-lp-showcase-photo img {
-    width: 100%;
-    height: 168px;
-    object-fit: cover;
-    display: block;
-}
-.rt-lp-showcase-photo figcaption {
-    background: rgba(15, 23, 42, 0.82);
-    color: #e2e8f0;
-    font-size: 0.74rem;
-    font-weight: 600;
-    padding: 6px 12px;
-}
-.rt-lp-tracker-box {
-    background: var(--rt-surface);
-    color: var(--rt-ink);
-    border: 1px solid var(--rt-border);
-    border-radius: 12px;
-    padding: 18px;
-}
-.rt-lp-mini-timeline {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1px solid #263854;
-}
-@media (max-width: 575.98px) {
-    .rt-lp-mini-timeline {
-        grid-template-columns: 1fr;
-    }
-}
-.rt-lp-mini-step {
-    background: #111c2e;
-    border: 1px solid #263854;
-    border-radius: 8px;
-    padding: 8px 10px;
-    font-size: 0.72rem;
-}
-.rt-lp-mini-step.is-current {
-    border-color: #3b82f6;
-}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><?= Helpers::e($title ?? 'RepairTrack — Precision Device Repair Tracking') ?></title>
+    <meta name="description" content="Follow your device repair from counter check-in to final release with a private tracking code, itemized quotes, and live technician updates.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="<?= Helpers::e(Helpers::url('/assets/css/swal-theme.css')) ?>" rel="stylesheet">
+    <style>
+        /* ======================================================================
+           RepairTrack — 21st-Century Editorial SaaS Landing Page
+           Monochrome Slate Neutrals · Single Cobalt Accent · Zero Gradients · 8pt Rhythm
+           ====================================================================== */
+        :root {
+            --lp-bg: #ffffff;
+            --lp-surface: #f8fafc;
+            --lp-surface-alt: #f1f5f9;
+            --lp-ink: #0f172a;
+            --lp-ink-2: #475569;
+            --lp-ink-3: #64748b;
+            --lp-border: #e2e8f0;
+            --lp-border-strong: #cbd5e1;
+            --lp-accent: #2563eb;
+            --lp-accent-hover: #1d4ed8;
+            --lp-accent-soft: #eff6ff;
+            --lp-dark: #090d16;
+            --lp-dark-card: #111827;
+            --lp-dark-border: #1f2937;
+        }
 
-/* Section Typography & Spacing */
-.rt-lp-sec {
-    padding: 36px 0;
-    border-top: 1px solid var(--rt-border);
-}
-.rt-lp-sec-eyebrow {
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--rt-primary);
-    margin-bottom: 6px;
-}
-.rt-lp-sec-title {
-    font-size: clamp(1.35rem, 2.3vw, 1.85rem);
-    font-weight: 800;
-    letter-spacing: -0.025em;
-    color: var(--rt-ink);
-    margin-bottom: 8px;
-}
-.rt-lp-sec-sub {
-    font-size: 0.94rem;
-    color: var(--rt-ink-secondary);
-    max-width: 680px;
-}
+        *, *::before, *::after { box-sizing: border-box; }
+        html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+        body {
+            margin: 0;
+            background: var(--lp-bg);
+            color: var(--lp-ink);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
 
-/* Interactive Hardware Teardown */
-.rt-teardown-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 24px;
-    align-items: start;
-}
-@media (max-width: 991.98px) {
-    .rt-teardown-grid {
-        grid-template-columns: 1fr;
-    }
-}
-.rt-teardown-visual {
-    background: var(--rt-surface);
-    border: 1px solid var(--rt-border);
-    border-radius: 14px;
-    padding: 16px;
-}
-.rt-teardown-photo {
-    margin: 0 0 14px;
-    border-radius: 10px;
-    overflow: hidden;
-    border: 1px solid var(--rt-border);
-}
-.rt-teardown-photo img {
-    width: 100%;
-    height: 190px;
-    object-fit: cover;
-    display: block;
-}
-.rt-teardown-photo figcaption {
-    font-size: 0.72rem;
-    color: var(--rt-ink-muted);
-    padding: 6px 10px;
-    background: var(--rt-surface-subtle);
-}
-.rt-exploded-rig {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-.rt-layer-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 10px 12px;
-    border-radius: 8px;
-    border: 1px solid var(--rt-border);
-    background: var(--rt-surface-subtle);
-    font-size: 0.8rem;
-    cursor: pointer;
-    transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
-}
-.rt-layer-item:hover,
-.rt-layer-item.is-active {
-    border-color: var(--rt-primary);
-    background: var(--rt-primary-soft);
-    transform: translateX(4px);
-}
-.rt-layer-tag {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: var(--rt-primary);
-}
-.rt-teardown-card {
-    background: var(--rt-surface);
-    border: 1px solid var(--rt-border);
-    border-radius: 12px;
-    padding: 16px 18px;
-    cursor: pointer;
-    transition: border-color 160ms ease, background-color 160ms ease;
-}
-.rt-teardown-card.is-active {
-    border-color: var(--rt-primary);
-    background: var(--rt-primary-soft);
-}
+        h1, h2, h3, .lp-display {
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+            letter-spacing: -0.03em;
+        }
+        .lp-mono {
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
+        }
 
-/* Dark Shared Record & Interactive 3-Step Intake Preview */
-.rt-lp-dark-panel {
-    background: #0f172a;
-    color: #f8fafc;
-    border: 1px solid #1e293b;
-    border-radius: 14px;
-    padding: 22px;
-}
-.rt-preview-tabs {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    margin-bottom: 14px;
-}
-.rt-preview-btn {
-    border: 1px solid #334155;
-    background: #1e293b;
-    color: #cbd5e1;
-    border-radius: 8px;
-    padding: 8px 10px;
-    font-size: 0.78rem;
-    font-weight: 600;
-    text-align: left;
-    cursor: pointer;
-    transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
-}
-.rt-preview-btn.is-active {
-    border-color: #3b82f6;
-    background: #1d4ed8;
-    color: #ffffff;
-}
-.rt-preview-stage {
-    background: var(--rt-surface);
-    color: var(--rt-ink);
-    border: 1px solid var(--rt-border);
-    border-radius: 10px;
-    padding: 16px;
-}
+        .lp-wrap {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
 
-.rt-step-num {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.76rem;
-    font-weight: 700;
-    color: var(--rt-primary);
-}
+        /* ---- Top Editorial Navbar (Calm, Pure Landing Nav — NOT Staff Board) ---- */
+        .lp-nav {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            height: 72px;
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--lp-border);
+            display: flex;
+            align-items: center;
+        }
+        .lp-nav-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+        }
+        .lp-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            color: var(--lp-ink);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-weight: 800;
+            font-size: 1.05rem;
+            letter-spacing: -0.02em;
+        }
+        .lp-brand-mark {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: var(--lp-ink);
+            color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.95rem;
+        }
+        .lp-nav-links {
+            display: flex;
+            align-items: center;
+            gap: 28px;
+        }
+        .lp-nav-links a {
+            text-decoration: none;
+            color: var(--lp-ink-2);
+            font-size: 0.875rem;
+            font-weight: 500;
+            transition: color 150ms ease;
+        }
+        .lp-nav-links a:hover {
+            color: var(--lp-ink);
+        }
+        .lp-nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .lp-btn-ghost {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border-radius: 9px;
+            border: 1px solid var(--lp-border);
+            background: #ffffff;
+            color: var(--lp-ink);
+            font-size: 0.84rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: border-color 150ms ease, background-color 150ms ease;
+        }
+        .lp-btn-ghost:hover {
+            border-color: var(--lp-border-strong);
+            background: var(--lp-surface);
+            color: var(--lp-ink);
+        }
+        .lp-btn-primary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 9px 18px;
+            border-radius: 9px;
+            border: 1px solid var(--lp-accent);
+            background: var(--lp-accent);
+            color: #ffffff;
+            font-size: 0.86rem;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background-color 150ms ease, transform 150ms ease;
+        }
+        .lp-btn-primary:hover {
+            background: var(--lp-accent-hover);
+            color: #ffffff;
+        }
+        @media (max-width: 767.98px) {
+            .lp-nav-links { display: none; }
+            .lp-wrap { padding: 0 18px; }
+        }
 
-.rt-faq details {
-    background: var(--rt-surface);
-    border: 1px solid var(--rt-border);
-    border-radius: 10px;
-    padding: 12px 16px;
-    margin-bottom: 8px;
-}
-.rt-faq summary {
-    font-weight: 600;
-    cursor: pointer;
-    color: var(--rt-ink);
-    list-style: none;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-.rt-faq summary::after {
-    content: "+";
-    font-weight: 700;
-    color: var(--rt-primary);
-}
-.rt-faq details[open] summary::after {
-    content: "−";
-}
-.rt-faq p {
-    margin: 8px 0 0;
-    font-size: 0.885rem;
-    color: var(--rt-ink-secondary);
-}
-.rt-closing-cta {
-    background: #0f172a;
-    color: #f8fafc;
-    border: 1px solid #1e293b;
-    border-radius: 14px;
-    padding: 28px 32px;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 16px;
-    margin-top: 12px;
-}
-@media (prefers-reduced-motion: reduce) {
-    .rt-layer-item, .rt-teardown-card, .rt-preview-btn {
-        transition: none !important;
-    }
-}
-</style>
+        /* ---- Asymmetric Editorial Hero (Generous Breathing Room) ---- */
+        .lp-hero {
+            padding: clamp(48px, 7vw, 88px) 0 clamp(56px, 7vw, 92px);
+            border-bottom: 1px solid var(--lp-border);
+        }
+        .lp-hero-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+            gap: clamp(32px, 5vw, 72px);
+            align-items: center;
+        }
+        @media (max-width: 991.98px) {
+            .lp-hero-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .lp-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            border: 1px solid var(--lp-border);
+            background: var(--lp-surface);
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: var(--lp-ink-2);
+            margin-bottom: 20px;
+        }
+        .lp-pill-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--lp-accent);
+        }
+        .lp-hero h1 {
+            font-size: clamp(2.4rem, 4.6vw, 3.85rem);
+            font-weight: 800;
+            line-height: 1.06;
+            letter-spacing: -0.038em;
+            color: var(--lp-ink);
+            margin: 0 0 20px;
+        }
+        .lp-hero h1 span {
+            color: var(--lp-accent);
+        }
+        .lp-hero-sub {
+            font-size: 1.08rem;
+            line-height: 1.65;
+            color: var(--lp-ink-2);
+            max-width: 520px;
+            margin: 0 0 28px;
+        }
+        .lp-hero-cta-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 32px;
+        }
+        .lp-trust-strip {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px 24px;
+            padding-top: 24px;
+            border-top: 1px solid var(--lp-border);
+            font-size: 0.82rem;
+            font-weight: 500;
+            color: var(--lp-ink-3);
+        }
+        .lp-trust-strip span {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+        .lp-trust-strip i {
+            color: var(--lp-ink);
+        }
 
-<div class="rt-lp" id="top">
+        /* Hero Right: Crisp Architectural Tracker Card */
+        .lp-tracker-card {
+            background: var(--lp-bg);
+            border: 1px solid var(--lp-border);
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 20px 50px -20px rgba(15, 23, 42, 0.12);
+        }
+        .lp-tracker-media {
+            position: relative;
+            height: 164px;
+            background: var(--lp-dark);
+            overflow: hidden;
+        }
+        .lp-tracker-media img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            opacity: 0.88;
+        }
+        .lp-tracker-badge {
+            position: absolute;
+            bottom: 12px;
+            left: 14px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(9, 13, 22, 0.84);
+            color: #f8fafc;
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+        }
+        .lp-tracker-body {
+            padding: 24px;
+        }
+        .lp-input {
+            width: 100%;
+            height: 46px;
+            padding: 0 14px;
+            border-radius: 10px;
+            border: 1px solid var(--lp-border-strong);
+            background: var(--lp-surface);
+            color: var(--lp-ink);
+            font-size: 0.98rem;
+            transition: border-color 150ms ease, background-color 150ms ease;
+        }
+        .lp-input:focus {
+            outline: none;
+            border-color: var(--lp-accent);
+            background: #ffffff;
+        }
+        .lp-demo-chip {
+            border: 1px solid var(--lp-border);
+            background: var(--lp-surface);
+            color: var(--lp-ink-2);
+            border-radius: 999px;
+            padding: 4px 10px;
+            font-size: 0.74rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: border-color 140ms ease, color 140ms ease;
+        }
+        .lp-demo-chip:hover {
+            border-color: var(--lp-accent);
+            color: var(--lp-accent);
+        }
 
-    <!-- 1. HERO: Editorial Value Proposition + Workshop Visual & Live Tracker -->
-    <section class="rt-lp-hero" aria-labelledby="hero-title">
-        <div class="rt-lp-hero-grid">
-            <div>
-                <div class="rt-lp-eyebrow">
-                    <span class="rt-lp-dot"></span> Repair updates, without the guesswork
-                </div>
-                <h1 id="hero-title">
-                    Your repair, clearly recorded.<br>
-                    <em>From check-in to collection.</em>
-                </h1>
-                <p class="rt-lp-hero-lede">
-                    One place for the details that matter: device intake, estimate decisions, service messages, and recorded handoffs. Follow the updates your repair team has shared, without relying on scattered messages or guesswork.
-                </p>
-                <div class="rt-lp-hero-actions">
-                    <a class="btn btn-primary fw-semibold px-4" href="#tracker-card">
-                        Track your repair <i class="bi bi-arrow-right ms-1"></i>
-                    </a>
-                    <a class="btn btn-outline-light fw-semibold px-3" href="#services">See how checks work</a>
-                    <a class="btn btn-outline-light fw-semibold px-3" href="<?= Helpers::e(Helpers::url('/guide')) ?>">
-                        <i class="bi bi-book me-1"></i>Customer Guide
-                    </a>
-                </div>
-                <div class="rt-lp-hero-trust">
-                    <span><i class="bi bi-shield-lock me-1"></i>Private code + PIN</span>
-                    <span><i class="bi bi-file-earmark-check me-1"></i>Itemized estimate decisions</span>
-                    <span><i class="bi bi-diagram-3 me-1"></i>Branch custody history</span>
-                </div>
-                <div class="rt-lp-hero-meta">
-                    <span class="rt-lp-dot is-live"></span> A shared record for customers and repair teams
+        /* ---- Bento Workflow Section ---- */
+        .lp-section {
+            padding: clamp(64px, 8vw, 104px) 0;
+        }
+        .lp-section-alt {
+            background: var(--lp-surface);
+            border-top: 1px solid var(--lp-border);
+            border-bottom: 1px solid var(--lp-border);
+        }
+        .lp-eyebrow {
+            font-size: 0.74rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--lp-accent);
+            margin-bottom: 10px;
+        }
+        .lp-h2 {
+            font-size: clamp(1.75rem, 3vw, 2.5rem);
+            font-weight: 800;
+            line-height: 1.14;
+            color: var(--lp-ink);
+            margin: 0 0 14px;
+        }
+        .lp-lede {
+            font-size: 1rem;
+            line-height: 1.65;
+            color: var(--lp-ink-2);
+            max-width: 580px;
+        }
+
+        .lp-bento {
+            display: grid;
+            grid-template-columns: repeat(12, minmax(0, 1fr));
+            gap: 20px;
+            margin-top: 40px;
+        }
+        .lp-bento-card {
+            background: var(--lp-bg);
+            border: 1px solid var(--lp-border);
+            border-radius: 18px;
+            padding: 28px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .lp-bento-7 { grid-column: span 7; }
+        .lp-bento-5 { grid-column: span 5; }
+        .lp-bento-12 { grid-column: span 12; }
+        @media (max-width: 991.98px) {
+            .lp-bento-7, .lp-bento-5 { grid-column: span 12; }
+        }
+        .lp-bento-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: var(--lp-accent-soft);
+            color: var(--lp-accent);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.15rem;
+            margin-bottom: 18px;
+        }
+        .lp-bento-photo {
+            width: 100%;
+            height: 220px;
+            object-fit: cover;
+            border-radius: 12px;
+            border: 1px solid var(--lp-border);
+        }
+
+        /* ---- Dark Architectural Standards Band ---- */
+        .lp-dark-band {
+            background: var(--lp-dark);
+            color: #f8fafc;
+            padding: clamp(64px, 8vw, 96px) 0;
+        }
+        .lp-dark-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
+            margin-top: 40px;
+        }
+        @media (max-width: 991.98px) {
+            .lp-dark-grid { grid-template-columns: 1fr; }
+        }
+        .lp-dark-tile {
+            background: var(--lp-dark-card);
+            border: 1px solid var(--lp-dark-border);
+            border-radius: 16px;
+            padding: 28px;
+        }
+        .lp-dark-tile h3 {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin: 14px 0 8px;
+        }
+        .lp-dark-tile p {
+            font-size: 0.88rem;
+            line-height: 1.6;
+            color: #94a3b8;
+            margin: 0;
+        }
+
+        /* ---- Clean Editorial FAQs ---- */
+        .lp-faq-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px 36px;
+            margin-top: 36px;
+        }
+        @media (max-width: 767.98px) {
+            .lp-faq-grid { grid-template-columns: 1fr; }
+        }
+        .lp-faq details {
+            border-bottom: 1px solid var(--lp-border);
+            padding: 18px 0;
+        }
+        .lp-faq summary {
+            list-style: none;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.96rem;
+            color: var(--lp-ink);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+        .lp-faq summary::after {
+            content: "+";
+            font-size: 1.2rem;
+            font-weight: 500;
+            color: var(--lp-ink-3);
+        }
+        .lp-faq details[open] summary::after {
+            content: "−";
+            color: var(--lp-accent);
+        }
+        .lp-faq p {
+            margin: 10px 0 0;
+            font-size: 0.89rem;
+            line-height: 1.65;
+            color: var(--lp-ink-2);
+        }
+
+        /* ---- Closing CTA & Minimal Footer ---- */
+        .lp-closing {
+            border: 1px solid var(--lp-border);
+            background: var(--lp-surface);
+            border-radius: 20px;
+            padding: clamp(28px, 4vw, 48px);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+        }
+        .lp-footer {
+            border-top: 1px solid var(--lp-border);
+            padding: 28px 0;
+            font-size: 0.82rem;
+            color: var(--lp-ink-3);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Pure Landing Top Bar (Separate from Staff Workspace UI) -->
+    <header class="lp-nav">
+        <div class="lp-wrap lp-nav-inner">
+            <a class="lp-brand" href="<?= Helpers::e(Helpers::url('/')) ?>">
+                <span class="lp-brand-mark"><i class="bi bi-wrench-adjustable"></i></span>
+                <span>RepairTrack</span>
+            </a>
+
+            <nav class="lp-nav-links" aria-label="Landing sections">
+                <a href="#workflow">Workflow</a>
+                <a href="#standards">Standards</a>
+                <a href="#faq">FAQs</a>
+                <a href="<?= Helpers::e(Helpers::url('/guide')) ?>">Guide</a>
+            </nav>
+
+            <div class="lp-nav-actions">
+                <a href="<?= Helpers::e(Helpers::url('/staff/login')) ?>" class="lp-btn-ghost">Staff Sign In</a>
+                <a href="#track-form" class="lp-btn-primary">Track Repair</a>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- 1. Asymmetric Hero + Focused Tracker Card -->
+        <section class="lp-hero" aria-labelledby="lp-hero-title">
+            <div class="lp-wrap">
+                <div class="lp-hero-grid">
+                    <div>
+                        <div class="lp-pill">
+                            <span class="lp-pill-dot"></span>
+                            Multi-Branch Repair Ledger
+                        </div>
+                        <h1 id="lp-hero-title">
+                            Every repair,<br>
+                            clearly recorded.<br>
+                            <span>Check-in to release.</span>
+                        </h1>
+                        <p class="lp-hero-sub">
+                            Follow live bench updates, review itemized quotes with optional upgrades, message your technician directly, and schedule pickup or delivery — with one private code and PIN.
+                        </p>
+
+                        <div class="lp-hero-cta-row">
+                            <a href="#track-form" class="lp-btn-primary" style="padding:12px 22px;font-size:0.92rem;">
+                                Track Your Repair <i class="bi bi-arrow-right"></i>
+                            </a>
+                            <a href="<?= Helpers::e(Helpers::url('/guide')) ?>" class="lp-btn-ghost" style="padding:12px 18px;font-size:0.92rem;">
+                                Read Customer Guide
+                            </a>
+                        </div>
+
+                        <div class="lp-trust-strip">
+                            <span><i class="bi bi-shield-lock"></i> 5-Char Code + 4-Digit PIN</span>
+                            <span><i class="bi bi-file-earmark-check"></i> Itemized Estimate Control</span>
+                            <span><i class="bi bi-box2-seam"></i> Model-Matched Parts</span>
+                        </div>
+                    </div>
+
+                    <!-- Focused Live Customer Portal Entry -->
+                    <div class="lp-tracker-card" id="track-form">
+                        <div class="lp-tracker-media">
+                            <img src="<?= Helpers::e(Helpers::url('/assets/img/hero-workshop.jpg')) ?>"
+                                 alt="RepairTrack technician bench">
+                            <span class="lp-tracker-badge"><i class="bi bi-shield-check me-1"></i>Private Ticket Access</span>
+                        </div>
+                        <div class="lp-tracker-body">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div>
+                                    <h2 class="h5 fw-bold mb-1">Open Your Repair Record</h2>
+                                    <p class="small text-muted mb-0">Enter the code and PIN from your intake slip.</p>
+                                </div>
+                                <i class="bi bi-qr-code-scan fs-4 text-primary" aria-hidden="true"></i>
+                            </div>
+
+                            <?php if (!empty($prefillCode)): ?>
+                                <div class="alert alert-primary py-2 px-3 small mb-3 d-flex align-items-center gap-2">
+                                    <i class="bi bi-qr-code"></i>
+                                    <div>Ticket <strong class="lp-mono"><?= Helpers::e($prefillCode) ?></strong> scanned. Enter your 4-digit PIN below.</div>
+                                </div>
+                            <?php endif; ?>
+
+                            <form method="POST" action="<?= Helpers::e(Helpers::url('/track')) ?>" id="trackForm">
+                                <?= Csrf::field() ?>
+                                <div class="row g-3 mb-3">
+                                    <div class="col-sm-6">
+                                        <label class="form-label small fw-semibold mb-1" for="ticket_code">Ticket Code</label>
+                                        <input type="text"
+                                               id="ticket_code"
+                                               name="ticket_code"
+                                               class="lp-input lp-mono text-uppercase"
+                                               maxlength="5"
+                                               required
+                                               value="<?= Helpers::e($prefillCode ?? '') ?>"
+                                               placeholder="A3F9C"
+                                               style="letter-spacing:0.12em;">
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <label class="form-label small fw-semibold mb-1" for="portal_pin">4-Digit PIN</label>
+                                        <input type="password"
+                                               id="portal_pin"
+                                               name="portal_pin"
+                                               class="lp-input lp-mono"
+                                               maxlength="4"
+                                               pattern="[0-9]{4}"
+                                               inputmode="numeric"
+                                               required
+                                               <?= !empty($prefillCode) ? 'autofocus' : '' ?>
+                                               placeholder="••••"
+                                               style="letter-spacing:0.22em;">
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="lp-btn-primary w-100" style="height:46px;font-size:0.94rem;">
+                                    View Repair Status <i class="bi bi-arrow-right"></i>
+                                </button>
+                            </form>
+
+                            <?php if (Helpers::isDemoMode()): ?>
+                                <div class="border-top mt-3 pt-3">
+                                    <div class="small text-muted mb-2" style="font-size:0.74rem;">Offline demo tickets:</div>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <button type="button" class="lp-demo-chip" onclick="fillDemo('D9A1F','4504')">
+                                            <span class="lp-mono fw-semibold text-primary">D9A1F</span> Quote
+                                        </button>
+                                        <button type="button" class="lp-demo-chip" onclick="fillDemo('E2B6C','4505')">
+                                            <span class="lp-mono fw-semibold text-primary">E2B6C</span> Repair
+                                        </button>
+                                        <button type="button" class="lp-demo-chip" onclick="fillDemo('5E4C1','4511')">
+                                            <span class="lp-mono fw-semibold text-primary">5E4C1</span> Pickup
+                                        </button>
+                                    </div>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
                 </div>
             </div>
+        </section>
 
-            <!-- Right Showcase + Embedded Live Ticket Tracker -->
-            <aside class="rt-lp-showcase" id="tracker-card" aria-label="Track your repair and workflow preview">
-                <figure class="rt-lp-showcase-photo">
-                    <img src="<?= Helpers::e(Helpers::url('/assets/img/hero-workshop.jpg')) ?>"
-                         alt="Technician carefully working on a laptop at a repair bench"
-                         loading="eager">
-                    <figcaption><i class="bi bi-tools me-1 text-info"></i>Careful work. Clear records.</figcaption>
-                </figure>
+        <!-- 2. Bento Workflow Architecture (4 Modular Cards) -->
+        <section class="lp-section lp-section-alt" id="workflow" aria-labelledby="lp-wf-title">
+            <div class="lp-wrap">
+                <div class="lp-eyebrow">End-to-End Flow</div>
+                <h2 class="lp-h2" id="lp-wf-title">Built for calm clarity at every counter.</h2>
+                <p class="lp-lede mb-0">
+                    Four coordinated stages connect counter intake, diagnostics, customer sign-off, and verified collection into one transparent timeline.
+                </p>
 
-                <div class="rt-lp-tracker-box">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="lp-bento">
+                    <article class="lp-bento-card lp-bento-7">
                         <div>
-                            <h2 class="h6 fw-bold mb-0">Track Your Repair</h2>
-                            <div class="small text-muted">Enter credentials from your intake slip</div>
+                            <span class="lp-bento-icon"><i class="bi bi-qr-code"></i></span>
+                            <div class="lp-mono small text-muted mb-1">01 · CHECK-IN</div>
+                            <h3 class="h5 fw-bold mb-2">Instant QR Pass &amp; Contact Verification</h3>
+                            <p class="small text-muted mb-0">
+                                Every device intake generates a unique 5-character HEX code, a phone-verified 4-digit PIN, and a printable slip. Status and quote updates arrive via verified email and SMS.
+                            </p>
                         </div>
-                        <i class="bi bi-qr-code-scan fs-5 text-primary" aria-hidden="true"></i>
-                    </div>
+                    </article>
 
-                    <?php if (!empty($prefillCode)): ?>
-                        <div class="alert alert-primary py-2 px-3 small mb-2 d-flex align-items-center gap-2">
-                            <i class="bi bi-qr-code"></i>
-                            <div>Ticket <strong class="font-monospace"><?= Helpers::e($prefillCode) ?></strong> loaded from QR. Enter your 4-digit PIN.</div>
+                    <article class="lp-bento-card lp-bento-5">
+                        <div>
+                            <span class="lp-bento-icon"><i class="bi bi-cpu"></i></span>
+                            <div class="lp-mono small text-muted mb-1">02 · DIAGNOSIS</div>
+                            <h3 class="h5 fw-bold mb-2">Model-Matched Diagnostics</h3>
+                            <p class="small text-muted mb-0">
+                                Technicians inspect the fault and select strictly compatible parts from branch inventory before submitting an estimate for admin review.
+                            </p>
                         </div>
-                    <?php endif; ?>
+                    </article>
 
-                    <form method="POST" action="<?= Helpers::e(Helpers::url('/track')) ?>" id="trackForm">
-                        <?= Csrf::field() ?>
-                        <div class="row g-2 mb-2">
-                            <div class="col-6">
-                                <label class="form-label small fw-semibold mb-1" for="ticket_code">Ticket Code</label>
-                                <input type="text"
-                                       id="ticket_code"
-                                       name="ticket_code"
-                                       class="form-control text-uppercase font-monospace"
-                                       maxlength="5"
-                                       required
-                                       value="<?= Helpers::e($prefillCode ?? '') ?>"
-                                       placeholder="A3F9C"
-                                       style="letter-spacing:0.12em;">
+                    <article class="lp-bento-card lp-bento-5">
+                        <div>
+                            <span class="lp-bento-icon"><i class="bi bi-sliders"></i></span>
+                            <div class="lp-mono small text-muted mb-1">03 · ESTIMATE CONTROL</div>
+                            <h3 class="h5 fw-bold mb-2">Approve Only What You Want</h3>
+                            <p class="small text-muted mb-0">
+                                Required fixes and optional upgrades (like SSD or battery bumps) appear separately. Toggle optional items live and approve or decline right from your portal.
+                            </p>
+                        </div>
+                    </article>
+
+                    <article class="lp-bento-card lp-bento-7">
+                        <div class="row g-4 align-items-center">
+                            <div class="col-md-6">
+                                <span class="lp-bento-icon"><i class="bi bi-check2-circle"></i></span>
+                                <div class="lp-mono small text-muted mb-1">04 · REPAIR &amp; RELEASE</div>
+                                <h3 class="h5 fw-bold mb-2">Timestamped Bench &amp; A4 E-Receipt</h3>
+                                <p class="small text-muted mb-0">
+                                    Follow exact repair start times, chat directly with your technician, verify final parts used against your quote, and choose branch pickup or courier delivery.
+                                </p>
                             </div>
-                            <div class="col-6">
-                                <label class="form-label small fw-semibold mb-1" for="portal_pin">Portal PIN</label>
-                                <input type="password"
-                                       id="portal_pin"
-                                       name="portal_pin"
-                                       class="form-control font-monospace"
-                                       maxlength="4"
-                                       pattern="[0-9]{4}"
-                                       inputmode="numeric"
-                                       required
-                                       <?= !empty($prefillCode) ? 'autofocus' : '' ?>
-                                       placeholder="••••"
-                                       style="letter-spacing:0.2em;">
-                            </div>
-                        </div>
-                        <button type="submit" class="btn btn-primary w-100 fw-semibold">
-                            <i class="bi bi-arrow-right-circle me-1"></i>View Repair Status
-                        </button>
-                    </form>
-
-                    <?php if (Helpers::isDemoMode()): ?>
-                        <div class="border-top mt-2 pt-2">
-                            <div class="small text-muted fw-medium mb-1" style="font-size:0.74rem;">Quick demo tickets (offline only):</div>
-                            <div class="rt-demo-chips">
-                                <button type="button" class="btn btn-sm rt-demo-chip" onclick="fillDemo('D9A1F','4504')">
-                                    <span class="font-monospace fw-semibold text-primary">D9A1F</span> · Quote
-                                </button>
-                                <button type="button" class="btn btn-sm rt-demo-chip" onclick="fillDemo('E2B6C','4505')">
-                                    <span class="font-monospace fw-semibold text-primary">E2B6C</span> · Repair
-                                </button>
-                                <button type="button" class="btn btn-sm rt-demo-chip" onclick="fillDemo('5E4C1','4511')">
-                                    <span class="font-monospace fw-semibold text-primary">5E4C1</span> · Pickup
-                                </button>
+                            <div class="col-md-6">
+                                <img src="<?= Helpers::e(Helpers::url('/assets/img/services-repair.jpg')) ?>"
+                                     alt="Precision hardware repair bench"
+                                     loading="lazy"
+                                     class="lp-bento-photo">
                             </div>
                         </div>
-                    <?php endif; ?>
-                </div>
-
-                <div class="rt-lp-mini-timeline" aria-hidden="true">
-                    <div class="rt-lp-mini-step">
-                        <div class="fw-semibold text-success"><i class="bi bi-check2 me-1"></i>Checked in</div>
-                        <div style="color:#94a3b8;">Device &amp; condition logged</div>
-                    </div>
-                    <div class="rt-lp-mini-step is-current">
-                        <div class="fw-semibold text-info"><i class="bi bi-clipboard-check me-1"></i>Estimate review</div>
-                        <div style="color:#94a3b8;">Itemized quote approval</div>
-                    </div>
-                    <div class="rt-lp-mini-step">
-                        <div class="fw-semibold text-white"><i class="bi bi-wrench me-1"></i>Repair &amp; QA</div>
-                        <div style="color:#94a3b8;">Timestamped progress</div>
-                    </div>
-                </div>
-            </aside>
-        </div>
-    </section>
-
-    <!-- 2. INTERACTIVE HARDWARE TEARDOWN (#services) -->
-    <section class="rt-lp-sec" id="services" aria-labelledby="services-title">
-        <div class="mb-4">
-            <div class="rt-lp-sec-eyebrow">Interactive hardware teardown</div>
-            <h2 class="rt-lp-sec-title" id="services-title">Good repairs start with careful checks.</h2>
-            <p class="rt-lp-sec-sub">Click any hardware layer or inspection step below to see how our technicians document assemblies from counter intake through QA.</p>
-        </div>
-
-        <div class="rt-teardown-grid mb-4">
-            <div class="rt-teardown-visual">
-                <figure class="rt-teardown-photo">
-                    <img src="<?= Helpers::e(Helpers::url('/assets/img/services-repair.jpg')) ?>"
-                         alt="Computer repair service work in progress"
-                         loading="lazy">
-                    <figcaption>Precision multi-branch bench inspection &amp; parts verification</figcaption>
-                </figure>
-                <div class="rt-exploded-rig" id="rtExplodedRig">
-                    <div class="rt-layer-item is-active" data-layer-idx="0">
-                        <span class="rt-layer-tag">01 · Display &amp; Hinge</span>
-                        <span class="small text-muted">LCD / OLED / eDP</span>
-                    </div>
-                    <div class="rt-layer-item" data-layer-idx="1">
-                        <span class="rt-layer-tag">02 · Top Case &amp; Input</span>
-                        <span class="small text-muted">Keyboard &amp; Trackpad</span>
-                    </div>
-                    <div class="rt-layer-item" data-layer-idx="2">
-                        <span class="rt-layer-tag">03 · Logic Board &amp; CPU</span>
-                        <span class="small text-muted">Power Rails &amp; Charging IC</span>
-                    </div>
-                    <div class="rt-layer-item" data-layer-idx="3">
-                        <span class="rt-layer-tag">04 · NVMe, RAM &amp; Cooling</span>
-                        <span class="small text-muted">Model-Matched Supplies</span>
-                    </div>
-                    <div class="rt-layer-item" data-layer-idx="3">
-                        <span class="rt-layer-tag">05 · Base Chassis &amp; Battery</span>
-                        <span class="small text-muted">Serial &amp; Custody Tag</span>
-                    </div>
+                    </article>
                 </div>
             </div>
+        </section>
 
-            <div class="d-flex flex-column gap-2" id="rtTeardownSteps">
-                <article class="rt-teardown-card is-active" data-teardown-step="0">
-                    <div class="rt-step-num mb-1">01 · DISPLAY &amp; HINGE CHECK</div>
-                    <h3 class="h6 fw-bold mb-1">Screen, backlight &amp; chassis condition</h3>
-                    <p class="small text-muted mb-0">Backlight, panel fractures, cable flex, and hinge tension are documented at intake before any disassembly.</p>
-                </article>
-                <article class="rt-teardown-card" data-teardown-step="1">
-                    <div class="rt-step-num mb-1">02 · KEYBOARD &amp; LIQUID TRACE</div>
-                    <h3 class="h6 fw-bold mb-1">Top case switches &amp; visible indicators</h3>
-                    <p class="small text-muted mb-0">Switches, trackpad response, ports, and corrosion indicators are inspected and logged with evidence.</p>
-                </article>
-                <article class="rt-teardown-card" data-teardown-step="2">
-                    <div class="rt-step-num mb-1">03 · BOARD-LEVEL DIAGNOSTICS</div>
-                    <h3 class="h6 fw-bold mb-1">Fault isolation before work begins</h3>
-                    <p class="small text-muted mb-0">Power rails, charging ICs, and thermals are tested. Itemized quotes require admin validation and your approval before repair starts.</p>
-                </article>
-                <article class="rt-teardown-card" data-teardown-step="3">
-                    <div class="rt-step-num mb-1">04 · PARTS, UPGRADES &amp; QA</div>
-                    <h3 class="h6 fw-bold mb-1">Model-matched branch stock &amp; verification</h3>
-                    <p class="small text-muted mb-2">Compatible memory, batteries, and displays are reserved per branch and verified against the final receipt before release.</p>
-                    <a class="small fw-semibold text-decoration-none" href="#tracker-card">Open tracking <i class="bi bi-arrow-right ms-1"></i></a>
-                </article>
-            </div>
-        </div>
-
-        <div class="row g-3">
-            <div class="col-md-3 col-sm-6">
-                <div class="card h-100"><div class="card-body">
-                    <h3 class="h6 fw-bold">Laptops &amp; desktops</h3>
-                    <p class="small text-muted mb-0">Power issues, slow storage, startup failures, display damage, and thermal servicing.</p>
-                </div></div>
-            </div>
-            <div class="col-md-3 col-sm-6">
-                <div class="card h-100"><div class="card-body">
-                    <h3 class="h6 fw-bold">Phones, tablets &amp; consoles</h3>
-                    <p class="small text-muted mb-0">iOS, Android, and console diagnostics with model-verified replacement screens and ports.</p>
-                </div></div>
-            </div>
-            <div class="col-md-3 col-sm-6">
-                <div class="card h-100"><div class="card-body">
-                    <h3 class="h6 fw-bold">Parts &amp; optional upgrades</h3>
-                    <p class="small text-muted mb-0">Toggle optional RAM/SSD upgrades individually on your quote without slowing down base repair.</p>
-                </div></div>
-            </div>
-            <div class="col-md-3 col-sm-6">
-                <div class="card h-100"><div class="card-body">
-                    <h3 class="h6 fw-bold">Live repair updates</h3>
-                    <p class="small text-muted mb-0">Use your 5-char code and 4-digit PIN to inspect notes, chat live, and choose pickup or delivery.</p>
-                </div></div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 3. A SIMPLE SERVICE PATH (#how-it-works) -->
-    <section class="rt-lp-sec" id="how-it-works" aria-labelledby="process-title">
-        <div class="mb-4">
-            <div class="rt-lp-sec-eyebrow">A simple service path</div>
-            <h2 class="rt-lp-sec-title" id="process-title">A clear process starts at the counter.</h2>
-            <p class="rt-lp-sec-sub">Our workflow keeps customer details, device identifiers, diagnosis, and branch custody together in one record.</p>
-        </div>
-        <div class="row g-3">
-            <div class="col-md-3 col-sm-6">
-                <div class="card h-100"><div class="card-body">
-                    <div class="rt-step-num mb-2">01</div>
-                    <i class="bi bi-clipboard-check fs-4 text-primary d-block mb-2"></i>
-                    <h3 class="h6 fw-bold">Check in &amp; QR slip</h3>
-                    <p class="small text-muted mb-0">Cashier records customer, device, accessories, and issue, then sends your Code, PIN, and printable QR slip.</p>
-                </div></div>
-            </div>
-            <div class="col-md-3 col-sm-6">
-                <div class="card h-100"><div class="card-body">
-                    <div class="rt-step-num mb-2">02</div>
-                    <i class="bi bi-file-earmark-ruled fs-4 text-primary d-block mb-2"></i>
-                    <h3 class="h6 fw-bold">Diagnose &amp; quote</h3>
-                    <p class="small text-muted mb-0">Technician diagnoses the device and submits an itemized quote. Admin validates pricing before customer review.</p>
-                </div></div>
-            </div>
-            <div class="col-md-3 col-sm-6">
-                <div class="card h-100"><div class="card-body">
-                    <div class="rt-step-num mb-2">03</div>
-                    <i class="bi bi-wrench-adjustable fs-4 text-primary d-block mb-2"></i>
-                    <h3 class="h6 fw-bold">Approve &amp; repair</h3>
-                    <p class="small text-muted mb-0">Customer toggles optional upgrades and approves. Repair start timestamp, progress notes, and live chat activate.</p>
-                </div></div>
-            </div>
-            <div class="col-md-3 col-sm-6">
-                <div class="card h-100"><div class="card-body">
-                    <div class="rt-step-num mb-2">04</div>
-                    <i class="bi bi-receipt fs-4 text-primary d-block mb-2"></i>
-                    <h3 class="h6 fw-bold">Validate &amp; release</h3>
-                    <p class="small text-muted mb-0">Cashier compares actual parts used vs. quote, records payment, and releases via branch pickup or courier delivery.</p>
-                </div></div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 4. ONE SHARED RECORD (#for-everyone) + INTERACTIVE 3-STEP INTAKE PREVIEW (#service-flow) -->
-    <section class="rt-lp-sec" id="for-everyone" aria-labelledby="audience-title">
-        <div class="mb-4">
-            <div class="rt-lp-sec-eyebrow">One shared record</div>
-            <h2 class="rt-lp-sec-title" id="audience-title">A shared record that keeps everyone aligned.</h2>
-        </div>
-        <div class="row g-3 mb-4">
-            <div class="col-md-6">
-                <div class="rt-lp-dark-panel h-100">
-                    <div class="small text-info fw-semibold mb-2"><i class="bi bi-person me-1"></i>For customers</div>
-                    <h3 class="h5 fw-bold text-white mb-3">Know what to expect.</h3>
-                    <ul class="list-unstyled small d-flex flex-column gap-2 mb-3" style="color:#cbd5e1;">
-                        <li><i class="bi bi-check2 text-info me-2"></i>Bring the device and any power accessories.</li>
-                        <li><i class="bi bi-check2 text-info me-2"></i>Review itemized quotes and optional upgrades at your own pace.</li>
-                        <li><i class="bi bi-check2 text-info me-2"></i>Keep your private 5-char code and 4-digit PIN for live chat &amp; pickup.</li>
-                    </ul>
-                    <a class="small fw-semibold text-info text-decoration-none" href="#prepare">View pre-visit checklist <i class="bi bi-arrow-right ms-1"></i></a>
-                </div>
-            </div>
-            <div class="col-md-6">
-                <div class="rt-lp-dark-panel h-100">
-                    <div class="small text-info fw-semibold mb-2"><i class="bi bi-tools me-1"></i>For the service team</div>
-                    <h3 class="h5 fw-bold text-white mb-3">Keep handoffs in one place.</h3>
-                    <ul class="list-unstyled small d-flex flex-column gap-2 mb-3" style="color:#cbd5e1;">
-                        <li><i class="bi bi-check2 text-info me-2"></i>Cashiers capture cascading Brand/Model intake &amp; verify OTP contacts.</li>
-                        <li><i class="bi bi-check2 text-info me-2"></i>Technicians pick strictly model-compatible parts and request bulk restocks.</li>
-                        <li><i class="bi bi-check2 text-info me-2"></i>Admins oversee KPI analytics, quote approvals, supply invoices, and audit logs.</li>
-                    </ul>
-                    <a class="small fw-semibold text-info text-decoration-none" href="<?= Helpers::e(Helpers::url('/staff/login')) ?>">Go to staff sign in <i class="bi bi-arrow-right ms-1"></i></a>
-                </div>
-            </div>
-        </div>
-
-        <!-- Interactive 3-Step Intake Preview -->
-        <div class="row g-4 align-items-center pt-2" id="service-flow">
-            <div class="col-lg-6">
-                <div class="rt-lp-sec-eyebrow">A better check-in</div>
-                <h2 class="h4 fw-bold mb-2">Start with the details that help the repair.</h2>
-                <p class="small text-muted mb-3">
-                    Cashiers look up returning customers automatically, verify email and phone via 6-digit OTP, pick exact device models and symptoms from the branch catalog, and issue a QR intake slip in seconds.
+        <!-- 3. Dark Architectural Standards Band -->
+        <section class="lp-dark-band" id="standards" aria-labelledby="lp-std-title">
+            <div class="lp-wrap">
+                <div class="lp-eyebrow" style="color:#60a5fa;">Operational Integrity</div>
+                <h2 class="lp-h2 text-white" id="lp-std-title">Zero guesswork for customers or branches.</h2>
+                <p class="lp-lede mb-0" style="color:#94a3b8;">
+                    Designed around accountable custody, private access controls, and real branch parts tracking.
                 </p>
-                <a class="btn btn-primary btn-sm fw-semibold" href="<?= Helpers::e(Helpers::url('/staff/login')) ?>">
-                    Staff Workspace Sign In <i class="bi bi-arrow-right ms-1"></i>
-                </a>
+
+                <div class="lp-dark-grid">
+                    <article class="lp-dark-tile">
+                        <i class="bi bi-lock fs-4" style="color:#60a5fa;"></i>
+                        <h3>Private, Accountless Access</h3>
+                        <p>No customer registration needed. QR slips pre-fill your Ticket Code while your 4-digit PIN locks out brute-force tries after 5 failures for 15 minutes.</p>
+                    </article>
+                    <article class="lp-dark-tile">
+                        <i class="bi bi-box-seam fs-4" style="color:#60a5fa;"></i>
+                        <h3>Reserved Branch Stock</h3>
+                        <p>Approving a quote automatically reserves compatible parts in your branch so inventory is never double-promised to another repair.</p>
+                    </article>
+                    <article class="lp-dark-tile">
+                        <i class="bi bi-clipboard-check fs-4" style="color:#60a5fa;"></i>
+                        <h3>Audited Price Comparison</h3>
+                        <p>Cashiers check actual parts used against both your approved quote and the standard branch catalog price before issuing your official A4 e-receipt.</p>
+                    </article>
+                </div>
             </div>
-            <div class="col-lg-6">
-                <div class="rt-lp-dark-panel" aria-label="Interactive intake flow preview">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <span class="small fw-semibold text-info"><i class="bi bi-window me-1"></i>Interactive Intake Preview</span>
-                        <span class="small" style="color:#94a3b8;">Click a step</span>
+        </section>
+
+        <!-- 4. Minimalist Two-Column FAQs -->
+        <section class="lp-section lp-faq" id="faq" aria-labelledby="lp-faq-title">
+            <div class="lp-wrap">
+                <div class="lp-eyebrow">Common Questions</div>
+                <h2 class="lp-h2" id="lp-faq-title">Clear answers before you visit.</h2>
+
+                <div class="lp-faq-grid">
+                    <div>
+                        <details>
+                            <summary>Do I need an account to track my repair?</summary>
+                            <p>No. Enter the 5-character Ticket Code on your intake slip and the last 4 digits of your contact number as your Portal PIN.</p>
+                        </details>
+                        <details>
+                            <summary>Does scanning the QR code unlock my ticket automatically?</summary>
+                            <p>No. For privacy, scanning only pre-fills your Ticket Code; you still enter your 4-digit PIN to inspect quotes, chat, or pick delivery.</p>
+                        </details>
+                        <details>
+                            <summary>What happens if I decline a repair quote?</summary>
+                            <p>Your ticket moves cleanly to <em>Denied - Ready for Return</em>, any disclosed diagnostic fee applies, and any reserved parts return to branch stock.</p>
+                        </details>
                     </div>
-                    <div class="rt-preview-tabs" role="tablist">
-                        <button type="button" class="rt-preview-btn is-active" data-preview-step="0">1 · Customer</button>
-                        <button type="button" class="rt-preview-btn" data-preview-step="1">2 · Device</button>
-                        <button type="button" class="rt-preview-btn" data-preview-step="2">3 · QR Slip</button>
-                    </div>
-                    <div class="rt-preview-stage" id="rtPreviewStage">
-                        <div class="fw-bold mb-1" id="rtPrevTitle">Customer &amp; verified contact</div>
-                        <p class="small text-muted mb-2" id="rtPrevCopy">Match a returning customer record or verify email and phone number via 6-digit OTP.</p>
-                        <div class="d-flex flex-wrap gap-2">
-                            <span class="badge bg-light text-dark border" id="rtPrevPill1">4-digit Phone PIN</span>
-                            <span class="badge bg-light text-dark border" id="rtPrevPill2">Returning Lookup</span>
-                        </div>
+                    <div>
+                        <details>
+                            <summary>Can I accept or skip optional upgrades?</summary>
+                            <p>Yes. Optional upgrades can be toggled individually on your portal, updating your approved total live before you confirm.</p>
+                        </details>
+                        <details>
+                            <summary>What payment and release methods are available?</summary>
+                            <p>Branches accept Cash, GCash, Maya, Bank Transfer, or Card, and support both Branch Pickup and tracked Courier Delivery.</p>
+                        </details>
+                        <details>
+                            <summary>Will I receive an official receipt?</summary>
+                            <p>Yes. Upon release, an electronic receipt is emailed automatically and the cashier can print a formal A4 receipt at the counter.</p>
+                        </details>
                     </div>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
 
-    <!-- 5. BEFORE YOUR VISIT CHECKLIST (#prepare) -->
-    <section class="rt-lp-sec" id="prepare" aria-labelledby="prepare-title">
-        <div class="mb-4">
-            <div class="rt-lp-sec-eyebrow">Before your visit</div>
-            <h2 class="rt-lp-sec-title" id="prepare-title">A little preparation makes check-in smoother.</h2>
-        </div>
-        <div class="row g-3">
-            <div class="col-md-3 col-sm-6">
-                <div class="card h-100"><div class="card-body">
-                    <div class="rt-step-num mb-2">01</div>
-                    <h3 class="h6 fw-bold">Bring the device</h3>
-                    <p class="small text-muted mb-0">Include chargers, adapters, or cases tied to the issue so all accessories are logged on your intake slip.</p>
-                </div></div>
-            </div>
-            <div class="col-md-3 col-sm-6">
-                <div class="card h-100"><div class="card-body">
-                    <div class="rt-step-num mb-2">02</div>
-                    <h3 class="h6 fw-bold">Explain symptoms</h3>
-                    <p class="small text-muted mb-0">Note when the problem began, error messages, drops, or liquid exposure—you don't need to guess the part.</p>
-                </div></div>
-            </div>
-            <div class="col-md-3 col-sm-6">
-                <div class="card h-100"><div class="card-body">
-                    <div class="rt-step-num mb-2">03</div>
-                    <h3 class="h6 fw-bold">Back up files</h3>
-                    <p class="small text-muted mb-0">If the device still powers on, back up important personal data before handing it over for hardware servicing.</p>
-                </div></div>
-            </div>
-            <div class="col-md-3 col-sm-6">
-                <div class="card h-100"><div class="card-body">
-                    <div class="rt-step-num mb-2">04</div>
-                    <h3 class="h6 fw-bold">Keep your Code &amp; PIN</h3>
-                    <p class="small text-muted mb-0">Use an active phone and email so you receive your QR slip, quote approvals, and final A4 e-receipt.</p>
-                </div></div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 6. FOLLOW THE WORK (#repair-record) & ACCESS WITH CARE (#privacy) -->
-    <section class="rt-lp-sec" id="repair-record" aria-labelledby="record-title">
-        <div class="row g-4 align-items-center mb-4">
-            <div class="col-lg-6">
-                <div class="rt-lp-sec-eyebrow">A record you can refer back to</div>
-                <h2 class="rt-lp-sec-title" id="record-title">Follow the work, not just a status.</h2>
-                <p class="small text-muted mb-3">A repair involves several people, estimates, and handoffs. RepairTrack keeps every recorded update tied to one ticket.</p>
-                <div class="d-flex flex-column gap-2 small">
-                    <div class="p-2 px-3 rounded-3 border bg-white"><i class="bi bi-check-circle-fill text-primary me-2"></i><strong>Timestamped timeline:</strong> Exact repair start datetime &amp; stage logs.</div>
-                    <div class="p-2 px-3 rounded-3 border bg-white"><i class="bi bi-check-circle-fill text-primary me-2"></i><strong>Estimate control:</strong> Accept or decline optional upgrades individually.</div>
-                    <div class="p-2 px-3 rounded-3 border bg-white"><i class="bi bi-check-circle-fill text-primary me-2"></i><strong>Live 5-second chat:</strong> Direct messages with your assigned bench technician.</div>
-                </div>
-            </div>
-            <div class="col-lg-6">
-                <div class="rt-lp-dark-panel">
-                    <div class="d-flex justify-content-between align-items-center pb-3 mb-3 border-bottom" style="border-color:#263854 !important;">
-                        <span class="small fw-bold text-uppercase" style="letter-spacing:0.08em;"><i class="bi bi-layers me-2 text-info"></i>Repair Record</span>
-                        <span class="badge rounded-pill" style="background:rgba(22,163,74,0.2);color:#86efac;"><i class="bi bi-lock me-1"></i>Private Access</span>
+        <!-- 5. Clean Closing CTA -->
+        <section class="pb-5">
+            <div class="lp-wrap">
+                <div class="lp-closing">
+                    <div>
+                        <div class="lp-eyebrow mb-1">Already Checked In?</div>
+                        <h2 class="h4 fw-bold mb-1">Check your live status, quote, or technician messages.</h2>
+                        <p class="small text-muted mb-0">Keep your Ticket Code and 4-digit PIN handy.</p>
                     </div>
-                    <div class="d-flex flex-column gap-3 small">
-                        <div class="d-flex align-items-center gap-3">
-                            <span class="rounded-3 d-inline-flex align-items-center justify-content-center" style="width:38px;height:38px;background:#1e293b;color:#93c5fd;"><i class="bi bi-clock-history"></i></span>
-                            <div><div class="fw-semibold text-white">Progress history</div><div style="color:#94a3b8;">Saved bench updates &amp; technician notes</div></div>
-                        </div>
-                        <div class="d-flex align-items-center gap-3">
-                            <span class="rounded-3 d-inline-flex align-items-center justify-content-center" style="width:38px;height:38px;background:#1e293b;color:#93c5fd;"><i class="bi bi-file-earmark-check"></i></span>
-                            <div><div class="fw-semibold text-white">Estimate &amp; receipt check</div><div style="color:#94a3b8;">Catalog-verified part pricing &amp; variance check</div></div>
-                        </div>
-                        <div class="d-flex align-items-center gap-3">
-                            <span class="rounded-3 d-inline-flex align-items-center justify-content-center" style="width:38px;height:38px;background:#1e293b;color:#93c5fd;"><i class="bi bi-chat-dots"></i></span>
-                            <div><div class="fw-semibold text-white">Service conversation</div><div style="color:#94a3b8;">Customer &amp; technician messages per device</div></div>
-                        </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="#track-form" class="lp-btn-primary">
+                            Track Repair <i class="bi bi-arrow-up"></i>
+                        </a>
+                        <a href="<?= Helpers::e(Helpers::url('/staff/login')) ?>" class="lp-btn-ghost">
+                            Staff Sign In
+                        </a>
                     </div>
                 </div>
             </div>
-        </div>
+        </section>
+    </main>
 
-        <div class="row g-3" id="privacy">
-            <div class="col-md-4">
-                <div class="card h-100"><div class="card-body">
-                    <i class="bi bi-key fs-4 text-primary d-block mb-2"></i>
-                    <h3 class="h6 fw-bold">Use your private code</h3>
-                    <p class="small text-muted mb-0">Your 5-character HEX code or slip QR opens your tracker pre-filled—never exposed to other customers.</p>
-                </div></div>
-            </div>
-            <div class="col-md-4">
-                <div class="card h-100"><div class="card-body">
-                    <i class="bi bi-phone fs-4 text-primary d-block mb-2"></i>
-                    <h3 class="h6 fw-bold">Verify with your phone PIN</h3>
-                    <p class="small text-muted mb-0">Your 4-digit PIN (last 4 digits of your phone) is always required. Five failed tries lock access for 15 minutes.</p>
-                </div></div>
-            </div>
-            <div class="col-md-4">
-                <div class="card h-100"><div class="card-body">
-                    <i class="bi bi-shield-check fs-4 text-primary d-block mb-2"></i>
-                    <h3 class="h6 fw-bold">Role-based staff security</h3>
-                    <p class="small text-muted mb-0">Cashiers and technicians are scoped strictly to their branch; admins oversee approvals and the full audit log.</p>
-                </div></div>
-            </div>
+    <footer class="lp-footer">
+        <div class="lp-wrap d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span><strong>RepairTrack</strong> · Multi-Branch Device Repair Tracking</span>
+            <span><a href="<?= Helpers::e(Helpers::url('/guide')) ?>" class="text-decoration-none text-muted me-3">Role Guide</a><a href="#top" class="text-decoration-none text-muted">Back to top &uarr;</a></span>
         </div>
-    </section>
+    </footer>
 
-    <!-- 7. PLAIN-LANGUAGE FAQ (#faq) -->
-    <section class="rt-lp-sec rt-faq" id="faq" aria-labelledby="questions-title">
-        <div class="mb-3">
-            <div class="rt-lp-sec-eyebrow">Common questions</div>
-            <h2 class="rt-lp-sec-title" id="questions-title">Questions, answered plainly.</h2>
-        </div>
-        <div class="row g-3">
-            <div class="col-lg-6">
-                <details>
-                    <summary>Do I need to create an account to track my repair?</summary>
-                    <p>No account or password is required. Enter the 5-character Ticket Code from your intake slip and the last 4 digits of your contact number as your Portal PIN.</p>
-                </details>
-                <details>
-                    <summary>Does scanning the QR code unlock my ticket automatically?</summary>
-                    <p>No—for your privacy, scanning the QR code only pre-fills your Ticket Code. You still enter your 4-digit Portal PIN to view quotes, chat, or choose a release method.</p>
-                </details>
-                <details>
-                    <summary>What happens if I decline a repair quote?</summary>
-                    <p>You can decline any quote on the portal. Your ticket moves to <em>Denied - Ready for Return</em>, any disclosed diagnostic fee applies, and you can select branch pickup or delivery.</p>
-                </details>
-            </div>
-            <div class="col-lg-6">
-                <details>
-                    <summary>Can I choose optional upgrades without approving everything?</summary>
-                    <p>Yes. Required repair items and optional upgrades are listed separately on your quote—you can check or uncheck each optional upgrade individually and see your updated total before approving.</p>
-                </details>
-                <details>
-                    <summary>What payment and release methods are supported?</summary>
-                    <p>Branches record payments via Cash, GCash, Maya, Bank Transfer, or Card. Once ready, choose either Branch Pickup or Courier Delivery right on your tracking portal.</p>
-                </details>
-                <details>
-                    <summary>How do I get a printed official receipt?</summary>
-                    <p>Upon release, an electronic receipt is automatically emailed to you, and the branch cashier can print an official A4 receipt directly from the Cash Desk.</p>
-                </details>
-            </div>
-        </div>
-    </section>
-
-    <!-- 8. CLOSING CTA BANNER -->
-    <section class="rt-closing-cta" aria-labelledby="closing-title">
-        <div>
-            <div class="rt-lp-sec-eyebrow" style="color:#93c5fd;">Repair work, made easier to follow</div>
-            <h2 class="h4 fw-bold text-white mb-0" id="closing-title">Already checked in? Follow the updates shared by your branch.</h2>
-        </div>
-        <div class="d-flex flex-wrap gap-2">
-            <a class="btn btn-primary fw-semibold px-4" href="#tracker-card">
-                Track your repair <i class="bi bi-arrow-up ms-1"></i>
-            </a>
-            <a class="btn btn-outline-light fw-semibold px-3" href="<?= Helpers::e(Helpers::url('/guide')) ?>">
-                Read Guide
-            </a>
-        </div>
-    </section>
-</div>
-
-<script>
-function fillDemo(code, pin) {
-    const codeEl = document.getElementById('ticket_code');
-    const pinEl = document.getElementById('portal_pin');
-    if (codeEl) codeEl.value = code;
-    if (pinEl) {
-        pinEl.value = pin;
-        pinEl.focus();
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+    window.__RT_FLASHES__ = <?= json_encode($flashes, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+    function fillDemo(code, pin) {
+        const c = document.getElementById('ticket_code');
+        const p = document.getElementById('portal_pin');
+        if (c) c.value = code;
+        if (p) { p.value = pin; p.focus(); }
     }
-}
-
-(function() {
-    // Interactive Hardware Teardown synchronization
-    const layers = document.querySelectorAll('#rtExplodedRig .rt-layer-item');
-    const cards = document.querySelectorAll('#rtTeardownSteps .rt-teardown-card');
-    function activateTeardown(stepIdx) {
-        layers.forEach(l => l.classList.toggle('is-active', Number(l.dataset.layerIdx) === stepIdx));
-        cards.forEach(c => c.classList.toggle('is-active', Number(c.dataset.teardownStep) === stepIdx));
-    }
-    layers.forEach(l => l.addEventListener('click', () => activateTeardown(Number(l.dataset.layerIdx))));
-    cards.forEach(c => c.addEventListener('click', () => activateTeardown(Number(c.dataset.teardownStep))));
-
-    // Interactive 3-Step Intake Preview switcher
-    const stepData = [
-        {
-            title: 'Customer & verified contact',
-            copy: 'Match a returning customer record or verify email and phone number via 6-digit OTP.',
-            p1: '4-digit Phone PIN',
-            p2: 'Returning Lookup',
-        },
-        {
-            title: 'Device, catalog & symptoms',
-            copy: 'Pick cascading Device Type, Brand, and Model plus preset symptoms from the branch catalog.',
-            p1: 'Serial / IMEI checked',
-            p2: 'Accessories logged',
-        },
-        {
-            title: 'QR intake slip & issuance',
-            copy: 'Generate the 5-char Ticket Code, private QR code, and notify customer via Gmail SMTP & TextBee SMS.',
-            p1: 'Printable QR Slip',
-            p2: 'Email + SMS Alert',
-        },
-    ];
-    const pBtns = document.querySelectorAll('[data-preview-step]');
-    pBtns.forEach(btn => {
-        btn.addEventListener('click', () => {
-            const idx = Number(btn.dataset.previewStep);
-            const item = stepData[idx];
-            if (!item) return;
-            pBtns.forEach((b, i) => b.classList.toggle('is-active', i === idx));
-            document.getElementById('rtPrevTitle').textContent = item.title;
-            document.getElementById('rtPrevCopy').textContent = item.copy;
-            document.getElementById('rtPrevPill1').textContent = item.p1;
-            document.getElementById('rtPrevPill2').textContent = item.p2;
-        });
-    });
-})();
-</script>
+    </script>
+    <script src="<?= Helpers::e(Helpers::url('/assets/js/alerts.js')) ?>"></script>
+</body>
+</html>

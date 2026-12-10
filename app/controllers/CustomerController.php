@@ -31,9 +31,9 @@ class CustomerController
     {
         $prefillCode = strtoupper(preg_replace('/[^A-Fa-f0-9]/', '', $_GET['code'] ?? ''));
         View::render('customer/home', [
-            'title' => 'Track Your Repair',
+            'title' => 'RepairTrack — Precision Device Repair Tracking',
             'prefillCode' => $prefillCode,
-        ]);
+        ], null);
     }
 
     /**
