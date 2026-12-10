@@ -141,6 +141,9 @@ try {
     }
     $customerResults = intakeSearchCustomers($pdo, $values['customer_search']);
     $matchCount = count($customerResults);
+$activeCustomerDevices = ctype_digit($values['customer_id'])
+    ? intakeActiveCustomerDevices($pdo, $userId, (int) $values['customer_id'])
+    : [];
     if (
         ctype_digit($values['customer_id']) &&
         !in_array(
