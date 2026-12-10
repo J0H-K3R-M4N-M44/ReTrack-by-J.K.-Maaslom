@@ -100,6 +100,33 @@ check(
 $id = intakeSaveDraft($pdo, $values, $intakeUserId);
 check(count(intakeSearchCustomers($pdo, 'Regression %_')) === 1, 'Literal customer lookup');
 check(count(intakeSearchCustomers($pdo, '0917-123')) > 0, 'Formatted phone lookup');
+// Existing active repairs must be visible only to users assigned to the accountable branch.
+$activeCode = 'RT-ACT-' . strtoupper(bin2hex(random_bytes(3)));
+$activePortal = strtoupper(bin2hex(random_bytes(3)));
+$pdo->prepare("INSERT INTO repair_tickets
+    (ticket_code,record_stage,case_state,customer_id,intake_branch_id,accountable_branch_id,
+     accepted_by_user_id,arrival_method,intake_date,portal_code,terms_version,terms_accepted,
+     terms_signature_path,terms_signed_at,issued_at)
+    VALUES (?,'ISSUED','OPEN',?,?,?,?, 'WALK_IN',CURDATE(),?,'TEST',1,'test-only-signature.png',UTC_TIMESTAMP(),UTC_TIMESTAMP())")
+    ->execute([$activeCode, (int) $before['customer_id'], $intakeBranchId, $intakeBranchId, $intakeUserId, $activePortal]);
+$activeTicketId = (int) $pdo->lastInsertId();
+$activeItem = 'ACT-' . strtoupper(bin2hex(random_bytes(4)));
+$pdo->prepare("INSERT INTO ticket_devices
+    (ticket_id,child_sequence,item_code,device_type_snapshot,make_snapshot,model_snapshot,
+     serial_number_snapshot,reported_symptoms,condition_notes,accessory_checklist_completed,repair_status)
+    VALUES (?,1,?,'Laptop','Test make','Existing active model','ACTIVE-TEST-SERIAL',
+     'No power','Checked at intake',1,'RECEIVED')")
+    ->execute([$activeTicketId, $activeItem]);
+$activeRows = intakeActiveCustomerDevices($pdo, $intakeUserId, (int) $before['customer_id']);
+check(count($activeRows) === 1 && $activeRows[0]['item_code'] === $activeItem,
+    'Selected customer active repair is returned in assigned branch scope');
+check(intakeActiveCustomerDevices($pdo, $intakeUserId, 999999) === [],
+    'A different customer cannot see this active repair');
+$pdo->prepare("UPDATE repair_tickets SET case_state='CLOSED' WHERE ticket_id=?")->execute([$activeTicketId]);
+check(intakeActiveCustomerDevices($pdo, $intakeUserId, (int) $before['customer_id']) === [],
+    'Closed customer repair is not shown as ongoing');
+$pdo->prepare('DELETE FROM ticket_devices WHERE ticket_id=?')->execute([$activeTicketId]);
+$pdo->prepare('DELETE FROM repair_tickets WHERE ticket_id=?')->execute([$activeTicketId]);
 check(intakeValidate($pdo, $values, $branches) !== [], 'Duplicate customer flagged');
 $before = intakeLoadDraft($pdo, $id, $intakeUserId);
 $version = intakeDraftVersion($before);
