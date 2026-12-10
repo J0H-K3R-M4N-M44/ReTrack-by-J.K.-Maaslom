@@ -1,5 +1,11 @@
 # Local secrets & environment configuration
 /config/config.php
+/config/config.offline.php
+/config/config.online.php
+
+# Runtime logs
+/storage/logs/*
+!/storage/logs/.gitkeep
 
 # Composer dependencies (run `composer install`)
 /vendor/

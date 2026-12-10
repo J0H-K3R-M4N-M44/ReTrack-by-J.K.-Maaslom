@@ -4,6 +4,7 @@
  * Reads current user, role, and branch from existing Auth session context.
  */
 
+use App\Controllers\SettingsController;
 use App\Core\Auth;
 use App\Core\Csrf;
 use App\Core\Database;
@@ -24,33 +25,40 @@ if ($reqPath !== '/') {
     $reqPath = rtrim($reqPath, '/');
 }
 
-// Config-driven Role-Based Navigation (ordered by priority so Priority+ keeps top 5 on laptops)
-$allNavConfig = [
-    ['label' => 'Overview',   'href' => '/admin',          'icon' => 'bi-grid',          'roles' => ['admin'],                  'exact' => true],
-    ['label' => 'Cash Desk',  'href' => '/cashier',        'icon' => 'bi-inboxes',       'roles' => ['cashier'],                'exact' => true],
-    ['label' => 'New Intake', 'href' => '/cashier/intake', 'icon' => 'bi-plus-circle',   'roles' => ['cashier'],                'exact' => false],
-    ['label' => 'My Bench',   'href' => '/technician',     'icon' => 'bi-tools',         'roles' => ['technician'],             'exact' => false],
-    ['label' => 'Board',      'href' => '/board',          'icon' => 'bi-kanban',        'roles' => ['admin', 'cashier', 'technician'], 'exact' => false],
-    ['label' => 'Supplies',   'href' => '/supplies',       'icon' => 'bi-box2-seam',     'roles' => ['admin', 'cashier', 'technician'], 'exact' => false],
-    ['label' => 'Catalog',    'href' => '/catalog',        'icon' => 'bi-collection',    'roles' => ['admin', 'cashier', 'technician'], 'exact' => false],
-    ['label' => 'Quotes',     'href' => '/admin/quotes',   'icon' => 'bi-check2-square', 'roles' => ['admin'],                  'exact' => false],
-    ['label' => 'Releases',   'href' => '/admin/releases', 'icon' => 'bi-box-seam',      'roles' => ['admin'],                  'exact' => false],
-    ['label' => 'Finances',   'href' => '/admin/invoices', 'icon' => 'bi-receipt',       'roles' => ['admin'],                  'exact' => false],
-    ['label' => 'Branches',   'href' => '/admin/branches', 'icon' => 'bi-building',      'roles' => ['admin'],                  'exact' => false],
-    ['label' => 'Staff',      'href' => '/admin/staff',    'icon' => 'bi-people',        'roles' => ['admin'],                  'exact' => false],
-    ['label' => 'Audit',      'href' => '/admin/audit',    'icon' => 'bi-shield-check',  'roles' => ['admin'],                  'exact' => false],
-];
+// Config-driven Role-Based Navigation (respecting per-user hidden_tabs & tab_order from /settings)
+$allNavConfig = SettingsController::allNavConfig();
+
+$userPrefs = ['hidden_tabs' => [], 'tab_order' => [], 'tour_completed' => false];
+if ($staff) {
+    try {
+        $pSt = Database::getConnection()->prepare('SELECT preferences_json FROM users WHERE id = :id LIMIT 1');
+        $pSt->execute(['id' => (int) $staff['id']]);
+        $userPrefs = SettingsController::decodePreferences($pSt->fetchColumn() ?: null);
+    } catch (\Throwable $e) {
+        // Fallback silently if preferences_json migration hasn't run yet
+    }
+}
+$hiddenSet = array_flip($userPrefs['hidden_tabs'] ?? []);
 
 $roleNavItems = [];
 if ($staff) {
     foreach ($allNavConfig as $item) {
         if (in_array($staff['role'], $item['roles'], true)) {
+            if (isset($hiddenSet[$item['href']])) {
+                continue;
+            }
             $isCurrent = !empty($item['exact'])
                 ? ($reqPath === $item['href'])
                 : ($reqPath === $item['href'] || str_starts_with($reqPath, $item['href'] . '/'));
             $item['active'] = $isCurrent;
             $roleNavItems[] = $item;
         }
+    }
+    if (!empty($userPrefs['tab_order']) && is_array($userPrefs['tab_order'])) {
+        $orderPos = array_flip($userPrefs['tab_order']);
+        usort($roleNavItems, static function (array $a, array $b) use ($orderPos): int {
+            return ($orderPos[$a['href']] ?? 999) <=> ($orderPos[$b['href']] ?? 999);
+        });
     }
 } else {
     $roleNavItems[] = [

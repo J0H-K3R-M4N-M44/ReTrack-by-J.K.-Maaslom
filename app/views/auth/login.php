@@ -118,15 +118,17 @@ use App\Core\Helpers;
             </button>
         </form>
 
-        <div class="border-top mt-4 pt-3">
-            <div class="small text-muted fw-medium mb-2">Quick demo accounts (password: <code>password123</code>):</div>
-            <div class="rt-demo-chips">
-                <button type="button" class="btn btn-sm rt-demo-chip" onclick="fillStaff('admin@repairtrack.local')">Admin</button>
-                <button type="button" class="btn btn-sm rt-demo-chip" onclick="fillStaff('cashier.mnl@repairtrack.local')">Cashier (MNL)</button>
-                <button type="button" class="btn btn-sm rt-demo-chip" onclick="fillStaff('tech1.mnl@repairtrack.local')">Technician (MNL)</button>
-                <button type="button" class="btn btn-sm rt-demo-chip" onclick="fillStaff('cashier.ceb@repairtrack.local')">Cashier (CEB)</button>
+        <?php if (Helpers::isDemoMode()): ?>
+            <div class="border-top mt-4 pt-3">
+                <div class="small text-muted fw-medium mb-2">Quick demo accounts (offline mode · password: <code>password123</code>):</div>
+                <div class="rt-demo-chips">
+                    <button type="button" class="btn btn-sm rt-demo-chip" onclick="fillStaff('admin@repairtrack.local')">Admin</button>
+                    <button type="button" class="btn btn-sm rt-demo-chip" onclick="fillStaff('cashier.mnl@repairtrack.local')">Cashier (MNL)</button>
+                    <button type="button" class="btn btn-sm rt-demo-chip" onclick="fillStaff('tech1.mnl@repairtrack.local')">Technician (MNL)</button>
+                    <button type="button" class="btn btn-sm rt-demo-chip" onclick="fillStaff('cashier.ceb@repairtrack.local')">Cashier (CEB)</button>
+                </div>
             </div>
-        </div>
+        <?php endif; ?>
     </div>
 </div>
 

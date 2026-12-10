@@ -44,9 +44,17 @@ use App\Core\Helpers;
     </div>
 
     <div class="rt-mobile-drawer-foot">
+        <a class="rt-mobile-drawer-link mb-1" href="<?= Helpers::e(Helpers::url('/settings')) ?>">
+            <i class="bi bi-person-gear" aria-hidden="true"></i>
+            <span>Account &amp; Tab Settings</span>
+        </a>
+        <button type="button" class="rt-mobile-drawer-link w-100 border-0 bg-transparent mb-1" data-start-tour>
+            <i class="bi bi-compass" aria-hidden="true"></i>
+            <span>Start Guided Tour</span>
+        </button>
         <button type="button" class="rt-mobile-drawer-link w-100 border-0 bg-transparent mb-1" data-open-settings>
-            <i class="bi bi-gear" aria-hidden="true"></i>
-            <span>Settings</span>
+            <i class="bi bi-sliders" aria-hidden="true"></i>
+            <span>Quick Theme &amp; Display</span>
         </button>
         <form method="POST"
               action="<?= Helpers::e(Helpers::url('/staff/logout')) ?>"

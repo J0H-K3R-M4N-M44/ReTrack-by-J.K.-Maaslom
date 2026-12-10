@@ -33,13 +33,17 @@ use App\Core\Helpers;
 
         <div class="rt-tb-menu-divider" role="separator"></div>
 
-        <a class="rt-tb-menu-item" role="menuitem" href="<?= Helpers::e(Helpers::url($homeUrl)) ?>">
-            <i class="bi bi-person-circle" aria-hidden="true"></i>
-            <span>My Workspace</span>
+        <a class="rt-tb-menu-item" role="menuitem" href="<?= Helpers::e(Helpers::url('/settings')) ?>">
+            <i class="bi bi-person-gear" aria-hidden="true"></i>
+            <span>Account &amp; Tab Settings</span>
         </a>
         <button type="button" class="rt-tb-menu-item" role="menuitem" data-open-settings>
-            <i class="bi bi-gear" aria-hidden="true"></i>
-            <span>Settings</span>
+            <i class="bi bi-sliders" aria-hidden="true"></i>
+            <span>Quick Theme &amp; Display</span>
+        </button>
+        <button type="button" class="rt-tb-menu-item" role="menuitem" data-start-tour>
+            <i class="bi bi-compass" aria-hidden="true"></i>
+            <span>Start Guided Tour</span>
         </button>
         <a class="rt-tb-menu-item" role="menuitem" href="<?= Helpers::e(Helpers::url('/guide')) ?>">
             <i class="bi bi-question-circle" aria-hidden="true"></i>

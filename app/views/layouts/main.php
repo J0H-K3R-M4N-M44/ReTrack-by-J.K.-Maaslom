@@ -18,6 +18,7 @@ $flashes = Helpers::getFlashes();
     <link href="<?= Helpers::e(Helpers::url('/assets/css/topbar.css')) ?>" rel="stylesheet">
     <link href="<?= Helpers::e(Helpers::url('/assets/css/swal-theme.css')) ?>" rel="stylesheet">
     <link href="<?= Helpers::e(Helpers::url('/assets/css/themes.css')) ?>" rel="stylesheet">
+    <link href="<?= Helpers::e(Helpers::url('/assets/css/tour.css')) ?>" rel="stylesheet">
     <script>
     (function(){try{var s=JSON.parse(localStorage.getItem('rt_user_settings_v1')||'{}');var t=s.theme||'system';var r=t==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'tide':'slate'):t;document.documentElement.dataset.theme=r;if(s.density)document.documentElement.dataset.density=s.density;if(s.accent&&/^#[0-9a-f]{6}$/i.test(s.accent)){document.documentElement.style.setProperty('--rt-primary',s.accent);document.documentElement.style.setProperty('--bd-accent',s.accent);}}catch(e){}})();
     </script>
@@ -47,6 +48,11 @@ window.__RT_VERIFY_API__ = <?= json_encode([
     'confirmUrl' => Helpers::url('/api/v1/verify/confirm'),
     'csrf' => \App\Core\Csrf::token(),
 ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+window.__RT_TOUR_BOOT__ = <?= json_encode([
+    'role' => \App\Core\Auth::role() ?? 'customer',
+    'completeUrl' => Helpers::url('/api/v1/settings/tour-complete'),
+    'csrf' => \App\Core\Csrf::token(),
+], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
 </script>
 <script src="<?= Helpers::e(Helpers::url('/assets/js/alerts.js')) ?>"></script>
 <script src="<?= Helpers::e(Helpers::url('/assets/js/verify-contact.js')) ?>"></script>
@@ -54,5 +60,6 @@ window.__RT_VERIFY_API__ = <?= json_encode([
 <script src="<?= Helpers::e(Helpers::url('/assets/js/vendor/jsqr.min.js')) ?>"></script>
 <script src="<?= Helpers::e(Helpers::url('/assets/js/qr-scanner.js')) ?>"></script>
 <script src="<?= Helpers::e(Helpers::url('/assets/js/paginate.js')) ?>"></script>
+<script src="<?= Helpers::e(Helpers::url('/assets/js/tour.js')) ?>"></script>
 </body>
 </html>

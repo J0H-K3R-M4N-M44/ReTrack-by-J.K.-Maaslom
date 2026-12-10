@@ -16,30 +16,31 @@ class Database
     public static function getConnection(): PDO
     {
         if (self::$instance === null) {
-            $cfgPath = dirname(__DIR__, 2) . '/config/config.php';
-            if (!is_file($cfgPath)) {
-                $cfgPath = dirname(__DIR__, 2) . '/config/config.example.php';
-            }
-            $config = require $cfgPath;
-            $db = $config['db'];
+            $db = (array) Helpers::config('db', []);
 
             $dsn = sprintf(
                 'mysql:host=%s;port=%d;dbname=%s;charset=%s',
-                $db['host'],
-                $db['port'],
-                $db['name'],
-                $db['charset']
+                $db['host'] ?? '127.0.0.1',
+                (int) ($db['port'] ?? 3306),
+                $db['name'] ?? 'repairtrack',
+                $db['charset'] ?? 'utf8mb4'
             );
 
+            $options = [
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                PDO::ATTR_EMULATE_PREPARES => false,
+            ];
+
+            if (!empty($db['ssl'])) {
+                $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
+            }
+
             try {
-                self::$instance = new PDO($dsn, $db['user'], $db['pass'], [
-                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                    PDO::ATTR_EMULATE_PREPARES => false,
-                ]);
+                self::$instance = new PDO($dsn, (string) ($db['user'] ?? 'root'), (string) ($db['pass'] ?? ''), $options);
             } catch (PDOException $e) {
                 http_response_code(500);
-                die('Database connection failed. Please verify config/config.php and ensure MySQL is running.');
+                die('Database connection failed. Please verify database configuration and ensure MySQL is running.');
             }
         }
 

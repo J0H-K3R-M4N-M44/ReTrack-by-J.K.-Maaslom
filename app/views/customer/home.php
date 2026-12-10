@@ -117,6 +117,9 @@ use App\Core\Helpers;
             <a href="<?= Helpers::e(Helpers::url('/guide')) ?>" class="btn btn-outline-primary btn-sm">
                 <i class="bi bi-book me-1"></i>Customer &amp; Staff Guide
             </a>
+            <button type="button" class="btn btn-primary btn-sm" data-start-tour data-tour-role="customer">
+                <i class="bi bi-compass me-1"></i>Interactive Tour
+            </button>
         </div>
 
         <figure class="mt-3 mb-0 p-2 rounded-3" style="background:var(--rt-surface);border:1px solid var(--rt-border);">
@@ -185,20 +188,22 @@ use App\Core\Helpers;
                     </button>
                 </form>
 
-                <div class="border-top mt-3 pt-3">
-                    <div class="small text-muted fw-medium mb-2">Quick demo tickets:</div>
-                    <div class="rt-demo-chips">
-                        <button type="button" class="btn btn-sm rt-demo-chip" onclick="fillDemo('D9A1F','4504')">
-                            <span class="font-monospace fw-semibold text-primary">D9A1F</span> · Quote Approval
-                        </button>
-                        <button type="button" class="btn btn-sm rt-demo-chip" onclick="fillDemo('E2B6C','4505')">
-                            <span class="font-monospace fw-semibold text-primary">E2B6C</span> · In Repair
-                        </button>
-                        <button type="button" class="btn btn-sm rt-demo-chip" onclick="fillDemo('5E4C1','4511')">
-                            <span class="font-monospace fw-semibold text-primary">5E4C1</span> · Ready for Pickup
-                        </button>
+                <?php if (Helpers::isDemoMode()): ?>
+                    <div class="border-top mt-3 pt-3">
+                        <div class="small text-muted fw-medium mb-2">Quick demo tickets (offline mode):</div>
+                        <div class="rt-demo-chips">
+                            <button type="button" class="btn btn-sm rt-demo-chip" onclick="fillDemo('D9A1F','4504')">
+                                <span class="font-monospace fw-semibold text-primary">D9A1F</span> · Quote Approval
+                            </button>
+                            <button type="button" class="btn btn-sm rt-demo-chip" onclick="fillDemo('E2B6C','4505')">
+                                <span class="font-monospace fw-semibold text-primary">E2B6C</span> · In Repair
+                            </button>
+                            <button type="button" class="btn btn-sm rt-demo-chip" onclick="fillDemo('5E4C1','4511')">
+                                <span class="font-monospace fw-semibold text-primary">5E4C1</span> · Ready for Pickup
+                            </button>
+                        </div>
                     </div>
-                </div>
+                <?php endif; ?>
             </div>
         </div>
     </div>

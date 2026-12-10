@@ -17,16 +17,56 @@ use App\Controllers\CustomerController;
 use App\Controllers\GuideController;
 use App\Controllers\NotificationApiController;
 use App\Controllers\QrApiController;
+use App\Controllers\SettingsController;
 use App\Controllers\SupplyController;
 use App\Controllers\TechnicianController;
 use App\Core\Auth;
+use App\Core\Database;
 use App\Core\Helpers;
 use App\Core\Router;
+
+// Auto-ensure runtime writable directories exist (uploads, QR cache, logs)
+foreach ([
+    dirname(__DIR__) . '/storage/logs',
+    __DIR__ . '/uploads',
+    __DIR__ . '/qrcodes',
+] as $rtDir) {
+    if (!is_dir($rtDir)) {
+        @mkdir($rtDir, 0775, true);
+    }
+}
+
+// Production / Online error hardening
+if (Helpers::isOnline()) {
+    ini_set('display_errors', '0');
+    ini_set('log_errors', '1');
+    ini_set('error_log', dirname(__DIR__) . '/storage/logs/app.log');
+}
 
 date_default_timezone_set((string) Helpers::config('app.timezone', 'Asia/Manila'));
 Auth::startSession();
 
 $router = new Router();
+
+// --- Online Deployment Health Check ---
+$router->get('/health', static function (): void {
+    header('Content-Type: application/json; charset=utf-8');
+    $dbOk = false;
+    try {
+        Database::getConnection()->query('SELECT 1');
+        $dbOk = true;
+    } catch (\Throwable $e) {
+        $dbOk = false;
+    }
+    http_response_code($dbOk ? 200 : 503);
+    echo json_encode([
+        'status'    => $dbOk ? 'ok' : 'degraded',
+        'env'       => Helpers::appEnv(),
+        'demo_mode' => Helpers::isDemoMode(),
+        'db'        => $dbOk ? 'ok' : 'error',
+        'php'       => PHP_VERSION,
+    ]);
+});
 
 // --- Public Customer Portal ---
 $router->get('/', [CustomerController::class, 'home']);
@@ -57,10 +97,15 @@ $router->get('/api/v1/notifications/logs', [NotificationApiController::class, 'l
 $router->get('/api/chat/{id}', [ChatController::class, 'poll']);
 $router->post('/api/chat/{id}', [ChatController::class, 'send']);
 
-// --- Staff Authentication ---
+// --- Staff Authentication & Account Settings ---
 $router->get('/staff/login', [AuthController::class, 'showLogin']);
 $router->post('/staff/login', [AuthController::class, 'login']);
 $router->post('/staff/logout', [AuthController::class, 'logout']);
+$router->get('/settings', [SettingsController::class, 'index']);
+$router->post('/settings/profile', [SettingsController::class, 'updateProfile']);
+$router->post('/settings/password', [SettingsController::class, 'updatePassword']);
+$router->post('/settings/preferences', [SettingsController::class, 'updatePreferences']);
+$router->post('/api/v1/settings/tour-complete', [SettingsController::class, 'markTourComplete']);
 
 // --- Shared Status Board & Interactive Board API ---
 $router->get('/board', [BoardController::class, 'index']);

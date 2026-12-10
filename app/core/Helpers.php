@@ -9,12 +9,66 @@ class Helpers
 {
     private static ?array $config = null;
 
+    /**
+     * Detect execution environment: 'offline' (XAMPP/localhost) vs 'online' (live server).
+     */
+    public static function appEnv(): string
+    {
+        $envVar = strtolower(trim((string) getenv('APP_ENV')));
+        if (in_array($envVar, ['online', 'production', 'prod'], true)) {
+            return 'online';
+        }
+        if (in_array($envVar, ['offline', 'local', 'xampp', 'dev'], true)) {
+            return 'offline';
+        }
+        if (PHP_SAPI !== 'cli') {
+            $hostHeader = strtolower((string) ($_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'] ?? ''));
+            $host = explode(':', $hostHeader)[0];
+            if ($host !== '' && !in_array($host, ['localhost', '127.0.0.1', '::1'], true)) {
+                return 'online';
+            }
+        }
+        return 'offline';
+    }
+
+    public static function isOnline(): bool
+    {
+        return self::appEnv() === 'online';
+    }
+
+    /**
+     * Demo helpers/quick-fills are allowed ONLY in offline/local mode.
+     */
+    public static function isDemoMode(): bool
+    {
+        if (self::isOnline()) {
+            return false;
+        }
+        return (bool) self::config('app.demo_mode', true);
+    }
+
+    public static function resetConfigCache(): void
+    {
+        self::$config = null;
+    }
+
     public static function config(?string $key = null, mixed $default = null): mixed
     {
         if (self::$config === null) {
-            $cfgPath = dirname(__DIR__, 2) . '/config/config.php';
-            if (!is_file($cfgPath)) {
-                $cfgPath = dirname(__DIR__, 2) . '/config/config.example.php';
+            $env = self::appEnv();
+            $baseDir = dirname(__DIR__, 2) . '/config';
+            $candidates = [
+                "{$baseDir}/config.{$env}.php",
+                "{$baseDir}/config.php",
+                "{$baseDir}/config.{$env}.example.php",
+                "{$baseDir}/config.example.php",
+            ];
+            $cfgPath = end($candidates);
+            foreach ($candidates as $candidate) {
+                if (is_file($candidate)) {
+                    $cfgPath = $candidate;
+                    break;
+                }
             }
             self::$config = require $cfgPath;
         }
@@ -51,11 +105,22 @@ class Helpers
     }
 
     /**
-     * Build a full absolute URL (for emails and QR codes).
+     * Build a full absolute URL (for emails and QR codes), proxy-HTTPS aware.
      */
     public static function fullUrl(string $path = '/'): string
     {
-        $appUrl = rtrim((string) self::config('app.url', 'http://localhost/RepairTrack/public'), '/');
+        $appUrl = rtrim((string) self::config('app.url', ''), '/');
+        if ($appUrl === '' && PHP_SAPI !== 'cli') {
+            $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+                || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+                || ((int) ($_SERVER['SERVER_PORT'] ?? 80) === 443);
+            $scheme = $https ? 'https' : 'http';
+            $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+            $appUrl = $scheme . '://' . $host . rtrim(self::basePath(), '/');
+        }
+        if ($appUrl === '') {
+            $appUrl = 'http://localhost/RepairTrack/public';
+        }
         return $appUrl . '/' . ltrim($path, '/');
     }
 
