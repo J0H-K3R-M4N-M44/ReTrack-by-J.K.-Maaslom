@@ -28,7 +28,8 @@ try {
     const unauthenticatedSuggestion = await page.request.get(base + '/admin/intake_suggestions.php?kind=make&q=Te');
   assert.equal(unauthenticatedSuggestion.status(), 401,
     'Expired or missing sessions receive a JSON 401 rather than a login redirect.');
-  assert.match(unauthenticatedSuggestion.headers()['content-type'] || '', /application\\/json/i);
+  assert((unauthenticatedSuggestion.headers()['content-type'] || '').includes('application/json'),
+    'Unauthenticated suggestion response must use JSON content type.');
   assert.equal(unauthenticatedSuggestion.headers()['location'], undefined,
     'Unauthenticated suggestion requests must not redirect to an HTML login page.');
   await page.route('**/*', route =>
