@@ -87,6 +87,10 @@ class TechnicianController
             Helpers::redirect('/technician');
         }
         Auth::assertBranchAccess((int) $ticket['branch_id']);
+        if ($ticket['status'] !== 'Received') {
+            Helpers::flash('warning', "Diagnosis can only start when status is 'Received' (current: {$ticket['status']}).");
+            Helpers::redirect('/technician/ticket/' . $ticketId);
+        }
 
         $this->tickets->changeStatus($ticketId, 'Diagnosing', 'Technician ' . $user['full_name'] . ' started diagnosis.');
         Helpers::flash('success', 'Status updated to Diagnosing.');
@@ -102,6 +106,13 @@ class TechnicianController
             Helpers::redirect('/technician');
         }
         Auth::assertBranchAccess((int) $ticket['branch_id']);
+        $latestQuote = $this->quotes->getLatestForTicket($ticketId);
+        $canSubmitQuote = ($ticket['status'] === 'Diagnosing')
+            || ($latestQuote && $latestQuote['status'] === 'Returned for Revision');
+        if (!$canSubmitQuote) {
+            Helpers::flash('warning', "Cannot submit a quote while ticket status is '{$ticket['status']}'.");
+            Helpers::redirect('/technician/ticket/' . $ticketId);
+        }
 
         $types = $_POST['item_type'] ?? [];
         $descs = $_POST['description'] ?? [];
@@ -174,6 +185,15 @@ class TechnicianController
             Helpers::redirect('/technician');
         }
         Auth::assertBranchAccess((int) $ticket['branch_id']);
+        $latestQuote = $this->quotes->getLatestForTicket($ticketId);
+        if (
+            $ticket['status'] !== 'Awaiting Customer Approval'
+            || !$latestQuote
+            || $latestQuote['status'] !== 'Approved by Customer'
+        ) {
+            Helpers::flash('warning', 'Repair can only start after the customer approves the validated quote.');
+            Helpers::redirect('/technician/ticket/' . $ticketId);
+        }
 
         $this->tickets->markRepairStarted($ticketId);
         $this->tickets->changeStatus($ticketId, 'In Repair', 'Technician ' . $user['full_name'] . ' started repair.');
@@ -198,6 +218,8 @@ class TechnicianController
         } elseif ($ticket['status'] === 'Waiting for Parts') {
             $this->tickets->changeStatus($ticketId, 'In Repair', $remarks ?: 'Parts arrived; resumed repair.');
             Helpers::flash('success', 'Ticket resumed In Repair.');
+        } else {
+            Helpers::flash('warning', "Parts status toggle is only available during 'In Repair' or 'Waiting for Parts' (current: {$ticket['status']}).");
         }
         Helpers::redirect('/technician/ticket/' . $ticketId);
     }
@@ -232,6 +254,10 @@ class TechnicianController
             Helpers::redirect('/technician');
         }
         Auth::assertBranchAccess((int) $ticket['branch_id']);
+        if (!in_array($ticket['status'], ['In Repair', 'Waiting for Parts'], true)) {
+            Helpers::flash('warning', "Final receipt can only be submitted while status is 'In Repair' or 'Waiting for Parts' (current: {$ticket['status']}).");
+            Helpers::redirect('/technician/ticket/' . $ticketId);
+        }
 
         $types = $_POST['item_type'] ?? [];
         $descs = $_POST['description'] ?? [];
@@ -315,6 +341,10 @@ class TechnicianController
             Helpers::redirect('/technician');
         }
         Auth::assertBranchAccess((int) $ticket['branch_id']);
+        if (!in_array($ticket['status'], ['Diagnosing', 'Awaiting Admin Validation', 'Awaiting Customer Approval', 'In Repair', 'Waiting for Parts'], true)) {
+            Helpers::flash('warning', "Cannot mark ticket unrepairable from status '{$ticket['status']}'.");
+            Helpers::redirect('/technician/ticket/' . $ticketId);
+        }
 
         $reason = trim($_POST['unrepairable_reason'] ?? '');
         if ($reason === '') {

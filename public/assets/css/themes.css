@@ -178,9 +178,28 @@
 :root[data-theme="tide"] .bg-light,
 :root[data-theme="dark"] .bg-light,
 :root[data-theme="ember"] .bg-light,
-:root[data-theme="forest"] .bg-light {
+:root[data-theme="forest"] .bg-light,
+:root[data-theme="tide"] .input-group-text,
+:root[data-theme="dark"] .input-group-text,
+:root[data-theme="ember"] .input-group-text,
+:root[data-theme="forest"] .input-group-text {
     background-color: var(--rt-surface-subtle) !important;
     color: var(--rt-ink-secondary) !important;
+    border-color: var(--rt-border) !important;
+}
+
+:root[data-theme="tide"] .bg-white,
+:root[data-theme="dark"] .bg-white,
+:root[data-theme="ember"] .bg-white,
+:root[data-theme="forest"] .bg-white {
+    background-color: var(--rt-surface) !important;
+    color: var(--rt-ink) !important;
+}
+
+:root[data-theme="tide"] .border,
+:root[data-theme="dark"] .border,
+:root[data-theme="ember"] .border,
+:root[data-theme="forest"] .border {
     border-color: var(--rt-border) !important;
 }
 

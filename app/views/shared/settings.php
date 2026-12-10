@@ -189,6 +189,10 @@ $accents = [
                     <p class="small text-muted mb-3">
                         Show, hide, or reorder any navigation tab for your role — including your Primary Home Tab. The RepairTrack logo and User Menu always let you return home.
                     </p>
+                    <div id="rtAllTabsHiddenHint" class="alert alert-info py-2 px-3 small mb-2 <?= count(array_filter($permittedTabs, fn($t) => !isset($hiddenSet[$t['href']]))) === 0 ? '' : 'd-none' ?>">
+                        <i class="bi bi-info-circle me-1"></i>
+                        All navigation tabs are currently hidden. You will still see a <strong>Tabs Hidden · Customize</strong> link in the top bar alongside the RepairTrack logo and User Menu.
+                    </div>
                     <div id="rtTabCustomList" class="d-flex flex-column gap-2">
                         <?php foreach ($permittedTabs as $idx => $tItem): ?>
                             <?php $isVisible = !isset($hiddenSet[$tItem['href']]); ?>
@@ -293,7 +297,15 @@ $accents = [
 <script>
 (function() {
     const list = document.getElementById('rtTabCustomList');
+    const emptyHint = document.getElementById('rtAllTabsHiddenHint');
+    const syncEmptyHint = () => {
+        if (!list || !emptyHint) return;
+        const checked = list.querySelectorAll('input[name="visible_tabs[]"]:checked').length;
+        emptyHint.classList.toggle('d-none', checked > 0);
+    };
     if (list) {
+        list.addEventListener('change', syncEmptyHint);
+        syncEmptyHint();
         list.addEventListener('click', (e) => {
             const up = e.target.closest('.rt-move-up');
             const dn = e.target.closest('.rt-move-down');

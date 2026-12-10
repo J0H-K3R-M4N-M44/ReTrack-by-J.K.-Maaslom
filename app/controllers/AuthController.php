@@ -24,7 +24,8 @@ class AuthController
         $email = strtolower(trim($_POST['email'] ?? ''));
         $password = (string) ($_POST['password'] ?? '');
         $ip = Helpers::clientIp();
-        $throttleKey = 'STAFF:' . substr(hash('sha256', $email), 0, 10);
+        // Fits login_attempts.ticket_code VARCHAR(10) cleanly while separating from 5-char ticket codes
+        $throttleKey = 'S:' . strtoupper(substr(hash('sha256', $email), 0, 8));
 
         $lockSeconds = Auth::checkPortalLockout($throttleKey, $ip);
         if ($lockSeconds > 0) {

@@ -217,7 +217,10 @@ class CustomerController
         AuditLogger::log('RELEASE_METHOD_SELECTED', 'ticket', $ticketId, $ticketId, 'Customer selected release method: ' . $method);
 
         if ($method === 'Pickup') {
-            if ($ticket['status'] !== 'Ready for Pickup' && ($invoice && $invoice['payment_status'] === 'Paid' || in_array($ticket['status'], ['Unrepairable - Ready for Return', 'Denied - Ready for Return', 'Quote Expired'], true))) {
+            $isPaid = ($invoice && $invoice['payment_status'] === 'Paid');
+            $isReturnReady = in_array($ticket['status'], ['Unrepairable - Ready for Return', 'Denied - Ready for Return', 'Quote Expired'], true)
+                && (!$invoice || $invoice['payment_status'] === 'Paid');
+            if ($ticket['status'] !== 'Ready for Pickup' && ($isPaid || $isReturnReady)) {
                 $this->tickets->changeStatus($ticketId, 'Ready for Pickup', 'Customer selected branch Pickup.');
             }
             Helpers::flash('success', 'Release method set to Branch Pickup. Please bring your Ticket Code and Portal PIN.');

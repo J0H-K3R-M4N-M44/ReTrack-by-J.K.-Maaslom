@@ -411,6 +411,10 @@ class CashierController
             Helpers::redirect('/cashier');
         }
         Auth::assertBranchAccess((int) $ticket['branch_id']);
+        if ($ticket['status'] !== 'Repaired - For Validation') {
+            Helpers::flash('warning', "Receipt validation is only allowed when status is 'Repaired - For Validation' (current: {$ticket['status']}).");
+            Helpers::redirect('/cashier/ticket/' . $ticketId);
+        }
 
         $receipt = $this->receipts->getLatestForTicket($ticketId);
         if (!$receipt) {
@@ -433,6 +437,18 @@ class CashierController
             Helpers::redirect('/cashier');
         }
         Auth::assertBranchAccess((int) $ticket['branch_id']);
+        $billableStatuses = [
+            'Repaired - For Validation',
+            'Unrepairable - Ready for Return',
+            'Denied - Ready for Return',
+            'Quote Expired',
+            'Ready for Pickup',
+            'Out for Delivery',
+        ];
+        if (!in_array($ticket['status'], $billableStatuses, true)) {
+            Helpers::flash('warning', "Payment cannot be recorded while ticket is in '{$ticket['status']}' stage.");
+            Helpers::redirect('/cashier/ticket/' . $ticketId);
+        }
 
         $subtotal = max(0, (float) ($_POST['subtotal'] ?? 0));
         $diagnosticFee = max(0, (float) ($_POST['diagnostic_fee'] ?? 0));
@@ -468,6 +484,25 @@ class CashierController
             Helpers::redirect('/cashier');
         }
         Auth::assertBranchAccess((int) $ticket['branch_id']);
+        $dispatchEligible = [
+            'Repaired - For Validation',
+            'Unrepairable - Ready for Return',
+            'Denied - Ready for Return',
+            'Quote Expired',
+            'Ready for Pickup',
+        ];
+        if (!in_array($ticket['status'], $dispatchEligible, true)) {
+            Helpers::flash('warning', "Delivery dispatch is not available from status '{$ticket['status']}'.");
+            Helpers::redirect('/cashier/ticket/' . $ticketId);
+        }
+        $invDispatch = $this->invoices->findByTicketId($ticketId);
+        if (
+            ($ticket['status'] === 'Repaired - For Validation' && (!$invDispatch || $invDispatch['payment_status'] !== 'Paid'))
+            || ($invDispatch && $invDispatch['payment_status'] !== 'Paid')
+        ) {
+            Helpers::flash('danger', 'Invoice must be Paid before dispatching a device for delivery.');
+            Helpers::redirect('/cashier/ticket/' . $ticketId);
+        }
 
         $courier = trim($_POST['delivery_courier'] ?? '');
         $tracking = trim($_POST['delivery_tracking_no'] ?? '');
@@ -507,8 +542,11 @@ class CashierController
         }
 
         $invCheck = $this->invoices->findByTicketId($ticketId);
-        if ($ticket['status'] === 'Repaired - For Validation' && (!$invCheck || $invCheck['payment_status'] !== 'Paid')) {
-            Helpers::flash('danger', 'Payment must be recorded in full (Paid) before releasing a repaired device.');
+        $requiresPaid = ($ticket['status'] === 'Repaired - For Validation')
+            || !empty($ticket['repair_completed_at'])
+            || ($invCheck !== null);
+        if ($requiresPaid && (!$invCheck || $invCheck['payment_status'] !== 'Paid')) {
+            Helpers::flash('danger', 'Invoice payment must be recorded in full (Paid) before releasing this device.');
             Helpers::redirect('/cashier/ticket/' . $ticketId);
         }
 

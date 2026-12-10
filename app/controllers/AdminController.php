@@ -157,6 +157,15 @@ class AdminController
         if (!$quote) {
             Helpers::redirect('/admin/quotes');
         }
+        if ($quote['status'] !== 'Pending Admin Validation') {
+            Helpers::flash('warning', 'Quote #' . $quoteId . ' has already been processed (' . $quote['status'] . ').');
+            Helpers::redirect('/admin/quotes');
+        }
+        $ticket = $this->tickets->findFullById((int) $quote['ticket_id']);
+        if (!$ticket || $ticket['status'] !== 'Awaiting Admin Validation') {
+            Helpers::flash('warning', 'Associated ticket is no longer awaiting admin quote validation.');
+            Helpers::redirect('/admin/quotes');
+        }
         $remarks = trim($_POST['admin_remarks'] ?? 'Approved by Admin.');
         $this->quotes->adminApprove($quoteId, (int) $user['id'], $remarks);
         AuditLogger::log('QUOTE_APPROVED', 'quote', $quoteId, (int) $quote['ticket_id'], 'Admin approved quote #' . $quoteId);
@@ -172,6 +181,15 @@ class AdminController
         $quoteId = (int) ($params['id'] ?? 0);
         $quote = $this->quotes->findById($quoteId);
         if (!$quote) {
+            Helpers::redirect('/admin/quotes');
+        }
+        if ($quote['status'] !== 'Pending Admin Validation') {
+            Helpers::flash('warning', 'Quote #' . $quoteId . ' has already been processed (' . $quote['status'] . ').');
+            Helpers::redirect('/admin/quotes');
+        }
+        $ticket = $this->tickets->findFullById((int) $quote['ticket_id']);
+        if (!$ticket || $ticket['status'] !== 'Awaiting Admin Validation') {
+            Helpers::flash('warning', 'Associated ticket is no longer awaiting admin quote validation.');
             Helpers::redirect('/admin/quotes');
         }
         $remarks = trim($_POST['admin_remarks'] ?? '');
@@ -241,8 +259,32 @@ class AdminController
             Helpers::flash('danger', 'Please select a release handler.');
             Helpers::redirect('/admin/releases');
         }
+        $ticket = $this->tickets->findFullById($ticketId);
+        if (!$ticket) {
+            Helpers::flash('danger', 'Ticket not found.');
+            Helpers::redirect('/admin/releases');
+        }
+        $handler = $this->users->find($handlerId);
+        if (!$handler || !(int) $handler['is_active']) {
+            Helpers::flash('danger', 'Selected release handler does not exist or is inactive.');
+            Helpers::redirect('/admin/releases');
+        }
+        $isAdminHandler = ($handler['role'] === 'admin');
+        $isSameBranchCashier = ($handler['role'] === 'cashier' && (int) $handler['branch_id'] === (int) $ticket['branch_id']);
+        if (!$isAdminHandler && !$isSameBranchCashier) {
+            Helpers::flash('danger', 'Release handler must be an active Admin or a Cashier assigned to the same branch.');
+            Helpers::redirect('/admin/releases');
+        }
+
         $this->tickets->assignReleaseHandler($ticketId, $handlerId);
-        Helpers::flash('success', 'Release handler assigned.');
+        AuditLogger::log(
+            'RELEASE_HANDLER_ASSIGNED',
+            'ticket',
+            $ticketId,
+            $ticketId,
+            sprintf('Assigned release handler %s (%s) to %s', $handler['full_name'], $handler['role'], $ticket['ticket_code'])
+        );
+        Helpers::flash('success', 'Release handler assigned: ' . $handler['full_name']);
         Helpers::redirect('/admin/releases');
     }
 

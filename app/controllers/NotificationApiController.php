@@ -127,8 +127,20 @@ class NotificationApiController
 
         if ($staffUserId !== null) {
             $targetStaff = (new UserModel())->find($staffUserId);
-            if (!$targetStaff) {
-                ApiResponse::error('NOT_FOUND', 'Staff user not found.', 404);
+            if (!$targetStaff || empty($targetStaff['is_active'])) {
+                ApiResponse::error('NOT_FOUND', 'Active staff user not found.', 404);
+            }
+            if ($user['role'] !== 'admin' && $targetStaff['role'] !== 'admin' && (int) $targetStaff['branch_id'] !== (int) $user['branch_id']) {
+                ApiResponse::error('FORBIDDEN_BRANCH', 'Cannot notify staff in another branch.', 403);
+            }
+            if ($ticketId !== null) {
+                $tRow = (new TicketModel())->findFullById($ticketId);
+                if (!$tRow) {
+                    ApiResponse::error('NOT_FOUND', 'Ticket not found.', 404);
+                }
+                if ($user['role'] !== 'admin' && (int) $tRow['branch_id'] !== (int) $user['branch_id']) {
+                    ApiResponse::error('FORBIDDEN_BRANCH', 'Ticket belongs to another branch.', 403);
+                }
             }
             $notifier->notifyStaff($targetStaff, $subject, $message, 'api_staff_notice', $ticketId);
             ApiResponse::ok(['dispatched_to' => 'staff', 'recipient' => $targetStaff['email']]);

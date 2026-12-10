@@ -6,6 +6,16 @@ use App\Core\Helpers;
 ?>
 <nav class="rt-tb-nav" id="rtTbNav" aria-label="Main">
     <ul class="rt-tb-nav-list" id="rtTbNavList">
+        <?php if (!empty($staff) && empty($roleNavItems)): ?>
+            <li class="rt-tb-nav-item">
+                <a class="rt-tb-link"
+                   href="<?= Helpers::e(Helpers::url('/settings?tab=tabs')) ?>"
+                   title="All navigation tabs are hidden — click to restore">
+                    <i class="bi bi-sliders" aria-hidden="true"></i>
+                    <span class="rt-tb-link-label">Tabs Hidden · Customize</span>
+                </a>
+            </li>
+        <?php endif; ?>
         <?php foreach ($roleNavItems as $item): ?>
             <li class="rt-tb-nav-item">
                 <a class="rt-tb-link"

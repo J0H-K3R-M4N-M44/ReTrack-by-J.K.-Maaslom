@@ -33,6 +33,21 @@ class Csrf
         self::requireValid();
     }
 
+    public static function safeRedirectTarget(?string $referer, ?string $httpHost = null): string
+    {
+        $raw = str_replace(["\r", "\n"], '', trim((string) $referer));
+        if ($raw === '') {
+            return Helpers::url('/');
+        }
+        $scheme = strtolower((string) parse_url($raw, PHP_URL_SCHEME));
+        $refHost = (string) parse_url($raw, PHP_URL_HOST);
+        $curHost = explode(':', (string) ($httpHost ?? ($_SERVER['HTTP_HOST'] ?? '')))[0];
+        if (in_array($scheme, ['http', 'https'], true) && $refHost !== '' && $curHost !== '' && strcasecmp($refHost, $curHost) === 0) {
+            return $raw;
+        }
+        return Helpers::url('/');
+    }
+
     public static function requireValid(): void
     {
         if (!self::verify()) {
@@ -41,12 +56,7 @@ class Csrf
                 Helpers::json(['error' => 'Invalid or expired CSRF token. Please refresh the page.'], 419);
             }
             Helpers::flash('danger', 'Your session token expired. Please try again.');
-            $referer = (string) ($_SERVER['HTTP_REFERER'] ?? '');
-            $refHost = parse_url($referer, PHP_URL_HOST);
-            $curHost = explode(':', (string) ($_SERVER['HTTP_HOST'] ?? ''))[0];
-            $safeBack = ($referer !== '' && ($refHost === null || strcasecmp((string) $refHost, $curHost) === 0))
-                ? $referer
-                : Helpers::url('/');
+            $safeBack = self::safeRedirectTarget($_SERVER['HTTP_REFERER'] ?? null);
             header('Location: ' . $safeBack);
             exit;
         }
