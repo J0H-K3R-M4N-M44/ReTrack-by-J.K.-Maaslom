@@ -132,6 +132,19 @@ check(intakeDeviceSuggestions($pdo, $assignedBranchIds, 'model', 'Existing', 'Di
     'Model suggestions do not cross brand boundaries');
 check(intakeDeviceSuggestions($pdo, [], 'make', 'Test') === [],
     'No branch assignments means no device suggestions');
+$unknownDevice = intakeDeviceFields($values);
+$unknownDevice['make'] = 'New / Unlisted Manufacturer';
+$unknownDevice['model'] = 'Prototype Model 9000';
+check(intakeValidateDevice($unknownDevice) === [],
+    'Unlisted make and model remain valid free-text values without catalog membership');
+$makeOnlyDevice = $unknownDevice;
+$makeOnlyDevice['model'] = '';
+check(intakeValidateDevice($makeOnlyDevice) === [],
+    'A new make can be entered without a catalog model');
+$modelOnlyDevice = $unknownDevice;
+$modelOnlyDevice['make'] = '';
+check(intakeValidateDevice($modelOnlyDevice) === [],
+    'A model-only free-text entry remains valid');
 check(intakeActiveCustomerDevices($pdo, $intakeUserId, 999999) === [],
     'A different customer cannot see this active repair');
 $pdo->prepare("UPDATE repair_tickets SET case_state='CLOSED' WHERE ticket_id=?")->execute([$activeTicketId]);
