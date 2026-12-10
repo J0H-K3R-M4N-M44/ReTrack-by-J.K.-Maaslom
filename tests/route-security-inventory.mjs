@@ -52,6 +52,15 @@ for (const file of rootRoutes) assert(fs.existsSync(path.join(root, file)), 'Mis
 
 for (const file of adminRoutes) {
   const code = source('admin/' + file);
+  if (file === 'intake_suggestions.php') {
+    assert(code.includes('currentAccount()') && code.includes("'Authentication required.'"),
+      'JSON autocomplete route must return an explicit unauthenticated API response.');
+    assert(code.includes("'Content-Type: application/json; charset=utf-8'"),
+      'JSON autocomplete route must declare its response content type.');
+    assert(!code.includes('requireAccount()'),
+      'JSON autocomplete route must not redirect unauthenticated requests to an HTML login page.');
+    continue;
+  }
   if (publicAdminRoutes.has(file)) {
     assert(code.includes('csrfIsValid') || file === 'activate.php',
       'Public account lifecycle route must validate CSRF for state changes: ' + file);
