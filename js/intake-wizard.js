@@ -51,6 +51,69 @@ window.initIntakeWizard = (root = document) => {
     contactValue.placeholder = isEmail ? 'name@example.com' : '09xx xxx xxxx';
   };
 
+  // Read-only suggestions are sourced from issued devices in the actor's assigned branches.
+  const suggestionStates = new WeakMap();
+  const clearSuggestions = (input) => {
+    const list = document.getElementById(input.getAttribute('list'));
+    if (list) list.replaceChildren();
+  };
+  const scheduleSuggestions = (input) => {
+    const kind = input.dataset.intakeSuggest;
+    const term = input.value.trim();
+    const device = input.closest('[data-intake-device]');
+    const make = device?.querySelector('[data-intake-suggest="make"]')?.value.trim() || '';
+    let state = suggestionStates.get(input);
+    if (!state) {
+      state = { timer: null, controller: null };
+      suggestionStates.set(input, state);
+    }
+    clearTimeout(state.timer);
+    state.controller?.abort();
+    if (term.length < 2 || (kind === 'model' && !make)) {
+      clearSuggestions(input);
+      return;
+    }
+    state.timer = window.setTimeout(async () => {
+      const controller = new AbortController();
+      state.controller = controller;
+      const params = new URLSearchParams({ kind, q: term });
+      if (kind === 'model') params.set('make', make);
+      try {
+        const response = await fetch('intake_suggestions.php?' + params.toString(), {
+          credentials: 'same-origin',
+          headers: { Accept: 'application/json' },
+          signal: controller.signal,
+        });
+        if (!response.ok) return;
+        const payload = await response.json();
+        if (controller.signal.aborted || input.value.trim() !== term) return;
+        const list = document.getElementById(input.getAttribute('list'));
+        if (!list) return;
+        list.replaceChildren();
+        if (Array.isArray(payload.suggestions)) {
+          payload.suggestions.forEach((value) => {
+            if (typeof value !== 'string') return;
+            const option = document.createElement('option');
+            option.value = value;
+            list.append(option);
+          });
+        }
+      } catch (error) {
+        if (error.name !== 'AbortError') clearSuggestions(input);
+      }
+    }, 220);
+  };
+  form.querySelectorAll('[data-intake-suggest]').forEach((input) => {
+    input.addEventListener('input', () => scheduleSuggestions(input));
+  });
+  form.querySelectorAll('[data-intake-suggest="make"]').forEach((makeInput) => {
+    makeInput.addEventListener('input', () => {
+      const device = makeInput.closest('[data-intake-device]');
+      const modelInput = device?.querySelector('[data-intake-suggest="model"]');
+      if (modelInput) scheduleSuggestions(modelInput);
+    });
+  });
+
   // The server repeats all checks. This only helps staff correct mistakes sooner.
   const validateStep = (index) => {
     for (const device of steps[index].querySelectorAll('[data-intake-device]')) {
