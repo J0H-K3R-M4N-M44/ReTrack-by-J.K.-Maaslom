@@ -227,8 +227,11 @@ require __DIR__ . '/../workspace/navigation.php';
                                             </option>
                                         <?php endforeach; ?>
                                     </select>
-                                    <span class="form-help">If you selected a match, you can continue to the device details.</span>
+                                    <span class="form-help">Select a customer, then check whether they already have an ongoing repair.</span>
                                 </label>
+                                <div class="form-wide intake-customer-check">
+                                    <button class="secondary-btn" type="submit" name="intent" value="select-customer">Check selected customer</button>
+                                </div>
                                 <?php if ($values['customer_id'] !== '' && $activeCustomerDevices !== []): ?>
                                     <section class="intake-active-repairs form-wide" aria-labelledby="active-repairs-title">
                                         <h3 id="active-repairs-title">This customer already has an ongoing repair</h3>
