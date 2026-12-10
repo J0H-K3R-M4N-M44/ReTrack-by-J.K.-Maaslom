@@ -1,0 +1,217 @@
+<?php
+
+namespace App\Core;
+
+/**
+ * Global Application Helpers
+ */
+class Helpers
+{
+    private static ?array $config = null;
+
+    public static function config(?string $key = null, mixed $default = null): mixed
+    {
+        if (self::$config === null) {
+            $cfgPath = dirname(__DIR__, 2) . '/config/config.php';
+            if (!is_file($cfgPath)) {
+                $cfgPath = dirname(__DIR__, 2) . '/config/config.example.php';
+            }
+            self::$config = require $cfgPath;
+        }
+        if ($key === null) {
+            return self::$config;
+        }
+        $segments = explode('.', $key);
+        $value = self::$config;
+        foreach ($segments as $segment) {
+            if (!is_array($value) || !array_key_exists($segment, $value)) {
+                return $default;
+            }
+            $value = $value[$segment];
+        }
+        return $value;
+    }
+
+    /**
+     * Escape output for HTML safety (XSS prevention).
+     */
+    public static function e(?string $value): string
+    {
+        return htmlspecialchars((string) ($value ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+
+    /**
+     * Build an application URL relative to base path.
+     */
+    public static function url(string $path = '/'): string
+    {
+        $base = rtrim(self::basePath(), '/');
+        $path = '/' . ltrim($path, '/');
+        return $base . $path;
+    }
+
+    /**
+     * Build a full absolute URL (for emails and QR codes).
+     */
+    public static function fullUrl(string $path = '/'): string
+    {
+        $appUrl = rtrim((string) self::config('app.url', 'http://localhost/RepairTrack/public'), '/');
+        return $appUrl . '/' . ltrim($path, '/');
+    }
+
+    /**
+     * Detect web base path automatically (works under /RepairTrack/public or virtual host root).
+     */
+    public static function basePath(): string
+    {
+        if (PHP_SAPI === 'cli') {
+            return '';
+        }
+        $scriptName = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '/index.php');
+        $dir = str_replace('\\', '/', dirname($scriptName));
+        return $dir === '/' ? '' : rtrim($dir, '/');
+    }
+
+    public static function redirect(string $path): never
+    {
+        header('Location: ' . self::url($path));
+        exit;
+    }
+
+    public static function flash(string $type, string $message): void
+    {
+        $_SESSION['flash'][] = ['type' => $type, 'message' => $message];
+    }
+
+    public static function getFlashes(): array
+    {
+        $flashes = $_SESSION['flash'] ?? [];
+        unset($_SESSION['flash']);
+        return $flashes;
+    }
+
+    public static function formatPeso(float|int|string|null $amount): string
+    {
+        $symbol = self::config('app.currency_symbol', '₱');
+        return $symbol . number_format((float) ($amount ?? 0), 2);
+    }
+
+    public static function formatDateTime(?string $datetime): string
+    {
+        if (empty($datetime)) {
+            return '—';
+        }
+        $ts = strtotime($datetime);
+        return $ts ? date('M d, Y h:i A', $ts) : '—';
+    }
+
+    public static function formatDate(?string $date): string
+    {
+        if (empty($date)) {
+            return '—';
+        }
+        $ts = strtotime($date);
+        return $ts ? date('M d, Y', $ts) : '—';
+    }
+
+    public static function clientIp(): string
+    {
+        return $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
+    }
+
+    /**
+     * All valid ticket statuses in workflow order.
+     */
+    public static function allStatuses(): array
+    {
+        return [
+            'Received',
+            'Diagnosing',
+            'Awaiting Admin Validation',
+            'Awaiting Customer Approval',
+            'In Repair',
+            'Waiting for Parts',
+            'Repaired - For Validation',
+            'Unrepairable - Ready for Return',
+            'Denied - Ready for Return',
+            'Quote Expired',
+            'Ready for Pickup',
+            'Out for Delivery',
+            'Released',
+        ];
+    }
+
+    /**
+     * Distinct Bootstrap badge colors per status.
+     */
+    public static function statusBadgeClass(string $status): string
+    {
+        return match ($status) {
+            'Received' => 'bg-secondary',
+            'Diagnosing' => 'bg-info text-dark',
+            'Awaiting Admin Validation' => 'bg-warning text-dark',
+            'Awaiting Customer Approval' => 'bg-primary',
+            'In Repair' => 'bg-indigo text-white',
+            'Waiting for Parts' => 'bg-orange text-white',
+            'Repaired - For Validation' => 'bg-teal text-white',
+            'Unrepairable - Ready for Return' => 'bg-danger',
+            'Denied - Ready for Return' => 'bg-rose text-white',
+            'Quote Expired' => 'bg-dark',
+            'Ready for Pickup' => 'bg-success',
+            'Out for Delivery' => 'bg-cyan text-dark',
+            'Released' => 'bg-emerald text-white',
+            default => 'bg-secondary',
+        };
+    }
+
+    /**
+     * Validate and save an uploaded image (max 2MB, JPEG/PNG/WEBP only).
+     * Returns relative path under public/ (e.g. "uploads/intake_xxx.jpg") or null.
+     */
+    public static function handleImageUpload(array $file, string $prefix = 'intake'): ?string
+    {
+        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+            return null;
+        }
+        if (($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
+            throw new \RuntimeException('File upload failed with error code ' . (int) $file['error']);
+        }
+
+        $maxBytes = (int) self::config('app.max_upload_bytes', 2 * 1024 * 1024);
+        if (($file['size'] ?? 0) > $maxBytes) {
+            throw new \RuntimeException('Uploaded image exceeds the 2MB maximum size limit.');
+        }
+
+        $finfo = new \finfo(FILEINFO_MIME_TYPE);
+        $mime = $finfo->file($file['tmp_name']);
+        $allowed = [
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+        ];
+        if (!isset($allowed[$mime])) {
+            throw new \RuntimeException('Invalid image format. Only JPG, PNG, and WEBP images are allowed.');
+        }
+
+        $ext = $allowed[$mime];
+        $filename = sprintf('%s_%s.%s', $prefix, bin2hex(random_bytes(8)), $ext);
+        $uploadDir = dirname(__DIR__, 2) . '/public/uploads';
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0755, true);
+        }
+        $destination = $uploadDir . '/' . $filename;
+        if (!move_uploaded_file($file['tmp_name'], $destination)) {
+            throw new \RuntimeException('Failed to save uploaded image.');
+        }
+
+        return 'uploads/' . $filename;
+    }
+
+    public static function json(array $data, int $statusCode = 200): never
+    {
+        http_response_code($statusCode);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode($data, JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+}
