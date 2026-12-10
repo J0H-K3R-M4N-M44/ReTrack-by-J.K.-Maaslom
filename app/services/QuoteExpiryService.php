@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Services;
+
+use App\Core\Database;
+use App\Core\Helpers;
+use App\Models\TicketModel;
+
+/**
+ * Checks pending customer quotes for:
+ * 1) Reminder emails (e.g., within 2 days of expiry and no reminder sent yet)
+ * 2) Expired quotes (expires_at <= NOW()) -> marks quote Expired, ticket = Quote Expired, applies diagnostic fee.
+ * Runnable from CLI cron/check_quote_expiry.php OR Admin "Run expiry check" button.
+ */
+class QuoteExpiryService
+{
+    public function run(): array
+    {
+        $pdo = Database::getConnection();
+        $notifier = new NotificationService();
+        $ticketModel = new TicketModel();
+        $reminderDays = (int) Helpers::config('app.quote_reminder_days', 5);
+        $expiryDays = (int) Helpers::config('app.quote_expiry_days', 7);
+        $hoursBeforeExpiry = max(24, ($expiryDays - $reminderDays) * 24);
+
+        $summary = [
+            'reminders_sent' => 0,
+            'quotes_expired' => 0,
+            'expired_codes' => [],
+        ];
+
+        // 1. Send reminder emails for quotes approaching expiry
+        $remStmt = $pdo->prepare(
+            "SELECT q.*, t.id AS t_id
+             FROM quotes q
+             INNER JOIN tickets t ON t.id = q.ticket_id
+             WHERE q.status = 'Awaiting Customer Approval'
+               AND t.status = 'Awaiting Customer Approval'
+               AND q.expires_at IS NOT NULL
+               AND q.expires_at > NOW()
+               AND q.expires_at <= DATE_ADD(NOW(), INTERVAL :hours HOUR)
+               AND q.reminder_sent_at IS NULL"
+        );
+        $remStmt->execute(['hours' => $hoursBeforeExpiry]);
+        $dueReminders = $remStmt->fetchAll();
+
+        foreach ($dueReminders as $q) {
+            $ticket = $ticketModel->findFullById((int) $q['ticket_id']);
+            if (!$ticket) {
+                continue;
+            }
+            $notifier->notifyQuoteReminder($ticket, $q);
+            $pdo->prepare('UPDATE quotes SET reminder_sent_at = NOW() WHERE id = :id')
+                ->execute(['id' => $q['id']]);
+            AuditLogger::log('QUOTE_REMINDER_SENT', 'quote', (int) $q['id'], (int) $ticket['id'], 'Sent quote expiry reminder email', ['id' => null, 'role' => 'system', 'name' => 'Expiry Cron']);
+            $summary['reminders_sent']++;
+        }
+
+        // 2. Expire overdue quotes
+        $expStmt = $pdo->prepare(
+            "SELECT q.*
+             FROM quotes q
+             INNER JOIN tickets t ON t.id = q.ticket_id
+             WHERE q.status = 'Awaiting Customer Approval'
+               AND t.status = 'Awaiting Customer Approval'
+               AND q.expires_at IS NOT NULL
+               AND q.expires_at <= NOW()"
+        );
+        $expStmt->execute();
+        $expiredQuotes = $expStmt->fetchAll();
+
+        foreach ($expiredQuotes as $q) {
+            $pdo->prepare("UPDATE quotes SET status = 'Expired', approved_total = 0.00 WHERE id = :id")
+                ->execute(['id' => $q['id']]);
+
+            $diagFee = (float) $q['diagnostic_fee'];
+            $pdo->prepare('UPDATE tickets SET diagnostic_fee = :fee WHERE id = :tid')
+                ->execute(['fee' => $diagFee, 'tid' => $q['ticket_id']]);
+
+            $ticketModel->changeStatus(
+                (int) $q['ticket_id'],
+                'Quote Expired',
+                'Quote expired with no customer response (treated as denied; diagnostic fee ' . Helpers::formatPeso($diagFee) . ').',
+                ['id' => null, 'role' => 'system', 'name' => 'Expiry Cron']
+            );
+            (new SupplyService())->releaseTicketReservations((int) $q['ticket_id'], null, 'Quote expired');
+
+            $t = $ticketModel->findFullById((int) $q['ticket_id']);
+            $summary['quotes_expired']++;
+            if ($t) {
+                $summary['expired_codes'][] = $t['ticket_code'];
+            }
+        }
+
+        return $summary;
+    }
+}
