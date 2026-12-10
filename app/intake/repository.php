@@ -72,7 +72,7 @@ function intakeActiveCustomerDevices(PDO $pdo, int $userId, int $customerId): ar
         JOIN branches b ON b.branch_id = t.accountable_branch_id AND b.is_active = 1
         JOIN user_branch_assignments a ON a.branch_id = b.branch_id AND a.user_id = ?
         WHERE t.customer_id = ? AND t.record_stage = 'ISSUED' AND t.case_state = 'OPEN'
-          AND d.repair_status NOT IN ('COMPLETED', 'CANCELLED')
+          AND d.repair_status NOT IN ('DRAFT', 'COMPLETED', 'CANCELLED')
         ORDER BY d.updated_at DESC, d.ticket_device_id DESC
         LIMIT 20");
     $query->execute([$userId, $customerId]);
