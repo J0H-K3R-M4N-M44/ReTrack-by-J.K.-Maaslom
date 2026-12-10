@@ -59,6 +59,8 @@ The route handlers below were inspected for their direct service calls and visib
 
 ## Read-only admin routes
 
+`admin/intake_suggestions.php` is a read-only authenticated JSON endpoint. It requires an active account with `intake.register`, derives accessible active branches through `intakeBranches()`, and returns at most ten historical make/model values from issued devices in those branches. Model values are scoped to the entered make. Requests are limited to 30 per session per minute; the endpoint accepts GET only and does not write catalog or ticket data. Service query: `app/intake/repository.php::intakeDeviceSuggestions()`.
+
 `admin/customer-inbox.php` is a read-only, authenticated communication listing. It requires `repair.queue.manage` or `repair.assigned.view` and applies the same active-branch and assigned-technician scope as the repair console through `consoleScope()`. It exposes thread summaries and the latest message, including clearly labelled internal staff notes, only to authorized staff; customer tracking separately filters to `visibility = CUSTOMER`. The inbox has no mutation handler. The individual reply/status mutation remains in `admin/customer-interactions.php` and is separately CSRF-protected.
 
 ## Read-only API routes
