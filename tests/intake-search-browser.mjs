@@ -78,6 +78,17 @@ try {
       }
       await page.setViewportSize({ width: 1280, height: 850 });
     }
+    assert(await page.locator('[name=make]').getAttribute('list'), 'Make field exposes a native suggestion list.');
+    assert(await page.locator('[name=model]').getAttribute('list'), 'Model field exposes a native suggestion list.');
+    if (javaScriptEnabled) {
+      const suggestionResponsePromise = page.waitForResponse(response =>
+        response.url().includes('/admin/intake_suggestions.php') && response.status() === 200
+      );
+      await page.locator('[name=make]').fill('Te');
+      const suggestionResponse = await suggestionResponsePromise;
+      const suggestionPayload = await suggestionResponse.json();
+      assert(Array.isArray(suggestionPayload.suggestions), 'Suggestion endpoint returns a bounded JSON list.');
+    }
     await page.locator('[name=model]').fill('Customer laptop');
     await page.screenshot({ path: screenshots + '/intake-device-details-' + (javaScriptEnabled ? 'js' : 'no-js') + '-1280.png', fullPage: true });
     await page.locator('[value=add-device]').click();
