@@ -400,3 +400,17 @@
   .intake-choice-grid { grid-template-columns: minmax(0, 1fr); }
   .intake-step-actions > * { flex-basis: 100%; width: 100%; }
 }
+
+/* Existing active repairs are surfaced before staff create another intake. */
+.intake-active-repairs {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid rgba(230, 178, 74, 0.55);
+  border-radius: 12px;
+  background: rgba(230, 178, 74, 0.08);
+}
+.intake-active-repairs h3 { margin: 0 0 8px; }
+.intake-active-repairs ul { display: grid; gap: 10px; padding-left: 20px; }
+.intake-active-repairs li { display: grid; gap: 4px; min-width: 0; }
+.intake-active-repairs li > span { color: var(--soft-white); overflow-wrap: anywhere; }
+.intake-active-repairs a { width: fit-content; min-height: 40px; display: inline-flex; align-items: center; }
