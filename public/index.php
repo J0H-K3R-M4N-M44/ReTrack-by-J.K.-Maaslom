@@ -87,7 +87,6 @@ $router->get('/settings', [SettingsController::class, 'index']);
 $router->post('/settings/profile', [SettingsController::class, 'updateProfile']);
 $router->post('/settings/password', [SettingsController::class, 'updatePassword']);
 $router->post('/settings/preferences', [SettingsController::class, 'updatePreferences']);
-$router->post('/api/v1/settings/tour-complete', [SettingsController::class, 'markTourComplete']);
 
 // --- Shared Status Board & Interactive Board API ---
 $router->get('/board', [BoardController::class, 'index']);

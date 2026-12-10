@@ -27,14 +27,9 @@ $activeRole = $currentRole ?? 'customer';
             <li class="nav-item"><button class="nav-link <?= $activeRole === 'technician' ? 'active' : '' ?>" data-bs-toggle="tab" data-bs-target="#guideTech" type="button">Technician</button></li>
             <li class="nav-item"><button class="nav-link <?= $activeRole === 'admin' ? 'active' : '' ?>" data-bs-toggle="tab" data-bs-target="#guideAdmin" type="button">Admin</button></li>
         </ul>
-        <div class="d-flex flex-wrap gap-2">
-            <button type="button" class="btn btn-primary btn-sm fw-semibold" data-start-tour data-tour-role="<?= Helpers::e($activeRole) ?>">
-                <i class="bi bi-compass me-1"></i>Launch Interactive Tour
-            </button>
-            <a href="<?= Helpers::e(Helpers::url('/')) ?>" class="btn btn-outline-secondary btn-sm">
-                <i class="bi bi-arrow-left"></i>Back to Home
-            </a>
-        </div>
+        <a href="<?= Helpers::e(Helpers::url('/')) ?>" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left"></i>Back to Home
+        </a>
     </div>
 </div>
 

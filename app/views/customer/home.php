@@ -117,9 +117,6 @@ use App\Core\Helpers;
             <a href="<?= Helpers::e(Helpers::url('/guide')) ?>" class="btn btn-outline-primary btn-sm">
                 <i class="bi bi-book me-1"></i>Customer &amp; Staff Guide
             </a>
-            <button type="button" class="btn btn-primary btn-sm" data-start-tour data-tour-role="customer">
-                <i class="bi bi-compass me-1"></i>Interactive Tour
-            </button>
         </div>
 
         <figure class="mt-3 mb-0 p-2 rounded-3" style="background:var(--rt-surface);border:1px solid var(--rt-border);">

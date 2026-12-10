@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
-use App\Core\ApiResponse;
 use App\Core\Auth;
 use App\Core\Csrf;
 use App\Core\Database;
@@ -299,25 +298,6 @@ class SettingsController
         AuditLogger::log('STAFF_PREFERENCES_UPDATED', 'user', $uid, null, 'Customized navigation tabs and workspace preferences.');
         Helpers::flash('success', !empty($_POST['reset_tabs']) ? 'Navigation tabs reset to defaults.' : 'Tab customization and workspace settings saved.');
         Helpers::redirect('/settings?tab=tabs');
-    }
-
-    public function markTourComplete(): void
-    {
-        $sessionUser = Auth::requireRole(['admin', 'cashier', 'technician']);
-        Csrf::verifyOrFail();
-
-        $uid = (int) $sessionUser['id'];
-        $pdo = Database::getConnection();
-        $st = $pdo->prepare('SELECT preferences_json FROM users WHERE id = :id LIMIT 1');
-        $st->execute(['id' => $uid]);
-        $prefs = self::decodePreferences($st->fetchColumn() ?: null);
-        $prefs['tour_completed'] = true;
-
-        $pdo->prepare('UPDATE users SET preferences_json = :p WHERE id = :id')
-            ->execute(['p' => json_encode($prefs, JSON_UNESCAPED_SLASHES), 'id' => $uid]);
-
-        $_SESSION['staff_user']['preferences'] = $prefs;
-        ApiResponse::ok(['tour_completed' => true]);
     }
 
     public function health(): void

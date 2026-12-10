@@ -41,10 +41,6 @@ use App\Core\Helpers;
             <i class="bi bi-sliders" aria-hidden="true"></i>
             <span>Quick Theme &amp; Display</span>
         </button>
-        <button type="button" class="rt-tb-menu-item" role="menuitem" data-start-tour>
-            <i class="bi bi-compass" aria-hidden="true"></i>
-            <span>Start Guided Tour</span>
-        </button>
         <a class="rt-tb-menu-item" role="menuitem" href="<?= Helpers::e(Helpers::url('/guide')) ?>">
             <i class="bi bi-question-circle" aria-hidden="true"></i>
             <span>Help &amp; Guide</span>

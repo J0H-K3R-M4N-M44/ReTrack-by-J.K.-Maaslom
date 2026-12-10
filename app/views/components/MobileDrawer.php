@@ -48,10 +48,6 @@ use App\Core\Helpers;
             <i class="bi bi-person-gear" aria-hidden="true"></i>
             <span>Account &amp; Tab Settings</span>
         </a>
-        <button type="button" class="rt-mobile-drawer-link w-100 border-0 bg-transparent mb-1" data-start-tour>
-            <i class="bi bi-compass" aria-hidden="true"></i>
-            <span>Start Guided Tour</span>
-        </button>
         <button type="button" class="rt-mobile-drawer-link w-100 border-0 bg-transparent mb-1" data-open-settings>
             <i class="bi bi-sliders" aria-hidden="true"></i>
             <span>Quick Theme &amp; Display</span>

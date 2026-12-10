@@ -35,12 +35,6 @@ $accents = [
                 </a>
             </li>
         </ul>
-
-        <div class="d-flex align-items-center gap-2">
-            <button type="button" class="btn btn-sm btn-outline-primary" data-start-tour>
-                <i class="bi bi-compass me-1"></i>Start Interactive Tour
-            </button>
-        </div>
     </div>
 </div>
 
