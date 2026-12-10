@@ -1,7 +1,17 @@
+# Local secrets & environment configuration
 /config/config.php
-/storage/*
-!/storage/.gitkeep
 
-# Local test screenshots and generated access fixtures.
-/*.png
-/tests/*-fixture.json
+# Composer dependencies (run `composer install`)
+/vendor/
+
+# Runtime uploaded images & generated QR cache
+/public/uploads/*
+!/public/uploads/.gitkeep
+/public/qrcodes/*
+!/public/qrcodes/.gitkeep
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
