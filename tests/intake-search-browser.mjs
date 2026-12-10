@@ -25,7 +25,13 @@ async function checkIntakeFieldSizing(page, label) {
 try {
   for (const javaScriptEnabled of [true, false]) {
     const page = await browser.newPage({ javaScriptEnabled, reducedMotion: 'reduce' });
-    await page.route('**/*', route =>
+    const unauthenticatedSuggestion = await page.request.get(base + '/admin/intake_suggestions.php?kind=make&q=Te');
+  assert.equal(unauthenticatedSuggestion.status(), 401,
+    'Expired or missing sessions receive a JSON 401 rather than a login redirect.');
+  assert.match(unauthenticatedSuggestion.headers()['content-type'] || '', /application\\/json/i);
+  assert.equal(unauthenticatedSuggestion.headers()['location'], undefined,
+    'Unauthenticated suggestion requests must not redirect to an HTML login page.');
+  await page.route('**/*', route =>
       route.request().url().startsWith(base + '/') ? route.continue() : route.abort()
     );
     await page.goto(base + '/admin/login.php');
