@@ -5,7 +5,7 @@ import path from 'node:path';
 const adminRoutes = [
   'acquisition_costs.php','activate.php','activity.php','audit-history.php','branches.php',
   'cash-exceptions.php','cash.php','customer-inbox.php','customer-interactions.php','dashboard.php','deliveries.php',
-  'device.php','forgot_password.php','intake_create.php','intake_evidence.php','intake_issue.php',
+  'device.php','forgot_password.php','intake_create.php','intake_evidence.php','intake_issue.php','intake_suggestions.php',
   'inventory.php','learning.php','locations.php','login.php','logout.php','mail_outbox.php',
   'part_requests.php','parts_transfers.php','quote.php','reports.php','reset_password.php',
   'staff.php','staff_home.php','stock_evidence.php','stocktaking.php','ticket.php','transfers.php',
@@ -104,5 +104,5 @@ assert(source('admin/intake_evidence.php').includes('user_branch_assignments') &
 assert(source('admin/stock_evidence.php').includes('stockEvidenceRead'),
   'Stock evidence must be loaded through its scoped evidence service.');
 
-console.log('PASS: route inventory matches 33 admin, 5 API and 3 public PHP entry points; ' +
+console.log('PASS: route inventory matches 34 admin, 5 API and 3 public PHP entry points; '+
   mutationRoutes.length + ' state-changing admin routes, both mutating APIs and the public tracking POST route are inventoried.');
