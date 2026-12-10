@@ -63,6 +63,9 @@ try {
     await search.fill('Demo Customer 01');
     await search.press('Enter');
     await customer.selectOption('1');
+    await page.getByRole('button', { name: 'Check selected customer' }).click();
+    await page.getByText('No ongoing repair was found for this customer in your assigned active branches.').waitFor({ state: 'visible' });
+    assert.equal(await customer.inputValue(), '1', 'Selected customer persists after active-repair lookup.');
     if (javaScriptEnabled) {
       await page.locator('[data-step-next]').click();
       for (const width of [390, 320]) {
