@@ -96,7 +96,8 @@ try {
       const suggestionPayload = await suggestionResponse.json();
       assert(Array.isArray(suggestionPayload.suggestions), 'Suggestion endpoint returns a bounded JSON list.');
     }
-    await page.locator('[name=model]').fill('Customer laptop');
+    await page.locator('[name=make]').fill('Unlisted Browser Test Manufacturer');
+    await page.locator('[name=model]').fill('Prototype Model 9000');
     await page.screenshot({ path: screenshots + '/intake-device-details-' + (javaScriptEnabled ? 'js' : 'no-js') + '-1280.png', fullPage: true });
     await page.locator('[value=add-device]').click();
     await page.locator('[name="extra_devices[0][model]"]').fill('Second laptop');
@@ -107,7 +108,8 @@ try {
       .waitFor({ state: 'visible' });
     assert.equal(await customer.inputValue(), '1');
     assert.equal(await page.locator('[name=form_key]').inputValue(), formKey);
-    assert.equal(await page.locator('[name=model]').inputValue(), 'Customer laptop');
+    assert.equal(await page.locator('[name=make]').inputValue(), 'Unlisted Browser Test Manufacturer');
+    assert.equal(await page.locator('[name=model]').inputValue(), 'Prototype Model 9000');
     assert.equal(await page.locator('[name="extra_devices[0][model]"]').inputValue(), 'Second laptop');
     assert.equal(new URL(page.url()).search, '');
     if (javaScriptEnabled) {
