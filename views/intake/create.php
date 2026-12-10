@@ -229,6 +229,27 @@ require __DIR__ . '/../workspace/navigation.php';
                                     </select>
                                     <span class="form-help">If you selected a match, you can continue to the device details.</span>
                                 </label>
+                                <?php if ($values['customer_id'] !== '' && $activeCustomerDevices !== []): ?>
+                                    <section class="intake-active-repairs form-wide" aria-labelledby="active-repairs-title">
+                                        <h3 id="active-repairs-title">This customer already has an ongoing repair</h3>
+                                        <p>Check these devices before creating another intake. If this is the same device, continue the existing repair instead of opening a duplicate ticket. If it is a different device, you can continue with a new intake.</p>
+                                        <ul>
+                                            <?php foreach ($activeCustomerDevices as $activeDevice): ?>
+                                                <li>
+                                                    <strong><?= h(trim(($activeDevice['device_type_snapshot'] ?? '') . ' ' . ($activeDevice['make_snapshot'] ?? '') . ' ' . ($activeDevice['model_snapshot'] ?? ''))) ?></strong>
+                                                    <span><?= h(($activeDevice['item_code'] ?: $activeDevice['ticket_code']) . ' · ' . $activeDevice['repair_status'] . ' · ' . $activeDevice['branch_name']) ?></span>
+                                                    <?php if (rtRoleHasCapability((string) $admin['role'], 'repair.queue.manage') || rtRoleHasCapability((string) $admin['role'], 'repair.assigned.view') || rtRoleHasCapability((string) $admin['role'], 'branch.readonly.view')): ?>
+                                                        <a href="device.php?id=<?= (int) $activeDevice['ticket_device_id'] ?>">Open existing repair</a>
+                                                    <?php else: ?>
+                                                        <span>Already in progress — ask an authorized repair staff member to open the existing repair.</span>
+                                                    <?php endif; ?>
+                                                </li>
+                                            <?php endforeach; ?>
+                                        </ul>
+                                    </section>
+                                <?php elseif ($values['customer_id'] !== ''): ?>
+                                    <p class="form-help form-wide">No ongoing repair was found for this customer in your assigned active branches. This can be treated as a returning-customer intake.</p>
+                                <?php endif; ?>
 
                                 <div class="customer-create-fields form-wide" data-new-customer-fields>
                                     <div class="customer-fields-grid">
