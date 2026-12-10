@@ -61,7 +61,7 @@ try {
         $intent = requestText($_POST, 'intent');
         $showDeviceStep = true;
         $digest = hash('sha256', json_encode($values, JSON_THROW_ON_ERROR));
-        if ($intent === 'search-customer') {
+        if (in_array($intent, ['search-customer', 'select-customer'], true)) {
             // Redisplay the posted intake without validating or saving an unfinished device.
             $showDeviceStep = false;
             unset($_SESSION['intake_forms'][$formKey]['review_hash']);
