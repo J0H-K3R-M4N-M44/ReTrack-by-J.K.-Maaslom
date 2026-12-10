@@ -4,6 +4,22 @@ use App\Core\Helpers;
 $activeRole = $currentRole ?? 'customer';
 ?>
 <div class="card mb-3">
+    <div class="card-body py-3 px-3 d-flex flex-wrap align-items-center gap-3">
+        <img src="<?= Helpers::e(Helpers::url('/assets/img/admin-repair-illustration.jpg')) ?>"
+             alt="RepairTrack workflow guide overview"
+             loading="lazy"
+             class="d-none d-md-block flex-shrink-0"
+             style="width:140px;height:88px;object-fit:cover;border-radius:10px;border:1px solid var(--rt-border);">
+        <div class="flex-grow-1">
+            <h2 class="h6 fw-bold mb-1">Role Workflow &amp; Operations Playbook</h2>
+            <p class="small text-muted mb-0">
+                Select a role below to review step-by-step responsibilities across check-in, model-matched diagnostics, admin validation, cashier billing, and verified release.
+            </p>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3">
     <div class="card-body py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
         <ul class="nav rt-tabs mb-0" role="tablist">
             <li class="nav-item"><button class="nav-link <?= $activeRole === 'customer' ? 'active' : '' ?>" data-bs-toggle="tab" data-bs-target="#guideCustomer" type="button">Customer</button></li>

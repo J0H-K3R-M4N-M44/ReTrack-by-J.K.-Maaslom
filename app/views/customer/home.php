@@ -118,6 +118,17 @@ use App\Core\Helpers;
                 <i class="bi bi-book me-1"></i>Customer &amp; Staff Guide
             </a>
         </div>
+
+        <figure class="mt-3 mb-0 p-2 rounded-3" style="background:var(--rt-surface);border:1px solid var(--rt-border);">
+            <img src="<?= Helpers::e(Helpers::url('/assets/img/hero-workshop.jpg')) ?>"
+                 alt="RepairTrack technician bench and diagnostic workstation"
+                 class="w-100 d-block"
+                 style="height:210px;object-fit:cover;border-radius:10px;border:1px solid var(--rt-border);">
+            <figcaption class="small text-muted px-1 pt-2 d-flex align-items-center gap-2">
+                <i class="bi bi-tools text-primary"></i>
+                <span>Multi-branch repair benches &middot; Photo-documented intake &amp; live status updates</span>
+            </figcaption>
+        </figure>
     </div>
 
     <!-- Embedded Live Repair Tracker Card -->
@@ -233,6 +244,32 @@ use App\Core\Helpers;
                     <div class="rt-step-num mb-2">04 · RELEASE</div>
                     <h3 class="h6 fw-bold">Validated Billing &amp; Pickup</h3>
                     <p class="small text-muted mb-0">Cashiers verify actual parts against your approved quote, record payment (Cash, GCash, Maya, Bank, or Card), and release via branch pickup or courier delivery with an E-Receipt.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mt-3 overflow-hidden" style="border-radius:12px;">
+        <div class="row g-0 align-items-center">
+            <div class="col-md-5">
+                <img src="<?= Helpers::e(Helpers::url('/assets/img/services-repair.jpg')) ?>"
+                     alt="Precision smartphone, laptop, and console hardware servicing"
+                     loading="lazy"
+                     class="w-100 h-100 d-block"
+                     style="min-height:200px;max-height:260px;object-fit:cover;">
+            </div>
+            <div class="col-md-7">
+                <div class="card-body p-4">
+                    <div class="small text-uppercase fw-bold text-primary mb-1" style="letter-spacing:0.06em;">Precision Bench Standards</div>
+                    <h3 class="h5 fw-bold mb-2">Transparent diagnostics &amp; branch-stocked parts</h3>
+                    <p class="small text-muted mb-3">
+                        Every ticket is matched only with model-verified replacement parts from your branch inventory. You review itemized pricing and optional upgrades before any bench work starts.
+                    </p>
+                    <div class="d-flex flex-wrap gap-3 small fw-medium">
+                        <span><i class="bi bi-check2-circle text-primary me-1"></i>Model-matched supplies</span>
+                        <span><i class="bi bi-check2-circle text-primary me-1"></i>Exact repair timestamps</span>
+                        <span><i class="bi bi-check2-circle text-primary me-1"></i>Itemized A4 e-receipt</span>
+                    </div>
                 </div>
             </div>
         </div>
