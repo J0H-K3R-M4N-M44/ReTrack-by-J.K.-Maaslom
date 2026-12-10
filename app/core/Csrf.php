@@ -28,6 +28,11 @@ class Csrf
         return is_string($token) && $sessionToken !== '' && hash_equals($sessionToken, $token);
     }
 
+    public static function verifyOrFail(): void
+    {
+        self::requireValid();
+    }
+
     public static function requireValid(): void
     {
         if (!self::verify()) {
@@ -36,8 +41,13 @@ class Csrf
                 Helpers::json(['error' => 'Invalid or expired CSRF token. Please refresh the page.'], 419);
             }
             Helpers::flash('danger', 'Your session token expired. Please try again.');
-            $back = $_SERVER['HTTP_REFERER'] ?? Helpers::url('/');
-            header('Location: ' . $back);
+            $referer = (string) ($_SERVER['HTTP_REFERER'] ?? '');
+            $refHost = parse_url($referer, PHP_URL_HOST);
+            $curHost = explode(':', (string) ($_SERVER['HTTP_HOST'] ?? ''))[0];
+            $safeBack = ($referer !== '' && ($refHost === null || strcasecmp((string) $refHost, $curHost) === 0))
+                ? $referer
+                : Helpers::url('/');
+            header('Location: ' . $safeBack);
             exit;
         }
     }

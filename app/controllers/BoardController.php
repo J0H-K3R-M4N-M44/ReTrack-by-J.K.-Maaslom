@@ -142,7 +142,23 @@ class BoardController
         }
 
         $allowed = $this->allowedTransitionsFor($ticket, $user);
-        if (!$isUndo && !in_array($targetStatus, $allowed, true)) {
+        $validUndo = false;
+        if ($isUndo) {
+            $hSt = \App\Core\Database::getConnection()->prepare(
+                'SELECT old_status, new_status, changed_by_user_id, created_at
+                 FROM ticket_status_history
+                 WHERE ticket_id = :tid
+                 ORDER BY id DESC LIMIT 1'
+            );
+            $hSt->execute(['tid' => $ticketId]);
+            $lastH = $hSt->fetch();
+            $validUndo = $lastH
+                && $lastH['new_status'] === $ticket['status']
+                && $lastH['old_status'] === $targetStatus
+                && (int) ($lastH['changed_by_user_id'] ?? 0) === (int) $user['id']
+                && (time() - strtotime((string) $lastH['created_at'])) <= 120;
+        }
+        if (!$validUndo && !in_array($targetStatus, $allowed, true)) {
             Helpers::json([
                 'error' => "Your role ({$user['role']}) cannot move this ticket directly from '{$ticket['status']}' to '{$targetStatus}'.",
             ], 403);

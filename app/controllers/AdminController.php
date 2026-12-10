@@ -13,6 +13,7 @@ use App\Models\TicketModel;
 use App\Models\UserModel;
 use App\Services\AuditLogger;
 use App\Services\ContactValidator;
+use App\Services\PasswordResetService;
 use App\Services\QuoteExpiryService;
 
 class AdminController
@@ -392,8 +393,8 @@ class AdminController
                 AuditLogger::log('STAFF_UPDATED', 'user', $id, null, 'Updated staff ' . $data['email'] . ' (' . $role . ')');
                 Helpers::flash('success', 'Staff account updated.');
             } else {
-                if (strlen((string) $data['password']) < 6) {
-                    Helpers::flash('danger', 'New staff password must be at least 6 characters.');
+                if (strlen((string) $data['password']) < 8) {
+                    Helpers::flash('danger', 'New staff password must be at least 8 characters.');
                     Helpers::redirect('/admin/staff');
                 }
                 $newId = $this->users->create($data);
@@ -402,6 +403,34 @@ class AdminController
             }
         } catch (\PDOException $e) {
             Helpers::flash('danger', 'Could not save staff account (email may already exist).');
+        }
+        Helpers::redirect('/admin/staff');
+    }
+
+    /**
+     * Admin-run Password Reset: sends a 30-minute one-time reset link to the staff member's email
+     * and passes a fallback one-time link to Admin flash session if email is in log mode.
+     */
+    public function resetStaffPassword(array $params): void
+    {
+        $admin = Auth::requireRole(['admin']);
+        $targetId = (int) ($params['id'] ?? 0);
+
+        try {
+            $res = (new PasswordResetService())->adminIssueReset($targetId, (int) $admin['id'], true);
+            $email = $res['user']['email'];
+            if ($res['email_sent']) {
+                Helpers::flash('success', "Password reset link emailed to {$email} (expires in 30 minutes).");
+            } else {
+                $_SESSION['admin_generated_reset'] = [
+                    'name' => $res['user']['full_name'],
+                    'email' => $email,
+                    'url' => $res['reset_url'],
+                ];
+                Helpers::flash('warning', "Reset link generated for {$email}. Copy the one-time link from the popup.");
+            }
+        } catch (\Throwable $e) {
+            Helpers::flash('danger', $e->getMessage());
         }
         Helpers::redirect('/admin/staff');
     }

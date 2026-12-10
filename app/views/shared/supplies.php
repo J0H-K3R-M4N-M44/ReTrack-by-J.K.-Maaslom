@@ -179,7 +179,7 @@ $defaultBranchId = $selectedBranchId ?: (int) ($currentUser['branch_id'] ?: ($br
             </form>
         </div>
         <div class="rt-table-wrap">
-            <table class="table table-hover align-middle mb-0" data-rt-paginate="10">
+            <table class="table table-hover align-middle mb-0" data-paginate="10">
                 <thead class="table-light">
                     <tr>
                         <th style="width:14%;">SKU</th>
@@ -293,7 +293,7 @@ $defaultBranchId = $selectedBranchId ?: (int) ($currentUser['branch_id'] ?: ($br
             <?php endif; ?>
         </div>
         <div class="rt-table-wrap">
-            <table class="table table-hover align-middle mb-0" data-rt-paginate="10">
+            <table class="table table-hover align-middle mb-0" data-paginate="10">
                 <thead class="table-light">
                     <tr>
                         <th style="width:26%;">Requested Part</th>
@@ -422,7 +422,7 @@ $defaultBranchId = $selectedBranchId ?: (int) ($currentUser['branch_id'] ?: ($br
             </div>
         </div>
         <div class="rt-table-wrap">
-            <table class="table table-hover align-middle mb-0" data-rt-paginate="10">
+            <table class="table table-hover align-middle mb-0" data-paginate="10">
                 <thead class="table-light">
                     <tr>
                         <th style="width:17%;">Invoice #</th>
@@ -475,7 +475,7 @@ $defaultBranchId = $selectedBranchId ?: (int) ($currentUser['branch_id'] ?: ($br
     <div class="card">
         <div class="card-header bg-white py-2 px-3 fw-semibold small">Immutable Stock Movement Ledger (Latest 120 Events)</div>
         <div class="rt-table-wrap">
-            <table class="table table-sm table-hover align-middle mb-0" data-rt-paginate="12">
+            <table class="table table-sm table-hover align-middle mb-0" data-paginate="12">
                 <thead class="table-light">
                     <tr>
                         <th style="width:15%;">Timestamp</th>
@@ -828,6 +828,11 @@ async function markOrderedPrompt(reqId, partName) {
 }
 
 function addInvoiceLine(preset = null) {
+    const escHtml = (v) => {
+        const d = document.createElement('div');
+        d.textContent = v == null ? '' : String(v);
+        return d.innerHTML;
+    };
     const host = document.getElementById('invLinesHost');
     const branchId = parseInt(document.getElementById('invBranchId').value, 10);
     const branchSupplies = RT_ALL_SUPPLIES.filter(s => Number(s.branch_id) === branchId);
@@ -841,19 +846,19 @@ function addInvoiceLine(preset = null) {
                 <label class="form-label small mb-1">Existing Stock or New Part</label>
                 <select name="line_supply_id[]" class="form-select form-select-sm inv-sup-sel">
                     <option value="">+ New Part (Auto-create in branch)</option>
-                    ${branchSupplies.map(s => `<option value="${s.id}" data-cost="${s.cost_price}" data-sell="${s.selling_price}" ${preset && Number(preset.supply_id) === Number(s.id) ? 'selected' : ''}>${s.sku} — ${s.name}</option>`).join('')}
+                    ${branchSupplies.map(s => `<option value="${Number(s.id)}" data-cost="${Number(s.cost_price)}" data-sell="${Number(s.selling_price)}" ${preset && Number(preset.supply_id) === Number(s.id) ? 'selected' : ''}>${escHtml(s.sku)} — ${escHtml(s.name)}</option>`).join('')}
                 </select>
             </div>
             <div class="col-md-3">
                 <label class="form-label small mb-1">Fulfill Approved Request</label>
                 <select name="line_request_id[]" class="form-select form-select-sm inv-req-sel">
                     <option value="">None (Regular Restock)</option>
-                    ${branchReqs.map(r => `<option value="${r.id}" ${preset && Number(preset.id) === Number(r.id) ? 'selected' : ''}>#${r.id} ${r.part_name} (×${r.qty})</option>`).join('')}
+                    ${branchReqs.map(r => `<option value="${Number(r.id)}" ${preset && Number(preset.id) === Number(r.id) ? 'selected' : ''}>#${Number(r.id)} ${escHtml(r.part_name)} (×${Number(r.qty)})</option>`).join('')}
                 </select>
             </div>
             <div class="col-4 col-md-1">
                 <label class="form-label small mb-1">Qty</label>
-                <input type="number" name="line_qty[]" min="1" value="${preset ? preset.qty : 1}" class="form-control form-control-sm inv-qty" required>
+                <input type="number" name="line_qty[]" min="1" value="${preset ? Number(preset.qty) : 1}" class="form-control form-control-sm inv-qty" required>
             </div>
             <div class="col-4 col-md-2">
                 <label class="form-label small mb-1">Unit Cost (₱)</label>
@@ -869,18 +874,18 @@ function addInvoiceLine(preset = null) {
         </div>
         <div class="row g-2 mt-1 inv-new-fields" style="${preset && preset.supply_id ? 'display:none;' : ''}">
             <div class="col-md-5">
-                <input type="text" name="line_part_name[]" class="form-control form-control-sm" value="${preset ? (preset.part_name || '').replace(/"/g, '&quot;') : ''}" placeholder="New part name (if creating new stock)">
+                <input type="text" name="line_part_name[]" class="form-control form-control-sm" value="${preset ? escHtml(preset.part_name || '') : ''}" placeholder="New part name (if creating new stock)">
             </div>
             <div class="col-md-3">
                 <input type="text" name="line_sku[]" class="form-control form-control-sm text-uppercase font-monospace" placeholder="SKU (auto if blank)">
             </div>
             <div class="col-md-2">
                 <select name="line_category[]" class="form-select form-select-sm">
-                    ${RT_CATEGORIES.map(c => `<option value="${c}" ${preset && preset.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+                    ${RT_CATEGORIES.map(c => `<option value="${escHtml(c)}" ${preset && preset.category === c ? 'selected' : ''}>${escHtml(c)}</option>`).join('')}
                 </select>
             </div>
             <div class="col-md-2">
-                <input type="text" name="line_compat[]" class="form-control form-control-sm" value="${preset ? (preset.compatible_device || '').replace(/"/g, '&quot;') : ''}" placeholder="Device">
+                <input type="text" name="line_compat[]" class="form-control form-control-sm" value="${preset ? escHtml(preset.compatible_device || '') : ''}" placeholder="Device">
             </div>
         </div>
     `;

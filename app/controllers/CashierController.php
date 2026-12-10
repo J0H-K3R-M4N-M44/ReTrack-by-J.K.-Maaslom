@@ -493,6 +493,25 @@ class CashierController
         }
         Auth::assertBranchAccess((int) $ticket['branch_id']);
 
+        $releasable = [
+            'Ready for Pickup',
+            'Out for Delivery',
+            'Repaired - For Validation',
+            'Unrepairable - Ready for Return',
+            'Denied - Ready for Return',
+            'Quote Expired',
+        ];
+        if (!in_array($ticket['status'], $releasable, true)) {
+            Helpers::flash('danger', "Ticket {$ticket['ticket_code']} is currently '{$ticket['status']}' and cannot be released yet.");
+            Helpers::redirect('/cashier/ticket/' . $ticketId);
+        }
+
+        $invCheck = $this->invoices->findByTicketId($ticketId);
+        if ($ticket['status'] === 'Repaired - For Validation' && (!$invCheck || $invCheck['payment_status'] !== 'Paid')) {
+            Helpers::flash('danger', 'Payment must be recorded in full (Paid) before releasing a repaired device.');
+            Helpers::redirect('/cashier/ticket/' . $ticketId);
+        }
+
         // If Admin assigned a specific release handler, verify the current user matches (Admins can always release personally)
         if (!empty($ticket['release_handler_id']) && $user['role'] !== 'admin' && (int) $ticket['release_handler_id'] !== (int) $user['id']) {
             Helpers::flash('danger', 'Only the assigned release handler (' . $ticket['release_handler_name'] . ') or an Admin can release this device.');

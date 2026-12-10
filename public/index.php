@@ -79,10 +79,14 @@ $router->get('/api/v1/notifications/logs', [NotificationApiController::class, 'l
 $router->get('/api/chat/{id}', [ChatController::class, 'poll']);
 $router->post('/api/chat/{id}', [ChatController::class, 'send']);
 
-// --- Staff Authentication & Account Settings ---
+// --- Staff Authentication, Password Recovery & Account Settings ---
 $router->get('/staff/login', [AuthController::class, 'showLogin']);
 $router->post('/staff/login', [AuthController::class, 'login']);
 $router->post('/staff/logout', [AuthController::class, 'logout']);
+$router->get('/staff/forgot-password', [AuthController::class, 'showForgotPassword']);
+$router->post('/staff/forgot-password', [AuthController::class, 'sendResetLink']);
+$router->get('/staff/reset-password', [AuthController::class, 'showResetPassword']);
+$router->post('/staff/reset-password', [AuthController::class, 'completeReset']);
 $router->get('/settings', [SettingsController::class, 'index']);
 $router->post('/settings/profile', [SettingsController::class, 'updateProfile']);
 $router->post('/settings/password', [SettingsController::class, 'updatePassword']);
@@ -157,6 +161,7 @@ $router->get('/admin/branches', [AdminController::class, 'branches']);
 $router->post('/admin/branches/save', [AdminController::class, 'saveBranch']);
 $router->get('/admin/staff', [AdminController::class, 'staff']);
 $router->post('/admin/staff/save', [AdminController::class, 'saveStaff']);
+$router->post('/admin/staff/{id}/reset-password', [AdminController::class, 'resetStaffPassword']);
 $router->get('/admin/audit', [AdminController::class, 'audit']);
 
 // Dispatch current request

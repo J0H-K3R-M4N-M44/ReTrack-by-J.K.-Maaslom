@@ -3,160 +3,201 @@ use App\Core\Csrf;
 use App\Core\Helpers;
 
 $flashes = Helpers::getFlashes();
+$prefill = strtoupper(trim((string) ($prefillCode ?? '')));
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= Helpers::e($title ?? 'RepairTrack — Precision Device Repair Tracking') ?></title>
-    <meta name="description" content="Follow your device repair from counter check-in to final release with a private tracking code, itemized quotes, and live technician updates.">
+    <title>RepairTrack | Track Your Device Repair</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="<?= Helpers::e(Helpers::url('/assets/css/swal-theme.css')) ?>" rel="stylesheet">
     <style>
-        /* ======================================================================
-           RepairTrack — 21st-Century Editorial SaaS Landing Page
-           Monochrome Slate Neutrals · Single Cobalt Accent · Zero Gradients · 8pt Rhythm
-           ====================================================================== */
         :root {
-            --lp-bg: #ffffff;
-            --lp-surface: #f8fafc;
-            --lp-surface-alt: #f1f5f9;
-            --lp-ink: #0f172a;
-            --lp-ink-2: #475569;
-            --lp-ink-3: #64748b;
-            --lp-border: #e2e8f0;
-            --lp-border-strong: #cbd5e1;
+            --lp-bg: #070b11;
+            --lp-stage: rgba(8, 12, 18, 0.64);
+            --lp-glass: rgba(255, 255, 255, 0.08);
+            --lp-glass-strong: rgba(255, 255, 255, 0.12);
+            --lp-glass-border: rgba(255, 255, 255, 0.19);
+            --lp-glass-rim: rgba(255, 255, 255, 0.28);
+            --lp-ink: #f8fafc;
+            --lp-muted: #cbd5e1;
+            --lp-subtle: #94a3b8;
             --lp-accent: #2563eb;
             --lp-accent-hover: #1d4ed8;
-            --lp-accent-soft: #eff6ff;
-            --lp-dark: #090d16;
-            --lp-dark-card: #111827;
-            --lp-dark-border: #1f2937;
+            --lp-accent-soft: rgba(37, 99, 235, 0.22);
+            --lp-radius: 16px;
         }
-
         *, *::before, *::after { box-sizing: border-box; }
-        html { scroll-behavior: smooth; scroll-padding-top: 84px; }
-        body {
+        html { scroll-behavior: smooth; }
+        body.lp-body {
             margin: 0;
+            min-height: 100vh;
             background: var(--lp-bg);
             color: var(--lp-ink);
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-            -webkit-font-smoothing: antialiased;
             overflow-x: hidden;
+            line-height: 1.55;
         }
-
-        h1, h2, h3, .lp-display {
-            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-            letter-spacing: -0.03em;
-        }
-        .lp-mono {
-            font-family: 'JetBrains Mono', ui-monospace, monospace;
-        }
-
-        .lp-wrap {
+        /* Encompassing darkened video background (matching integrity-review) */
+        .rt-bg-video,
+        .rt-bg-poster {
+            position: fixed;
+            inset: 0;
             width: 100%;
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 0 24px;
+            height: 100%;
+            object-fit: cover;
+            z-index: 0;
+            filter: saturate(0.78) contrast(1.12) brightness(0.54);
+            pointer-events: none;
+        }
+        .rt-bg-poster { display: none; }
+        .rt-video-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            background: rgba(8, 12, 18, 0.60);
+            pointer-events: none;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            .rt-bg-video { display: none; }
+            .rt-bg-poster { display: block; }
         }
 
-        /* ---- Top Editorial Navbar (Calm, Pure Landing Nav — NOT Staff Board) ---- */
+        /* Centered black half-opaque vertical placeholder */
+        .lp-vertical-stage {
+            position: relative;
+            z-index: 2;
+            width: min(1160px, 100%);
+            min-height: 100vh;
+            margin: 0 auto;
+            padding: 20px clamp(16px, 3vw, 36px) 44px;
+            background: var(--lp-stage);
+            border-left: 1px solid rgba(255, 255, 255, 0.11);
+            border-right: 1px solid rgba(255, 255, 255, 0.11);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        /* Glossy transparent glass surface */
+        .lp-glass {
+            background: var(--lp-glass);
+            border: 1px solid var(--lp-glass-border);
+            border-radius: var(--lp-radius);
+            box-shadow: inset 0 1px 0 var(--lp-glass-rim), 0 18px 36px -22px rgba(0, 0, 0, 0.72);
+            backdrop-filter: blur(18px) saturate(1.35);
+            -webkit-backdrop-filter: blur(18px) saturate(1.35);
+            transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
+        }
+        .lp-glass-hover:hover {
+            background: var(--lp-glass-strong);
+            border-color: rgba(255, 255, 255, 0.30);
+            transform: translateY(-2px);
+        }
+
+        /* Top Navigation Bar */
         .lp-nav {
             position: sticky;
-            top: 0;
-            z-index: 100;
-            height: 72px;
-            background: rgba(255, 255, 255, 0.94);
-            backdrop-filter: blur(12px);
-            border-bottom: 1px solid var(--lp-border);
-            display: flex;
-            align-items: center;
-        }
-        .lp-nav-inner {
+            top: 14px;
+            z-index: 20;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 24px;
+            gap: 14px;
+            padding: 12px 18px;
+            margin-bottom: 32px;
         }
         .lp-brand {
             display: inline-flex;
             align-items: center;
             gap: 10px;
+            color: #ffffff;
             text-decoration: none;
-            color: var(--lp-ink);
             font-family: 'Plus Jakarta Sans', sans-serif;
             font-weight: 800;
-            font-size: 1.05rem;
+            font-size: 1.08rem;
             letter-spacing: -0.02em;
+            white-space: nowrap;
         }
         .lp-brand-mark {
             width: 34px;
             height: 34px;
-            border-radius: 9px;
-            background: var(--lp-ink);
+            border-radius: 10px;
+            background: var(--lp-accent);
+            display: grid;
+            place-items: center;
             color: #ffffff;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.95rem;
+            font-size: 1rem;
+            flex-shrink: 0;
         }
         .lp-nav-links {
             display: flex;
             align-items: center;
-            gap: 28px;
+            gap: 6px;
+            flex-wrap: wrap;
         }
-        .lp-nav-links a {
+        .lp-nav-link {
+            color: var(--lp-muted);
             text-decoration: none;
-            color: var(--lp-ink-2);
             font-size: 0.875rem;
             font-weight: 500;
-            transition: color 150ms ease;
+            padding: 7px 12px;
+            border-radius: 10px;
+            transition: background-color 150ms ease, color 150ms ease;
+            white-space: nowrap;
         }
-        .lp-nav-links a:hover {
-            color: var(--lp-ink);
+        .lp-nav-link:hover,
+        .lp-nav-link:focus-visible {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.10);
+            outline: none;
         }
         .lp-nav-actions {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
+            flex-shrink: 0;
         }
         .lp-btn-ghost {
             display: inline-flex;
             align-items: center;
             gap: 6px;
             padding: 8px 14px;
-            border-radius: 9px;
-            border: 1px solid var(--lp-border);
-            background: #ffffff;
-            color: var(--lp-ink);
-            font-size: 0.84rem;
-            font-weight: 600;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            background: rgba(255, 255, 255, 0.06);
+            color: #ffffff;
             text-decoration: none;
-            transition: border-color 150ms ease, background-color 150ms ease;
+            font-size: 0.85rem;
+            font-weight: 600;
+            white-space: nowrap;
+            transition: background-color 150ms ease, border-color 150ms ease;
         }
         .lp-btn-ghost:hover {
-            border-color: var(--lp-border-strong);
-            background: var(--lp-surface);
-            color: var(--lp-ink);
+            background: rgba(255, 255, 255, 0.14);
+            border-color: rgba(255, 255, 255, 0.36);
+            color: #ffffff;
         }
         .lp-btn-primary {
             display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 8px;
-            padding: 9px 18px;
-            border-radius: 9px;
-            border: 1px solid var(--lp-accent);
+            padding: 9px 16px;
+            border-radius: 10px;
+            border: 1px solid rgba(147, 197, 253, 0.35);
             background: var(--lp-accent);
             color: #ffffff;
-            font-size: 0.86rem;
-            font-weight: 600;
             text-decoration: none;
+            font-size: 0.875rem;
+            font-weight: 600;
+            white-space: nowrap;
             cursor: pointer;
             transition: background-color 150ms ease, transform 150ms ease;
         }
@@ -164,637 +205,726 @@ $flashes = Helpers::getFlashes();
             background: var(--lp-accent-hover);
             color: #ffffff;
         }
-        @media (max-width: 767.98px) {
-            .lp-nav-links { display: none; }
-            .lp-wrap { padding: 0 18px; }
+        .lp-menu-toggle {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+            cursor: pointer;
+        }
+        @media (max-width: 900px) {
+            .lp-nav { flex-wrap: wrap; }
+            .lp-menu-toggle { display: inline-flex; }
+            .lp-nav-links {
+                display: none;
+                width: 100%;
+                flex-direction: column;
+                align-items: stretch;
+                padding-top: 10px;
+                border-top: 1px solid rgba(255, 255, 255, 0.14);
+            }
+            .lp-nav.is-open .lp-nav-links { display: flex; }
+        }
+        @media (max-width: 520px) {
+            .lp-nav-actions .lp-hide-xs { display: none; }
         }
 
-        /* ---- Asymmetric Editorial Hero (Generous Breathing Room) ---- */
+        /* Hero Grid */
         .lp-hero {
-            padding: clamp(48px, 7vw, 88px) 0 clamp(56px, 7vw, 92px);
-            border-bottom: 1px solid var(--lp-border);
-        }
-        .lp-hero-grid {
             display: grid;
-            grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
-            gap: clamp(32px, 5vw, 72px);
-            align-items: center;
+            grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+            gap: 24px;
+            align-items: stretch;
+            margin-bottom: 28px;
         }
-        @media (max-width: 991.98px) {
-            .lp-hero-grid {
-                grid-template-columns: 1fr;
-            }
+        @media (max-width: 920px) {
+            .lp-hero { grid-template-columns: 1fr; }
         }
-        .lp-pill {
+        .lp-hero-copy {
+            padding: clamp(22px, 3vw, 34px);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 20px;
+        }
+        .lp-kicker {
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            padding: 5px 12px;
+            align-self: flex-start;
+            padding: 6px 12px;
             border-radius: 999px;
-            border: 1px solid var(--lp-border);
-            background: var(--lp-surface);
-            font-size: 0.76rem;
-            font-weight: 600;
-            color: var(--lp-ink-2);
-            margin-bottom: 20px;
-        }
-        .lp-pill-dot {
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-            background: var(--lp-accent);
-        }
-        .lp-hero h1 {
-            font-size: clamp(2.4rem, 4.6vw, 3.85rem);
-            font-weight: 800;
-            line-height: 1.06;
-            letter-spacing: -0.038em;
-            color: var(--lp-ink);
-            margin: 0 0 20px;
-        }
-        .lp-hero h1 span {
-            color: var(--lp-accent);
-        }
-        .lp-hero-sub {
-            font-size: 1.08rem;
-            line-height: 1.65;
-            color: var(--lp-ink-2);
-            max-width: 520px;
-            margin: 0 0 28px;
-        }
-        .lp-hero-cta-row {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 12px;
-            margin-bottom: 32px;
-        }
-        .lp-trust-strip {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 12px 24px;
-            padding-top: 24px;
-            border-top: 1px solid var(--lp-border);
-            font-size: 0.82rem;
-            font-weight: 500;
-            color: var(--lp-ink-3);
-        }
-        .lp-trust-strip span {
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-        }
-        .lp-trust-strip i {
-            color: var(--lp-ink);
-        }
-
-        /* Hero Right: Crisp Architectural Tracker Card */
-        .lp-tracker-card {
-            background: var(--lp-bg);
-            border: 1px solid var(--lp-border);
-            border-radius: 18px;
-            overflow: hidden;
-            box-shadow: 0 20px 50px -20px rgba(15, 23, 42, 0.12);
-        }
-        .lp-tracker-media {
-            position: relative;
-            height: 164px;
-            background: var(--lp-dark);
-            overflow: hidden;
-        }
-        .lp-tracker-media img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-            opacity: 0.88;
-        }
-        .lp-tracker-badge {
-            position: absolute;
-            bottom: 12px;
-            left: 14px;
-            padding: 4px 10px;
-            border-radius: 999px;
-            background: rgba(9, 13, 22, 0.84);
-            color: #f8fafc;
-            font-size: 0.72rem;
+            background: rgba(37, 99, 235, 0.20);
+            border: 1px solid rgba(147, 197, 253, 0.35);
+            color: #dbeafe;
+            font-size: 0.78rem;
             font-weight: 600;
             letter-spacing: 0.02em;
         }
-        .lp-tracker-body {
-            padding: 24px;
+        .lp-hero-title {
+            margin: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-weight: 800;
+            font-size: clamp(1.9rem, 3.6vw, 2.75rem);
+            line-height: 1.12;
+            letter-spacing: -0.03em;
+            color: #ffffff;
+        }
+        .lp-hero-sub {
+            margin: 0;
+            font-size: 0.98rem;
+            color: var(--lp-muted);
+            max-width: 52ch;
+        }
+        .lp-hero-highlights {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+        }
+        @media (max-width: 560px) {
+            .lp-hero-highlights { grid-template-columns: 1fr; }
+        }
+        .lp-mini-stat {
+            padding: 12px 14px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+        }
+        .lp-mini-stat strong {
+            display: block;
+            color: #ffffff;
+            font-size: 0.92rem;
+            font-weight: 700;
+        }
+        .lp-mini-stat span {
+            display: block;
+            color: var(--lp-subtle);
+            font-size: 0.78rem;
+            margin-top: 2px;
+        }
+
+        /* Tracker Glass Card */
+        .lp-tracker {
+            padding: clamp(22px, 3vw, 30px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .lp-tracker-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .lp-tracker-head h2 {
+            margin: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #ffffff;
+        }
+        .lp-secure-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(16, 185, 129, 0.18);
+            border: 1px solid rgba(110, 231, 183, 0.35);
+            color: #d1fae5;
+            font-size: 0.74rem;
+            font-weight: 600;
+        }
+        .lp-field-label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #e2e8f0;
+        }
+        .lp-input-wrap {
+            position: relative;
+            margin-bottom: 14px;
+        }
+        .lp-input-icon {
+            position: absolute;
+            left: 13px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--lp-subtle);
+            pointer-events: none;
         }
         .lp-input {
             width: 100%;
             height: 46px;
-            padding: 0 14px;
-            border-radius: 10px;
-            border: 1px solid var(--lp-border-strong);
-            background: var(--lp-surface);
-            color: var(--lp-ink);
-            font-size: 0.98rem;
-            transition: border-color 150ms ease, background-color 150ms ease;
+            padding: 0 14px 0 40px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            background: rgba(10, 16, 26, 0.62);
+            color: #ffffff;
+            font-size: 0.96rem;
+            transition: border-color 150ms ease, box-shadow 150ms ease;
+        }
+        .lp-input::placeholder { color: #94a3b8; }
+        .lp-input.is-mono {
+            font-family: 'JetBrains Mono', monospace;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            font-weight: 600;
         }
         .lp-input:focus {
             outline: none;
-            border-color: var(--lp-accent);
-            background: #ffffff;
+            border-color: #60a5fa;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.32);
         }
-        .lp-demo-chip {
-            border: 1px solid var(--lp-border);
-            background: var(--lp-surface);
-            color: var(--lp-ink-2);
-            border-radius: 999px;
-            padding: 4px 10px;
-            font-size: 0.74rem;
-            font-weight: 500;
-            cursor: pointer;
-            transition: border-color 140ms ease, color 140ms ease;
-        }
-        .lp-demo-chip:hover {
-            border-color: var(--lp-accent);
-            color: var(--lp-accent);
-        }
-
-        /* ---- Bento Workflow Section ---- */
-        .lp-section {
-            padding: clamp(64px, 8vw, 104px) 0;
-        }
-        .lp-section-alt {
-            background: var(--lp-surface);
-            border-top: 1px solid var(--lp-border);
-            border-bottom: 1px solid var(--lp-border);
-        }
-        .lp-eyebrow {
-            font-size: 0.74rem;
-            font-weight: 700;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-            color: var(--lp-accent);
-            margin-bottom: 10px;
-        }
-        .lp-h2 {
-            font-size: clamp(1.75rem, 3vw, 2.5rem);
-            font-weight: 800;
-            line-height: 1.14;
-            color: var(--lp-ink);
-            margin: 0 0 14px;
-        }
-        .lp-lede {
-            font-size: 1rem;
-            line-height: 1.65;
-            color: var(--lp-ink-2);
-            max-width: 580px;
-        }
-
-        .lp-bento {
-            display: grid;
-            grid-template-columns: repeat(12, minmax(0, 1fr));
-            gap: 20px;
-            margin-top: 40px;
-        }
-        .lp-bento-card {
-            background: var(--lp-bg);
-            border: 1px solid var(--lp-border);
-            border-radius: 18px;
-            padding: 28px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-        }
-        .lp-bento-7 { grid-column: span 7; }
-        .lp-bento-5 { grid-column: span 5; }
-        .lp-bento-12 { grid-column: span 12; }
-        @media (max-width: 991.98px) {
-            .lp-bento-7, .lp-bento-5 { grid-column: span 12; }
-        }
-        .lp-bento-icon {
-            width: 40px;
-            height: 40px;
-            border-radius: 10px;
-            background: var(--lp-accent-soft);
-            color: var(--lp-accent);
+        .lp-submit-btn {
+            width: 100%;
+            height: 46px;
+            border-radius: 12px;
+            border: 1px solid rgba(147, 197, 253, 0.38);
+            background: var(--lp-accent);
+            color: #ffffff;
+            font-weight: 600;
+            font-size: 0.95rem;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.15rem;
-            margin-bottom: 18px;
+            gap: 8px;
+            cursor: pointer;
+            transition: background-color 150ms ease;
         }
-        .lp-bento-photo {
-            width: 100%;
-            height: 220px;
-            object-fit: cover;
-            border-radius: 12px;
-            border: 1px solid var(--lp-border);
+        .lp-submit-btn:hover { background: var(--lp-accent-hover); }
+        .lp-helper-note {
+            margin: 10px 0 0;
+            font-size: 0.78rem;
+            color: var(--lp-subtle);
+        }
+        .lp-demo-box {
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(255, 255, 255, 0.14);
+        }
+        .lp-demo-title {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            color: var(--lp-subtle);
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        .lp-demo-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .lp-demo-chip {
+            padding: 6px 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.20);
+            background: rgba(255, 255, 255, 0.08);
+            color: #e2e8f0;
+            font-size: 0.76rem;
+            font-family: 'JetBrains Mono', monospace;
+            cursor: pointer;
+            transition: background-color 150ms ease, border-color 150ms ease;
+        }
+        .lp-demo-chip:hover {
+            background: rgba(37, 99, 235, 0.28);
+            border-color: rgba(147, 197, 253, 0.45);
+            color: #ffffff;
         }
 
-        /* ---- Dark Architectural Standards Band ---- */
-        .lp-dark-band {
-            background: var(--lp-dark);
-            color: #f8fafc;
-            padding: clamp(64px, 8vw, 96px) 0;
+        /* Section headings inside stage */
+        .lp-section {
+            margin-top: 34px;
         }
-        .lp-dark-grid {
+        .lp-section-head {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+        .lp-section-head h2 {
+            margin: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: clamp(1.3rem, 2.2vw, 1.65rem);
+            font-weight: 800;
+            color: #ffffff;
+            letter-spacing: -0.02em;
+        }
+        .lp-section-head p {
+            margin: 4px 0 0;
+            color: var(--lp-subtle);
+            font-size: 0.9rem;
+        }
+
+        /* Bento Workflow Grid */
+        .lp-bento {
             display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 20px;
-            margin-top: 40px;
+            grid-template-columns: repeat(12, minmax(0, 1fr));
+            gap: 16px;
         }
-        @media (max-width: 991.98px) {
-            .lp-dark-grid { grid-template-columns: 1fr; }
+        .lp-bento-card {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
         }
-        .lp-dark-tile {
-            background: var(--lp-dark-card);
-            border: 1px solid var(--lp-dark-border);
-            border-radius: 16px;
-            padding: 28px;
+        .lp-col-7 { grid-column: span 7; }
+        .lp-col-5 { grid-column: span 5; }
+        .lp-col-4 { grid-column: span 4; }
+        @media (max-width: 900px) {
+            .lp-col-7, .lp-col-5, .lp-col-4 { grid-column: span 12; }
         }
-        .lp-dark-tile h3 {
+        .lp-step-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            align-self: flex-start;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: #93c5fd;
+            background: rgba(37, 99, 235, 0.22);
+            border: 1px solid rgba(147, 197, 253, 0.30);
+            border-radius: 999px;
+            padding: 3px 10px;
+        }
+        .lp-bento-card h3 {
+            margin: 0;
             font-size: 1.05rem;
             font-weight: 700;
             color: #ffffff;
-            margin: 14px 0 8px;
         }
-        .lp-dark-tile p {
-            font-size: 0.88rem;
-            line-height: 1.6;
-            color: #94a3b8;
+        .lp-bento-card p {
             margin: 0;
+            font-size: 0.88rem;
+            color: var(--lp-muted);
+        }
+        .lp-photo-wrap {
+            margin-top: auto;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            aspect-ratio: 16 / 9;
+            background: rgba(0, 0, 0, 0.35);
+        }
+        .lp-photo-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
         }
 
-        /* ---- Clean Editorial FAQs ---- */
+        /* Standards 3-up cards */
+        .lp-standards-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+        }
+        @media (max-width: 820px) {
+            .lp-standards-grid { grid-template-columns: 1fr; }
+        }
+        .lp-std-card {
+            padding: 20px;
+        }
+        .lp-icon-tile {
+            width: 40px;
+            height: 40px;
+            border-radius: 11px;
+            background: rgba(37, 99, 235, 0.24);
+            border: 1px solid rgba(147, 197, 253, 0.32);
+            color: #dbeafe;
+            display: grid;
+            place-items: center;
+            font-size: 1.15rem;
+            margin-bottom: 12px;
+        }
+        .lp-std-card h3 {
+            margin: 0 0 6px;
+            font-size: 1rem;
+            font-weight: 700;
+            color: #ffffff;
+        }
+        .lp-std-card p {
+            margin: 0;
+            font-size: 0.86rem;
+            color: var(--lp-muted);
+        }
+
+        /* Glass FAQ Cards */
         .lp-faq-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 16px 36px;
-            margin-top: 36px;
+            gap: 14px;
         }
-        @media (max-width: 767.98px) {
+        @media (max-width: 820px) {
             .lp-faq-grid { grid-template-columns: 1fr; }
         }
-        .lp-faq details {
-            border-bottom: 1px solid var(--lp-border);
-            padding: 18px 0;
+        .lp-faq-item {
+            padding: 0;
+            overflow: hidden;
         }
-        .lp-faq summary {
+        .lp-faq-item summary {
             list-style: none;
             cursor: pointer;
-            font-weight: 600;
-            font-size: 0.96rem;
-            color: var(--lp-ink);
+            padding: 16px 18px;
             display: flex;
-            justify-content: space-between;
             align-items: center;
+            justify-content: space-between;
             gap: 12px;
+            font-weight: 600;
+            font-size: 0.94rem;
+            color: #ffffff;
         }
-        .lp-faq summary::after {
-            content: "+";
-            font-size: 1.2rem;
-            font-weight: 500;
-            color: var(--lp-ink-3);
+        .lp-faq-item summary::-webkit-details-marker { display: none; }
+        .lp-faq-item summary i {
+            color: var(--lp-subtle);
+            transition: transform 160ms ease;
         }
-        .lp-faq details[open] summary::after {
-            content: "−";
-            color: var(--lp-accent);
-        }
-        .lp-faq p {
-            margin: 10px 0 0;
-            font-size: 0.89rem;
-            line-height: 1.65;
-            color: var(--lp-ink-2);
+        .lp-faq-item[open] summary i { transform: rotate(180deg); color: #93c5fd; }
+        .lp-faq-body {
+            padding: 0 18px 16px;
+            font-size: 0.86rem;
+            color: var(--lp-muted);
+            border-top: 1px solid rgba(255, 255, 255, 0.10);
+            padding-top: 12px;
         }
 
-        /* ---- Closing CTA & Minimal Footer ---- */
-        .lp-closing {
-            border: 1px solid var(--lp-border);
-            background: var(--lp-surface);
-            border-radius: 20px;
-            padding: clamp(28px, 4vw, 48px);
+        /* Closing CTA Glass Card + Footer */
+        .lp-cta-card {
+            margin-top: 32px;
+            padding: clamp(20px, 3vw, 28px);
             display: flex;
-            flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 24px;
+            gap: 18px;
+            flex-wrap: wrap;
+        }
+        .lp-cta-card h2 {
+            margin: 0 0 4px;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: #ffffff;
+        }
+        .lp-cta-card p {
+            margin: 0;
+            color: var(--lp-muted);
+            font-size: 0.88rem;
         }
         .lp-footer {
-            border-top: 1px solid var(--lp-border);
-            padding: 28px 0;
-            font-size: 0.82rem;
-            color: var(--lp-ink-3);
+            margin-top: 26px;
+            padding-top: 18px;
+            border-top: 1px solid rgba(255, 255, 255, 0.12);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            color: var(--lp-subtle);
+            font-size: 0.8rem;
         }
+        .lp-footer a {
+            color: var(--lp-muted);
+            text-decoration: none;
+        }
+        .lp-footer a:hover { color: #ffffff; }
     </style>
 </head>
-<body>
+<body class="lp-body">
+    <video class="rt-bg-video" autoplay muted loop playsinline poster="<?= Helpers::e(Helpers::url('/assets/img/hero-workshop.jpg')) ?>" aria-hidden="true">
+        <source src="<?= Helpers::e(Helpers::url('/assets/media/login-bg.mp4')) ?>" type="video/mp4">
+    </video>
+    <img class="rt-bg-poster" src="<?= Helpers::e(Helpers::url('/assets/img/hero-workshop.jpg')) ?>" alt="" aria-hidden="true">
+    <div class="rt-video-overlay" aria-hidden="true"></div>
 
-    <!-- Pure Landing Top Bar (Separate from Staff Workspace UI) -->
-    <header class="lp-nav">
-        <div class="lp-wrap lp-nav-inner">
+    <div class="lp-vertical-stage">
+        <header class="lp-nav lp-glass" id="lpNav">
             <a class="lp-brand" href="<?= Helpers::e(Helpers::url('/')) ?>">
                 <span class="lp-brand-mark"><i class="bi bi-wrench-adjustable"></i></span>
                 <span>RepairTrack</span>
             </a>
 
-            <nav class="lp-nav-links" aria-label="Landing sections">
-                <a href="#workflow">Workflow</a>
-                <a href="#standards">Standards</a>
-                <a href="#faq">FAQs</a>
-                <a href="<?= Helpers::e(Helpers::url('/guide')) ?>">Guide</a>
+            <nav class="lp-nav-links" aria-label="Primary Navigation">
+                <a class="lp-nav-link" href="#workflow">Workflow</a>
+                <a class="lp-nav-link" href="#standards">Standards</a>
+                <a class="lp-nav-link" href="#faq">FAQ</a>
+                <a class="lp-nav-link" href="<?= Helpers::e(Helpers::url('/guide')) ?>">Guide</a>
+                <a class="lp-nav-link" href="<?= Helpers::e(Helpers::url('/staff/login')) ?>">Staff Portal</a>
             </nav>
 
             <div class="lp-nav-actions">
-                <a href="<?= Helpers::e(Helpers::url('/staff/login')) ?>" class="lp-btn-ghost">Staff Sign In</a>
-                <a href="#track-form" class="lp-btn-primary">Track Repair</a>
+                <a class="lp-btn-ghost lp-hide-xs" href="<?= Helpers::e(Helpers::url('/staff/login')) ?>">
+                    <i class="bi bi-shield-lock"></i> Staff Login
+                </a>
+                <a class="lp-btn-primary" href="#track-form">
+                    <i class="bi bi-qr-code-scan"></i> Track Repair
+                </a>
+                <button type="button" class="lp-menu-toggle" id="lpMenuToggle" aria-expanded="false" aria-label="Toggle navigation menu">
+                    <i class="bi bi-list fs-5"></i>
+                </button>
             </div>
-        </div>
-    </header>
+        </header>
 
-    <main>
-        <!-- 1. Asymmetric Hero + Focused Tracker Card -->
-        <section class="lp-hero" aria-labelledby="lp-hero-title">
-            <div class="lp-wrap">
-                <div class="lp-hero-grid">
+        <main>
+            <section class="lp-hero">
+                <div class="lp-hero-copy lp-glass">
                     <div>
-                        <div class="lp-pill">
-                            <span class="lp-pill-dot"></span>
-                            Multi-Branch Repair Ledger
-                        </div>
-                        <h1 id="lp-hero-title">
-                            Every repair,<br>
-                            clearly recorded.<br>
-                            <span>Check-in to release.</span>
-                        </h1>
-                        <p class="lp-hero-sub">
-                            Follow live bench updates, review itemized quotes with optional upgrades, message your technician directly, and schedule pickup or delivery — with one private code and PIN.
+                        <span class="lp-kicker"><i class="bi bi-broadcast"></i> Live Multi-Branch Tracking</span>
+                        <h1 class="lp-hero-title mt-3">Every diagnostic step, quote, and bench update in one clear portal.</h1>
+                        <p class="lp-hero-sub mt-3">
+                            Scan your intake QR code or enter your 5-character ticket code and 4-digit PIN to check live repair status, approve itemized quotes, and message your assigned technician.
                         </p>
-
-                        <div class="lp-hero-cta-row">
-                            <a href="#track-form" class="lp-btn-primary" style="padding:12px 22px;font-size:0.92rem;">
-                                Track Your Repair <i class="bi bi-arrow-right"></i>
-                            </a>
-                            <a href="<?= Helpers::e(Helpers::url('/guide')) ?>" class="lp-btn-ghost" style="padding:12px 18px;font-size:0.92rem;">
-                                Read Customer Guide
-                            </a>
-                        </div>
-
-                        <div class="lp-trust-strip">
-                            <span><i class="bi bi-shield-lock"></i> 5-Char Code + 4-Digit PIN</span>
-                            <span><i class="bi bi-file-earmark-check"></i> Itemized Estimate Control</span>
-                            <span><i class="bi bi-box2-seam"></i> Model-Matched Parts</span>
-                        </div>
                     </div>
 
-                    <!-- Focused Live Customer Portal Entry -->
-                    <div class="lp-tracker-card" id="track-form">
-                        <div class="lp-tracker-media">
-                            <img src="<?= Helpers::e(Helpers::url('/assets/img/hero-workshop.jpg')) ?>"
-                                 alt="RepairTrack technician bench">
-                            <span class="lp-tracker-badge"><i class="bi bi-shield-check me-1"></i>Private Ticket Access</span>
+                    <div class="lp-hero-highlights">
+                        <div class="lp-mini-stat">
+                            <strong>Code + PIN</strong>
+                            <span>15-min lockout protection</span>
                         </div>
-                        <div class="lp-tracker-body">
-                            <div class="d-flex justify-content-between align-items-start mb-3">
-                                <div>
-                                    <h2 class="h5 fw-bold mb-1">Open Your Repair Record</h2>
-                                    <p class="small text-muted mb-0">Enter the code and PIN from your intake slip.</p>
-                                </div>
-                                <i class="bi bi-qr-code-scan fs-4 text-primary" aria-hidden="true"></i>
-                            </div>
-
-                            <?php if (!empty($prefillCode)): ?>
-                                <div class="alert alert-primary py-2 px-3 small mb-3 d-flex align-items-center gap-2">
-                                    <i class="bi bi-qr-code"></i>
-                                    <div>Ticket <strong class="lp-mono"><?= Helpers::e($prefillCode) ?></strong> scanned. Enter your 4-digit PIN below.</div>
-                                </div>
-                            <?php endif; ?>
-
-                            <form method="POST" action="<?= Helpers::e(Helpers::url('/track')) ?>" id="trackForm">
-                                <?= Csrf::field() ?>
-                                <div class="row g-3 mb-3">
-                                    <div class="col-sm-6">
-                                        <label class="form-label small fw-semibold mb-1" for="ticket_code">Ticket Code</label>
-                                        <input type="text"
-                                               id="ticket_code"
-                                               name="ticket_code"
-                                               class="lp-input lp-mono text-uppercase"
-                                               maxlength="5"
-                                               required
-                                               value="<?= Helpers::e($prefillCode ?? '') ?>"
-                                               placeholder="A3F9C"
-                                               style="letter-spacing:0.12em;">
-                                    </div>
-                                    <div class="col-sm-6">
-                                        <label class="form-label small fw-semibold mb-1" for="portal_pin">4-Digit PIN</label>
-                                        <input type="password"
-                                               id="portal_pin"
-                                               name="portal_pin"
-                                               class="lp-input lp-mono"
-                                               maxlength="4"
-                                               pattern="[0-9]{4}"
-                                               inputmode="numeric"
-                                               required
-                                               <?= !empty($prefillCode) ? 'autofocus' : '' ?>
-                                               placeholder="••••"
-                                               style="letter-spacing:0.22em;">
-                                    </div>
-                                </div>
-
-                                <button type="submit" class="lp-btn-primary w-100" style="height:46px;font-size:0.94rem;">
-                                    View Repair Status <i class="bi bi-arrow-right"></i>
-                                </button>
-                            </form>
-
-                            <?php if (Helpers::isDemoMode()): ?>
-                                <div class="border-top mt-3 pt-3">
-                                    <div class="small text-muted mb-2" style="font-size:0.74rem;">Offline demo tickets:</div>
-                                    <div class="d-flex flex-wrap gap-2">
-                                        <button type="button" class="lp-demo-chip" onclick="fillDemo('D9A1F','4504')">
-                                            <span class="lp-mono fw-semibold text-primary">D9A1F</span> Quote
-                                        </button>
-                                        <button type="button" class="lp-demo-chip" onclick="fillDemo('E2B6C','4505')">
-                                            <span class="lp-mono fw-semibold text-primary">E2B6C</span> Repair
-                                        </button>
-                                        <button type="button" class="lp-demo-chip" onclick="fillDemo('5E4C1','4511')">
-                                            <span class="lp-mono fw-semibold text-primary">5E4C1</span> Pickup
-                                        </button>
-                                    </div>
-                                </div>
-                            <?php endif; ?>
+                        <div class="lp-mini-stat">
+                            <strong>Itemized Quotes</strong>
+                            <span>Accept or decline upgrades</span>
+                        </div>
+                        <div class="lp-mini-stat">
+                            <strong>Verified Release</strong>
+                            <span>Pickup or tracked courier</span>
                         </div>
                     </div>
                 </div>
-            </div>
-        </section>
 
-        <!-- 2. Bento Workflow Architecture (4 Modular Cards) -->
-        <section class="lp-section lp-section-alt" id="workflow" aria-labelledby="lp-wf-title">
-            <div class="lp-wrap">
-                <div class="lp-eyebrow">End-to-End Flow</div>
-                <h2 class="lp-h2" id="lp-wf-title">Built for calm clarity at every counter.</h2>
-                <p class="lp-lede mb-0">
-                    Four coordinated stages connect counter intake, diagnostics, customer sign-off, and verified collection into one transparent timeline.
-                </p>
+                <div class="lp-tracker lp-glass" id="track-form">
+                    <div class="lp-tracker-head">
+                        <h2>Check Ticket Status</h2>
+                        <span class="lp-secure-tag"><i class="bi bi-lock-fill"></i> PIN Protected</span>
+                    </div>
+
+                    <form method="POST" action="<?= Helpers::e(Helpers::url('/track')) ?>" id="trackForm" novalidate>
+                        <?= Csrf::field() ?>
+                        <label class="lp-field-label" for="ticket_code">Ticket Code (5-Character Hex)</label>
+                        <div class="lp-input-wrap">
+                            <i class="bi bi-ticket-perforated lp-input-icon"></i>
+                            <input
+                                type="text"
+                                class="lp-input is-mono"
+                                id="ticket_code"
+                                name="ticket_code"
+                                maxlength="5"
+                                value="<?= Helpers::e($prefill) ?>"
+                                placeholder="A3F9C"
+                                autocomplete="off"
+                                required>
+                        </div>
+
+                        <label class="lp-field-label" for="portal_pin">Portal PIN (Last 4 Digits of Mobile)</label>
+                        <div class="lp-input-wrap">
+                            <i class="bi bi-key lp-input-icon"></i>
+                            <input
+                                type="password"
+                                class="lp-input is-mono"
+                                id="portal_pin"
+                                name="portal_pin"
+                                maxlength="4"
+                                inputmode="numeric"
+                                placeholder="••••"
+                                autocomplete="off"
+                                required>
+                        </div>
+
+                        <button type="submit" class="lp-submit-btn">
+                            <i class="bi bi-search"></i> Open My Repair Ticket
+                        </button>
+
+                        <p class="lp-helper-note">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Found on your printed intake slip, QR label, or confirmation email.
+                        </p>
+                    </form>
+
+                    <?php if (Helpers::isDemoMode()): ?>
+                        <div class="lp-demo-box">
+                            <div class="lp-demo-title">Offline Demo Tickets (One-Click Fill)</div>
+                            <div class="lp-demo-chips">
+                                <button type="button" class="lp-demo-chip" onclick="fillDemo('D9A1F','4504')">D9A1F · Quote Approval</button>
+                                <button type="button" class="lp-demo-chip" onclick="fillDemo('E2B6C','4505')">E2B6C · In Repair</button>
+                                <button type="button" class="lp-demo-chip" onclick="fillDemo('5E4C1','4511')">5E4C1 · Ready / Billing</button>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </section>
+
+            <section class="lp-section" id="workflow">
+                <div class="lp-section-head">
+                    <div>
+                        <h2>How RepairTrack Keeps You Informed</h2>
+                        <p>Four auditable stages from front-desk intake to verified device release.</p>
+                    </div>
+                    <a class="lp-btn-ghost" href="<?= Helpers::e(Helpers::url('/guide')) ?>">
+                        <i class="bi bi-compass"></i> Read Portal Guide
+                    </a>
+                </div>
 
                 <div class="lp-bento">
-                    <article class="lp-bento-card lp-bento-7">
-                        <div>
-                            <span class="lp-bento-icon"><i class="bi bi-qr-code"></i></span>
-                            <div class="lp-mono small text-muted mb-1">01 · CHECK-IN</div>
-                            <h3 class="h5 fw-bold mb-2">Instant QR Pass &amp; Contact Verification</h3>
-                            <p class="small text-muted mb-0">
-                                Every device intake generates a unique 5-character HEX code, a phone-verified 4-digit PIN, and a printable slip. Status and quote updates arrive via verified email and SMS.
-                            </p>
+                    <article class="lp-bento-card lp-glass lp-glass-hover lp-col-7">
+                        <span class="lp-step-tag">01 · INTAKE & QR SLIP</span>
+                        <h3>Walk-In or Mail-In Registration With Instant QR Tracking</h3>
+                        <p>Your cashier logs device serial/IMEI, included accessories, and reported symptoms, generating a unique 5-character code, PIN, and QR link.</p>
+                        <div class="lp-photo-wrap">
+                            <img src="<?= Helpers::e(Helpers::url('/assets/img/services-repair.jpg')) ?>" alt="Device intake and diagnostic bench">
                         </div>
                     </article>
 
-                    <article class="lp-bento-card lp-bento-5">
-                        <div>
-                            <span class="lp-bento-icon"><i class="bi bi-cpu"></i></span>
-                            <div class="lp-mono small text-muted mb-1">02 · DIAGNOSIS</div>
-                            <h3 class="h5 fw-bold mb-2">Model-Matched Diagnostics</h3>
-                            <p class="small text-muted mb-0">
-                                Technicians inspect the fault and select strictly compatible parts from branch inventory before submitting an estimate for admin review.
-                            </p>
+                    <article class="lp-bento-card lp-glass lp-glass-hover lp-col-5">
+                        <span class="lp-step-tag">02 · QUOTE VALIDATION</span>
+                        <h3>No Surprise Charges Before Wrench Time</h3>
+                        <p>Technicians itemize parts, labor, and optional upgrades. Admins verify pricing before your portal enables individual upgrade toggles and final approval.</p>
+                        <div class="lp-photo-wrap">
+                            <img src="<?= Helpers::e(Helpers::url('/assets/img/hero-workshop.jpg')) ?>" alt="Precision repair workshop bench">
                         </div>
                     </article>
 
-                    <article class="lp-bento-card lp-bento-5">
-                        <div>
-                            <span class="lp-bento-icon"><i class="bi bi-sliders"></i></span>
-                            <div class="lp-mono small text-muted mb-1">03 · ESTIMATE CONTROL</div>
-                            <h3 class="h5 fw-bold mb-2">Approve Only What You Want</h3>
-                            <p class="small text-muted mb-0">
-                                Required fixes and optional upgrades (like SSD or battery bumps) appear separately. Toggle optional items live and approve or decline right from your portal.
-                            </p>
-                        </div>
+                    <article class="lp-bento-card lp-glass lp-glass-hover lp-col-5">
+                        <span class="lp-step-tag">03 · BENCH PROGRESS & CHAT</span>
+                        <h3>Live Bench Timestamps &amp; Direct Technician Chat</h3>
+                        <p>Follow repair start timestamps, Waiting for Parts transitions, progress notes, and message your technician directly inside your ticket view.</p>
                     </article>
 
-                    <article class="lp-bento-card lp-bento-7">
-                        <div class="row g-4 align-items-center">
-                            <div class="col-md-6">
-                                <span class="lp-bento-icon"><i class="bi bi-check2-circle"></i></span>
-                                <div class="lp-mono small text-muted mb-1">04 · REPAIR &amp; RELEASE</div>
-                                <h3 class="h5 fw-bold mb-2">Timestamped Bench &amp; A4 E-Receipt</h3>
-                                <p class="small text-muted mb-0">
-                                    Follow exact repair start times, chat directly with your technician, verify final parts used against your quote, and choose branch pickup or courier delivery.
-                                </p>
-                            </div>
-                            <div class="col-md-6">
-                                <img src="<?= Helpers::e(Helpers::url('/assets/img/services-repair.jpg')) ?>"
-                                     alt="Precision hardware repair bench"
-                                     loading="lazy"
-                                     class="lp-bento-photo">
-                            </div>
-                        </div>
+                    <article class="lp-bento-card lp-glass lp-glass-hover lp-col-7">
+                        <span class="lp-step-tag">04 · RECONCILIATION &amp; RELEASE</span>
+                        <h3>Receipt Check, Choice of Release &amp; E-Receipt</h3>
+                        <p>Cashiers compare used parts against your approved quote, record payment, and release your device only after verifying your ticket code and PIN—then email your digital e-receipt.</p>
                     </article>
                 </div>
-            </div>
-        </section>
+            </section>
 
-        <!-- 3. Dark Architectural Standards Band -->
-        <section class="lp-dark-band" id="standards" aria-labelledby="lp-std-title">
-            <div class="lp-wrap">
-                <div class="lp-eyebrow" style="color:#60a5fa;">Operational Integrity</div>
-                <h2 class="lp-h2 text-white" id="lp-std-title">Zero guesswork for customers or branches.</h2>
-                <p class="lp-lede mb-0" style="color:#94a3b8;">
-                    Designed around accountable custody, private access controls, and real branch parts tracking.
-                </p>
+            <section class="lp-section" id="standards">
+                <div class="lp-section-head">
+                    <div>
+                        <h2>Built for Security &amp; Accountability</h2>
+                        <p>Every action carries an audit trail without requiring customers to register an account.</p>
+                    </div>
+                </div>
 
-                <div class="lp-dark-grid">
-                    <article class="lp-dark-tile">
-                        <i class="bi bi-lock fs-4" style="color:#60a5fa;"></i>
-                        <h3>Private, Accountless Access</h3>
-                        <p>No customer registration needed. QR slips pre-fill your Ticket Code while your 4-digit PIN locks out brute-force tries after 5 failures for 15 minutes.</p>
+                <div class="lp-standards-grid">
+                    <article class="lp-std-card lp-glass lp-glass-hover">
+                        <div class="lp-icon-tile"><i class="bi bi-shield-check"></i></div>
+                        <h3>Code + PIN Rate Guard</h3>
+                        <p>QR scans pre-fill only the ticket code. Five failed PIN checks lock portal access for 15 minutes per ticket and IP.</p>
                     </article>
-                    <article class="lp-dark-tile">
-                        <i class="bi bi-box-seam fs-4" style="color:#60a5fa;"></i>
-                        <h3>Reserved Branch Stock</h3>
-                        <p>Approving a quote automatically reserves compatible parts in your branch so inventory is never double-promised to another repair.</p>
+
+                    <article class="lp-std-card lp-glass lp-glass-hover">
+                        <div class="lp-icon-tile"><i class="bi bi-clock-history"></i></div>
+                        <h3>Timestamped Status Timeline</h3>
+                        <p>Every transition writes to status history and staff audit logs, keeping intake, diagnosis, repair start, and release verifiable.</p>
                     </article>
-                    <article class="lp-dark-tile">
-                        <i class="bi bi-clipboard-check fs-4" style="color:#60a5fa;"></i>
-                        <h3>Audited Price Comparison</h3>
-                        <p>Cashiers check actual parts used against both your approved quote and the standard branch catalog price before issuing your official A4 e-receipt.</p>
+
+                    <article class="lp-std-card lp-glass lp-glass-hover">
+                        <div class="lp-icon-tile"><i class="bi bi-envelope-paper"></i></div>
+                        <h3>Email &amp; SMS Dispatch</h3>
+                        <p>Automatic notifications on intake, quote approval requests, expiry reminders, ready-for-release status, and final digital receipt.</p>
                     </article>
                 </div>
-            </div>
-        </section>
+            </section>
 
-        <!-- 4. Minimalist Two-Column FAQs -->
-        <section class="lp-section lp-faq" id="faq" aria-labelledby="lp-faq-title">
-            <div class="lp-wrap">
-                <div class="lp-eyebrow">Common Questions</div>
-                <h2 class="lp-h2" id="lp-faq-title">Clear answers before you visit.</h2>
+            <section class="lp-section" id="faq">
+                <div class="lp-section-head">
+                    <div>
+                        <h2>Frequently Asked Questions</h2>
+                        <p>Quick answers for customers tracking devices across branches.</p>
+                    </div>
+                </div>
 
                 <div class="lp-faq-grid">
-                    <div>
-                        <details>
-                            <summary>Do I need an account to track my repair?</summary>
-                            <p>No. Enter the 5-character Ticket Code on your intake slip and the last 4 digits of your contact number as your Portal PIN.</p>
-                        </details>
-                        <details>
-                            <summary>Does scanning the QR code unlock my ticket automatically?</summary>
-                            <p>No. For privacy, scanning only pre-fills your Ticket Code; you still enter your 4-digit PIN to inspect quotes, chat, or pick delivery.</p>
-                        </details>
-                        <details>
-                            <summary>What happens if I decline a repair quote?</summary>
-                            <p>Your ticket moves cleanly to <em>Denied - Ready for Return</em>, any disclosed diagnostic fee applies, and any reserved parts return to branch stock.</p>
-                        </details>
-                    </div>
-                    <div>
-                        <details>
-                            <summary>Can I accept or skip optional upgrades?</summary>
-                            <p>Yes. Optional upgrades can be toggled individually on your portal, updating your approved total live before you confirm.</p>
-                        </details>
-                        <details>
-                            <summary>What payment and release methods are available?</summary>
-                            <p>Branches accept Cash, GCash, Maya, Bank Transfer, or Card, and support both Branch Pickup and tracked Courier Delivery.</p>
-                        </details>
-                        <details>
-                            <summary>Will I receive an official receipt?</summary>
-                            <p>Yes. Upon release, an electronic receipt is emailed automatically and the cashier can print a formal A4 receipt at the counter.</p>
-                        </details>
-                    </div>
-                </div>
-            </div>
-        </section>
+                    <details class="lp-faq-item lp-glass">
+                        <summary>Where do I find my Ticket Code and Portal PIN? <i class="bi bi-chevron-down"></i></summary>
+                        <div class="lp-faq-body">Your 5-character Ticket Code (like <code>A3F9C</code>) is on your printed intake slip and confirmation email. Your Portal PIN is the last 4 digits of the mobile number registered at intake.</div>
+                    </details>
 
-        <!-- 5. Clean Closing CTA -->
-        <section class="pb-5">
-            <div class="lp-wrap">
-                <div class="lp-closing">
-                    <div>
-                        <div class="lp-eyebrow mb-1">Already Checked In?</div>
-                        <h2 class="h4 fw-bold mb-1">Check your live status, quote, or technician messages.</h2>
-                        <p class="small text-muted mb-0">Keep your Ticket Code and 4-digit PIN handy.</p>
-                    </div>
-                    <div class="d-flex flex-wrap gap-2">
-                        <a href="#track-form" class="lp-btn-primary">
-                            Track Repair <i class="bi bi-arrow-up"></i>
-                        </a>
-                        <a href="<?= Helpers::e(Helpers::url('/staff/login')) ?>" class="lp-btn-ghost">
-                            Staff Sign In
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </section>
-    </main>
+                    <details class="lp-faq-item lp-glass">
+                        <summary>Can I decline optional upgrades without cancelling the repair? <i class="bi bi-chevron-down"></i></summary>
+                        <div class="lp-faq-body">Yes. Items marked as optional upgrades have individual checkboxes on your ticket quote card so you only pay for the upgrades you want.</div>
+                    </details>
 
-    <footer class="lp-footer">
-        <div class="lp-wrap d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <span><strong>RepairTrack</strong> · Multi-Branch Device Repair Tracking</span>
-            <span><a href="<?= Helpers::e(Helpers::url('/guide')) ?>" class="text-decoration-none text-muted me-3">Role Guide</a><a href="#top" class="text-decoration-none text-muted">Back to top &uarr;</a></span>
-        </div>
-    </footer>
+                    <details class="lp-faq-item lp-glass">
+                        <summary>What happens if my quote expires or I deny the repair? <i class="bi bi-chevron-down"></i></summary>
+                        <div class="lp-faq-body">Denied or expired quotes transition your device to ready-for-return status with any applicable diagnostic fee shown clearly before release.</div>
+                    </details>
+
+                    <details class="lp-faq-item lp-glass">
+                        <summary>How do I switch between branch pickup and courier delivery? <i class="bi bi-chevron-down"></i></summary>
+                        <div class="lp-faq-body">Once your repair passes validation and billing, choose Pickup or Delivery directly inside your portal so the cashier can record courier tracking details.</div>
+                    </details>
+                </div>
+            </section>
+
+            <section class="lp-cta-card lp-glass">
+                <div>
+                    <h2>Ready to check your device?</h2>
+                    <p>Jump back to the tracker or sign in as branch staff.</p>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="lp-btn-primary" href="#track-form"><i class="bi bi-arrow-up-circle"></i> Track a Ticket</a>
+                    <a class="lp-btn-ghost" href="<?= Helpers::e(Helpers::url('/staff/login')) ?>"><i class="bi bi-person-badge"></i> Staff Sign In</a>
+                </div>
+            </section>
+        </main>
+
+        <footer class="lp-footer">
+            <span>&copy; <?= date('Y') ?> RepairTrack &bull; Multi-Branch Device Repair Management</span>
+            <div class="d-flex gap-3">
+                <a href="<?= Helpers::e(Helpers::url('/guide')) ?>">Guide</a>
+                <a href="<?= Helpers::e(Helpers::url('/staff/login')) ?>">Staff Portal</a>
+            </div>
+        </footer>
+    </div>
 
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
     window.__RT_FLASHES__ = <?= json_encode($flashes, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+
     function fillDemo(code, pin) {
-        const c = document.getElementById('ticket_code');
-        const p = document.getElementById('portal_pin');
-        if (c) c.value = code;
-        if (p) { p.value = pin; p.focus(); }
+        const codeEl = document.getElementById('ticket_code');
+        const pinEl = document.getElementById('portal_pin');
+        if (codeEl) codeEl.value = code;
+        if (pinEl) {
+            pinEl.value = pin;
+            pinEl.focus();
+        }
     }
+
+    (function() {
+        const toggle = document.getElementById('lpMenuToggle');
+        const nav = document.getElementById('lpNav');
+        if (toggle && nav) {
+            toggle.addEventListener('click', function() {
+                const open = nav.classList.toggle('is-open');
+                toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            });
+            nav.querySelectorAll('.lp-nav-link').forEach(function(link) {
+                link.addEventListener('click', function() {
+                    nav.classList.remove('is-open');
+                    toggle.setAttribute('aria-expanded', 'false');
+                });
+            });
+        }
+
+        const codeInput = document.getElementById('ticket_code');
+        if (codeInput) {
+            codeInput.addEventListener('input', function() {
+                this.value = this.value.toUpperCase().replace(/[^A-F0-9]/g, '').slice(0, 5);
+            });
+        }
+    })();
     </script>
     <script src="<?= Helpers::e(Helpers::url('/assets/js/alerts.js')) ?>"></script>
 </body>

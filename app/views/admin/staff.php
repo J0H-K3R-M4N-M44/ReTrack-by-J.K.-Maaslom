@@ -1,6 +1,8 @@
 <?php
 use App\Core\Csrf;
 use App\Core\Helpers;
+$adminGenReset = $_SESSION['admin_generated_reset'] ?? null;
+unset($_SESSION['admin_generated_reset']);
 ?>
 <div class="card">
     <div class="card-header d-flex justify-content-between align-items-center">
@@ -14,11 +16,11 @@ use App\Core\Helpers;
             <thead>
                 <tr>
                     <th style="width:20%;">Full Name</th>
-                    <th style="width:24%;" class="d-none d-md-table-cell">Email</th>
+                    <th style="width:22%;" class="d-none d-md-table-cell">Email</th>
                     <th style="width:12%;" class="text-center">Role</th>
-                    <th style="width:24%;" class="d-none d-lg-table-cell">Assigned Branch</th>
+                    <th style="width:22%;" class="d-none d-lg-table-cell">Assigned Branch</th>
                     <th style="width:10%;" class="text-center">Status</th>
-                    <th style="width:10%;" class="text-center">Action</th>
+                    <th style="width:14%;" class="text-center">Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -55,11 +57,25 @@ use App\Core\Helpers;
                                 <?= (int) $s['is_active'] ? 'Active' : 'Disabled' ?>
                             </span>
                         </td>
-                        <td class="text-center">
-                            <button class="btn-rt-open"
+                        <td class="text-center text-nowrap">
+                            <button class="btn-rt-open me-1"
                                     onclick='openStaffModal(<?= json_encode($s, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
                                 Edit
                             </button>
+                            <?php if ((int) $s['is_active'] === 1): ?>
+                                <form method="POST"
+                                      action="<?= Helpers::e(Helpers::url('/admin/staff/' . (int) $s['id'] . '/reset-password')) ?>"
+                                      class="d-inline"
+                                      data-confirm-title="Send password reset?"
+                                      data-confirm-text="Emails a 30-minute one-time password reset link to <?= Helpers::e($s['email']) ?>."
+                                      data-confirm-btn="Send Reset Link"
+                                      data-loading-text="Sending reset email…">
+                                    <?= Csrf::field() ?>
+                                    <button type="submit" class="btn btn-sm btn-outline-warning py-0 px-2" title="Email password reset link">
+                                        <i class="bi bi-key"></i>
+                                    </button>
+                                </form>
+                            <?php endif; ?>
                         </td>
                     </tr>
                 <?php endforeach; ?>
@@ -113,7 +129,7 @@ use App\Core\Helpers;
                     </div>
                 </div>
                 <div class="mb-2">
-                    <label class="form-label small fw-semibold">Password <span class="text-muted fw-normal" id="s_pass_hint">(min 6 chars)</span></label>
+                    <label class="form-label small fw-semibold">Password <span class="text-muted fw-normal" id="s_pass_hint">(min 8 chars)</span></label>
                     <input type="password" name="password" id="s_password" class="form-control" placeholder="••••••••">
                 </div>
                 <div class="form-check mt-2">
@@ -140,8 +156,20 @@ function openStaffModal(s) {
     document.getElementById('s_branch').value = s && s.branch_id ? s.branch_id : '';
     document.getElementById('s_password').value = '';
     document.getElementById('s_password').required = !s;
-    document.getElementById('s_pass_hint').textContent = s ? '(leave blank to keep current)' : '(required, min 6 chars)';
+    document.getElementById('s_pass_hint').textContent = s ? '(leave blank to keep current)' : '(required, min 8 chars)';
     document.getElementById('s_active').checked = s ? Number(s.is_active) === 1 : true;
     new bootstrap.Modal(document.getElementById('staffModal')).show();
 }
+
+<?php if ($adminGenReset): ?>
+document.addEventListener('DOMContentLoaded', () => {
+    Swal.fire({
+        icon: 'info',
+        title: 'One-Time Reset Link Ready',
+        html: `<div class="small text-start">Email delivery is in log mode. Share this 30-minute link with <strong>${<?= json_encode($adminGenReset['name']) ?>}</strong>:<br><input type="text" class="form-control form-control-sm font-monospace mt-2" value="${<?= json_encode($adminGenReset['url']) ?>}" readonly onclick="this.select()"></div>`,
+        confirmButtonColor: '#2563eb',
+        confirmButtonText: 'Done',
+    });
+});
+<?php endif; ?>
 </script>
