@@ -560,23 +560,25 @@ $prefill = strtoupper(trim((string) ($prefillCode ?? '')));
             color: var(--lp-muted);
         }
 
-        /* Glass FAQ Cards */
+        /* Glass FAQ Cards (Hover / Focus Reveal) */
         .lp-faq-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 14px;
+            align-items: start;
         }
         @media (max-width: 820px) {
             .lp-faq-grid { grid-template-columns: 1fr; }
         }
         .lp-faq-item {
-            padding: 0;
-            overflow: hidden;
-        }
-        .lp-faq-item summary {
-            list-style: none;
-            cursor: pointer;
             padding: 16px 18px;
+            cursor: default;
+        }
+        .lp-faq-item:focus-visible {
+            outline: 2px solid #60a5fa;
+            outline-offset: 2px;
+        }
+        .lp-faq-q {
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -585,18 +587,44 @@ $prefill = strtoupper(trim((string) ($prefillCode ?? '')));
             font-size: 0.94rem;
             color: #ffffff;
         }
-        .lp-faq-item summary::-webkit-details-marker { display: none; }
-        .lp-faq-item summary i {
+        .lp-faq-q i {
             color: var(--lp-subtle);
-            transition: transform 160ms ease;
+            transition: transform 200ms ease, color 200ms ease;
+            flex-shrink: 0;
         }
-        .lp-faq-item[open] summary i { transform: rotate(180deg); color: #93c5fd; }
+        .lp-faq-collapse {
+            display: grid;
+            grid-template-rows: 0fr;
+            opacity: 0;
+            transition: grid-template-rows 220ms ease, opacity 200ms ease;
+        }
+        .lp-faq-collapse > .lp-faq-body-inner {
+            overflow: hidden;
+        }
         .lp-faq-body {
-            padding: 0 18px 16px;
+            margin-top: 12px;
+            padding-top: 12px;
             font-size: 0.86rem;
             color: var(--lp-muted);
-            border-top: 1px solid rgba(255, 255, 255, 0.10);
-            padding-top: 12px;
+            border-top: 1px solid rgba(255, 255, 255, 0.12);
+        }
+        .lp-faq-item:hover .lp-faq-collapse,
+        .lp-faq-item:focus-within .lp-faq-collapse,
+        .lp-faq-item.is-open .lp-faq-collapse {
+            grid-template-rows: 1fr;
+            opacity: 1;
+        }
+        .lp-faq-item:hover .lp-faq-q i,
+        .lp-faq-item:focus-within .lp-faq-q i,
+        .lp-faq-item.is-open .lp-faq-q i {
+            transform: rotate(180deg);
+            color: #93c5fd;
+        }
+        .lp-faq-item:hover,
+        .lp-faq-item:focus-within,
+        .lp-faq-item.is-open {
+            background: var(--lp-glass-strong);
+            border-color: rgba(255, 255, 255, 0.30);
         }
 
         /* Closing CTA Glass Card + Footer */
@@ -640,7 +668,7 @@ $prefill = strtoupper(trim((string) ($prefillCode ?? '')));
         .lp-footer a:hover { color: #ffffff; }
     </style>
 </head>
-<body class="lp-body">
+<body class="lp-body" id="top">
     <video class="rt-bg-video" autoplay muted loop playsinline poster="<?= Helpers::e(Helpers::url('/assets/img/hero-workshop.jpg')) ?>" aria-hidden="true">
         <source src="<?= Helpers::e(Helpers::url('/assets/media/login-bg.mp4')) ?>" type="video/mp4">
     </video>
@@ -659,16 +687,9 @@ $prefill = strtoupper(trim((string) ($prefillCode ?? '')));
                 <a class="lp-nav-link" href="#standards">Standards</a>
                 <a class="lp-nav-link" href="#faq">FAQ</a>
                 <a class="lp-nav-link" href="<?= Helpers::e(Helpers::url('/guide')) ?>">Guide</a>
-                <a class="lp-nav-link" href="<?= Helpers::e(Helpers::url('/staff/login')) ?>">Staff Portal</a>
             </nav>
 
             <div class="lp-nav-actions">
-                <a class="lp-btn-ghost lp-hide-xs" href="<?= Helpers::e(Helpers::url('/staff/login')) ?>">
-                    <i class="bi bi-shield-lock"></i> Staff Login
-                </a>
-                <a class="lp-btn-primary" href="#track-form">
-                    <i class="bi bi-qr-code-scan"></i> Track Repair
-                </a>
                 <button type="button" class="lp-menu-toggle" id="lpMenuToggle" aria-expanded="false" aria-label="Toggle navigation menu">
                     <i class="bi bi-list fs-5"></i>
                 </button>
@@ -840,40 +861,56 @@ $prefill = strtoupper(trim((string) ($prefillCode ?? '')));
                 <div class="lp-section-head">
                     <div>
                         <h2>Frequently Asked Questions</h2>
-                        <p>Quick answers for customers tracking devices across branches.</p>
+                        <p>Hover over any question card to reveal the answer.</p>
                     </div>
                 </div>
 
                 <div class="lp-faq-grid">
-                    <details class="lp-faq-item lp-glass">
-                        <summary>Where do I find my Ticket Code and Portal PIN? <i class="bi bi-chevron-down"></i></summary>
-                        <div class="lp-faq-body">Your 5-character Ticket Code (like <code>A3F9C</code>) is on your printed intake slip and confirmation email. Your Portal PIN is the last 4 digits of the mobile number registered at intake.</div>
-                    </details>
+                    <article class="lp-faq-item lp-glass" tabindex="0">
+                        <div class="lp-faq-q">Where do I find my Ticket Code and Portal PIN? <i class="bi bi-chevron-down" aria-hidden="true"></i></div>
+                        <div class="lp-faq-collapse">
+                            <div class="lp-faq-body-inner">
+                                <div class="lp-faq-body">Your 5-character Ticket Code (like <code>A3F9C</code>) is on your printed intake slip and confirmation email. Your Portal PIN is the last 4 digits of the mobile number registered at intake.</div>
+                            </div>
+                        </div>
+                    </article>
 
-                    <details class="lp-faq-item lp-glass">
-                        <summary>Can I decline optional upgrades without cancelling the repair? <i class="bi bi-chevron-down"></i></summary>
-                        <div class="lp-faq-body">Yes. Items marked as optional upgrades have individual checkboxes on your ticket quote card so you only pay for the upgrades you want.</div>
-                    </details>
+                    <article class="lp-faq-item lp-glass" tabindex="0">
+                        <div class="lp-faq-q">Can I decline optional upgrades without cancelling the repair? <i class="bi bi-chevron-down" aria-hidden="true"></i></div>
+                        <div class="lp-faq-collapse">
+                            <div class="lp-faq-body-inner">
+                                <div class="lp-faq-body">Yes. Items marked as optional upgrades have individual checkboxes on your ticket quote card so you only pay for the upgrades you want.</div>
+                            </div>
+                        </div>
+                    </article>
 
-                    <details class="lp-faq-item lp-glass">
-                        <summary>What happens if my quote expires or I deny the repair? <i class="bi bi-chevron-down"></i></summary>
-                        <div class="lp-faq-body">Denied or expired quotes transition your device to ready-for-return status with any applicable diagnostic fee shown clearly before release.</div>
-                    </details>
+                    <article class="lp-faq-item lp-glass" tabindex="0">
+                        <div class="lp-faq-q">What happens if my quote expires or I deny the repair? <i class="bi bi-chevron-down" aria-hidden="true"></i></div>
+                        <div class="lp-faq-collapse">
+                            <div class="lp-faq-body-inner">
+                                <div class="lp-faq-body">Denied or expired quotes transition your device to ready-for-return status with any applicable diagnostic fee shown clearly before release.</div>
+                            </div>
+                        </div>
+                    </article>
 
-                    <details class="lp-faq-item lp-glass">
-                        <summary>How do I switch between branch pickup and courier delivery? <i class="bi bi-chevron-down"></i></summary>
-                        <div class="lp-faq-body">Once your repair passes validation and billing, choose Pickup or Delivery directly inside your portal so the cashier can record courier tracking details.</div>
-                    </details>
+                    <article class="lp-faq-item lp-glass" tabindex="0">
+                        <div class="lp-faq-q">How do I switch between branch pickup and courier delivery? <i class="bi bi-chevron-down" aria-hidden="true"></i></div>
+                        <div class="lp-faq-collapse">
+                            <div class="lp-faq-body-inner">
+                                <div class="lp-faq-body">Once your repair passes validation and billing, choose Pickup or Delivery directly inside your portal so the cashier can record courier tracking details.</div>
+                            </div>
+                        </div>
+                    </article>
                 </div>
             </section>
 
             <section class="lp-cta-card lp-glass">
                 <div>
                     <h2>Ready to check your device?</h2>
-                    <p>Jump back to the tracker or sign in as branch staff.</p>
+                    <p>Jump back to the top tracker or sign in as branch staff.</p>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
-                    <a class="lp-btn-primary" href="#track-form"><i class="bi bi-arrow-up-circle"></i> Track a Ticket</a>
+                    <a class="lp-btn-primary" href="#top" data-jump-top><i class="bi bi-arrow-up-circle"></i> Track a Ticket</a>
                     <a class="lp-btn-ghost" href="<?= Helpers::e(Helpers::url('/staff/login')) ?>"><i class="bi bi-person-badge"></i> Staff Sign In</a>
                 </div>
             </section>
@@ -924,6 +961,24 @@ $prefill = strtoupper(trim((string) ($prefillCode ?? '')));
                 this.value = this.value.toUpperCase().replace(/[^A-F0-9]/g, '').slice(0, 5);
             });
         }
+
+        document.querySelectorAll('[data-jump-top]').forEach(function(btn) {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                if (codeInput && typeof codeInput.focus === 'function') {
+                    try { codeInput.focus({ preventScroll: true }); } catch (_) {}
+                }
+            });
+        });
+
+        document.querySelectorAll('.lp-faq-item').forEach(function(item) {
+            item.addEventListener('click', function() {
+                if (window.matchMedia && window.matchMedia('(hover: none)').matches) {
+                    item.classList.toggle('is-open');
+                }
+            });
+        });
     })();
     </script>
     <script src="<?= Helpers::e(Helpers::url('/assets/js/alerts.js')) ?>"></script>
