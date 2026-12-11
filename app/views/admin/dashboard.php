@@ -103,10 +103,15 @@ $maxStatusCount = max(1, ...array_map(fn($r) => (int) $r['cnt'], $charts['status
             <div class="card rt-dash-card rt-dash-kpi h-100">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <div class="kpi-label">Open Tickets</div>
+                        <div class="kpi-label">
+                            Open Tickets
+                            <?php if (!empty($activeBranch)): ?>
+                                <span class="badge bg-primary-subtle text-primary ms-1"><?= Helpers::e($activeBranch['code']) ?></span>
+                            <?php endif; ?>
+                        </div>
                         <div class="kpi-value mt-1" style="font-size:1.45rem;"><?= number_format($kpi['open_tickets']) ?></div>
                         <div class="small text-muted">
-                            <a href="<?= Helpers::e(Helpers::url('/admin/quotes')) ?>" class="text-primary text-decoration-none fw-medium">
+                            <a href="<?= Helpers::e(Helpers::url('/admin/quotes' . (!empty($activeBranch) ? '?branch_id=' . (int) $activeBranch['id'] : ''))) ?>" class="text-primary text-decoration-none fw-medium">
                                 <?= (int) $kpi['pending_quotes'] ?> pending quote<?= (int) $kpi['pending_quotes'] === 1 ? '' : 's' ?>
                             </a>
                         </div>

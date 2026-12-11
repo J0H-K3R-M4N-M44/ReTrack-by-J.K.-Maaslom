@@ -35,6 +35,46 @@ class QuoteModel
         return $quote;
     }
 
+    /**
+     * Fetch all quote versions for a ticket (newest first), optionally filtered to prior versions
+     * or statuses visible to customers.
+     */
+    public function listVersionsForTicket(int $ticketId, bool $excludeLatest = false, ?array $onlyStatuses = null): array
+    {
+        $sql = 'SELECT q.*, ut.full_name AS technician_name, ua.full_name AS admin_name
+                FROM quotes q
+                INNER JOIN users ut ON ut.id = q.technician_id
+                LEFT JOIN users ua ON ua.id = q.admin_id
+                WHERE q.ticket_id = :tid';
+        $params = ['tid' => $ticketId];
+
+        if (!empty($onlyStatuses)) {
+            $inKeys = [];
+            foreach (array_values($onlyStatuses) as $idx => $st) {
+                $k = 'st_' . $idx;
+                $inKeys[] = ':' . $k;
+                $params[$k] = $st;
+            }
+            $sql .= ' AND q.status IN (' . implode(',', $inKeys) . ')';
+        }
+        $sql .= ' ORDER BY q.version DESC, q.id DESC';
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll();
+
+        if ($excludeLatest && !empty($rows)) {
+            array_shift($rows);
+        }
+
+        foreach ($rows as &$r) {
+            $r['items'] = $this->getItems((int) $r['id']);
+        }
+        unset($r);
+
+        return $rows;
+    }
+
     public function findById(int $quoteId): ?array
     {
         $stmt = $this->pdo->prepare('SELECT * FROM quotes WHERE id = :id LIMIT 1');
@@ -184,19 +224,25 @@ class QuoteModel
         return $approvedTotal;
     }
 
-    public function listPendingAdminValidation(): array
+    public function listPendingAdminValidation(?int $branchId = null): array
     {
-        $stmt = $this->pdo->query(
-            "SELECT q.*, t.ticket_code, t.brand, t.model, t.device_type,
-                    b.name AS branch_name, c.full_name AS customer_name, ut.full_name AS technician_name
-             FROM quotes q
-             INNER JOIN tickets t ON t.id = q.ticket_id
-             INNER JOIN branches b ON b.id = t.branch_id
-             INNER JOIN customers c ON c.id = t.customer_id
-             INNER JOIN users ut ON ut.id = q.technician_id
-             WHERE q.status = 'Pending Admin Validation'
-             ORDER BY q.created_at ASC"
-        );
+        $sql = "SELECT q.*, t.ticket_code, t.brand, t.model, t.device_type,
+                       b.name AS branch_name, c.full_name AS customer_name, ut.full_name AS technician_name
+                FROM quotes q
+                INNER JOIN tickets t ON t.id = q.ticket_id
+                INNER JOIN branches b ON b.id = t.branch_id
+                INNER JOIN customers c ON c.id = t.customer_id
+                INNER JOIN users ut ON ut.id = q.technician_id
+                WHERE q.status = 'Pending Admin Validation'";
+        $params = [];
+        if ($branchId !== null && $branchId > 0) {
+            $sql .= ' AND t.branch_id = :branch_id';
+            $params['branch_id'] = $branchId;
+        }
+        $sql .= ' ORDER BY q.created_at ASC';
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
         return $stmt->fetchAll();
     }
 }

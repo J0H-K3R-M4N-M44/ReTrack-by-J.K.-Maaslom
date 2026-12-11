@@ -66,7 +66,6 @@ class SettingsController
             'board_sort'     => 'urgency',
             'page_size'      => 8,
             'mine_default'   => false,
-            'tour_completed' => false,
         ];
         if (!$raw) {
             return $defaults;
@@ -243,11 +242,13 @@ class SettingsController
             $prefs['hidden_tabs'] = [];
             $prefs['tab_order'] = $permittedHrefs;
         } else {
-            // Visible tabs submitted as visible_tabs[]; any permitted tab not checked is hidden (including Primary Home Tab)
+            // Visible tabs submitted as visible_tabs[]; if tabs panel was posted with none checked, hide all permitted tabs
             $visiblePosted = $_POST['visible_tabs'] ?? null;
             if (is_array($visiblePosted)) {
                 $visibleClean = array_values(array_intersect($permittedHrefs, array_map('strval', $visiblePosted)));
                 $prefs['hidden_tabs'] = array_values(array_diff($permittedHrefs, $visibleClean));
+            } elseif (!empty($_POST['tabs_panel_present'])) {
+                $prefs['hidden_tabs'] = $permittedHrefs;
             }
 
             $orderPosted = $_POST['tab_order'] ?? null;
@@ -296,6 +297,9 @@ class SettingsController
 
         $_SESSION['staff_user']['preferences'] = $prefs;
         AuditLogger::log('STAFF_PREFERENCES_UPDATED', 'user', $uid, null, 'Customized navigation tabs and workspace preferences.');
+        if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) || str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json')) {
+            Helpers::json(['ok' => true, 'preferences' => $prefs]);
+        }
         Helpers::flash('success', !empty($_POST['reset_tabs']) ? 'Navigation tabs reset to defaults.' : 'Tab customization and workspace settings saved.');
         Helpers::redirect('/settings?tab=tabs');
     }

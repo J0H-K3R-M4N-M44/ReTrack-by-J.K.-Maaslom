@@ -178,6 +178,7 @@ $accents = [
 <?php if ($activeTab === 'tabs'): ?>
 <form method="POST" action="<?= Helpers::e(Helpers::url('/settings/preferences')) ?>" id="tabPrefsForm">
     <?= Csrf::field() ?>
+    <input type="hidden" name="tabs_panel_present" value="1">
     <div class="row g-3">
         <div class="col-lg-6">
             <div class="card h-100">

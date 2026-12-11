@@ -33,6 +33,21 @@ class AdminController
         $this->users = new UserModel();
     }
 
+    private function resolveBranchFilter(): array
+    {
+        $raw = $_GET['branch_id'] ?? '';
+        if ($raw === '' || !ctype_digit((string) $raw) || (int) $raw <= 0) {
+            return [null, null];
+        }
+        $bid = (int) $raw;
+        foreach ($this->branches->all(true) as $b) {
+            if ((int) $b['id'] === $bid) {
+                return [$bid, $b];
+            }
+        }
+        return [null, null];
+    }
+
     /**
      * Admin Dashboard: KPI cards + 4 Chart.js analytics charts + Manual Quote Expiry button.
      */
@@ -40,64 +55,99 @@ class AdminController
     {
         Auth::requireRole(['admin']);
         $pdo = Database::getConnection();
+        [$branchId, $activeBranch] = $this->resolveBranchFilter();
+
+        $runScalar = function (string $sql, array $params = []) use ($pdo) {
+            $st = $pdo->prepare($sql);
+            $st->execute($params);
+            return $st->fetchColumn();
+        };
+        $runAll = function (string $sql, array $params = []) use ($pdo): array {
+            $st = $pdo->prepare($sql);
+            $st->execute($params);
+            return $st->fetchAll();
+        };
+
+        $bParams = $branchId !== null ? ['bid' => $branchId] : [];
+        $bWhereTicket = $branchId !== null ? ' AND branch_id = :bid' : '';
+        $bWhereJoinedT = $branchId !== null ? ' AND t.branch_id = :bid' : '';
 
         // KPI 1: Open tickets (anything not Released)
-        $openTickets = (int) $pdo->query("SELECT COUNT(*) FROM tickets WHERE status != 'Released'")->fetchColumn();
+        $openTickets = (int) $runScalar(
+            "SELECT COUNT(*) FROM tickets WHERE status != 'Released'{$bWhereTicket}",
+            $bParams
+        );
 
         // KPI 2: Repaired this month
-        $repairedMonth = (int) $pdo->query(
+        $repairedMonth = (int) $runScalar(
             "SELECT COUNT(*) FROM tickets
              WHERE repair_completed_at IS NOT NULL
                AND YEAR(repair_completed_at) = YEAR(CURDATE())
-               AND MONTH(repair_completed_at) = MONTH(CURDATE())"
-        )->fetchColumn();
+               AND MONTH(repair_completed_at) = MONTH(CURDATE()){$bWhereTicket}",
+            $bParams
+        );
 
         // KPI 3: Total Revenue (sum of payments)
-        $totalRevenue = (float) $pdo->query('SELECT COALESCE(SUM(amount), 0) FROM payments')->fetchColumn();
+        $totalRevenue = (float) $runScalar(
+            'SELECT COALESCE(SUM(p.amount), 0)
+             FROM payments p
+             INNER JOIN tickets t ON t.id = p.ticket_id
+             WHERE 1=1' . $bWhereJoinedT,
+            $bParams
+        );
 
         // KPI 4: Average repair time (hours between repair_started_at and repair_completed_at)
-        $avgRepairHours = (float) $pdo->query(
+        $avgRepairHours = (float) $runScalar(
             'SELECT COALESCE(AVG(TIMESTAMPDIFF(MINUTE, repair_started_at, repair_completed_at)) / 60, 0)
              FROM tickets
-             WHERE repair_started_at IS NOT NULL AND repair_completed_at IS NOT NULL'
-        )->fetchColumn();
+             WHERE repair_started_at IS NOT NULL AND repair_completed_at IS NOT NULL' . $bWhereTicket,
+            $bParams
+        );
 
         // Chart 1: Revenue over time (grouped by date)
-        $revRows = $pdo->query(
-            'SELECT DATE(paid_at) AS pay_date, SUM(amount) AS daily_total
-             FROM payments
-             GROUP BY DATE(paid_at)
-             ORDER BY pay_date ASC'
-        )->fetchAll();
+        $revRows = $runAll(
+            'SELECT DATE(p.paid_at) AS pay_date, SUM(p.amount) AS daily_total
+             FROM payments p
+             INNER JOIN tickets t ON t.id = p.ticket_id
+             WHERE 1=1' . $bWhereJoinedT . '
+             GROUP BY DATE(p.paid_at)
+             ORDER BY pay_date ASC',
+            $bParams
+        );
 
         // Chart 2: Tickets by status
-        $statusRows = $pdo->query(
-            'SELECT status, COUNT(*) AS cnt FROM tickets GROUP BY status ORDER BY cnt DESC'
-        )->fetchAll();
+        $statusRows = $runAll(
+            'SELECT status, COUNT(*) AS cnt FROM tickets WHERE 1=1' . $bWhereTicket . ' GROUP BY status ORDER BY cnt DESC',
+            $bParams
+        );
 
         // Chart 3: Tickets per branch
-        $branchRows = $pdo->query(
+        $branchRows = $runAll(
             'SELECT b.name AS label, COUNT(t.id) AS cnt
              FROM branches b
              LEFT JOIN tickets t ON t.branch_id = b.id
+             WHERE 1=1' . ($branchId !== null ? ' AND b.id = :bid' : '') . '
              GROUP BY b.id, b.name
-             ORDER BY cnt DESC'
-        )->fetchAll();
+             ORDER BY cnt DESC',
+            $bParams
+        );
 
         // Chart 4: Tickets per technician
-        $techRows = $pdo->query(
+        $techRows = $runAll(
             "SELECT u.full_name AS label, COUNT(t.id) AS cnt
              FROM users u
              LEFT JOIN tickets t ON t.technician_id = u.id
-             WHERE u.role = 'technician'
+             WHERE u.role = 'technician'" . ($branchId !== null ? ' AND u.branch_id = :bid' : '') . '
              GROUP BY u.id, u.full_name
-             ORDER BY cnt DESC"
-        )->fetchAll();
+             ORDER BY cnt DESC',
+            $bParams
+        );
 
-        $pendingQuotesCount = count($this->quotes->listPendingAdminValidation());
+        $pendingQuotesCount = count($this->quotes->listPendingAdminValidation($branchId));
 
         View::render('admin/dashboard', [
             'title' => 'Admin Dashboard',
+            'activeBranch' => $activeBranch,
             'kpi' => [
                 'open_tickets' => $openTickets,
                 'repaired_month' => $repairedMonth,
@@ -127,6 +177,9 @@ class AdminController
             $summary['quotes_expired'],
             !empty($summary['expired_codes']) ? ' (' . implode(', ', $summary['expired_codes']) . ')' : ''
         );
+        if (!empty($summary['unclaimed_over_30_days'])) {
+            $msg .= ' Unclaimed >30 days: ' . (int) $summary['unclaimed_over_30_days'] . ' ticket(s).';
+        }
         Helpers::flash('info', $msg);
         Helpers::redirect('/admin');
     }
@@ -137,15 +190,20 @@ class AdminController
     public function quotes(): void
     {
         Auth::requireRole(['admin']);
-        $pending = $this->quotes->listPendingAdminValidation();
+        [$branchId, $activeBranch] = $this->resolveBranchFilter();
+        $pending = $this->quotes->listPendingAdminValidation($branchId);
         foreach ($pending as &$q) {
             $q['items'] = $this->quotes->getItems((int) $q['id']);
+            $q['previous_versions'] = ((int) $q['version'] > 1)
+                ? $this->quotes->listVersionsForTicket((int) $q['ticket_id'], true)
+                : [];
         }
         unset($q);
 
         View::render('admin/quotes', [
             'title' => 'Quote Validation',
             'quotes' => $pending,
+            'activeBranch' => $activeBranch,
         ]);
     }
 
@@ -224,7 +282,8 @@ class AdminController
     public function releases(): void
     {
         Auth::requireRole(['admin']);
-        $tickets = $this->tickets->listTickets([
+        [$branchId, $activeBranch] = $this->resolveBranchFilter();
+        $filters = [
             'statuses' => [
                 'Repaired - For Validation',
                 'Unrepairable - Ready for Return',
@@ -233,7 +292,11 @@ class AdminController
                 'Ready for Pickup',
                 'Out for Delivery',
             ],
-        ]);
+        ];
+        if ($branchId !== null) {
+            $filters['branch_id'] = $branchId;
+        }
+        $tickets = $this->tickets->listTickets($filters);
 
         $handlersByBranch = [];
         foreach ($tickets as $t) {
@@ -247,6 +310,7 @@ class AdminController
             'title' => 'Release Handler Assignment',
             'tickets' => $tickets,
             'handlersByBranch' => $handlersByBranch,
+            'activeBranch' => $activeBranch,
         ]);
     }
 

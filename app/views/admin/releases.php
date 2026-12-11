@@ -3,8 +3,14 @@ use App\Core\Csrf;
 use App\Core\Helpers;
 ?>
 <div class="card">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-box-seam me-2 text-primary"></i>Release Handler Assignment</span>
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span>
+            <i class="bi bi-box-seam me-2 text-primary"></i>Release Handler Assignment
+            <?php if (!empty($activeBranch)): ?>
+                <span class="badge bg-primary-subtle text-primary ms-2"><?= Helpers::e($activeBranch['code']) ?></span>
+                <a href="<?= Helpers::e(Helpers::url('/admin/releases')) ?>" class="small ms-1 text-decoration-none">(All)</a>
+            <?php endif; ?>
+        </span>
         <span class="small text-muted"><?= count($tickets) ?> ticket(s)</span>
     </div>
     <div class="rt-table-wrap">
@@ -35,6 +41,13 @@ use App\Core\Helpers;
                                 <span class="status-badge <?= Helpers::e(Helpers::statusBadgeClass($t['status'])) ?>" title="<?= Helpers::e($t['status']) ?>">
                                     <?= Helpers::e($t['status']) ?>
                                 </span>
+                                <?php if ($aging = Helpers::agingBadge($t['status'], $t['updated_at'] ?? null)): ?>
+                                    <div class="mt-1">
+                                        <span class="badge rounded-pill bg-<?= $aging['level'] ?>-subtle text-<?= $aging['level'] ?> border border-<?= $aging['level'] ?>-subtle" title="<?= Helpers::e($aging['title']) ?>">
+                                            <i class="bi bi-clock-history me-1"></i><?= Helpers::e($aging['label']) ?>
+                                        </span>
+                                    </div>
+                                <?php endif; ?>
                             </td>
                             <td>
                                 <form method="POST"

@@ -51,6 +51,7 @@ class TechnicianController
         Auth::assertBranchAccess((int) $ticket['branch_id']);
 
         $quote = $this->quotes->getLatestForTicket($ticketId);
+        $quoteHistory = $this->quotes->listVersionsForTicket($ticketId, true);
         $receipt = $this->receipts->getLatestForTicket($ticketId);
         $notes = $this->tickets->getProgressNotes($ticketId, false);
         $messages = $this->tickets->getMessages($ticketId);
@@ -65,6 +66,7 @@ class TechnicianController
             'title' => 'Bench — ' . $ticket['ticket_code'],
             'ticket' => $ticket,
             'quote' => $quote,
+            'quoteHistory' => $quoteHistory,
             'receipt' => $receipt,
             'notes' => $notes,
             'messages' => $messages,

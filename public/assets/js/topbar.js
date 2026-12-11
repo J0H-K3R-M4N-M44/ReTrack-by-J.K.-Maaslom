@@ -292,6 +292,31 @@
             };
             try { localStorage.setItem(PREF_KEY, JSON.stringify(updated)); } catch {}
             applyAppearance(updated);
+
+            // Sync appearance/board preferences to staff DB preferences_json cleanly when available
+            const prefsUrl = settingsForm.dataset.prefsUrl || '';
+            const csrfTok = (window.__RT_VERIFY_API__ && window.__RT_VERIFY_API__.csrf) ? window.__RT_VERIFY_API__.csrf : '';
+            if (prefsUrl && csrfTok) {
+                const body = new URLSearchParams({
+                    theme: updated.theme,
+                    accent: updated.accent,
+                    density: updated.density,
+                    board_view: updated.view,
+                    board_sort: updated.sort,
+                    page_size: String(updated.pageSize),
+                });
+                if (updated.mine) body.set('mine_default', '1');
+                fetch(prefsUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-CSRF-TOKEN': csrfTok,
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body: body.toString(),
+                }).catch(() => {});
+            }
+
             bootstrap.Modal.getOrCreateInstance(settingsModalEl).hide();
             window.dispatchEvent(new CustomEvent('rt:settings-changed', { detail: updated }));
             if (window.RTAlerts) {

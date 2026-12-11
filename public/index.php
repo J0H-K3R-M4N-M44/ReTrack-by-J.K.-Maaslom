@@ -27,6 +27,7 @@ use App\Core\Router;
 // Auto-ensure runtime writable directories exist (uploads, QR cache, logs)
 foreach ([
     dirname(__DIR__) . '/storage/logs',
+    dirname(__DIR__) . '/storage/qrcodes',
     __DIR__ . '/uploads',
     __DIR__ . '/qrcodes',
 ] as $rtDir) {

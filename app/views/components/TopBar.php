@@ -28,7 +28,7 @@ if ($reqPath !== '/') {
 // Config-driven Role-Based Navigation (respecting per-user hidden_tabs & tab_order from /settings)
 $allNavConfig = SettingsController::allNavConfig();
 
-$userPrefs = ['hidden_tabs' => [], 'tab_order' => [], 'tour_completed' => false];
+$userPrefs = ['hidden_tabs' => [], 'tab_order' => []];
 if ($staff) {
     try {
         $pSt = Database::getConnection()->prepare('SELECT preferences_json FROM users WHERE id = :id LIMIT 1');
@@ -76,6 +76,9 @@ $initials = 'U';
 $unreadCount = 0;
 $availableBranches = [];
 $canSwitchBranch = false;
+$pendingQuotesBell = 0;
+$pendingSupplyBell = 0;
+$notifTitle = 'Notifications';
 
 if ($staff) {
     $cleanFullName = trim((string) preg_replace('/\s*\((admin|cashier|technician|manager)\)\s*$/i', '', $staff['full_name']));
@@ -89,15 +92,37 @@ if ($staff) {
         if ($staff['role'] === 'admin') {
             $availableBranches = (new BranchModel())->all(true);
             $canSwitchBranch = count($availableBranches) > 1;
-            $unreadCount = (int) $pdo->query("SELECT COUNT(*) FROM quotes WHERE status = 'Pending Admin Validation'")->fetchColumn();
+            $pendingQuotesBell = (int) $pdo->query("SELECT COUNT(*) FROM quotes WHERE status = 'Pending Admin Validation'")->fetchColumn();
+            try {
+                $pendingSupplyBell = (int) $pdo->query("SELECT COUNT(*) FROM supply_requests WHERE status = 'Pending'")->fetchColumn();
+            } catch (\Throwable $e) {
+                $pendingSupplyBell = 0;
+            }
+            $unreadCount = $pendingQuotesBell + $pendingSupplyBell;
+            if ($unreadCount > 0) {
+                $partsTxt = [];
+                if ($pendingQuotesBell > 0) {
+                    $partsTxt[] = $pendingQuotesBell . ' pending quote' . ($pendingQuotesBell === 1 ? '' : 's');
+                }
+                if ($pendingSupplyBell > 0) {
+                    $partsTxt[] = $pendingSupplyBell . ' part request' . ($pendingSupplyBell === 1 ? '' : 's');
+                }
+                $notifTitle = implode(', ', $partsTxt);
+            }
         } elseif ($staff['role'] === 'cashier') {
             $st = $pdo->prepare("SELECT COUNT(*) FROM tickets WHERE branch_id = :b AND status IN ('Repaired - For Validation','Ready for Pickup')");
             $st->execute(['b' => (int) $staff['branch_id']]);
             $unreadCount = (int) $st->fetchColumn();
+            if ($unreadCount > 0) {
+                $notifTitle = $unreadCount . ' ticket(s) needing validation or pickup';
+            }
         } elseif ($staff['role'] === 'technician') {
             $st = $pdo->prepare("SELECT COUNT(*) FROM tickets WHERE technician_id = :u AND status IN ('Received','Diagnosing','In Repair')");
             $st->execute(['u' => (int) $staff['id']]);
             $unreadCount = (int) $st->fetchColumn();
+            if ($unreadCount > 0) {
+                $notifTitle = $unreadCount . ' assigned ticket(s) active';
+            }
         }
     } catch (\Throwable $e) {
         $unreadCount = 0;
@@ -106,7 +131,7 @@ if ($staff) {
 
 $homeUrl = $staff ? Auth::dashboardPathForRole($staff['role']) : '/';
 $notifUrl = match ($staff['role'] ?? '') {
-    'admin' => '/admin/quotes',
+    'admin' => ($pendingQuotesBell === 0 && $pendingSupplyBell > 0) ? '/supplies?tab=requests' : '/admin/quotes',
     'cashier' => '/cashier?tab=validation',
     'technician' => '/technician',
     default => '/',
@@ -150,8 +175,8 @@ $notifUrl = match ($staff['role'] ?? '') {
                 <!-- Notifications Bell -->
                 <a href="<?= Helpers::e(Helpers::url($notifUrl)) ?>"
                    class="rt-tb-icon-btn"
-                   aria-label="Notifications<?= $unreadCount > 0 ? ' (' . $unreadCount . ' pending)' : '' ?>"
-                   title="<?= $unreadCount > 0 ? $unreadCount . ' item(s) needing attention' : 'Notifications' ?>">
+                   aria-label="Notifications<?= $unreadCount > 0 ? ' (' . Helpers::e($notifTitle) . ')' : '' ?>"
+                   title="<?= Helpers::e($notifTitle) ?>">
                     <i class="bi bi-bell" aria-hidden="true"></i>
                     <?php if ($unreadCount > 0): ?>
                         <span class="rt-tb-badge-dot" aria-hidden="true"><?= $unreadCount > 99 ? '99+' : $unreadCount ?></span>

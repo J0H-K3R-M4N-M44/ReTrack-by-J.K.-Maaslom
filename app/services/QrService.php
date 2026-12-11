@@ -128,8 +128,8 @@ class QrService
     }
 
     /**
-     * Legacy file generator kept for email attachment compatibility.
-     * Now encodes the opaque token URL when a token is provided.
+     * Attachment file generator kept for email attachment compatibility.
+     * Writes into private storage/qrcodes/ (outside public web root) and encodes the opaque token URL.
      */
     public static function generateForTicket(string $ticketCode, ?string $token = null): string
     {
@@ -137,7 +137,7 @@ class QrService
             ? self::payloadForToken($token)
             : Helpers::fullUrl('/track?code=' . urlencode($ticketCode));
 
-        $dir = dirname(__DIR__, 2) . '/public/qrcodes';
+        $dir = dirname(__DIR__, 2) . '/storage/qrcodes';
         if (!is_dir($dir)) {
             mkdir($dir, 0755, true);
         }
@@ -146,7 +146,7 @@ class QrService
         $filename = 'qr_' . $ticketCode . '.' . $rendered['format'];
         file_put_contents($dir . '/' . $filename, $rendered['body']);
 
-        return 'qrcodes/' . $filename;
+        return 'storage/qrcodes/' . $filename;
     }
 
     /**

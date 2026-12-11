@@ -179,6 +179,57 @@ class Helpers
         return $ts ? date('M d, Y', $ts) : '—';
     }
 
+    /**
+     * Elapsed whole days since a given timestamp (minimum 0).
+     */
+    public static function daysWaiting(?string $datetime): int
+    {
+        if (empty($datetime)) {
+            return 0;
+        }
+        $ts = strtotime($datetime);
+        if (!$ts || $ts >= time()) {
+            return 0;
+        }
+        return (int) floor((time() - $ts) / 86400);
+    }
+
+    /**
+     * Non-destructive unclaimed-device aging indicator for uncollected pickup/return stages.
+     *
+     * @return ?array{days: int, level: 'warning'|'danger', label: string, title: string}
+     */
+    public static function agingBadge(string $status, ?string $datetime): ?array
+    {
+        $unclaimedStages = [
+            'Ready for Pickup',
+            'Unrepairable - Ready for Return',
+            'Denied - Ready for Return',
+            'Quote Expired',
+        ];
+        if (!in_array($status, $unclaimedStages, true)) {
+            return null;
+        }
+        $days = self::daysWaiting($datetime);
+        if ($days >= 30) {
+            return [
+                'days'  => $days,
+                'level' => 'danger',
+                'label' => $days . 'd+ Policy',
+                'title' => "Unclaimed for {$days} days (exceeds 30-day storage policy)",
+            ];
+        }
+        if ($days >= 14) {
+            return [
+                'days'  => $days,
+                'level' => 'warning',
+                'label' => $days . 'd Waiting',
+                'title' => "Awaiting customer collection for {$days} days",
+            ];
+        }
+        return null;
+    }
+
     public static function clientIp(): string
     {
         return $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';

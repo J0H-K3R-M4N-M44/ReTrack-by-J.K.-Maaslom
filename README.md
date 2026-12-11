@@ -1,17 +1,59 @@
 # RepairTrack — Multi-Branch Device Repair Tracking System
 
-RepairTrack is a plain-PHP 8.1+ MVC-style web application for managing multi-branch device repairs from intake to release, featuring a customer tracking portal, live status board, parts & supplies inventory, staff customization settings, and dual email/SMS notifications.
+RepairTrack is a plain-PHP 8.1+ MVC-style web application for managing multi-branch device repairs from check-in to verified release—complete with a public QR/PIN tracking portal, role-tuned dashboards, interactive Status Board, branch-scoped Parts & Supplies inventory, email/SMS alerts, and analytics.
 
 ## Tech Stack
-- **Backend:** PHP 8.1+ (plain PHP, lightweight MVC front-controller)
+- **Backend:** PHP 8.1+ (plain PHP, lightweight front-controller MVC)
 - **Database:** MySQL 8 / MariaDB via PDO prepared statements only
-- **Composer Packages:** `phpmailer/phpmailer` (SMTP HTML emails), `chillerlan/php-qrcode` (QR codes)
-- **Frontend:** HTML5, Bootstrap 5, Bootstrap Icons, SweetAlert2, Vanilla JavaScript (`fetch`/AJAX + client pagination), Chart.js
+- **Composer Packages:** `phpmailer/phpmailer` (SMTP HTML emails), `chillerlan/php-qrcode` (SVG/PNG QR codes)
+- **Frontend:** HTML5, Bootstrap 5, Bootstrap Icons, SweetAlert2, Vanilla JavaScript (`fetch`/AJAX + client pagination + `jsQR`), Chart.js
+- **Container & Deployment:** `Dockerfile` (`php:8.2-apache` + `gd`/`pdo_mysql`/`mbstring`) + `render.yaml`
+
+---
+
+## System Architecture & Workflow Picture
+
+```mermaid
+flowchart LR
+    A["Intake (Cashier)<br/><b>Received</b>"] --> B["Diagnosis (Tech)<br/><b>Diagnosing</b>"]
+    B --> C["Quote Submit<br/><b>Awaiting Admin Validation</b>"]
+    C -->|Returned| B
+    C -->|Approved| D["Portal Decision<br/><b>Awaiting Customer Approval</b>"]
+    D -->|Denied / Expired| X1["<b>Denied - Ready for Return</b> / <b>Quote Expired</b>"]
+    D -->|Approved| E["Bench Work (Tech)<br/><b>In Repair</b> &harr; <b>Waiting for Parts</b>"]
+    E -->|Unrepairable| X2["<b>Unrepairable - Ready for Return</b>"]
+    E -->|Finish Receipt| F["Cashier Check &amp; Billing<br/><b>Repaired - For Validation</b>"]
+    F -->|Pickup Paid| G["<b>Ready for Pickup</b>"]
+    F -->|Delivery Paid| H["<b>Out for Delivery</b>"]
+    G --> Z["PIN/ID Verify<br/><b>Released</b>"]
+    H --> Z
+    X1 --> Z
+    X2 --> Z
+```
+
+### Role & Module Map
+| Area | Route(s) | Who Uses It | Key Capabilities |
+|---|---|---|---|
+| **Landing & Tracker** | `/`, `/track`, `/portal/ticket` | Customer (no account) | Darkened `login-bg.mp4` stage, hover FAQs, 5-char HEX Code + 4-digit PIN (5-attempt lockout), quote upgrade toggles, revision history, 5s chat |
+| **Role Playbook & Errors** | `/guide`, `404` | Public / Staff | Zero-scroll split-screen playbook matching the login aesthetic; standalone 404 route recovery card |
+| **Staff Auth & Recovery** | `/staff/login`, `/staff/forgot-password`, `/staff/reset-password` | All Staff | Rate-limited sign-in (`S:<hash>` key), Show/Hide password, Caps Lock detection, 30-min SHA-256 single-use email reset links |
+| **Cash Desk** | `/cashier`, `/cashier/intake`, `/cashier/slip/{id}`, `/cashier/ticket/{id}` | Cashier (+ Admin oversight) | Returning-customer lookup, catalog + *"Save 'Other' to catalog"*, receipt vs quote + catalog variance, payment, courier dispatch, PIN release, aging badges (`14d` / `30d+`) |
+| **Technician Bench** | `/technician`, `/technician/ticket/{id}` | Technician (+ Admin oversight) | Diagnosis start, model-matched branch parts picker, missing-part requests, `repair_started_at` stamp, quote history, final receipt consumption |
+| **Interactive Board** | `/board` | Admin, Cashier, Technician | Clickable stage rail, `←`/`→` keyboard switch, drag-and-drop with 120s same-user Undo guard, slide-over drawer, `Ctrl+K` palette (`Scan QR`) |
+| **Supplies & Procurement** | `/supplies` | Admin, Cashier, Technician | Branch stock catalog, part reservations/consumption, Tech part requests, Admin restock invoicing & stock ledger |
+| **Catalog Management** | `/catalog` | Admin, Cashier, Technician | Device Types, Brands, Models, and Common Issues combobox data |
+| **Admin Suite** | `/admin`, `/admin/quotes`, `/admin/releases`, `/admin/invoices`, `/admin/branches`, `/admin/staff`, `/admin/audit` | Admin | Multi-branch KPIs/charts (`BranchSwitcher` preserves current page), quote approval + revision history, handler assignment, CSV export, staff password resets, audit/email/SMS/QR logs |
+| **Account & Tab Settings** | `/settings` (+ TopBar Quick Modal) | All Staff | Rename profile, verify contacts, 8–72 char password update, 5 UI themes (`Slate`, `Linen`, `Tide`, `Ember`, `Forest`), customize/hide/reorder TopBar tabs |
+
+---
 
 ## Folder Structure
 ```text
 RepairTrack/
 ├── composer.json
+├── Dockerfile & render.yaml        (Container deployment presets)
+├── docs/
+│   └── DEPLOY_FREE.md              (Render + TiDB/Aiven free cloud guide)
 ├── config/
 │   ├── config.offline.example.php  (Local XAMPP preset + offline demo mode)
 │   ├── config.online.example.php   (Production deployment preset + env vars)
@@ -29,13 +71,15 @@ RepairTrack/
 ├── public/
 │   ├── index.php      (Front controller & route table)
 │   ├── .htaccess
-│   ├── assets/css/    (app.css, topbar.css, themes.css, swal-theme.css, guide.css)
-│   ├── assets/js/     (alerts.js, board.js, chat.js, intake-catalog.js, paginate.js,
-│   │                   qr-scanner.js, topbar.js, verify-contact.js)
-│   ├── assets/img/    (hero-workshop.jpg, services-repair.jpg)
+│   ├── assets/css/    (app, auth-stage, board, guide, swal-theme, themes, topbar)
+│   ├── assets/js/     (alerts, board, chat, intake-catalog, paginate, qr-scanner, topbar, verify-contact)
+│   ├── assets/img/    (hero-workshop.jpg, services-repair.jpg, admin-repair-illustration.jpg)
 │   ├── assets/media/  (login-bg.mp4)
 │   ├── uploads/       (Intake photos, max 2MB, JPG/PNG/WEBP)
-│   └── qrcodes/       (Generated QR code images)
+│   └── qrcodes/       (Legacy fallback directory)
+├── storage/
+│   ├── logs/          (Production error log: app.log)
+│   └── qrcodes/       (Private email-attachment QR cache outside public web root)
 ├── database/
 │   ├── schema.sql
 │   ├── seed.sql
@@ -47,7 +91,8 @@ RepairTrack/
 │   ├── staff_settings.sql
 │   └── password_reset.sql
 ├── cron/
-│   └── check_quote_expiry.php
+│   ├── check_quote_expiry.php
+│   └── test_notifications.php
 └── README.md
 ```
 
@@ -61,10 +106,10 @@ Place the project folder at `C:\xampp\htdocs\RepairTrack` and run:
 cd C:\xampp\htdocs\RepairTrack
 composer install
 ```
-> **Tip for PNG QR Codes:** In `C:\xampp\php\php.ini`, uncomment `extension=gd` and restart Apache. (If GD is disabled, RepairTrack automatically falls back to SVG QR codes.)
+> **Tip for PNG QR Codes:** In `C:\xampp\php\php.ini`, uncomment `extension=gd` and restart Apache. If GD is disabled locally, `QrService` automatically renders clean SVG QR codes instead (and `Dockerfile` enables `gd` automatically in cloud deployments).
 
 ### 2. Import Database Schema & Migrations
-Start **Apache** and **MySQL** in the XAMPP Control Panel, then import the SQL files in order:
+Start **Apache** and **MySQL** in the XAMPP Control Panel, then import the **9 SQL files** in order:
 ```bash
 C:\xampp\mysql\bin\mysql.exe -u root < database/schema.sql
 C:\xampp\mysql\bin\mysql.exe -u root < database/seed.sql
@@ -78,41 +123,27 @@ C:\xampp\mysql\bin\mysql.exe -u root < database/password_reset.sql
 ```
 
 ### 3. Configure `config/config.php` (Offline vs. Online)
-- **Local Demo (XAMPP):** Copy `config/config.offline.example.php` to `config/config.php`. Sets `app.env = 'offline'`, `app.url = 'http://localhost/RepairTrack/public'`, enables one-click demo credential chips on `/` and `/staff/login`, and uses local MySQL `repairtrack`.
-- **Online Hosting:** Copy `config/config.online.example.php` to `config/config.php` (or set environment variables). Sets `app.env = 'online'`, disables demo autofill chips, suppresses browser PHP error display (logging to `storage/logs/app.log`), and enables the `/health` JSON check endpoint.
-- **SMTP & SMS (Free Tiers):** Enable `smtp` with Gmail SMTP App Password for real HTML emails (`notifications_log`), and optionally configure TextBee API settings for SMS delivery (`sms_logs`). When disabled, notifications still record safely in the database logs.
+- **Local Demo (XAMPP):** Copy `config/config.offline.example.php` to `config/config.php`. Sets `app.env = 'offline'`, enables one-click demo chips on `/` and `/staff/login`, and uses local MySQL `repairtrack`.
+- **Online Hosting:** See [docs/DEPLOY_FREE.md](docs/DEPLOY_FREE.md). Copy `config/config.online.example.php` (or set env vars with `APP_ENV=online`), disabling demo shortcuts and exposing `/health`.
+- **Email & SMS Transports:** Configure Gmail SMTP App Password for real PHPMailer HTML emails (`notifications_log`) and **TextBee** (`textbee.dev` API key + device ID) for real Android-gateway SMS (`sms_logs`). *(When disabled, notifications log cleanly in the database without blocking workflows. Note: TextBee replaced the earlier Semaphore draft; external third-party Bearer API keys remain an optional future extension.)*
 
-### 4. Open in Browser
-Visit:
-- **Customer Portal (Public Homepage):** `http://localhost/RepairTrack/public/`
-- **Portal Guide:** `http://localhost/RepairTrack/public/guide`
-- **Staff Login:** `http://localhost/RepairTrack/public/staff/login`
-- **Staff Self-Service Password Reset:** `http://localhost/RepairTrack/public/staff/forgot-password`
-
-### 5. Optional: Schedule Quote Expiry Cron (Windows Task Scheduler)
+### 4. Schedule Quote Expiry Cron (Windows Task Scheduler)
 Run every hour using:
 ```text
 Program:   C:\xampp\php\php.exe
 Arguments: C:\xampp\htdocs\RepairTrack\cron\check_quote_expiry.php
 ```
-For live demos, Admin can also click **Run Expiry Check** directly on the Admin Dashboard.
+Admins can also click **Run Expiry Check** on `/admin` (also reporting devices exceeding the 30-day unclaimed threshold without auto-modifying statuses).
 
 ---
 
-## Key Features & Operational Workflows
-
-- **Customer Tracking Portal (`/` & `/portal/ticket`):** Standalone glassmorphic landing page with Ticket Code + 4-digit PIN authentication, 5-attempt/15-minute lockout, QR pre-fill (`/track?code=XXXXX` & `/q/{token}`), itemized quote upgrade toggles, live 5-second technician chat polling, progress notes, and release method selector (`Pickup` vs `Delivery`).
-- **Intake Catalog & Supplies Inventory (`/catalog`, `/supplies`):** Staff-managed Device Types, Brands, Models, and Common Issues with "Others" fallback; branch-scoped spare parts inventory filtered by device model compatibility on technician quotes/receipts, plus part-request and supplier restock invoicing (`Admin` / `Technician` / `Cashier`).
-- **Interactive Status Board (`/board`):** Role-filtered Kanban pipeline (clickable horizontal stage rail + keyboard `←`/`→` switching) and paginated Table/List modes with drag-and-drop stage transitions and 120-second same-user Undo protection.
-- **Staff Settings & Personalization (`/settings`):** Rename display name, verify contact details, change password (8–72 chars), choose UI themes (`Slate`, `Linen`, `Tide`, `Ember`, `Forest`), accent colors, density, pagination size, and customize/hide/reorder TopBar tabs.
-- **Password Recovery (`/staff/forgot-password` & `/admin/staff`):** Self-service email reset links (30-min SHA-256 single-use tokens, 60s cooldown, anti-enumeration) and Admin-issued one-time reset links with optional manual fallback modal when SMTP is in log mode.
-
 ## Security & Integrity Architecture
 
-- **Prepared Statements & XSS Escaping:** Every query uses PDO prepared statements; all HTML outputs use `Helpers::e()` and dynamic JS invoice rows escape values cleanly (`escHtml()`).
-- **CSRF & Safe Redirects:** Global `POST` verification via `Csrf::requireValid()` / `Csrf::verifyOrFail()` with same-origin `HTTP_REFERER` sanitization (`Csrf::safeRedirectTarget()`).
-- **Brute-Force Rate Limiting:** Both Customer Portal (`ticket_code`) and Staff Login (`S:<hash>` prefix) share the `login_attempts` 5-attempt / 15-minute per-IP lockout.
-- **Role, Branch & Workflow Preconditions:** Server-side checks enforce current ticket/quote/invoice state on diagnosis, quote submission/validation, repair start/finish, receipt validation, payment recording, courier dispatch, release (`Paid` gate + `verify_code`/`portal_pin` or ID note), release handler branch scoping, and cross-branch notification isolation.
+- **Prepared Statements & XSS Escaping:** Every DB query uses PDO prepared statements; PHP HTML views escape output via `Helpers::e()`, and dynamic Supplies invoice JS escapes DOM strings via `escHtml()`.
+- **CSRF & Safe Redirects:** All `POST` requests pass through `Csrf::requireValid()` / `Csrf::verifyOrFail()`, with `Csrf::safeRedirectTarget()` validating same-origin `HTTP_REFERER`.
+- **Rate Limiting:** Both Customer Portal logins (`5-char` ticket code) and Staff Sign-Ins (`S:<hash>` prefix) lock out for **15 minutes after 5 failed attempts** per IP.
+- **Workflow, Branch & Release Guards:** Server-side preconditions block out-of-order diagnosis, quote approvals, repair start/finish, receipt validation, payment recording, courier dispatch, and unpaid/non-returnable releases. Staff notifications, release handlers, QR APIs, and `undo=1` board reverts (120s same-user window) enforce strict role + branch scoping.
+- **Private QR Cache:** Newly generated email attachment QR files write to `storage/qrcodes/` outside `public/` while UI slips stream via authenticated `/api/v1/tickets/{code}/qr`.
 
 ---
 
@@ -139,34 +170,8 @@ All seeded staff accounts use password: **`password123`**
 
 ## End-to-End Demo Walkthrough (Intake → Release)
 
-Follow this 5-minute script to present the full lifecycle of a single repair ticket:
-
-1. **Phase 1 — Intake (Cashier)**
-   - Log in as `cashier.mnl@repairtrack.local` / `password123`.
-   - Click **New Intake**, fill in customer details (e.g., contact `09179998877` → Portal PIN will be `8877`), device details via the Brand/Model catalog, select **Walk-in** (or **Mail-in** to show courier fields & photo upload), and assign **Juan Dela Cruz**.
-   - Click **Create Ticket & Generate Slip**. Note the generated 5-char HEX **Ticket Code**, **PIN (`8877`)**, and **QR Code** on the printable slip.
-
-2. **Phase 2 — Diagnosis & Quote (Technician)**
-   - Log in as `tech1.mnl@repairtrack.local` / `password123`.
-   - Open the newly assigned ticket from **My Bench**, click **Start Diagnosis** (`Diagnosing`).
-   - Build a quote using compatible in-stock branch parts (plus Labor and at least one **Optional** `Upgrade`), or request a missing part if stock is out. Click **Submit Quote for Admin Validation** (`Awaiting Admin Validation`).
-
-3. **Phase 3 — Admin Validation & Customer Approval**
-   - Log in as `admin@repairtrack.local` / `password123` → go to **Quotes** → click **Approve & Notify Customer** (`Awaiting Customer Approval`).
-   - Open an incognito window (or log out) and visit `/public/` (or scan the QR URL `/track?code=XXXXX`).
-   - Enter the **Ticket Code + PIN (`8877`)**. (Optionally demo the 5-attempt lockout on a fake PIN!)
-   - Toggle the **Optional Upgrade** checkbox to see the live total update, then click **Approve Quote**.
-   - Send a message in the **Chat with Technician** box (polls every 5 seconds).
-
-4. **Phase 4 — Repair & Final Receipt (Technician)**
-   - Back as `tech1.mnl@repairtrack.local`, open the ticket, reply in the live chat, and click **Start Repair** (records `repair_started_at` timestamp, status = `In Repair`).
-   - Post a customer-visible **Progress Note**, optionally toggle **Waiting for Parts ↔ In Repair**.
-   - Under **Finish Repair & Submit Final Receipt**, confirm/adjust actual items used (consumes reserved branch stock cleanly) and click **Mark Repaired & Submit Receipt** (`Repaired - For Validation`).
-
-5. **Phase 5 — Validation, Billing, Release & Analytics**
-   - Log in as `cashier.mnl@repairtrack.local`, search the Ticket Code on the **Cash Desk**, and open it.
-   - Review the **Receipt vs Approved Quote Comparison** (any mismatch is highlighted) and click **Validate Technician Receipt**.
-   - Record **Invoice & Payment** (e.g., GCash + reference no.) → status moves to `Ready for Pickup`.
-   - (Optional) As Admin under **Releases**, assign a same-branch release handler or release personally.
-   - Under **Release Device**, enter the **Ticket Code + Portal PIN** and click **Confirm Release & Send E-Receipt** (`Released`).
-   - Finally, open **Status Board**, **Supplies**, and **Admin Dashboard** to showcase KPI cards, Chart.js hover tooltips (₱ currency & dates), **Finances CSV export**, and **Audit / Email / SMS Logs**.
+1. **Phase 1 — Intake (Cashier):** Log in as `cashier.mnl@repairtrack.local`, open **New Intake**, search returning customers or fill details, pick Device Type → Brand → Model & Issue, assign **Juan Dela Cruz**, and save to print the QR intake slip (`/cashier/slip/{id}`).
+2. **Phase 2 — Diagnosis & Quote (Technician):** Log in as `tech1.mnl@repairtrack.local`, click **Start Diagnosis** (`Diagnosing`), pick compatible branch parts, add an **Optional** `Upgrade`, and submit for Admin validation (`Awaiting Admin Validation`).
+3. **Phase 3 — Validation & Customer Approval:** As Admin (`/admin/quotes`), approve (or return with remarks to demo **Previous Quote Versions** history). Open `/` as customer with Ticket Code + PIN, toggle optional upgrades, click **Approve Quote**, and test the 5-second live chat.
+4. **Phase 4 — Repair & Final Receipt (Technician):** Click **Start Repair** (`repair_started_at` stamped), post progress notes, submit final receipt (`Repaired - For Validation` — reserves convert to consumed stock).
+5. **Phase 5 — Reconciliation, Billing, Release & Analytics:** As Cashier, inspect Quote vs Receipt + Catalog Price comparison, validate receipt, record payment (`Ready for Pickup`), verify Code + PIN at **Release Device** (`Released` + email e-receipt), then showcase `/board`, `/supplies`, and `/admin` (branch switcher, charts, CSV export, and audit logs).

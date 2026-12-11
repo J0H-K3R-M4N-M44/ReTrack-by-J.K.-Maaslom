@@ -274,6 +274,11 @@ $techNextHint = match (true) {
             </div>
         <?php endif; ?>
 
+        <?php
+        $quoteHistoryDomId = 'rtTechQuoteHist_' . (int) $ticket['id'];
+        require dirname(__DIR__) . '/components/QuoteHistoryAccordion.php';
+        ?>
+
         <!-- Phase 4: Finish Repair (Submit Final Receipt) OR Mark Unrepairable -->
         <?php if ($inRepairStage || $ticket['status'] === 'Diagnosing'): ?>
             <?php if ($inRepairStage): ?>

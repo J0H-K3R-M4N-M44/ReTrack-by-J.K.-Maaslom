@@ -20,7 +20,7 @@ if (!empty($staff['id'])) {
 ?>
 <div class="modal fade" id="rtSettingsModal" tabindex="-1" aria-labelledby="rtSettingsTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <form class="modal-content" id="rtSettingsForm">
+        <form class="modal-content" id="rtSettingsForm" data-prefs-url="<?= Helpers::e(Helpers::url('/settings/preferences')) ?>">
             <div class="modal-header">
                 <h5 class="modal-title fw-bold" id="rtSettingsTitle">
                     <i class="bi bi-sliders me-2 text-primary"></i>Workspace Settings
@@ -130,9 +130,14 @@ if (!empty($staff['id'])) {
                     </div>
                 </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-                <button type="submit" class="btn btn-primary btn-sm fw-semibold">Save Settings</button>
+            <div class="modal-footer d-flex justify-content-between align-items-center">
+                <a href="<?= Helpers::e(Helpers::url('/settings?tab=tabs')) ?>" class="small text-decoration-none fw-medium">
+                    <i class="bi bi-person-gear me-1"></i>Profile, Password &amp; Tabs &rarr;
+                </a>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm fw-semibold">Save Settings</button>
+                </div>
             </div>
         </form>
     </div>

@@ -30,9 +30,9 @@ COPY . .
 RUN composer install --no-dev --optimize-autoloader --no-interaction
 
 # Ensure writable runtime directories
-RUN mkdir -p public/uploads public/qrcodes storage/logs \
-    && chown -R www-data:www-data public/uploads public/qrcodes storage/logs \
-    && chmod -R 775 public/uploads public/qrcodes storage/logs
+RUN mkdir -p public/uploads public/qrcodes storage/logs storage/qrcodes \
+    && chown -R www-data:www-data public/uploads public/qrcodes storage/logs storage/qrcodes \
+    && chmod -R 775 public/uploads public/qrcodes storage/logs storage/qrcodes
 
 # Honor Render/Koyeb dynamic $PORT if provided
 CMD ["sh", "-c", "PORT=${PORT:-80}; sed -i \"s/80/$PORT/g\" /etc/apache2/ports.conf /etc/apache2/sites-available/000-default.conf && apache2-foreground"]

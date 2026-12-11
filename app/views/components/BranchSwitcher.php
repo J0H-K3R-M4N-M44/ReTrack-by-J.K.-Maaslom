@@ -15,6 +15,8 @@ if ($canSwitchBranch && $activeBranchId !== null) {
         }
     }
 }
+$branchFilterablePaths = ['/board', '/admin', '/admin/quotes', '/admin/releases', '/admin/invoices', '/supplies'];
+$switchBasePath = in_array($reqPath, $branchFilterablePaths, true) ? $reqPath : '/board';
 ?>
 <div class="rt-tb-branch-wrap">
     <?php if ($canSwitchBranch): ?>
@@ -31,14 +33,14 @@ if ($canSwitchBranch && $activeBranchId !== null) {
             </button>
             <div class="rt-tb-menu" data-tb-menu role="menu">
                 <div class="rt-tb-menu-head small fw-semibold text-muted">Switch Branch</div>
-                <a class="rt-tb-menu-item" role="menuitem" href="<?= Helpers::e(Helpers::url('/board')) ?>" data-branch-switch="All Branches (HQ)" <?= $activeBranchId === null ? 'aria-current="page"' : '' ?>>
+                <a class="rt-tb-menu-item" role="menuitem" href="<?= Helpers::e(Helpers::url($switchBasePath)) ?>" data-branch-switch="All Branches (HQ)" <?= $activeBranchId === null ? 'aria-current="page"' : '' ?>>
                     <i class="bi bi-globe2" aria-hidden="true"></i>
                     <span>All Branches (HQ)</span>
                 </a>
                 <?php foreach ($availableBranches as $br): ?>
                     <a class="rt-tb-menu-item"
                        role="menuitem"
-                       href="<?= Helpers::e(Helpers::url('/board?branch_id=' . (int) $br['id'])) ?>"
+                       href="<?= Helpers::e(Helpers::url($switchBasePath . '?branch_id=' . (int) $br['id'])) ?>"
                        data-branch-switch="<?= Helpers::e($br['name']) ?>"
                        <?= $activeBranchId === (int) $br['id'] ? 'aria-current="page"' : '' ?>>
                         <i class="bi bi-building" aria-hidden="true"></i>

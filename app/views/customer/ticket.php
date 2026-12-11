@@ -204,6 +204,11 @@ $canSelectRelease = in_array($ticket['status'], [
             </div>
         <?php endif; ?>
 
+        <?php
+        $quoteHistoryDomId = 'rtCustQuoteHist_' . (int) $ticket['id'];
+        require dirname(__DIR__) . '/components/QuoteHistoryAccordion.php';
+        ?>
+
         <!-- Billing & Release Method -->
         <?php if ($canSelectRelease || $invoice || !empty($ticket['release_method'])): ?>
             <div class="card mb-4">

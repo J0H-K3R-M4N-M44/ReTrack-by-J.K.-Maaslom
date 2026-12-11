@@ -89,6 +89,13 @@ $rows = $search !== '' ? $allTickets : ($tabs[$activeTab] ?? $tabs['intake']);
                                 <span class="status-badge <?= Helpers::e(Helpers::statusBadgeClass($t['status'])) ?>" title="<?= Helpers::e($t['status']) ?>">
                                     <?= Helpers::e($t['status']) ?>
                                 </span>
+                                <?php if ($aging = Helpers::agingBadge($t['status'], $t['updated_at'] ?? null)): ?>
+                                    <div class="mt-1">
+                                        <span class="badge rounded-pill bg-<?= $aging['level'] ?>-subtle text-<?= $aging['level'] ?> border border-<?= $aging['level'] ?>-subtle" title="<?= Helpers::e($aging['title']) ?>">
+                                            <i class="bi bi-clock-history me-1"></i><?= Helpers::e($aging['label']) ?>
+                                        </span>
+                                    </div>
+                                <?php endif; ?>
                             </td>
                             <td class="text-center d-none d-lg-table-cell">
                                 <?php $ps = $t['payment_status'] ?? 'Unpaid'; ?>

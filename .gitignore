@@ -3,9 +3,11 @@
 /config/config.offline.php
 /config/config.online.php
 
-# Runtime logs
+# Runtime logs & private QR attachment cache
 /storage/logs/*
 !/storage/logs/.gitkeep
+/storage/qrcodes/*
+!/storage/qrcodes/.gitkeep
 
 # Composer dependencies (run `composer install`)
 /vendor/

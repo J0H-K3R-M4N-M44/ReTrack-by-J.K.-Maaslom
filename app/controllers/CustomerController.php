@@ -101,6 +101,14 @@ class CustomerController
 
         $history = $this->tickets->getStatusHistory($ticketId);
         $quote = $this->quotes->getLatestForTicket($ticketId);
+        $allCustomerVisible = $this->quotes->listVersionsForTicket(
+            $ticketId,
+            false,
+            ['Awaiting Customer Approval', 'Approved by Customer', 'Denied by Customer', 'Expired']
+        );
+        $quoteHistory = $quote
+            ? array_values(array_filter($allCustomerVisible, static fn(array $q): bool => (int) $q['id'] !== (int) $quote['id']))
+            : $allCustomerVisible;
         $notes = $this->tickets->getProgressNotes($ticketId, true);
         $messages = $this->tickets->getMessages($ticketId);
         $invoice = $this->invoices->findByTicketId($ticketId);
@@ -110,6 +118,7 @@ class CustomerController
             'ticket' => $ticket,
             'history' => $history,
             'quote' => $quote,
+            'quoteHistory' => $quoteHistory,
             'notes' => $notes,
             'messages' => $messages,
             'invoice' => $invoice,

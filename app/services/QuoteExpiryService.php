@@ -27,6 +27,7 @@ class QuoteExpiryService
             'reminders_sent' => 0,
             'quotes_expired' => 0,
             'expired_codes' => [],
+            'unclaimed_over_30_days' => 0,
         ];
 
         // 1. Send reminder emails for quotes approaching expiry
@@ -91,6 +92,13 @@ class QuoteExpiryService
                 $summary['expired_codes'][] = $t['ticket_code'];
             }
         }
+
+        // 3. Non-destructive aging count for tickets exceeding 30-day storage policy
+        $summary['unclaimed_over_30_days'] = (int) $pdo->query(
+            "SELECT COUNT(*) FROM tickets
+             WHERE status IN ('Ready for Pickup', 'Unrepairable - Ready for Return', 'Denied - Ready for Return', 'Quote Expired')
+               AND updated_at <= DATE_SUB(NOW(), INTERVAL 30 DAY)"
+        )->fetchColumn();
 
         return $summary;
     }

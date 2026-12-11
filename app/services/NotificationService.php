@@ -296,9 +296,16 @@ class NotificationService
         $html = $this->renderTemplate('Device Checked In — Ticket ' . $ticket['ticket_code'], $body, $trackUrl, 'Track Your Repair');
         $attachments = [];
         if (!empty($ticket['qr_code_path'])) {
-            $qrAbs = dirname(__DIR__, 2) . '/public/' . ltrim($ticket['qr_code_path'], '/');
-            if (is_file($qrAbs)) {
-                $attachments[] = $qrAbs;
+            $rel = ltrim($ticket['qr_code_path'], '/');
+            $rootDir = dirname(__DIR__, 2);
+            $qrCandidates = str_starts_with($rel, 'storage/')
+                ? [$rootDir . '/' . $rel, $rootDir . '/public/' . $rel]
+                : [$rootDir . '/public/' . $rel, $rootDir . '/storage/' . $rel];
+            foreach ($qrCandidates as $qrAbs) {
+                if (is_file($qrAbs)) {
+                    $attachments[] = $qrAbs;
+                    break;
+                }
             }
         }
 

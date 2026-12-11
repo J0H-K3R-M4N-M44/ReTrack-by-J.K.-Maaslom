@@ -3,6 +3,13 @@ use App\Core\Csrf;
 use App\Core\Helpers;
 ?>
 
+<?php if (!empty($activeBranch)): ?>
+    <div class="alert alert-light border py-2 px-3 mb-3 d-flex justify-content-between align-items-center small">
+        <span><i class="bi bi-funnel me-1 text-primary"></i>Filtered to branch: <strong><?= Helpers::e($activeBranch['name'] . ' (' . $activeBranch['code'] . ')') ?></strong></span>
+        <a href="<?= Helpers::e(Helpers::url('/admin/quotes')) ?>" class="btn btn-sm btn-outline-secondary py-0 px-2">Show All Branches</a>
+    </div>
+<?php endif; ?>
+
 <?php if (empty($quotes)): ?>
     <div class="card border-0 shadow-sm p-5 text-center text-muted">
         <i class="bi bi-check-circle fs-1 text-success mb-2"></i>
@@ -66,6 +73,15 @@ use App\Core\Helpers;
                         </form>
                     </div>
                 </div>
+                <?php if (!empty($q['previous_versions'])): ?>
+                    <div class="mt-3">
+                        <?php
+                        $quoteHistory = $q['previous_versions'];
+                        $quoteHistoryDomId = 'rtAdminQuoteHist_' . (int) $q['ticket_id'] . '_' . (int) $q['id'];
+                        require dirname(__DIR__) . '/components/QuoteHistoryAccordion.php';
+                        ?>
+                    </div>
+                <?php endif; ?>
             </div>
         </div>
     <?php endforeach; ?>
