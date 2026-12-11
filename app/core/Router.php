@@ -69,6 +69,10 @@ class Router
         }
 
         http_response_code(404);
-        View::render('shared/404', ['title' => 'Page Not Found']);
+        View::render('shared/404', [
+            'title'       => 'Page Not Found',
+            'requestPath' => $uriPath,
+            'staffUser'   => Auth::user(),
+        ], null);
     }
 }
