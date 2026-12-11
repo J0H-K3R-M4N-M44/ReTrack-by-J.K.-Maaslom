@@ -240,7 +240,7 @@ $maxStatusCount = max(1, ...array_map(fn($r) => (int) $r['cnt'], $charts['status
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<?php $vendorSection = 'chart_js'; require dirname(__DIR__) . '/components/VendorAssets.php'; ?>
 <script>
 (function() {
     Chart.defaults.font.family = "'Inter', -apple-system, BlinkMacSystemFont, sans-serif";

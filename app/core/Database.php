@@ -33,7 +33,13 @@ class Database
             ];
 
             if (!empty($db['ssl'])) {
-                $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
+                $caPath = trim((string) ($db['ssl_ca'] ?? ''));
+                if ($caPath !== '' && is_file($caPath)) {
+                    $options[PDO::MYSQL_ATTR_SSL_CA] = $caPath;
+                    $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
+                } else {
+                    $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
+                }
             }
 
             try {

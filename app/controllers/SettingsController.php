@@ -314,13 +314,18 @@ class SettingsController
         } catch (\Throwable $e) {
             $dbOk = false;
         }
+        $payload = [
+            'status'      => $dbOk ? 'ok' : 'degraded',
+            'env'         => Helpers::appEnv(),
+            'demo_mode'   => Helpers::isDemoMode(),
+            'assets_mode' => Helpers::assetsSource(),
+            'db'          => $dbOk ? 'ok' : 'error',
+            'php'         => PHP_VERSION,
+        ];
+        if (!Helpers::isOnline()) {
+            $payload['config_file'] = Helpers::resolvedConfigFile();
+        }
         http_response_code($dbOk ? 200 : 503);
-        echo json_encode([
-            'status'    => $dbOk ? 'ok' : 'degraded',
-            'env'       => Helpers::appEnv(),
-            'demo_mode' => Helpers::isDemoMode(),
-            'db'        => $dbOk ? 'ok' : 'error',
-            'php'       => PHP_VERSION,
-        ]);
+        echo json_encode($payload);
     }
 }

@@ -13,6 +13,7 @@ use App\Core\Helpers;
 use App\Services\ContactValidator;
 use App\Services\NotificationService;
 
+Helpers::bootstrapCliEnv($argv ?? []);
 date_default_timezone_set((string) Helpers::config('app.timezone', 'Asia/Manila'));
 
 $targetEmail = $argv[1] ?? 'johnkervzmanatadmaaslom@gmail.com';

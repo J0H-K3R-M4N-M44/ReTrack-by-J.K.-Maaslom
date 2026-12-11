@@ -1,30 +1,27 @@
 <?php
 /**
  * RepairTrack ONLINE Configuration Template (Render / Koyeb / Cloud Docker + Free Cloud MySQL)
- * Reads credentials safely from Environment Variables. Demo mode is strictly OFF.
- * Copy to config/config.online.php for overrides, or rely on ENV vars directly.
+ * Reads credentials strictly from Environment Variables. Demo mode is always OFF.
+ * Copy to config/config.online.php for file overrides, or rely purely on ENV vars.
  */
+
+$common = is_file(__DIR__ . '/common.php') ? require __DIR__ . '/common.php' : [];
 
 $env = static fn(string $key, string $default = ''): string => ($v = getenv($key)) !== false && $v !== '' ? $v : $default;
 $boolEnv = static fn(string $key, bool $default = false): bool => ($v = getenv($key)) !== false && $v !== ''
     ? in_array(strtolower($v), ['1', 'true', 'yes', 'on'], true)
     : $default;
 
-return [
+return array_replace_recursive($common, [
     'app' => [
-        'name' => 'RepairTrack',
         'env' => 'online',
         'demo_mode' => false,
-        'debug' => false,
-        'force_https' => true,
+        'debug' => $boolEnv('APP_DEBUG', false),
+        'force_https' => $boolEnv('FORCE_HTTPS', true),
+        'assets_source' => $env('ASSETS_SOURCE', 'cdn'), // 'cdn' | 'local'
+        'allow_manual_reset_link' => $boolEnv('ALLOW_MANUAL_RESET_LINK', false),
         'url' => rtrim($env('APP_URL', ''), '/'),
-        'timezone' => $env('APP_TIMEZONE', 'Asia/Manila'),
-        'currency_symbol' => '₱',
-        'default_diagnostic_fee' => 300.00,
-        'quote_expiry_days' => 7,
-        'quote_reminder_days' => 5,
-        'max_upload_bytes' => 2 * 1024 * 1024, // 2 MB
-        'allowed_image_mimes' => ['image/jpeg', 'image/png', 'image/webp'],
+        'timezone' => $env('APP_TIMEZONE', $common['app']['timezone'] ?? 'Asia/Manila'),
     ],
 
     'db' => [
@@ -35,6 +32,7 @@ return [
         'pass' => $env('DB_PASS', ''),
         'charset' => 'utf8mb4',
         'ssl' => $boolEnv('DB_SSL', true),
+        'ssl_ca' => $env('DB_SSL_CA', ''),
     ],
 
     'email' => [
@@ -63,4 +61,4 @@ return [
         'textbee_device_id' => $env('TEXTBEE_DEVICE_ID', ''),
         'sender_name' => $env('SMS_SENDER_NAME', 'RepairTrack'),
     ],
-];
+]);

@@ -1,24 +1,20 @@
 <?php
 /**
  * RepairTrack OFFLINE Configuration Template (XAMPP / Laragon Localhost)
- * Copy to config/config.offline.php (or config/config.php) for local development.
+ * Copy to config/config.offline.php for local development (never committed to git).
  */
 
-return [
+$common = is_file(__DIR__ . '/common.php') ? require __DIR__ . '/common.php' : [];
+
+return array_replace_recursive($common, [
     'app' => [
-        'name' => 'RepairTrack',
         'env' => 'offline',
         'demo_mode' => true,
         'debug' => true,
         'force_https' => false,
+        'assets_source' => 'local', // Serves self-hosted public/assets/vendor/* with zero internet required
+        'allow_manual_reset_link' => true,
         'url' => 'http://localhost/RepairTrack/public',
-        'timezone' => 'Asia/Manila',
-        'currency_symbol' => '₱',
-        'default_diagnostic_fee' => 300.00,
-        'quote_expiry_days' => 7,
-        'quote_reminder_days' => 5,
-        'max_upload_bytes' => 2 * 1024 * 1024, // 2 MB
-        'allowed_image_mimes' => ['image/jpeg', 'image/png', 'image/webp'],
     ],
 
     'db' => [
@@ -29,6 +25,7 @@ return [
         'pass' => '',
         'charset' => 'utf8mb4',
         'ssl' => false,
+        'ssl_ca' => '',
     ],
 
     'email' => [
@@ -57,4 +54,4 @@ return [
         'textbee_device_id' => '',
         'sender_name' => 'RepairTrack',
     ],
-];
+]);

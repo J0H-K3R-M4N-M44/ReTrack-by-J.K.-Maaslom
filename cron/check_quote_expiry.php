@@ -14,6 +14,7 @@ require_once dirname(__DIR__) . '/vendor/autoload.php';
 use App\Core\Helpers;
 use App\Services\QuoteExpiryService;
 
+Helpers::bootstrapCliEnv($argv ?? []);
 date_default_timezone_set((string) Helpers::config('app.timezone', 'Asia/Manila'));
 
 $service = new QuoteExpiryService();

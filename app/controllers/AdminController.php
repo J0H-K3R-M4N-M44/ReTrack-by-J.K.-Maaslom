@@ -527,13 +527,15 @@ class AdminController
             $email = $res['user']['email'];
             if ($res['email_sent']) {
                 Helpers::flash('success', "Password reset link emailed to {$email} (expires in 30 minutes).");
-            } else {
+            } elseif (!Helpers::isOnline() || Helpers::config('app.allow_manual_reset_link', false)) {
                 $_SESSION['admin_generated_reset'] = [
                     'name' => $res['user']['full_name'],
                     'email' => $email,
                     'url' => $res['reset_url'],
                 ];
                 Helpers::flash('warning', "Reset link generated for {$email}. Copy the one-time link from the popup.");
+            } else {
+                Helpers::flash('danger', "Reset email could not be delivered to {$email}. Please check SMTP settings in online config.");
             }
         } catch (\Throwable $e) {
             Helpers::flash('danger', $e->getMessage());

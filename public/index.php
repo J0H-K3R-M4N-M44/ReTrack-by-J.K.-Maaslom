@@ -36,11 +36,40 @@ foreach ([
     }
 }
 
-// Production / Online error hardening
-if (Helpers::isOnline()) {
+// Environment runtime hardening (strict offline vs online separation)
+if (!Helpers::isDebug()) {
     ini_set('display_errors', '0');
     ini_set('log_errors', '1');
     ini_set('error_log', dirname(__DIR__) . '/storage/logs/app.log');
+} else {
+    ini_set('display_errors', '1');
+}
+
+if (PHP_SAPI !== 'cli') {
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+
+    $reqUri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+        || ((int) ($_SERVER['SERVER_PORT'] ?? 80) === 443);
+
+    if (Helpers::isOnline() && $isHttps) {
+        header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+    }
+
+    if (
+        Helpers::isOnline()
+        && Helpers::config('app.force_https', true)
+        && !$isHttps
+        && !str_ends_with(rtrim($reqUri, '/'), '/health')
+        && !empty($_SERVER['HTTP_HOST'])
+    ) {
+        $target = 'https://' . $_SERVER['HTTP_HOST'] . ($_SERVER['REQUEST_URI'] ?? '/');
+        header('Location: ' . str_replace(["\r", "\n"], '', $target), true, 301);
+        exit;
+    }
 }
 
 date_default_timezone_set((string) Helpers::config('app.timezone', 'Asia/Manila'));

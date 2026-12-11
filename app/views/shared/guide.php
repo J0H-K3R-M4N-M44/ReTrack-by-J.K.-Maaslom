@@ -127,11 +127,7 @@ $playbooks = [
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Role Playbook &amp; Guide | RepairTrack</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <?php $vendorSection = 'head'; require dirname(__DIR__) . '/components/VendorAssets.php'; ?>
     <link href="<?= Helpers::e(Helpers::url('/assets/css/auth-stage.css')) ?>" rel="stylesheet">
 </head>
 <body class="rt-login-page" style="padding:clamp(14px,2.2vw,28px);">
@@ -248,7 +244,7 @@ $playbooks = [
         </section>
     </main>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <?php $vendorSection = 'bootstrap_js'; require dirname(__DIR__) . '/components/VendorAssets.php'; ?>
     <script>
     (function() {
         const heroButtons = document.querySelectorAll('[data-guide-jump]');

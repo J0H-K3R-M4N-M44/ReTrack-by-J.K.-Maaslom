@@ -56,10 +56,13 @@ class ContactVerificationService
             );
             $html = $notifier->renderTemplate('Verify Your Email Address', $body);
             $notifier->sendEmail($normalized, $normalized, '[RepairTrack] Your Verification Code: ' . $otp, $html, 'contact_verification');
-            $isDemoMode = Helpers::config('email.driver', 'log') === 'log' && !Helpers::config('smtp.enabled', false);
+            $isDemoMode = !Helpers::isOnline()
+                && Helpers::config('email.driver', 'log') === 'log'
+                && !Helpers::config('smtp.enabled', false);
         } else {
             $notifier->sendSms($normalized, "RepairTrack verification code: {$otp}. Expires in 10 minutes.", 'contact_verification');
-            $isDemoMode = Helpers::config('sms.provider', 'mock') === 'mock';
+            $isDemoMode = !Helpers::isOnline()
+                && Helpers::config('sms.provider', 'mock') === 'mock';
         }
 
         AuditLogger::log('CONTACT_OTP_SENT', 'contact_verification', null, null, "Sent {$channel} verification code to {$normalized}");
@@ -68,7 +71,7 @@ class ContactVerificationService
             'channel' => $channel,
             'normalized' => $normalized,
             'expires_in' => self::OTP_TTL_SECONDS,
-            // Exposed ONLY in demo/mock mode so testers can verify without live SMTP/SMS credits
+            // Exposed ONLY in offline/demo mode; never leaked in online production JSON responses
             'demo_code' => $isDemoMode ? $otp : null,
         ];
     }

@@ -55,10 +55,12 @@ RepairTrack/
 ├── docs/
 │   └── DEPLOY_FREE.md              (Render + TiDB/Aiven free cloud guide)
 ├── config/
-│   ├── config.offline.example.php  (Local XAMPP preset + offline demo mode)
-│   ├── config.online.example.php   (Production deployment preset + env vars)
+│   ├── common.php                  (Shared environment-neutral defaults)
+│   ├── config.offline.example.php  (Local XAMPP preset + offline demo & local assets)
+│   ├── config.online.example.php   (Production preset: ENV vars, HTTPS/SSL, CDN/local toggle)
 │   ├── config.example.php
-│   └── config.php                  (Untracked runtime config)
+│   ├── config.offline.php          (Untracked local XAMPP config)
+│   └── config.online.php           (Untracked production override if needed)
 ├── app/
 │   ├── core/          (ApiResponse, Auth, Csrf, Database, Helpers, Router, View)
 │   ├── controllers/   (Admin, Auth, Board, Cashier, Catalog, Chat, Customer,
@@ -122,18 +124,28 @@ C:\xampp\mysql\bin\mysql.exe -u root < database/staff_settings.sql
 C:\xampp\mysql\bin\mysql.exe -u root < database/password_reset.sql
 ```
 
-### 3. Configure `config/config.php` (Offline vs. Online)
-- **Local Demo (XAMPP):** Copy `config/config.offline.example.php` to `config/config.php`. Sets `app.env = 'offline'`, enables one-click demo chips on `/` and `/staff/login`, and uses local MySQL `repairtrack`.
-- **Online Hosting:** See [docs/DEPLOY_FREE.md](docs/DEPLOY_FREE.md). Copy `config/config.online.example.php` (or set env vars with `APP_ENV=online`), disabling demo shortcuts and exposing `/health`.
+### 3. Strictly Separated Offline vs. Online Configuration
+
+| Environment Behavior | `offline` (XAMPP / Localhost) | `online` (Render / Cloud / Live Domain) |
+|---|---|---|
+| **Config Resolution** | `config/config.offline.php` → `config.php` → `config.offline.example.php` (never loads `config.online*.php`) | `config/config.online.php` → `config.online.example.php` (ENV-driven; **never** falls back to local `config.php`) |
+| **Shared Defaults** | `config/common.php` | `config/common.php` |
+| **Demo Shortcuts & OTP `demo_code`** | Enabled (`demo_mode = true`) | **Disabled (`demo_mode = false`, `demo_code = null`)** |
+| **Admin Manual Reset URL Modal** | Enabled when email=`log` | **Disabled by default** (`allow_manual_reset_link = false`) |
+| **Frontend Vendor Assets** | Self-hosted `public/assets/vendor/*` (zero internet required) | CDN default (`ASSETS_SOURCE=local` optional for self-hosted online) |
+| **Security & Errors** | HTTP on `localhost`, `debug = true`, `check_dns = false` | Enforces `force_https`, `display_errors = 0`, HSTS, `DB_SSL` (+ optional `DB_SSL_CA`), MX `check_dns = true` |
+
+- **Local Demo (XAMPP):** Copy `config/config.offline.example.php` to `config/config.offline.php`.
+- **Online Hosting:** See [docs/DEPLOY_FREE.md](docs/DEPLOY_FREE.md). Set `APP_ENV=online` + environment variables (`config.online.example.php` reads them automatically without requiring a committed file).
 - **Email & SMS Transports:** Configure Gmail SMTP App Password for real PHPMailer HTML emails (`notifications_log`) and **TextBee** (`textbee.dev` API key + device ID) for real Android-gateway SMS (`sms_logs`). *(When disabled, notifications log cleanly in the database without blocking workflows. Note: TextBee replaced the earlier Semaphore draft; external third-party Bearer API keys remain an optional future extension.)*
 
 ### 4. Schedule Quote Expiry Cron (Windows Task Scheduler)
 Run every hour using:
 ```text
 Program:   C:\xampp\php\php.exe
-Arguments: C:\xampp\htdocs\RepairTrack\cron\check_quote_expiry.php
+Arguments: C:\xampp\htdocs\RepairTrack\cron\check_quote_expiry.php --env=offline
 ```
-Admins can also click **Run Expiry Check** on `/admin` (also reporting devices exceeding the 30-day unclaimed threshold without auto-modifying statuses).
+Add `--env=online` when scheduling on cloud containers. Admins can also click **Run Expiry Check** on `/admin` (also reporting devices exceeding the 30-day unclaimed threshold without auto-modifying statuses).
 
 ---
 

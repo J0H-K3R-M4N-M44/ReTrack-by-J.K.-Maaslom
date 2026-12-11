@@ -8,13 +8,31 @@ namespace App\Core;
 class Helpers
 {
     private static ?array $config = null;
+    private static ?string $configFile = null;
+
+    /**
+     * Apply optional `--env=online|offline` CLI argument before config loads.
+     */
+    public static function bootstrapCliEnv(array $argv): void
+    {
+        foreach ($argv as $arg) {
+            if (is_string($arg) && preg_match('/^--env=(online|offline)$/i', trim($arg), $m)) {
+                $target = strtolower($m[1]);
+                putenv('APP_ENV=' . $target);
+                $_SERVER['APP_ENV'] = $target;
+                self::resetConfigCache();
+                return;
+            }
+        }
+    }
 
     /**
      * Detect execution environment: 'offline' (XAMPP/localhost) vs 'online' (live server).
      */
     public static function appEnv(): string
     {
-        $envVar = strtolower(trim((string) getenv('APP_ENV')));
+        $rawEnv = getenv('APP_ENV');
+        $envVar = strtolower(trim((string) ($rawEnv !== false ? $rawEnv : ($_SERVER['APP_ENV'] ?? ''))));
         if (in_array($envVar, ['online', 'production', 'prod'], true)) {
             return 'online';
         }
@@ -47,9 +65,37 @@ class Helpers
         return (bool) self::config('app.demo_mode', true);
     }
 
+    public static function isDebug(): bool
+    {
+        return (bool) self::config('app.debug', !self::isOnline());
+    }
+
+    /**
+     * Frontend asset delivery mode: 'local' (self-hosted public/assets/vendor) vs 'cdn'.
+     */
+    public static function assetsSource(): string
+    {
+        $default = self::isOnline() ? 'cdn' : 'local';
+        $mode = strtolower(trim((string) self::config('app.assets_source', $default)));
+        $vendorBoot = dirname(__DIR__, 2) . '/public/assets/vendor/bootstrap/bootstrap.min.css';
+        if ($mode === 'local' && is_file($vendorBoot)) {
+            return 'local';
+        }
+        return is_file($vendorBoot) && !self::isOnline() ? 'local' : ($mode === 'local' && is_file($vendorBoot) ? 'local' : 'cdn');
+    }
+
     public static function resetConfigCache(): void
     {
         self::$config = null;
+        self::$configFile = null;
+    }
+
+    public static function resolvedConfigFile(): ?string
+    {
+        if (self::$config === null) {
+            self::config();
+        }
+        return self::$configFile;
     }
 
     public static function config(?string $key = null, mixed $default = null): mixed
@@ -57,12 +103,20 @@ class Helpers
         if (self::$config === null) {
             $env = self::appEnv();
             $baseDir = dirname(__DIR__, 2) . '/config';
-            $candidates = [
-                "{$baseDir}/config.{$env}.php",
-                "{$baseDir}/config.php",
-                "{$baseDir}/config.{$env}.example.php",
-                "{$baseDir}/config.example.php",
-            ];
+            $common = is_file("{$baseDir}/common.php") ? (array) require "{$baseDir}/common.php" : [];
+
+            // Strict separation: online NEVER reads offline/legacy XAMPP config.php
+            $candidates = $env === 'online'
+                ? [
+                    "{$baseDir}/config.online.php",
+                    "{$baseDir}/config.online.example.php",
+                ]
+                : [
+                    "{$baseDir}/config.offline.php",
+                    "{$baseDir}/config.php",
+                    "{$baseDir}/config.offline.example.php",
+                ];
+
             $cfgPath = end($candidates);
             foreach ($candidates as $candidate) {
                 if (is_file($candidate)) {
@@ -70,7 +124,9 @@ class Helpers
                     break;
                 }
             }
-            self::$config = require $cfgPath;
+            self::$configFile = basename((string) $cfgPath);
+            $envCfg = (array) require $cfgPath;
+            self::$config = array_replace_recursive($common, $envCfg);
         }
         if ($key === null) {
             return self::$config;
