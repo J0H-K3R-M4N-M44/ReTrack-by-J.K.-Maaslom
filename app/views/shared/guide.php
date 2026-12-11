@@ -20,51 +20,51 @@ $playbooks = [
             'num'   => '01',
             'icon'  => 'bi-qr-code-scan',
             'title' => 'Open Your Private Ticket',
-            'body'  => 'Scan the intake slip QR code or visit the home portal, then enter your 5-character Ticket Code and 4-digit PIN (last 4 digits of your contact number). Five failed PIN attempts lock portal access for 15 minutes.',
+            'body'  => 'Scan the intake QR or enter your 5-char Ticket Code + 4-digit PIN. Five failed checks trigger a 15-min lockout.',
         ],
         [
             'num'   => '02',
             'icon'  => 'bi-check2-circle',
             'title' => 'Approve Quotes & Upgrades',
-            'body'  => 'Once a ticket reaches Awaiting Customer Approval, inspect required parts/labor and toggle Optional Upgrades individually. Click Approve Quote to begin bench work, or Deny Quote to return the device.',
+            'body'  => 'Review itemized parts/labor, toggle Optional Upgrades individually, then Approve or Deny directly from the portal.',
         ],
         [
             'num'   => '03',
             'icon'  => 'bi-chat-dots',
-            'title' => 'Follow Bench Progress & Chat',
-            'body'  => 'Watch live timestamps inside the status timeline, read technician progress notes, and ask questions in the ticket chatbox (auto-polls every 5 seconds).',
+            'title' => 'Live Bench Chat & Notes',
+            'body'  => 'Track live status timestamps, read technician progress notes, and chat in real time (auto-polls every 5 seconds).',
         ],
         [
             'num'   => '04',
             'icon'  => 'bi-box-seam',
-            'title' => 'Choose Pickup or Delivery',
-            'body'  => 'After repair validation and payment, choose Branch Pickup or Courier Delivery directly on your ticket. Verify Code + PIN (or ID note) at release to receive your email e-receipt.',
+            'title' => 'Pickup or Courier Release',
+            'body'  => 'Pick Branch Pickup or Courier Delivery after billing. Present Code + PIN at release to receive your email e-receipt.',
         ],
     ],
     'cashier' => [
         [
             'num'   => '01',
             'icon'  => 'bi-plus-circle',
-            'title' => 'Returning Customer & Catalog Intake',
-            'body'  => 'Look up returning customers before creating duplicate profiles, verify email/mobile via OTP when needed, pick Device Type → Brand → Model and Damages from the catalog, and assign a same-branch technician.',
+            'title' => 'Customer Lookup & Catalog Intake',
+            'body'  => 'Find returning customers, verify OTP contacts, pick Device Type → Brand → Model & Issue, and assign a technician.',
         ],
         [
             'num'   => '02',
             'icon'  => 'bi-printer',
-            'title' => 'Intake Slip, QR Tag & Notifications',
-            'body'  => 'Saving intake generates a unique 5-char HEX Ticket Code, PIN, and QR tag, dispatches the customer email/SMS summary, and opens a print-ready slip.',
+            'title' => 'Slip, QR Tag & Alerts',
+            'body'  => 'Intake generates a unique 5-char HEX Ticket Code, PIN, and QR label, dispatches email/SMS, and prints the slip.',
         ],
         [
             'num'   => '03',
             'icon'  => 'bi-clipboard-check',
-            'title' => 'Receipt Reconciliation & Billing',
-            'body'  => 'Review the technician’s final receipt side-by-side against the approved quote (mismatches are flagged), validate items, and record Cash/GCash/Maya/Card/Bank payment.',
+            'title' => 'Receipt Check & Billing',
+            'body'  => 'Compare the final technician receipt against the approved quote (mismatches highlighted), validate, and record payment.',
         ],
         [
             'num'   => '04',
             'icon'  => 'bi-patch-check',
-            'title' => 'Courier Dispatch & PIN Release',
-            'body'  => 'Book courier tracking details for Delivery tickets or verify Ticket Code + Portal PIN (or ID note) at the counter to finalize release and send the digital e-receipt.',
+            'title' => 'Delivery & PIN Release',
+            'body'  => 'Log courier tracking for deliveries or verify Ticket Code + PIN (or ID note) at pickup to finalize release & e-receipt.',
         ],
     ],
     'technician' => [
@@ -72,51 +72,51 @@ $playbooks = [
             'num'   => '01',
             'icon'  => 'bi-search',
             'title' => 'Bench Queue & Start Diagnosis',
-            'body'  => 'Pick up assigned tickets from My Bench or scan device labels with the TopBar QR scanner. Click Start Diagnosis to transition from Received to Diagnosing.',
+            'body'  => 'Open assigned tickets from My Bench or scan labels via TopBar QR, then click Start Diagnosis to inspect.',
         ],
         [
             'num'   => '02',
             'icon'  => 'bi-cpu',
-            'title' => 'Model-Matched Parts & Quote Builder',
-            'body'  => 'Select branch stock parts filtered to the device brand/model, request missing stock if needed, mark optional upgrades separately, and submit for Admin validation.',
+            'title' => 'Model-Matched Quote Builder',
+            'body'  => 'Select compatible branch stock parts, request missing parts if needed, flag optional upgrades, and submit to Admin.',
         ],
         [
             'num'   => '03',
             'icon'  => 'bi-play-circle',
-            'title' => 'Stamp Repair Start & Toggle Parts',
-            'body'  => 'Once customer approval arrives, click Start Repair to stamp repair_started_at on the ticket and Status Board. Switch between In Repair and Waiting for Parts with progress notes.',
+            'title' => 'Stamp Repair Start & Parts',
+            'body'  => 'After customer approval, click Start Repair to stamp repair_started_at and toggle Waiting for Parts with notes.',
         ],
         [
             'num'   => '04',
             'icon'  => 'bi-receipt',
-            'title' => 'Final Receipt or Unrepairable Return',
-            'body'  => 'Confirm actual parts/labor used (deducting reserved branch stock) to move to Repaired - For Validation, or document the technical reason for Unrepairable - Ready for Return.',
+            'title' => 'Final Receipt or Return',
+            'body'  => 'Submit actual parts/labor used (deducting reserved branch stock) for validation, or document an unrepairable reason.',
         ],
     ],
     'admin' => [
         [
             'num'   => '01',
             'icon'  => 'bi-check2-square',
-            'title' => 'Quote Validation & Revision Remarks',
-            'body'  => 'Inspect pending quotes across branches under Quotes. Approve to trigger customer notification and expiry timers, or return with specific remarks back to the technician.',
+            'title' => 'Quote Validation & Remarks',
+            'body'  => 'Approve pending quotes to notify customers with expiry timers, or return quotes with revision notes to technicians.',
         ],
         [
             'num'   => '02',
             'icon'  => 'bi-person-badge',
-            'title' => 'Release Handlers & Expiry Automation',
-            'body'  => 'Assign a same-branch Cashier or yourself as release handler under Releases, and run manual quote expiry checks directly from Admin Overview alongside scheduled cron runs.',
+            'title' => 'Release Handlers & Expiry',
+            'body'  => 'Assign same-branch Cashiers (or yourself) under Releases and trigger manual quote expiry checks on Overview.',
         ],
         [
             'num'   => '03',
             'icon'  => 'bi-boxes',
-            'title' => 'Supplies Restock & Part Requests',
-            'body'  => 'Review technician missing-part requests, approve orders, and receive supplier restock invoices in Supplies to replenish branch inventory cleanly.',
+            'title' => 'Supplies & Stock Requests',
+            'body'  => 'Approve technician missing-part requests and receive supplier restock invoices to keep branch stock accurate.',
         ],
         [
             'num'   => '04',
             'icon'  => 'bi-graph-up-arrow',
-            'title' => 'Finances, Branches, Staff & Audit',
-            'body'  => 'Track revenue charts with exact ₱ hover tooltips, export filtered invoice CSVs, manage branches, staff accounts & password resets, and inspect the system audit trail.',
+            'title' => 'Finances, Staff & Audit',
+            'body'  => 'Monitor ₱ revenue charts, export filtered invoice CSVs, manage branches/staff password resets, and review audit logs.',
         ],
     ],
 ];
@@ -134,16 +134,47 @@ $playbooks = [
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="<?= Helpers::e(Helpers::url('/assets/css/auth-stage.css')) ?>" rel="stylesheet">
 </head>
-<body class="rt-stage-page">
+<body class="rt-login-page" style="padding:clamp(14px,2.2vw,28px);">
     <?php require dirname(__DIR__) . '/components/VideoBackdrop.php'; ?>
 
-    <div class="rt-stage-shell">
-        <header class="rt-stage-topbar">
-            <a class="rt-stage-brand" href="<?= Helpers::e(Helpers::url('/')) ?>">
+    <main class="rt-guide-shell">
+        <!-- Left Side: RepairTrack Identity, Workshop Preview & Navigation -->
+        <div class="rt-brand-wrap">
+            <a class="rt-stage-brand mb-3" href="<?= Helpers::e(Helpers::url('/')) ?>">
                 <span class="rt-stage-brand-mark"><i class="bi bi-wrench-adjustable"></i></span>
                 <span>RepairTrack</span>
             </a>
-            <div class="d-flex flex-wrap align-items-center gap-2">
+            <div>
+                <div class="rt-brand-tag mb-2"><i class="bi bi-compass"></i> Operations Playbook</div>
+            </div>
+            <h1 class="rt-brand-title" style="font-size:clamp(1.85rem,3.2vw,2.65rem);margin-bottom:10px;">
+                How every repair flows cleanly.
+            </h1>
+            <p class="rt-brand-sub mb-3" style="font-size:0.94rem;line-height:1.55;">
+                One connected workflow across QR intake, diagnostics, admin validation, bench repair, billing, and verified release.
+            </p>
+
+            <div class="rt-hero-frame mb-3">
+                <img src="<?= Helpers::e(Helpers::url('/assets/img/admin-repair-illustration.jpg')) ?>"
+                     alt="RepairTrack multi-branch workshop workflow">
+                <div class="rt-hero-caption">
+                    <span><i class="bi bi-diagram-3 me-1 text-info"></i>4 Roles · 13 Stages</span>
+                    <span class="font-monospace text-info" style="font-size:0.72rem;">MNL-01 · CEB-02</span>
+                </div>
+            </div>
+
+            <div class="rt-role-pills mb-3" id="guideHeroPills">
+                <?php foreach ($roles as $rKey => $rMeta): ?>
+                    <button type="button"
+                            class="rt-role-pill border-1"
+                            data-guide-jump="<?= Helpers::e($rKey) ?>"
+                            style="cursor:pointer;<?= $activeRole === $rKey ? 'background:rgba(37,99,235,0.34);border-color:rgba(147,197,253,0.6);color:#ffffff;' : '' ?>">
+                        <i class="bi <?= Helpers::e($rMeta['icon']) ?> me-1 text-info"></i><?= Helpers::e($rMeta['label']) ?>
+                    </button>
+                <?php endforeach; ?>
+            </div>
+
+            <div class="rt-role-pills">
                 <a href="<?= Helpers::e(Helpers::url($returnHref)) ?>" class="rt-role-pill">
                     <i class="bi bi-arrow-left me-1"></i><?= Helpers::e($returnLabel) ?>
                 </a>
@@ -153,42 +184,14 @@ $playbooks = [
                     </a>
                 <?php endif; ?>
             </div>
-        </header>
+        </div>
 
-        <section class="rt-stage-hero">
-            <div class="rt-brand-wrap">
-                <div class="rt-brand-tag"><i class="bi bi-compass"></i> Operations Playbook</div>
-                <h1 class="rt-brand-title" style="font-size:clamp(2.1rem,4.4vw,3.4rem);">How every repair flows cleanly.</h1>
-                <p class="rt-brand-sub mb-3">
-                    A role-by-role guide to RepairTrack—from QR intake and model-matched diagnostics to admin quote validation, bench repair, billing, and verified release.
-                </p>
-                <div class="rt-role-pills" id="guideHeroPills">
-                    <?php foreach ($roles as $rKey => $rMeta): ?>
-                        <button type="button"
-                                class="rt-role-pill border-1"
-                                data-guide-jump="<?= Helpers::e($rKey) ?>"
-                                style="cursor:pointer;<?= $activeRole === $rKey ? 'background:rgba(37,99,235,0.34);border-color:rgba(147,197,253,0.6);color:#ffffff;' : '' ?>">
-                            <i class="bi <?= Helpers::e($rMeta['icon']) ?> me-1 text-info"></i><?= Helpers::e($rMeta['label']) ?>
-                        </button>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-
-            <div class="rt-hero-frame">
-                <img src="<?= Helpers::e(Helpers::url('/assets/img/admin-repair-illustration.jpg')) ?>"
-                     alt="RepairTrack multi-branch workshop workflow">
-                <div class="rt-hero-caption">
-                    <span><i class="bi bi-diagram-3 me-1 text-info"></i>4 Roles · 13 Auditable Statuses</span>
-                    <span class="font-monospace text-info" style="font-size:0.74rem;">MNL-01 · CEB-02</span>
-                </div>
-            </div>
-        </section>
-
-        <section class="rt-login-panel" aria-label="Role workflow playbook">
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-4 border-bottom">
+        <!-- Right Side: Crisp Playbook Card (Fits Single Viewport Without Scrolling) -->
+        <section class="rt-login-panel" style="padding:clamp(20px,2.5vw,28px);" aria-label="Role workflow playbook">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
                 <div>
-                    <h2 class="mb-1" style="font-size:1.45rem;">Role Workflow &amp; Responsibilities</h2>
-                    <p class="small text-muted mb-0">Choose a role to inspect its exact handoffs and rules across the repair lifecycle.</p>
+                    <h2 class="mb-0" style="font-size:1.3rem;">Role Workflow &amp; Rules</h2>
+                    <div class="small text-muted">Switch roles to view exact handoffs.</div>
                 </div>
                 <ul class="nav rt-seg-tabs mb-0" role="tablist">
                     <?php foreach ($roles as $rKey => $rMeta): ?>
@@ -199,6 +202,7 @@ $playbooks = [
                                     data-bs-toggle="tab"
                                     data-bs-target="#<?= Helpers::e($rMeta['target']) ?>"
                                     data-role-key="<?= Helpers::e($rKey) ?>"
+                                    style="padding:6px 12px;font-size:0.8rem;"
                                     role="tab"
                                     aria-selected="<?= $activeRole === $rKey ? 'true' : 'false' ?>">
                                 <i class="bi <?= Helpers::e($rMeta['icon']) ?>"></i>
@@ -214,18 +218,18 @@ $playbooks = [
                     <div class="tab-pane fade <?= $activeRole === $rKey ? 'show active' : '' ?>"
                          id="<?= Helpers::e($rMeta['target']) ?>"
                          role="tabpanel">
-                        <div class="row g-3">
+                        <div class="row g-2">
                             <?php foreach ($playbooks[$rKey] as $step): ?>
                                 <div class="col-md-6">
-                                    <article class="rt-step-tile">
+                                    <article class="rt-step-tile" style="padding:14px;gap:8px;">
                                         <div class="rt-step-head">
                                             <div class="d-flex align-items-center gap-2">
-                                                <span class="rt-step-icon"><i class="bi <?= Helpers::e($step['icon']) ?>"></i></span>
-                                                <h3 class="h6 fw-bold mb-0"><?= Helpers::e($step['title']) ?></h3>
+                                                <span class="rt-step-icon" style="width:32px;height:32px;font-size:0.95rem;"><i class="bi <?= Helpers::e($step['icon']) ?>"></i></span>
+                                                <h3 class="mb-0 fw-bold" style="font-size:0.9rem;"><?= Helpers::e($step['title']) ?></h3>
                                             </div>
                                             <span class="rt-step-num"><?= Helpers::e($step['num']) ?></span>
                                         </div>
-                                        <p class="small text-muted mb-0" style="line-height:1.58;"><?= Helpers::e($step['body']) ?></p>
+                                        <p class="small text-muted mb-0" style="font-size:0.8rem;line-height:1.45;"><?= Helpers::e($step['body']) ?></p>
                                     </article>
                                 </div>
                             <?php endforeach; ?>
@@ -234,25 +238,15 @@ $playbooks = [
                 <?php endforeach; ?>
             </div>
 
-            <div class="rt-lifecycle-bar">
-                <span class="small fw-bold text-muted me-1">Pipeline:</span>
-                <?php foreach (['Received', 'Diagnosing', 'Awaiting Admin Validation', 'Awaiting Customer Approval', 'In Repair', 'Repaired - For Validation', 'Ready for Pickup', 'Released'] as $idx => $stLabel): ?>
-                    <?php if ($idx > 0): ?><i class="bi bi-arrow-right text-muted" style="font-size:0.72rem;"></i><?php endif; ?>
-                    <span class="rt-lifecycle-pill"><?= Helpers::e($stLabel) ?></span>
+            <div class="rt-lifecycle-bar" style="margin-top:14px;padding-top:12px;">
+                <span class="small fw-bold text-muted me-1" style="font-size:0.74rem;">Pipeline:</span>
+                <?php foreach (['Received', 'Diagnosing', 'Validation', 'Approval', 'In Repair', 'Billing', 'Ready', 'Released'] as $idx => $stLabel): ?>
+                    <?php if ($idx > 0): ?><i class="bi bi-arrow-right text-muted" style="font-size:0.68rem;"></i><?php endif; ?>
+                    <span class="rt-lifecycle-pill" style="font-size:0.7rem;padding:3px 8px;"><?= Helpers::e($stLabel) ?></span>
                 <?php endforeach; ?>
             </div>
-
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 mt-3 border-top">
-                <a href="<?= Helpers::e(Helpers::url('/')) ?>" class="rt-outline-pill">
-                    <i class="bi bi-qr-code-scan"></i>Open Ticket Tracker
-                </a>
-                <a href="<?= Helpers::e(Helpers::url($staff ? $returnHref : '/staff/login')) ?>" class="rt-login-btn" style="width:auto;padding:0 22px;min-height:42px;">
-                    <i class="bi bi-<?= $staff ? 'grid' : 'shield-lock' ?>"></i>
-                    <span><?= $staff ? 'Return to My Workspace' : 'Staff Sign In' ?></span>
-                </a>
-            </div>
         </section>
-    </div>
+    </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
