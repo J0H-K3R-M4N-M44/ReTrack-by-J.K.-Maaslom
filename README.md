@@ -139,11 +139,19 @@ Admins can also click **Run Expiry Check** on `/admin` (also reporting devices e
 
 ## Security & Integrity Architecture
 
-- **Prepared Statements & XSS Escaping:** Every DB query uses PDO prepared statements; PHP HTML views escape output via `Helpers::e()`, and dynamic Supplies invoice JS escapes DOM strings via `escHtml()`.
+- **Prepared Statements & XSS / CSV Formula Escaping:** Every DB query uses PDO prepared statements; PHP HTML views escape output via `Helpers::e()`, dynamic Supplies invoice JS escapes DOM strings via `escHtml()`, and CSV exports sanitize formula prefixes via `Helpers::csvCell()`.
 - **CSRF & Safe Redirects:** All `POST` requests pass through `Csrf::requireValid()` / `Csrf::verifyOrFail()`, with `Csrf::safeRedirectTarget()` validating same-origin `HTTP_REFERER`.
-- **Rate Limiting:** Both Customer Portal logins (`5-char` ticket code) and Staff Sign-Ins (`S:<hash>` prefix) lock out for **15 minutes after 5 failed attempts** per IP.
-- **Workflow, Branch & Release Guards:** Server-side preconditions block out-of-order diagnosis, quote approvals, repair start/finish, receipt validation, payment recording, courier dispatch, and unpaid/non-returnable releases. Staff notifications, release handlers, QR APIs, and `undo=1` board reverts (120s same-user window) enforce strict role + branch scoping.
-- **Private QR Cache:** Newly generated email attachment QR files write to `storage/qrcodes/` outside `public/` while UI slips stream via authenticated `/api/v1/tickets/{code}/qr`.
+- **Rate Limiting & Hygiene:** Both Customer Portal logins (`5-char` ticket code) and Staff Sign-Ins (`S:<hash>` prefix) lock out for **15 minutes after 5 failed attempts** per IP. `cron/check_quote_expiry.php` uses an exclusive non-blocking `flock` lock and prunes expired rate/reset rows.
+- **Workflow, Board & Release Guards:** Server-side preconditions block out-of-order diagnosis, quote approvals, repair start/finish, receipt validation, payment recording, courier dispatch, and unpaid/non-returnable releases—both on direct forms and `/board` drag-and-drop transitions (`BoardController::allowedTransitionsFor()`). Staff notifications, release handlers, QR APIs, and `undo=1` board reverts (120s same-user window with downstream artifact checks) enforce strict role + branch scoping.
+- **Private QR Cache & Upload Hardening:** Newly generated email attachment QR files write to `storage/qrcodes/` outside `public/` while UI slips stream via authenticated `/api/v1/tickets/{code}/qr`; `public/uploads/.htaccess` disables directory indexes and script execution.
+
+## Automated Regression Tests
+Run syntax lint + the self-restoring regression test suite against your configured MySQL database:
+```bash
+composer test
+# or directly:
+C:\xampp\php\php.exe tests/run_all.php
+```
 
 ---
 

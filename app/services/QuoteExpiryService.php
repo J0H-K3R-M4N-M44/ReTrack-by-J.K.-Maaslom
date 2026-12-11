@@ -100,6 +100,25 @@ class QuoteExpiryService
                AND updated_at <= DATE_SUB(NOW(), INTERVAL 30 DAY)"
         )->fetchColumn();
 
+        // 4. Prune expired auth lockouts, QR rate limits, and stale password reset tokens
+        $this->pruneStaleSecurityTables($pdo);
+
         return $summary;
+    }
+
+    private function pruneStaleSecurityTables(\PDO $pdo): void
+    {
+        $cleanupSql = [
+            'DELETE FROM login_attempts WHERE (locked_until IS NOT NULL AND locked_until < DATE_SUB(NOW(), INTERVAL 1 DAY)) OR last_attempt_at < DATE_SUB(NOW(), INTERVAL 7 DAY)',
+            'DELETE FROM qr_rate_limits WHERE window_started_at < DATE_SUB(NOW(), INTERVAL 1 DAY)',
+            'DELETE FROM password_reset_tokens WHERE (used_at IS NOT NULL OR expires_at < NOW()) AND created_at < DATE_SUB(NOW(), INTERVAL 7 DAY)',
+        ];
+        foreach ($cleanupSql as $sql) {
+            try {
+                $pdo->exec($sql);
+            } catch (\Throwable $e) {
+                // Skip safely if optional migration table is absent
+            }
+        }
     }
 }

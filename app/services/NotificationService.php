@@ -176,6 +176,16 @@ class NotificationService
                 $message
             );
             $status = $sent ? 'sent' : ('failed: ' . substr((string) $err, 0, 12));
+            if (!$sent) {
+                $logDir = dirname(__DIR__, 2) . '/storage/logs';
+                if (is_dir($logDir) || @mkdir($logDir, 0775, true)) {
+                    @error_log(
+                        sprintf('[%s] TextBee SMS failed (%s | ticket=%s): %s%s', date('c'), $e164, (string) ($ticketId ?? 'none'), (string) $err, PHP_EOL),
+                        3,
+                        $logDir . '/app.log'
+                    );
+                }
+            }
         } else {
             $provider = 'mock';
             $status = 'logged';

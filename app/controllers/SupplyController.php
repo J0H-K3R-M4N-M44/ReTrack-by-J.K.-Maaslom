@@ -401,7 +401,7 @@ class SupplyController
         $out = fopen('php://output', 'w');
         fputcsv($out, ['Invoice #', 'Date', 'Branch', 'Supplier', 'Supplier Ref', 'Items', 'Total Units', 'Total Cost (PHP)', 'Received By']);
         foreach ($rows as $r) {
-            fputcsv($out, [
+            fputcsv($out, array_map([Helpers::class, 'csvCell'], [
                 $r['invoice_number'],
                 $r['invoice_date'],
                 $r['branch_name'],
@@ -411,7 +411,7 @@ class SupplyController
                 $r['total_units'],
                 number_format((float) $r['total_cost'], 2, '.', ''),
                 $r['received_by_name'],
-            ]);
+            ]));
         }
         fclose($out);
         exit;

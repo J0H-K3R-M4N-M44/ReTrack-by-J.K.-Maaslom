@@ -11,5 +11,8 @@
         "psr-4": {
             "App\\": "app/"
         }
+    },
+    "scripts": {
+        "test": "php tests/run_all.php"
     }
 }

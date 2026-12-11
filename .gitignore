@@ -15,6 +15,7 @@
 # Runtime uploaded images & generated QR cache
 /public/uploads/*
 !/public/uploads/.gitkeep
+!/public/uploads/.htaccess
 /public/qrcodes/*
 !/public/qrcodes/.gitkeep
 

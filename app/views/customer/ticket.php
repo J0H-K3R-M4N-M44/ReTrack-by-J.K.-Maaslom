@@ -308,7 +308,8 @@ $canSelectRelease = in_array($ticket['status'], [
              data-send-url="<?= Helpers::e(Helpers::url('/api/chat/' . $ticket['id'])) ?>"
              data-current-role="customer"
              data-csrf="<?= Helpers::e(Csrf::token()) ?>"
-             data-last-id="<?= $lastMsgId ?>">
+             data-last-id="<?= $lastMsgId ?>"
+             data-terminal="<?= $ticket['status'] === 'Released' ? '1' : '0' ?>">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <span><i class="bi bi-chat-dots me-2 text-primary"></i>Chat with Technician</span>
                 <span class="badge bg-success-subtle text-success border border-success-subtle">Live · 5s sync</span>

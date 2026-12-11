@@ -94,6 +94,92 @@ class QuoteModel
         return $stmt->fetchAll();
     }
 
+    /**
+     * Batch-fetch quote items keyed by quote_id to prevent N+1 queries.
+     *
+     * @param int[] $quoteIds
+     * @return array<int, array>
+     */
+    public function getItemsForQuotes(array $quoteIds): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $quoteIds), static fn(int $id): bool => $id > 0)));
+        if (empty($ids)) {
+            return [];
+        }
+        $placeholders = [];
+        $params = [];
+        foreach ($ids as $idx => $id) {
+            $k = 'q_' . $idx;
+            $placeholders[] = ':' . $k;
+            $params[$k] = $id;
+        }
+        $stmt = $this->pdo->prepare(
+            'SELECT * FROM quote_items WHERE quote_id IN (' . implode(',', $placeholders) . ') ORDER BY quote_id ASC, is_optional ASC, id ASC'
+        );
+        $stmt->execute($params);
+        $grouped = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $grouped[(int) $row['quote_id']][] = $row;
+        }
+        return $grouped;
+    }
+
+    /**
+     * Batch-fetch quote revision histories keyed by ticket_id.
+     *
+     * @param int[] $ticketIds
+     * @return array<int, array>
+     */
+    public function listVersionsForTickets(array $ticketIds, bool $excludeLatest = true): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ticketIds), static fn(int $id): bool => $id > 0)));
+        if (empty($ids)) {
+            return [];
+        }
+        $placeholders = [];
+        $params = [];
+        foreach ($ids as $idx => $id) {
+            $k = 't_' . $idx;
+            $placeholders[] = ':' . $k;
+            $params[$k] = $id;
+        }
+        $stmt = $this->pdo->prepare(
+            'SELECT q.*, ut.full_name AS technician_name, ua.full_name AS admin_name
+             FROM quotes q
+             INNER JOIN users ut ON ut.id = q.technician_id
+             LEFT JOIN users ua ON ua.id = q.admin_id
+             WHERE q.ticket_id IN (' . implode(',', $placeholders) . ')
+             ORDER BY q.ticket_id ASC, q.version DESC, q.id DESC'
+        );
+        $stmt->execute($params);
+
+        $byTicket = [];
+        $allIds = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $tid = (int) $row['ticket_id'];
+            $byTicket[$tid][] = $row;
+            $allIds[] = (int) $row['id'];
+        }
+
+        if ($excludeLatest) {
+            foreach ($byTicket as $tid => $list) {
+                array_shift($list);
+                $byTicket[$tid] = $list;
+            }
+        }
+
+        $itemsMap = $this->getItemsForQuotes($allIds);
+        foreach ($byTicket as $tid => &$list) {
+            foreach ($list as &$qRow) {
+                $qRow['items'] = $itemsMap[(int) $qRow['id']] ?? [];
+            }
+            unset($qRow);
+        }
+        unset($list);
+
+        return $byTicket;
+    }
+
     public function createQuote(int $ticketId, int $technicianId, array $items, float $diagnosticFee): int
     {
         $this->pdo->beginTransaction();

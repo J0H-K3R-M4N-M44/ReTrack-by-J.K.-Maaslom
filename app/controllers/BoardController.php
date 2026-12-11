@@ -143,8 +143,9 @@ class BoardController
 
         $allowed = $this->allowedTransitionsFor($ticket, $user);
         $validUndo = false;
+        $pdo = \App\Core\Database::getConnection();
         if ($isUndo) {
-            $hSt = \App\Core\Database::getConnection()->prepare(
+            $hSt = $pdo->prepare(
                 'SELECT old_status, new_status, changed_by_user_id, created_at
                  FROM ticket_status_history
                  WHERE ticket_id = :tid
@@ -152,22 +153,34 @@ class BoardController
             );
             $hSt->execute(['tid' => $ticketId]);
             $lastH = $hSt->fetch();
+            $noDownstreamChanges = true;
+            if ($lastH) {
+                $chk = $pdo->prepare(
+                    'SELECT (SELECT COUNT(*) FROM receipts WHERE ticket_id = :t1 AND created_at > :d1)
+                          + (SELECT COUNT(*) FROM invoices WHERE ticket_id = :t2 AND created_at > :d2)
+                          + (SELECT COUNT(*) FROM quotes WHERE ticket_id = :t3 AND created_at > :d3)'
+                );
+                $chk->execute([
+                    't1' => $ticketId, 'd1' => $lastH['created_at'],
+                    't2' => $ticketId, 'd2' => $lastH['created_at'],
+                    't3' => $ticketId, 'd3' => $lastH['created_at'],
+                ]);
+                $noDownstreamChanges = ((int) $chk->fetchColumn()) === 0;
+            }
             $validUndo = $lastH
+                && $noDownstreamChanges
                 && $lastH['new_status'] === $ticket['status']
                 && $lastH['old_status'] === $targetStatus
                 && (int) ($lastH['changed_by_user_id'] ?? 0) === (int) $user['id']
                 && (time() - strtotime((string) $lastH['created_at'])) <= 120;
         }
         if (!$validUndo && !in_array($targetStatus, $allowed, true)) {
-            Helpers::json([
-                'error' => "Your role ({$user['role']}) cannot move this ticket directly from '{$ticket['status']}' to '{$targetStatus}'.",
-            ], 403);
+            $reason = $this->explainBlockedTransition($ticket, $targetStatus, $user);
+            Helpers::json(['error' => $reason], $reason !== '' && $ticket['status'] !== $targetStatus ? 403 : 409);
         }
 
         if ($targetStatus === 'In Repair') {
             $this->tickets->markRepairStarted($ticketId);
-        } elseif ($targetStatus === 'Repaired - For Validation') {
-            $this->tickets->markRepairCompleted($ticketId);
         }
 
         $remarks = $isUndo
@@ -358,18 +371,25 @@ class BoardController
 
     /**
      * Workflow transition rules per role for drag-and-drop & quick-advance actions.
+     * Excludes transitions requiring structured forms (quote review, final receipt + stock consumption, courier tracking).
      */
     private function allowedTransitionsFor(array $ticket, array $user): array
     {
         $role = $user['role'];
         $status = $ticket['status'];
+        $quoteStatus = $ticket['quote_status'] ?? ($this->quotes->getLatestForTicket((int) $ticket['id'])['status'] ?? null);
+
+        $invRow = array_key_exists('payment_status', $ticket)
+            ? ['payment_status' => $ticket['payment_status'], 'id' => $ticket['invoice_id'] ?? null]
+            : $this->invoices->findByTicketId((int) $ticket['id']);
+        $isPaid = $invRow && ($invRow['payment_status'] ?? '') === 'Paid';
+        $hasUnpaidInv = $invRow && !empty($invRow['id'] ?? true) && ($invRow['payment_status'] ?? 'Unpaid') !== 'Paid';
 
         if ($role === 'technician') {
             return match ($status) {
                 'Received' => ['Diagnosing'],
-                'Diagnosing' => ['Unrepairable - Ready for Return'],
-                'Awaiting Customer Approval' => ['In Repair'],
-                'In Repair' => ['Waiting for Parts', 'Repaired - For Validation', 'Unrepairable - Ready for Return'],
+                'Awaiting Customer Approval' => ($quoteStatus === 'Approved by Customer') ? ['In Repair'] : [],
+                'In Repair' => ['Waiting for Parts'],
                 'Waiting for Parts' => ['In Repair'],
                 default => [],
             };
@@ -377,22 +397,41 @@ class BoardController
 
         if ($role === 'cashier') {
             return match ($status) {
-                'Repaired - For Validation' => ['Ready for Pickup', 'Out for Delivery'],
-                'Unrepairable - Ready for Return', 'Denied - Ready for Return', 'Quote Expired' => ['Ready for Pickup', 'Out for Delivery'],
-                'Ready for Pickup' => ['Out for Delivery'],
+                'Repaired - For Validation' => $isPaid ? ['Ready for Pickup'] : [],
+                'Unrepairable - Ready for Return', 'Denied - Ready for Return', 'Quote Expired' => !$hasUnpaidInv ? ['Ready for Pickup'] : [],
                 default => [],
             };
         }
 
         if ($role === 'admin') {
             return match ($status) {
-                'Awaiting Admin Validation' => ['Awaiting Customer Approval', 'Diagnosing'],
-                'Repaired - For Validation' => ['Ready for Pickup', 'Out for Delivery'],
-                'Ready for Pickup' => ['Out for Delivery'],
+                'Repaired - For Validation' => $isPaid ? ['Ready for Pickup'] : [],
+                'Unrepairable - Ready for Return', 'Denied - Ready for Return', 'Quote Expired' => !$hasUnpaidInv ? ['Ready for Pickup'] : [],
                 default => [],
             };
         }
 
         return [];
+    }
+
+    private function explainBlockedTransition(array $ticket, string $targetStatus, array $user): string
+    {
+        $status = $ticket['status'];
+        if ($status === 'Awaiting Customer Approval' && $targetStatus === 'In Repair') {
+            return 'Cannot start repair until the customer approves the validated quote.';
+        }
+        if ($targetStatus === 'Repaired - For Validation') {
+            return 'Open the Technician ticket workspace to submit the final receipt and consume parts before finishing repair.';
+        }
+        if ($status === 'Awaiting Admin Validation') {
+            return 'Quote approval or return must be performed from Admin -> Quotes so quote history and expiry timers stay synchronized.';
+        }
+        if ($targetStatus === 'Ready for Pickup') {
+            return 'Record full payment (Paid) in Cashier Cash Desk before moving this ticket to Ready for Pickup.';
+        }
+        if ($targetStatus === 'Out for Delivery' || $targetStatus === 'Unrepairable - Ready for Return') {
+            return "Open the ticket workspace to enter required details before moving to '{$targetStatus}'.";
+        }
+        return "Your role ({$user['role']}) cannot move this ticket directly from '{$status}' to '{$targetStatus}'.";
     }
 }

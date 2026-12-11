@@ -95,6 +95,22 @@ class Helpers
     }
 
     /**
+     * Prevent spreadsheet CSV formula injection on exported cells.
+     */
+    public static function csvCell(mixed $value): string
+    {
+        $str = (string) ($value ?? '');
+        if ($str === '') {
+            return '';
+        }
+        $trimmed = trim($str);
+        if (!is_numeric($trimmed) && preg_match('/^[=+\-@\t\r]/', $str)) {
+            return "'" . $str;
+        }
+        return $str;
+    }
+
+    /**
      * Build an application URL relative to base path.
      */
     public static function url(string $path = '/'): string

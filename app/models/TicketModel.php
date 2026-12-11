@@ -324,7 +324,8 @@ class TicketModel
                        b.name AS branch_name, b.code AS branch_code,
                        ut.full_name AS technician_name,
                        ur.full_name AS release_handler_name,
-                       i.id AS invoice_id, i.payment_status, i.total_amount AS invoice_total, i.amount_paid
+                       i.id AS invoice_id, i.payment_status, i.total_amount AS invoice_total, i.amount_paid,
+                       (SELECT q2.status FROM quotes q2 WHERE q2.ticket_id = t.id ORDER BY q2.version DESC, q2.id DESC LIMIT 1) AS quote_status
                 FROM tickets t
                 INNER JOIN customers c ON c.id = t.customer_id
                 INNER JOIN branches b ON b.id = t.branch_id

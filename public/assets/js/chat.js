@@ -17,7 +17,10 @@
     const inputEl = document.getElementById('rt-chat-input');
     const statusEl = document.getElementById('rt-chat-status');
 
-    let lastId = parseInt(container.dataset.lastId || '0', 10);
+    const lastIdInitial = parseInt(container.dataset.lastId || '0', 10);
+    const isTerminal = container.dataset.terminal === '1';
+
+    let lastId = lastIdInitial;
 
     function escapeHtml(str) {
         const div = document.createElement('div');
@@ -46,6 +49,7 @@
     }
 
     async function pollMessages() {
+        if (document.hidden || isTerminal) return;
         try {
             const res = await fetch(pollUrl + '?after_id=' + encodeURIComponent(lastId), {
                 headers: { 'X-Requested-With': 'XMLHttpRequest' }
@@ -100,6 +104,13 @@
 
     // Scroll to bottom initially
     messagesEl.scrollTop = messagesEl.scrollHeight;
-    // Poll every 5 seconds
-    setInterval(pollMessages, 5000);
+    // Poll every 5 seconds while ticket is active & tab is visible
+    if (!isTerminal) {
+        setInterval(pollMessages, 5000);
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden) {
+                pollMessages();
+            }
+        });
+    }
 })();

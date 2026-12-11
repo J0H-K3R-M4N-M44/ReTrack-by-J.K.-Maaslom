@@ -192,11 +192,17 @@ class AdminController
         Auth::requireRole(['admin']);
         [$branchId, $activeBranch] = $this->resolveBranchFilter();
         $pending = $this->quotes->listPendingAdminValidation($branchId);
+        $quoteIds = array_map(static fn(array $q): int => (int) $q['id'], $pending);
+        $revisedTicketIds = array_map(
+            static fn(array $q): int => (int) $q['ticket_id'],
+            array_filter($pending, static fn(array $q): bool => (int) $q['version'] > 1)
+        );
+        $itemsByQuote = $this->quotes->getItemsForQuotes($quoteIds);
+        $versionsByTicket = $this->quotes->listVersionsForTickets($revisedTicketIds, true);
+
         foreach ($pending as &$q) {
-            $q['items'] = $this->quotes->getItems((int) $q['id']);
-            $q['previous_versions'] = ((int) $q['version'] > 1)
-                ? $this->quotes->listVersionsForTicket((int) $q['ticket_id'], true)
-                : [];
+            $q['items'] = $itemsByQuote[(int) $q['id']] ?? [];
+            $q['previous_versions'] = $versionsByTicket[(int) $q['ticket_id']] ?? [];
         }
         unset($q);
 
@@ -389,7 +395,7 @@ class AdminController
         $out = fopen('php://output', 'w');
         fputcsv($out, ['Invoice No', 'Date', 'Ticket Code', 'Branch', 'Customer', 'Device', 'Cashier', 'Subtotal', 'Diagnostic Fee', 'Total Amount', 'Amount Paid', 'Payment Status']);
         foreach ($rows as $r) {
-            fputcsv($out, [
+            fputcsv($out, array_map([Helpers::class, 'csvCell'], [
                 $r['invoice_number'],
                 $r['created_at'],
                 $r['ticket_code'],
@@ -402,7 +408,7 @@ class AdminController
                 $r['total_amount'],
                 $r['amount_paid'],
                 $r['payment_status'],
-            ]);
+            ]));
         }
         fclose($out);
         exit;
