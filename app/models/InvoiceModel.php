@@ -50,10 +50,21 @@ class InvoiceModel
     ): int {
         $this->pdo->beginTransaction();
         try {
-            $existing = $this->findByTicketId((int) $ticket['id']);
-            $totalAmount = $subtotal + $diagnosticFee;
+            $exSt = $this->pdo->prepare('SELECT * FROM invoices WHERE ticket_id = :tid LIMIT 1 FOR UPDATE');
+            $exSt->execute(['tid' => (int) $ticket['id']]);
+            $existing = $exSt->fetch() ?: null;
+            $totalAmount = round($subtotal + $diagnosticFee, 2);
 
             if (!$existing) {
+                if ($totalAmount <= 0 && ($ticket['status'] ?? '') === 'Repaired - For Validation') {
+                    throw new \RuntimeException('Invoice total for a repaired device must be greater than ₱0.00.');
+                }
+                if ($totalAmount > 0 && $paymentAmount <= 0) {
+                    throw new \RuntimeException('Payment amount must be greater than ₱0.00.');
+                }
+                if ($paymentAmount > $totalAmount + 0.01) {
+                    throw new \RuntimeException('Payment amount exceeds the invoice total (' . \App\Core\Helpers::formatPeso($totalAmount) . ').');
+                }
                 $invoiceNo = CodeGenerator::generateInvoiceNumber();
                 $stmt = $this->pdo->prepare(
                     "INSERT INTO invoices (invoice_number, ticket_id, branch_id, cashier_id, subtotal, diagnostic_fee, total_amount, amount_paid, payment_status, created_at)
@@ -71,9 +82,19 @@ class InvoiceModel
                 $invoiceId = (int) $this->pdo->lastInsertId();
                 $currentPaid = 0.0;
             } else {
+                if (($existing['payment_status'] ?? '') === 'Paid') {
+                    throw new \RuntimeException('This invoice is already Paid in full.');
+                }
                 $invoiceId = (int) $existing['id'];
                 $totalAmount = (float) $existing['total_amount'];
                 $currentPaid = (float) $existing['amount_paid'];
+                $remaining = max(0.0, round($totalAmount - $currentPaid, 2));
+                if ($totalAmount > 0 && $paymentAmount <= 0) {
+                    throw new \RuntimeException('Payment amount must be greater than ₱0.00.');
+                }
+                if ($paymentAmount > $remaining + 0.01) {
+                    throw new \RuntimeException('Payment amount exceeds remaining balance (' . \App\Core\Helpers::formatPeso($remaining) . ').');
+                }
             }
 
             if ($paymentAmount > 0) {
@@ -90,9 +111,11 @@ class InvoiceModel
                 ]);
             }
 
-            $newPaid = $currentPaid + $paymentAmount;
+            $newPaid = round($currentPaid + $paymentAmount, 2);
             $status = 'Unpaid';
-            if ($newPaid >= $totalAmount - 0.01) {
+            if ($totalAmount <= 0.0) {
+                $status = 'Paid';
+            } elseif ($newPaid >= $totalAmount - 0.01) {
                 $status = 'Paid';
             } elseif ($newPaid > 0) {
                 $status = 'Partial';

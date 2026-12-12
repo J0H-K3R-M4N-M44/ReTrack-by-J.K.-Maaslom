@@ -235,6 +235,11 @@ class PasswordResetService
             $this->db->prepare('UPDATE password_reset_tokens SET used_at = NOW() WHERE user_id = :uid AND used_at IS NULL')
                 ->execute(['uid' => $uid]);
 
+            // Clear any active staff sign-in lockouts so the user can log in immediately with their new password
+            $throttleKey = 'S:' . strtoupper(substr(hash('sha256', strtolower(trim((string) $row['email']))), 0, 8));
+            $this->db->prepare('DELETE FROM login_attempts WHERE ticket_code = :code')
+                ->execute(['code' => $throttleKey]);
+
             $this->db->commit();
 
             AuditLogger::log(

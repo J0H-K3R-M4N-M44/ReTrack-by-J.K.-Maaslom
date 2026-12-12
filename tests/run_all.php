@@ -301,6 +301,123 @@ $qrOk = str_starts_with($relQr, 'storage/qrcodes/') && is_file($absQr);
 @unlink($absQr);
 rtAssert($qrOk, 'QrService writes attachment cache safely inside storage/qrcodes/');
 
+// 7. Billing Integrity, Unpaid Diagnostic Fee, Staff Guards, Reset Lockout Clear & Stock Shortage Alert
+$invModel = new \App\Models\InvoiceModel();
+if ($repairedUnpaidTicket) {
+    $zeroBlocked = false;
+    try {
+        $invModel->createAndPay($repairedUnpaidTicket, (int) $mnlCashier['id'], 0.0, 0.0, 'Cash', 0.0, '');
+    } catch (\RuntimeException $e) {
+        $zeroBlocked = str_contains($e->getMessage(), 'greater than');
+    }
+    rtAssert($zeroBlocked, 'InvoiceModel::createAndPay blocks ₱0.00 invoice on Repaired - For Validation');
+
+    $overpayBlocked = false;
+    try {
+        $invModel->createAndPay($repairedUnpaidTicket, (int) $mnlCashier['id'], 500.0, 0.0, 'Cash', 999.0, '');
+    } catch (\RuntimeException $e) {
+        $overpayBlocked = str_contains($e->getMessage(), 'exceeds');
+    }
+    rtAssert($overpayBlocked, 'InvoiceModel::createAndPay blocks overpayment exceeding invoice total/balance');
+}
+
+$paidTicket = $db->query("SELECT t.* FROM tickets t INNER JOIN invoices i ON i.ticket_id = t.id WHERE i.payment_status = 'Paid' LIMIT 1")->fetch();
+if ($paidTicket) {
+    $dupPaidBlocked = false;
+    try {
+        $invModel->createAndPay($paidTicket, (int) $mnlCashier['id'], 100.0, 0.0, 'Cash', 100.0, '');
+    } catch (\RuntimeException $e) {
+        $dupPaidBlocked = str_contains($e->getMessage(), 'already Paid');
+    }
+    rtAssert($dupPaidBlocked, 'InvoiceModel::createAndPay blocks duplicate payment on already-Paid invoice');
+}
+
+$returnableUnpaid = $db->query("SELECT t.* FROM tickets t LEFT JOIN invoices i ON i.ticket_id = t.id WHERE t.branch_id = 1 AND t.status IN ('Denied - Ready for Return','Quote Expired','Unrepairable - Ready for Return') AND i.id IS NULL LIMIT 1")->fetch();
+if ($returnableUnpaid) {
+    $retId = (int) $returnableUnpaid['id'];
+    $origDiagFee = (float) ($returnableUnpaid['diagnostic_fee'] ?? 0);
+    try {
+        $db->prepare('UPDATE tickets SET diagnostic_fee = 350.00 WHERE id = :id')->execute(['id' => $retId]);
+        $resDiagRel = runControllerSubprocess(sprintf(
+            '$_SESSION["staff_user"] = %s; $_POST = ["id_note" => "ID"]; (new \App\Controllers\CashierController())->releaseDevice(["id" => "%d"]);',
+            var_export($mnlCashier, true),
+            $retId
+        ));
+        rtAssert(
+            str_contains(strtolower((string) ($resDiagRel['flashes'][0]['message'] ?? '')), 'paid'),
+            'CashierController::releaseDevice blocks release when diagnostic_fee > 0 is unpaid'
+        );
+
+        $resDiagBoard = runControllerSubprocess(sprintf(
+            '$_SESSION["staff_user"] = %s; $_POST = ["status" => "Ready for Pickup"]; (new \App\Controllers\BoardController())->apiTransitionStatus(["id" => "%d"]);',
+            var_export($mnlCashier, true),
+            $retId
+        ));
+        rtAssert(
+            $resDiagBoard['code'] === 409 && str_contains($resDiagBoard['output'], 'Paid'),
+            'BoardController blocks Ready for Pickup when diagnostic_fee > 0 is unpaid (HTTP 409)'
+        );
+    } finally {
+        $db->prepare('UPDATE tickets SET diagnostic_fee = :f WHERE id = :id')->execute(['f' => $origDiagFee, 'id' => $retId]);
+    }
+}
+
+$resShortPw = runControllerSubprocess(sprintf(
+    '$_SESSION["staff_user"] = %s; $_POST = ["id" => "%d", "full_name" => "Test Cashier", "email" => "test.cashier@gmail.com", "role" => "cashier", "branch_id" => "1", "is_active" => "1", "password" => "1234"]; (new \App\Controllers\AdminController())->saveStaff();',
+    var_export($adminUser, true),
+    (int) $mnlCashier['id']
+));
+rtAssert(
+    str_contains(strtolower((string) ($resShortPw['flashes'][0]['message'] ?? '')), 'between 8 and 72'),
+    'AdminController::saveStaff enforces 8-72 char password length on edit',
+    json_encode($resShortPw['flashes'] ?? [])
+);
+
+$resSelfDisable = runControllerSubprocess(sprintf(
+    '$_SESSION["staff_user"] = %s; $_POST = ["id" => "%d", "full_name" => %s, "email" => "test.admin@gmail.com", "role" => "admin", "branch_id" => "", "password" => ""]; (new \App\Controllers\AdminController())->saveStaff();',
+    var_export($adminUser, true),
+    (int) $adminUser['id'],
+    var_export($adminUser['full_name'], true)
+));
+rtAssert(
+    str_contains(strtolower((string) ($resSelfDisable['flashes'][0]['message'] ?? '')), 'own active admin account'),
+    'AdminController::saveStaff prevents Admin from disabling own account',
+    json_encode($resSelfDisable['flashes'] ?? [])
+);
+
+$resNoBranch = runControllerSubprocess(sprintf(
+    '$_SESSION["staff_user"] = %s; $_POST = ["id" => "0", "full_name" => "Branchless Cashier", "email" => "nobranch.test@gmail.com", "role" => "cashier", "branch_id" => "", "is_active" => "1", "password" => "ValidPass!2026"]; (new \App\Controllers\AdminController())->saveStaff();',
+    var_export($adminUser, true)
+));
+rtAssert(
+    str_contains(strtolower((string) ($resNoBranch['flashes'][0]['message'] ?? '')), 'assigned to an active branch'),
+    'AdminController::saveStaff requires active branch for cashier/technician',
+    json_encode($resNoBranch['flashes'] ?? [])
+);
+
+// Verify PasswordResetService::completeReset clears staff login_attempts lockout
+$lockKey = 'S:' . strtoupper(substr(hash('sha256', strtolower(trim((string) $userRow['email']))), 0, 8));
+$lockIp = '198.51.100.99';
+$maxAuditReset = (int) $db->query('SELECT COALESCE(MAX(id), 0) FROM audit_logs')->fetchColumn();
+$maxTokReset = (int) $db->query('SELECT COALESCE(MAX(id), 0) FROM password_reset_tokens')->fetchColumn();
+try {
+    $db->prepare('DELETE FROM login_attempts WHERE ticket_code = :tc')->execute(['tc' => $lockKey]);
+    for ($i = 0; $i < 5; $i++) {
+        Auth::recordPortalFailure($lockKey, $lockIp);
+    }
+    rtAssert(Auth::checkPortalLockout($lockKey, $lockIp) > 0, 'Pre-reset staff account is locked out');
+    $svcLock = new PasswordResetService();
+    $issLock = $svcLock->adminIssueReset($uid, $uid, false);
+    preg_match('/token=([a-f0-9]{64})/', (string) ($issLock['reset_url'] ?? ''), $ml);
+    $svcLock->completeReset($ml[1] ?? '', 'UnlockPass!2026');
+    rtAssert(Auth::checkPortalLockout($lockKey, $lockIp) === 0, 'PasswordResetService::completeReset clears active staff login lockout');
+} finally {
+    $db->prepare('UPDATE users SET password_hash = :h WHERE id = :id')->execute(['h' => $origHash, 'id' => $uid]);
+    $db->prepare('DELETE FROM login_attempts WHERE ticket_code = :tc')->execute(['tc' => $lockKey]);
+    $db->prepare('DELETE FROM password_reset_tokens WHERE id > :tid')->execute(['tid' => $maxTokReset]);
+    $db->prepare('DELETE FROM audit_logs WHERE id > :aid')->execute(['aid' => $maxAuditReset]);
+}
+
 foreach ($passes as $p) {
     echo $p . "\n";
 }

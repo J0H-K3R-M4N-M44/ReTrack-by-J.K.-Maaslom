@@ -42,7 +42,7 @@ class SupplyService
      */
     public function reserveForTicketQuote(int $ticketId, int $quoteId, ?int $actorId = null): void
     {
-        $tSt = $this->db->prepare("SELECT id, branch_id, ticket_code FROM tickets WHERE id = :id LIMIT 1");
+        $tSt = $this->db->prepare("SELECT id, branch_id, ticket_code, technician_id FROM tickets WHERE id = :id LIMIT 1");
         $tSt->execute(['id' => $ticketId]);
         $ticket = $tSt->fetch();
         if (!$ticket) {
@@ -62,6 +62,7 @@ class SupplyService
             return;
         }
 
+        $shortages = [];
         $ownTx = !$this->db->inTransaction();
         if ($ownTx) {
             $this->db->beginTransaction();
@@ -97,8 +98,11 @@ class SupplyService
                 $reservedQty = (int) $sRow['reserved_qty'];
                 $available = max(0, $stockQty - $reservedQty);
 
-                // Reserve up to what is actually available (graceful if branch sold out while quote was pending)
+                // Reserve up to what is actually available, and record any shortfall for Admin/Tech alerts
                 $toReserve = min($delta, $available);
+                if ($toReserve < $delta) {
+                    $shortages[] = sprintf('%s (SKU %s): need %d, reserved %d', $sRow['name'], $sRow['sku'], $qty, $alreadyReserved + $toReserve);
+                }
                 if ($toReserve <= 0) {
                     continue;
                 }
@@ -141,6 +145,40 @@ class SupplyService
                 $this->db->rollBack();
             }
             throw $e;
+        }
+
+        if (!empty($shortages)) {
+            $summary = implode('; ', $shortages);
+            AuditLogger::log(
+                'STOCK_RESERVATION_SHORTAGE',
+                'ticket',
+                $ticketId,
+                $ticketId,
+                "Approved quote #{$quoteId} stock shortage on {$ticket['ticket_code']}: {$summary}"
+            );
+            $notifier = new NotificationService();
+            $notifier->notifyRole(
+                'admin',
+                null,
+                'Stock Shortage on Approved Ticket ' . $ticket['ticket_code'],
+                'Customer approved Quote #' . $quoteId . ', but branch stock is short: ' . $summary,
+                'staff_stock_shortage',
+                $ticketId,
+                '/supplies?tab=requests'
+            );
+            if (!empty($ticket['technician_id'])) {
+                $tech = (new \App\Models\UserModel())->find((int) $ticket['technician_id']);
+                if ($tech) {
+                    $notifier->notifyStaff(
+                        $tech,
+                        'Part Stock Shortage: ' . $ticket['ticket_code'],
+                        'Branch stock ran short after customer quote approval: ' . $summary . '. Please submit a part order request if needed.',
+                        'staff_stock_shortage',
+                        $ticketId,
+                        '/technician/ticket/' . $ticketId
+                    );
+                }
+            }
         }
     }
 

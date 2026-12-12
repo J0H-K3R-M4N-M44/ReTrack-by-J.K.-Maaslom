@@ -450,6 +450,14 @@ class CashierController
             Helpers::redirect('/cashier/ticket/' . $ticketId);
         }
 
+        if ($ticket['status'] === 'Repaired - For Validation') {
+            $receipt = $this->receipts->getLatestForTicket($ticketId);
+            if (!$receipt || empty($receipt['validated_at'])) {
+                Helpers::flash('warning', 'Please validate the technician\'s final receipt before recording invoice & payment.');
+                Helpers::redirect('/cashier/ticket/' . $ticketId);
+            }
+        }
+
         $subtotal = max(0, (float) ($_POST['subtotal'] ?? 0));
         $diagnosticFee = max(0, (float) ($_POST['diagnostic_fee'] ?? 0));
         $method = $_POST['payment_method'] ?? 'Cash';
@@ -461,7 +469,12 @@ class CashierController
             $method = 'Cash';
         }
 
-        $this->invoices->createAndPay($ticket, (int) $user['id'], $subtotal, $diagnosticFee, $method, $amount, $refNo);
+        try {
+            $this->invoices->createAndPay($ticket, (int) $user['id'], $subtotal, $diagnosticFee, $method, $amount, $refNo);
+        } catch (\RuntimeException $e) {
+            Helpers::flash('danger', $e->getMessage());
+            Helpers::redirect('/cashier/ticket/' . $ticketId);
+        }
 
         // If paid and customer already selected Pickup, automatically move to Ready for Pickup
         $inv = $this->invoices->findByTicketId($ticketId);
@@ -496,8 +509,10 @@ class CashierController
             Helpers::redirect('/cashier/ticket/' . $ticketId);
         }
         $invDispatch = $this->invoices->findByTicketId($ticketId);
+        $diagFeeDispatch = (float) ($ticket['diagnostic_fee'] ?? 0) > 0.009;
         if (
             ($ticket['status'] === 'Repaired - For Validation' && (!$invDispatch || $invDispatch['payment_status'] !== 'Paid'))
+            || ($diagFeeDispatch && (!$invDispatch || $invDispatch['payment_status'] !== 'Paid'))
             || ($invDispatch && $invDispatch['payment_status'] !== 'Paid')
         ) {
             Helpers::flash('danger', 'Invoice must be Paid before dispatching a device for delivery.');
@@ -542,8 +557,10 @@ class CashierController
         }
 
         $invCheck = $this->invoices->findByTicketId($ticketId);
+        $diagFeeDue = (float) ($ticket['diagnostic_fee'] ?? 0) > 0.009;
         $requiresPaid = ($ticket['status'] === 'Repaired - For Validation')
             || !empty($ticket['repair_completed_at'])
+            || $diagFeeDue
             || ($invCheck !== null);
         if ($requiresPaid && (!$invCheck || $invCheck['payment_status'] !== 'Paid')) {
             Helpers::flash('danger', 'Invoice payment must be recorded in full (Paid) before releasing this device.');

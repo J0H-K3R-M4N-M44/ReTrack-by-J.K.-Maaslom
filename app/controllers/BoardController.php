@@ -175,8 +175,8 @@ class BoardController
                 && (time() - strtotime((string) $lastH['created_at'])) <= 120;
         }
         if (!$validUndo && !in_array($targetStatus, $allowed, true)) {
-            $reason = $this->explainBlockedTransition($ticket, $targetStatus, $user);
-            Helpers::json(['error' => $reason], $reason !== '' && $ticket['status'] !== $targetStatus ? 403 : 409);
+            [$reason, $httpCode] = $this->explainBlockedTransition($ticket, $targetStatus, $user);
+            Helpers::json(['error' => $reason], $httpCode);
         }
 
         if ($targetStatus === 'In Repair') {
@@ -384,6 +384,7 @@ class BoardController
             : $this->invoices->findByTicketId((int) $ticket['id']);
         $isPaid = $invRow && ($invRow['payment_status'] ?? '') === 'Paid';
         $hasUnpaidInv = $invRow && !empty($invRow['id'] ?? true) && ($invRow['payment_status'] ?? 'Unpaid') !== 'Paid';
+        $hasUnpaidDiagFee = (float) ($ticket['diagnostic_fee'] ?? 0) > 0.009 && !$isPaid;
 
         if ($role === 'technician') {
             return match ($status) {
@@ -398,7 +399,7 @@ class BoardController
         if ($role === 'cashier') {
             return match ($status) {
                 'Repaired - For Validation' => $isPaid ? ['Ready for Pickup'] : [],
-                'Unrepairable - Ready for Return', 'Denied - Ready for Return', 'Quote Expired' => !$hasUnpaidInv ? ['Ready for Pickup'] : [],
+                'Unrepairable - Ready for Return', 'Denied - Ready for Return', 'Quote Expired' => (!$hasUnpaidInv && !$hasUnpaidDiagFee) ? ['Ready for Pickup'] : [],
                 default => [],
             };
         }
@@ -406,7 +407,7 @@ class BoardController
         if ($role === 'admin') {
             return match ($status) {
                 'Repaired - For Validation' => $isPaid ? ['Ready for Pickup'] : [],
-                'Unrepairable - Ready for Return', 'Denied - Ready for Return', 'Quote Expired' => !$hasUnpaidInv ? ['Ready for Pickup'] : [],
+                'Unrepairable - Ready for Return', 'Denied - Ready for Return', 'Quote Expired' => (!$hasUnpaidInv && !$hasUnpaidDiagFee) ? ['Ready for Pickup'] : [],
                 default => [],
             };
         }
@@ -414,24 +415,27 @@ class BoardController
         return [];
     }
 
-    private function explainBlockedTransition(array $ticket, string $targetStatus, array $user): string
+    /**
+     * @return array{0: string, 1: int} [message, httpStatus] (409 for workflow precondition conflicts, 403 for role restrictions)
+     */
+    private function explainBlockedTransition(array $ticket, string $targetStatus, array $user): array
     {
         $status = $ticket['status'];
         if ($status === 'Awaiting Customer Approval' && $targetStatus === 'In Repair') {
-            return 'Cannot start repair until the customer approves the validated quote.';
+            return ['Cannot start repair until the customer approves the validated quote.', 409];
         }
         if ($targetStatus === 'Repaired - For Validation') {
-            return 'Open the Technician ticket workspace to submit the final receipt and consume parts before finishing repair.';
+            return ['Open the Technician ticket workspace to submit the final receipt and consume parts before finishing repair.', 409];
         }
         if ($status === 'Awaiting Admin Validation') {
-            return 'Quote approval or return must be performed from Admin -> Quotes so quote history and expiry timers stay synchronized.';
+            return ['Quote approval or return must be performed from Admin -> Quotes so quote history and expiry timers stay synchronized.', 409];
         }
         if ($targetStatus === 'Ready for Pickup') {
-            return 'Record full payment (Paid) in Cashier Cash Desk before moving this ticket to Ready for Pickup.';
+            return ['Record full payment (Paid) in Cashier Cash Desk before moving this ticket to Ready for Pickup.', 409];
         }
         if ($targetStatus === 'Out for Delivery' || $targetStatus === 'Unrepairable - Ready for Return') {
-            return "Open the ticket workspace to enter required details before moving to '{$targetStatus}'.";
+            return ["Open the ticket workspace to enter required details before moving to '{$targetStatus}'.", 409];
         }
-        return "Your role ({$user['role']}) cannot move this ticket directly from '{$status}' to '{$targetStatus}'.";
+        return ["Your role ({$user['role']}) cannot move this ticket directly from '{$status}' to '{$targetStatus}'.", 403];
     }
 }
