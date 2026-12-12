@@ -460,7 +460,7 @@ class AdminController
 
     public function saveStaff(): void
     {
-        Auth::requireRole(['admin']);
+        $admin = Auth::requireRole(['admin']);
         $id = (int) ($_POST['id'] ?? 0);
         $role = $_POST['role'] ?? 'cashier';
         if (!in_array($role, ['admin', 'cashier', 'technician'], true)) {
@@ -483,14 +483,61 @@ class AdminController
             $normalizedPhone = $phoneCheck['normalized'];
         }
 
+        $rawBranchId = $_POST['branch_id'] ?? null;
+        $branchId = ($role === 'admin')
+            ? null
+            : (ctype_digit((string) $rawBranchId) && (int) $rawBranchId > 0 ? (int) $rawBranchId : 0);
+
+        if ($role !== 'admin') {
+            $validBranch = false;
+            foreach ($this->branches->all(true) as $b) {
+                if ((int) $b['id'] === $branchId) {
+                    $validBranch = true;
+                    break;
+                }
+            }
+            if (!$validBranch) {
+                Helpers::flash('danger', 'Cashier and Technician accounts must be assigned to an active branch.');
+                Helpers::redirect('/admin/staff');
+            }
+        }
+
+        $password = (string) ($_POST['password'] ?? '');
+        if ($id === 0 && (strlen($password) < 8 || strlen($password) > 72)) {
+            Helpers::flash('danger', 'New staff password must be between 8 and 72 characters.');
+            Helpers::redirect('/admin/staff');
+        }
+        if ($id > 0 && $password !== '' && (strlen($password) < 8 || strlen($password) > 72)) {
+            Helpers::flash('danger', 'Updated password must be between 8 and 72 characters (or leave blank to keep current).');
+            Helpers::redirect('/admin/staff');
+        }
+
+        $isActive = !empty($_POST['is_active']) ? 1 : 0;
+        if ($id > 0) {
+            if ($id === (int) $admin['id'] && ($isActive === 0 || $role !== 'admin')) {
+                Helpers::flash('danger', 'You cannot disable or demote your own active Admin account.');
+                Helpers::redirect('/admin/staff');
+            }
+            $existingTarget = $this->users->find($id);
+            if ($existingTarget && $existingTarget['role'] === 'admin' && ($isActive === 0 || $role !== 'admin')) {
+                $otherAdmins = (int) Database::getConnection()->query(
+                    'SELECT COUNT(*) FROM users WHERE role = \'admin\' AND is_active = 1 AND id != ' . $id
+                )->fetchColumn();
+                if ($otherAdmins === 0) {
+                    Helpers::flash('danger', 'Cannot disable or demote the last active Admin account.');
+                    Helpers::redirect('/admin/staff');
+                }
+            }
+        }
+
         $data = [
             'full_name' => $_POST['full_name'] ?? '',
             'email' => $emailCheck['normalized'],
             'contact_number' => $normalizedPhone,
-            'password' => $_POST['password'] ?? '',
+            'password' => $password,
             'role' => $role,
-            'branch_id' => $_POST['branch_id'] ?? null,
-            'is_active' => isset($_POST['is_active']) ? 1 : 0,
+            'branch_id' => $branchId,
+            'is_active' => $isActive,
         ];
 
         try {
@@ -499,10 +546,6 @@ class AdminController
                 AuditLogger::log('STAFF_UPDATED', 'user', $id, null, 'Updated staff ' . $data['email'] . ' (' . $role . ')');
                 Helpers::flash('success', 'Staff account updated.');
             } else {
-                if (strlen((string) $data['password']) < 8) {
-                    Helpers::flash('danger', 'New staff password must be at least 8 characters.');
-                    Helpers::redirect('/admin/staff');
-                }
                 $newId = $this->users->create($data);
                 AuditLogger::log('STAFF_CREATED', 'user', $newId, null, 'Created staff ' . $data['email'] . ' (' . $role . ')');
                 Helpers::flash('success', 'Staff account created.');

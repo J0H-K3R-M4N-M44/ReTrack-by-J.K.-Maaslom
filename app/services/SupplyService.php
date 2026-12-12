@@ -42,7 +42,7 @@ class SupplyService
      */
     public function reserveForTicketQuote(int $ticketId, int $quoteId, ?int $actorId = null): void
     {
-        $tSt = $this->db->prepare("SELECT id, branch_id, ticket_code FROM tickets WHERE id = :id LIMIT 1");
+        $tSt = $this->db->prepare("SELECT id, branch_id, ticket_code, technician_id FROM tickets WHERE id = :id LIMIT 1");
         $tSt->execute(['id' => $ticketId]);
         $ticket = $tSt->fetch();
         if (!$ticket) {
@@ -62,6 +62,7 @@ class SupplyService
             return;
         }
 
+        $shortages = [];
         $ownTx = !$this->db->inTransaction();
         if ($ownTx) {
             $this->db->beginTransaction();
@@ -97,8 +98,18 @@ class SupplyService
                 $reservedQty = (int) $sRow['reserved_qty'];
                 $available = max(0, $stockQty - $reservedQty);
 
-                // Reserve up to what is actually available (graceful if branch sold out while quote was pending)
+                // Reserve up to what is actually available and record any shortage for staff escalation
                 $toReserve = min($delta, $available);
+                if ($toReserve < $delta) {
+                    $shortages[] = sprintf(
+                        '%s (%s): needed %d, reserved %d (short %d)',
+                        $sRow['name'] ?? ('Supply #' . $supplyId),
+                        $sRow['sku'] ?? 'N/A',
+                        $delta,
+                        $toReserve,
+                        $delta - $toReserve
+                    );
+                }
                 if ($toReserve <= 0) {
                     continue;
                 }
@@ -136,6 +147,12 @@ class SupplyService
             if ($ownTx) {
                 $this->db->commit();
             }
+
+            if (!empty($shortages)) {
+                $summary = 'Stock shortage while reserving approved quote #' . $quoteId . ' for ticket ' . $ticket['ticket_code'] . ': ' . implode('; ', $shortages);
+                AuditLogger::log('STOCK_RESERVATION_SHORTAGE', 'ticket', $ticketId, $ticketId, $summary);
+                $this->notifyStockShortage($ticket, $shortages);
+            }
         } catch (\Throwable $e) {
             if ($ownTx && $this->db->inTransaction()) {
                 $this->db->rollBack();
@@ -150,7 +167,7 @@ class SupplyService
      */
     public function releaseTicketReservations(int $ticketId, ?int $actorId = null, string $reason = 'Ticket closed/denied'): void
     {
-        $tSt = $this->db->prepare("SELECT id, branch_id, ticket_code FROM tickets WHERE id = :id LIMIT 1");
+        $tSt = $this->db->prepare("SELECT id, branch_id, ticket_code, technician_id FROM tickets WHERE id = :id LIMIT 1");
         $tSt->execute(['id' => $ticketId]);
         $ticket = $tSt->fetch();
         if (!$ticket) {
@@ -219,7 +236,7 @@ class SupplyService
      */
     public function consumeForTicketReceipt(int $ticketId, int $receiptId, ?int $actorId = null): void
     {
-        $tSt = $this->db->prepare("SELECT id, branch_id, ticket_code FROM tickets WHERE id = :id LIMIT 1");
+        $tSt = $this->db->prepare("SELECT id, branch_id, ticket_code, technician_id FROM tickets WHERE id = :id LIMIT 1");
         $tSt->execute(['id' => $ticketId]);
         $ticket = $tSt->fetch();
         if (!$ticket) {
@@ -787,5 +804,40 @@ class SupplyService
             return $base . random_int(10, 99);
         }
         return $base;
+    }
+
+    private function notifyStockShortage(array $ticket, array $shortages): void
+    {
+        try {
+            $notify = new NotificationService();
+            $subject = 'Stock Shortage Alert - Ticket ' . ($ticket['ticket_code'] ?? '');
+            $body = '<p>A customer approved a repair quote, but branch inventory was insufficient to reserve all parts:</p><ul><li>'
+                . implode('</li><li>', array_map('htmlspecialchars', $shortages))
+                . '</li></ul><p>Please restock or submit a parts purchase order immediately.</p>';
+
+            $recipients = $this->db->query(
+                "SELECT email, full_name FROM users WHERE role = 'admin' AND is_active = 1 AND email IS NOT NULL AND email != ''"
+            )->fetchAll();
+
+            if (!empty($ticket['technician_id'])) {
+                $tSt = $this->db->prepare("SELECT email, full_name FROM users WHERE id = :id AND is_active = 1 LIMIT 1");
+                $tSt->execute(['id' => (int) $ticket['technician_id']]);
+                if ($tech = $tSt->fetch()) {
+                    $recipients[] = $tech;
+                }
+            }
+
+            $sent = [];
+            foreach ($recipients as $r) {
+                $em = strtolower(trim((string) ($r['email'] ?? '')));
+                if ($em === '' || isset($sent[$em])) {
+                    continue;
+                }
+                $sent[$em] = true;
+                $notify->sendEmail($em, (string) ($r['full_name'] ?? 'Staff'), $subject, $body, (int) ($ticket['id'] ?? 0));
+            }
+        } catch (\Throwable $e) {
+            // Best-effort alert; shortage is already recorded in audit_logs
+        }
     }
 }

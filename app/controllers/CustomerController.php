@@ -227,8 +227,10 @@ class CustomerController
 
         if ($method === 'Pickup') {
             $isPaid = ($invoice && $invoice['payment_status'] === 'Paid');
+            $hasUnpaidDiagFee = (float) ($ticket['diagnostic_fee'] ?? 0) > 0.009 && !$isPaid;
             $isReturnReady = in_array($ticket['status'], ['Unrepairable - Ready for Return', 'Denied - Ready for Return', 'Quote Expired'], true)
-                && (!$invoice || $invoice['payment_status'] === 'Paid');
+                && (!$invoice || $invoice['payment_status'] === 'Paid')
+                && !$hasUnpaidDiagFee;
             if ($ticket['status'] !== 'Ready for Pickup' && ($isPaid || $isReturnReady)) {
                 $this->tickets->changeStatus($ticketId, 'Ready for Pickup', 'Customer selected branch Pickup.');
             }

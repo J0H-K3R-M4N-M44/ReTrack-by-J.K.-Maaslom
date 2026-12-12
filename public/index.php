@@ -64,11 +64,17 @@ if (PHP_SAPI !== 'cli') {
         && Helpers::config('app.force_https', true)
         && !$isHttps
         && !str_ends_with(rtrim($reqUri, '/'), '/health')
-        && !empty($_SERVER['HTTP_HOST'])
     ) {
-        $target = 'https://' . $_SERVER['HTTP_HOST'] . ($_SERVER['REQUEST_URI'] ?? '/');
-        header('Location: ' . str_replace(["\r", "\n"], '', $target), true, 301);
-        exit;
+        $configuredHost = (string) parse_url((string) Helpers::config('app.url', ''), PHP_URL_HOST);
+        $rawHost = trim((string) ($_SERVER['HTTP_HOST'] ?? ''));
+        $safeHost = ($configuredHost !== '')
+            ? $configuredHost
+            : (preg_match('/^[a-z0-9.\-]+(?::\d{1,5})?$/i', $rawHost) === 1 ? $rawHost : '');
+        if ($safeHost !== '') {
+            $target = 'https://' . $safeHost . ($_SERVER['REQUEST_URI'] ?? '/');
+            header('Location: ' . str_replace(["\r", "\n"], '', $target), true, 308);
+            exit;
+        }
     }
 }
 

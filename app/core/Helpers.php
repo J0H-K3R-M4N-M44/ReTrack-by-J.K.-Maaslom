@@ -77,11 +77,11 @@ class Helpers
     {
         $default = self::isOnline() ? 'cdn' : 'local';
         $mode = strtolower(trim((string) self::config('app.assets_source', $default)));
-        $vendorBoot = dirname(__DIR__, 2) . '/public/assets/vendor/bootstrap/bootstrap.min.css';
-        if ($mode === 'local' && is_file($vendorBoot)) {
-            return 'local';
+        if ($mode === 'cdn') {
+            return 'cdn';
         }
-        return is_file($vendorBoot) && !self::isOnline() ? 'local' : ($mode === 'local' && is_file($vendorBoot) ? 'local' : 'cdn');
+        $vendorBoot = dirname(__DIR__, 2) . '/public/assets/vendor/bootstrap/bootstrap.min.css';
+        return is_file($vendorBoot) ? 'local' : 'cdn';
     }
 
     public static function resetConfigCache(): void
