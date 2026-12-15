@@ -304,11 +304,11 @@ $lastMsgId = !empty($messages) ? (int) end($messages)['id'] : 0;
                         <div class="row g-2 mb-2">
                             <div class="col-6">
                                 <label for="staffVerifyCode" class="form-label small fw-semibold">Verify ticket code</label>
-                                <input id="staffVerifyCode" type="text" name="verify_code" class="form-control form-control-sm text-uppercase font-monospace" placeholder="<?= Helpers::e($ticket['ticket_code']) ?>">
+                                <input id="staffVerifyCode" type="text" name="verify_code" class="form-control form-control-sm text-uppercase font-monospace" maxlength="5" placeholder="<?= Helpers::e($ticket['ticket_code']) ?>">
                             </div>
                             <div class="col-6">
                                 <label for="staffVerifyPin" class="form-label small fw-semibold">Verify portal PIN</label>
-                                <input id="staffVerifyPin" type="text" inputmode="numeric" name="verify_pin" class="form-control form-control-sm font-monospace" maxlength="6" placeholder="Portal PIN">
+                                <input id="staffVerifyPin" type="text" inputmode="numeric" name="verify_pin" class="form-control form-control-sm font-monospace" maxlength="4" placeholder="4-digit PIN">
                             </div>
                         </div>
                         <div class="mb-3">

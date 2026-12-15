@@ -32,7 +32,7 @@ class CustomerController
     {
         $rawCode = $_GET['code'] ?? '';
         $prefillCode = is_string($rawCode) ? strtoupper(trim($rawCode)) : '';
-        if (!preg_match('/^(?:[A-F0-9]{5}|RT[0-9]{7})$/D', $prefillCode)) {
+        if (!preg_match('/^[A-F0-9]{5}$/D', $prefillCode)) {
             $prefillCode = '';
         }
         View::render('customer/home', [
@@ -46,12 +46,18 @@ class CustomerController
      */
     public function verifyPortal(): void
     {
-        $code = strtoupper(trim($_POST['ticket_code'] ?? ''));
-        $pin = trim($_POST['portal_pin'] ?? '');
+        $rawCode = $_POST['ticket_code'] ?? '';
+        $rawPin = $_POST['portal_pin'] ?? '';
+        $code = is_string($rawCode) ? strtoupper(trim($rawCode)) : '';
+        $pin = is_string($rawPin) ? trim($rawPin) : '';
         $ip = Helpers::clientIp();
 
-        if ($code === '' || $pin === '') {
-            Helpers::flash('danger', 'Please enter both your Ticket Code and Portal PIN.');
+        if (!preg_match('/^[A-F0-9]{5}$/D', $code)) {
+            Helpers::flash('danger', 'Enter a five-character hexadecimal Ticket Code (0-9, A-F).');
+            Helpers::redirect('/track');
+        }
+        if (!preg_match('/^[0-9]{4}$/D', $pin)) {
+            Helpers::flash('danger', 'Enter the four-digit Portal PIN from your intake details.');
             Helpers::redirect('/track?code=' . urlencode($code));
         }
 

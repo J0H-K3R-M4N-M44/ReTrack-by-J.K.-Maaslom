@@ -153,7 +153,7 @@ class QrService
      * Parse any scanned QR string into a normalized lookup target:
      * - Modern token URL: https://.../q/{token} or .../api/v1/public/qr/{token}
      * - Legacy code URL:  https://.../track?code=A3F9C
-     * - Bare ticket code: A3F9C or RT0000033
+     * - Bare 5-char HEX ticket code: A3F9C
      * - Bare opaque token: 20-64 char base64url string
      *
      * @return array{kind: 'token'|'code'|'invalid', value: string}
@@ -169,12 +169,12 @@ class QrService
         if (preg_match('~/(?:q|api/v1/public/qr)/([A-Za-z0-9_-]{16,64})(?:[/?#]|$)~', $input, $m)) {
             return ['kind' => 'token', 'value' => $m[1]];
         }
-        if (preg_match('~[?&]code=([A-Fa-f0-9]{5}|RT[0-9]{7})(?:[&#]|$)~i', $input, $m)) {
+        if (preg_match('~[?&]code=([A-Fa-f0-9]{5})(?:[&#]|$)~i', $input, $m)) {
             return ['kind' => 'code', 'value' => strtoupper($m[1])];
         }
 
-        // 2. Bare original or imported demo ticket code
-        if (preg_match('/^(?:[A-Fa-f0-9]{5}|RT[0-9]{7})$/iD', $input)) {
+        // 2. Bare 5-char uppercase HEX ticket code
+        if (preg_match('/^[A-Fa-f0-9]{5}$/D', $input)) {
             return ['kind' => 'code', 'value' => strtoupper($input)];
         }
 

@@ -80,7 +80,7 @@ flowchart LR
 ### Role & Module Map
 | Area | Route(s) | Who Uses It | Key Capabilities |
 |---|---|---|---|
-| **Landing & Tracker** | `/`, `/track`, `/portal/ticket` | Customer (no account) | Darkened `login-bg.mp4` stage, hover FAQs, 5-char HEX Code + 4-digit PIN for new tickets; also accepts imported RT codes + 6-digit PINs (5-attempt lockout), quote upgrade toggles, revision history, adaptive chat polling |
+| **Landing & Tracker** | `/`, `/track`, `/portal/ticket` | Customer (no account) | Darkened `login-bg.mp4` stage, hover FAQs, 5-char HEX Code + 4-digit PIN (5-attempt lockout), quote upgrade toggles, revision history, adaptive chat polling |
 | **Help, Walkthroughs & Errors** | `/guide`, supported workspace pages, `404` | Public / Staff | Role-specific reference guide, replayable page tours, and standalone 404 route recovery |
 | **Staff Auth & Recovery** | `/staff/login`, `/staff/forgot-password`, `/staff/reset-password` | All Staff | Rate-limited sign-in (`S:<hash>` key), Show/Hide password, Caps Lock detection, 30-min SHA-256 single-use email reset links |
 | **Cash Desk** | `/cashier`, `/cashier/intake`, `/cashier/slip/{id}`, `/cashier/ticket/{id}` | Cashier (+ Admin oversight) | Returning-customer lookup, catalog + *"Save 'Other' to catalog"*, receipt vs quote + catalog variance, payment, courier dispatch, PIN release, aging badges (`14d` / `30d+`) |
@@ -171,7 +171,7 @@ C:\xampp\mysql\bin\mysql.exe -u root < database/password_reset.sql
 ```
 
 ### 3. Configure `config/config.php` (Offline vs. Online)
-- **Local Demo (XAMPP):** Copy `config/config.offline.example.php` to `config/config.php`. Sets `app.env = 'offline'`, enables one-click demo chips on `/` and `/staff/login`, and uses local MySQL `repairtrack`.
+- **Local Demo (XAMPP):** Copy `config/config.offline.example.php` to `config/config.php`. Sets `app.env = 'offline'`, enables the offline demo guidance on `/` and staff demo shortcuts on `/staff/login`, and uses local MySQL `repairtrack`.
 - **Online Hosting:** See [docs/DEPLOY_FREE.md](docs/DEPLOY_FREE.md). Copy `config/config.online.example.php` (or set env vars with `APP_ENV=online`), disabling demo shortcuts and exposing `/health`.
 - **Email & SMS Transports:** Configure Gmail SMTP App Password for real PHPMailer HTML emails (`rt_notifications_log`) and **TextBee** (`textbee.dev` API key + device ID) for real Android-gateway SMS (`rt_sms_logs`). *(When disabled, notifications log cleanly in the database without blocking workflows. Note: TextBee replaced the earlier Semaphore draft; external third-party Bearer API keys remain an optional future extension.)*
 
@@ -234,12 +234,27 @@ All seeded staff accounts use password: **`password123`**
 | **Technician** | Liza Bautista | `tech1.ceb@repairtrack.local` | Cebu City Branch (`CEB-02`) |
 
 ### Sample Customer Portal Tickets (No Account Required)
+These examples are for the original `database/seed.sql` dataset. For other demo datasets, read the current intake slip. Every customer ticket uses a unique five-character uppercase hexadecimal code and a four-digit PIN derived from the last four digits of the registered mobile number.
+
 - **Awaiting Customer Approval (with Optional Upgrade):** Code `D9A1F` · PIN `4504`
 - **In Repair (with Progress Notes & Chat):** Code `E2B6C` · PIN `4505`
 - **Ready for Pickup:** Code `5E4C1` · PIN `4511`
 - **QR Pre-fill Demo:** `http://localhost/RepairTrack/public/track?code=D9A1F`
 
 ---
+
+## Correct imported RT-format demo credentials
+
+If an existing offline demo database contains `RT0000001`-style codes, do not reset or reseed it. Back up the configured database, stop Apache and background jobs (leave MySQL running), and verify that the selected database contains fictional demo records only.
+
+```bash
+export APP_ENV=offline
+php tests/demo_credentials.php
+php database/normalize_demo_credentials.php --dry-run
+php database/normalize_demo_credentials.php --apply --offline-copy
+```
+
+The dry run does not write records. The apply flag does not create or select a backup copy; it confirms that the operator has already prepared one. The converter changes only `RT` plus seven digits, preserves IDs, valid existing credentials, workflow records and opaque QR tokens, and derives the PIN from the associated customer's stored phone number. The update, migrated login-attempt counters and audit entries are transactional. Old code-based links and slips must be replaced; open the current intake slip to obtain the new credentials and QR. Do not publish customer codes/PINs or database exports. Sign out of old customer sessions before retesting.
 
 ## End-to-End Demo Walkthrough (Intake → Release)
 
