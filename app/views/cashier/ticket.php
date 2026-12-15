@@ -308,7 +308,7 @@ $lastMsgId = !empty($messages) ? (int) end($messages)['id'] : 0;
                             </div>
                             <div class="col-6">
                                 <label for="staffVerifyPin" class="form-label small fw-semibold">Verify portal PIN</label>
-                                <input id="staffVerifyPin" type="text" inputmode="numeric" name="verify_pin" class="form-control form-control-sm font-monospace" maxlength="4" placeholder="4-digit PIN">
+                                <input id="staffVerifyPin" type="text" inputmode="numeric" name="verify_pin" class="form-control form-control-sm font-monospace" maxlength="6" placeholder="Portal PIN">
                             </div>
                         </div>
                         <div class="mb-3">

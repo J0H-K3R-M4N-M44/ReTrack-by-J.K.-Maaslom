@@ -266,7 +266,7 @@ final class WalkthroughCatalog
             'customer-tracker' => ['Find your repair', 'Understand the ticket details needed to open the customer portal.', [
                 self::step('tracker', 'Your private repair entry point', 'Use the tracker to open the repair linked to your intake details. The tour explains the form without entering credentials or signing in for you.', '#track-form'),
                 self::step('code', 'Enter the Ticket Code', 'Copy the Ticket Code from your intake slip, QR label, or confirmation details. A scanned QR can fill the code; the Portal PIN is still required.', '#ticket_code'),
-                self::step('pin', 'Use the Portal PIN', 'Enter the four-digit PIN associated with your ticket. At intake, it is set from the last four digits of the recorded mobile number. Ask the branch for help if the details do not match.', '#portal_pin'),
+                self::step('pin', 'Use the Portal PIN', 'Enter the exact Portal PIN associated with your ticket. New tickets use the last four digits of the recorded mobile number; imported demo records may have six-digit PINs. Ask the branch for help if the details do not match.', '#portal_pin'),
                 self::step('open', 'Open the ticket when you are ready', 'Open My Repair Ticket verifies the code and PIN. Repeated failed attempts temporarily lock access, so check your intake details before trying again.', '#trackForm button[type="submit"]'),
                 self::step('help', 'Understand what happens next', 'Once signed in, you can review the quote, recorded repair progress, and messages for that ticket. The workflow section below explains the main handoffs.', '#workflow'),
             ]],

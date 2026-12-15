@@ -30,7 +30,11 @@ class CustomerController
      */
     public function home(): void
     {
-        $prefillCode = strtoupper(preg_replace('/[^A-Fa-f0-9]/', '', $_GET['code'] ?? ''));
+        $rawCode = $_GET['code'] ?? '';
+        $prefillCode = is_string($rawCode) ? strtoupper(trim($rawCode)) : '';
+        if (!preg_match('/^(?:[A-F0-9]{5}|RT[0-9]{7})$/D', $prefillCode)) {
+            $prefillCode = '';
+        }
         View::render('customer/home', [
             'title' => 'RepairTrack — Precision Device Repair Tracking',
             'prefillCode' => $prefillCode,
@@ -47,7 +51,7 @@ class CustomerController
         $ip = Helpers::clientIp();
 
         if ($code === '' || $pin === '') {
-            Helpers::flash('danger', 'Please enter both your Ticket Code and 4-digit Portal PIN.');
+            Helpers::flash('danger', 'Please enter both your Ticket Code and Portal PIN.');
             Helpers::redirect('/track?code=' . urlencode($code));
         }
 

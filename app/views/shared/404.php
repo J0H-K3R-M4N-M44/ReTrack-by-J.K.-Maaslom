@@ -48,7 +48,7 @@ $staffHome = $staff ? Auth::dashboardPathForRole($staff['role']) : '/staff/login
             </div>
 
             <p class="small text-muted mb-3">
-                Check the URL for typos, enter a 5-character Ticket Code below to open the customer tracker, or return to the homepage.
+                Check the URL for typos, enter a Ticket Code below to open the customer tracker, or return to the homepage.
             </p>
 
             <form method="GET" action="<?= Helpers::e(Helpers::url('/track')) ?>" class="mb-3">
@@ -58,10 +58,10 @@ $staffHome = $staff ? Auth::dashboardPathForRole($staff['role']) : '/staff/login
                     <input type="text"
                            id="nf_ticket_code"
                            name="code"
-                           maxlength="5"
+                           maxlength="9"
                            placeholder="A3F9C"
                            style="font-family:'JetBrains Mono',monospace;letter-spacing:0.12em;text-transform:uppercase;font-weight:600;"
-                           oninput="this.value=this.value.toUpperCase().replace(/[^A-F0-9]/g,'').slice(0,5)">
+                           oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,9)">
                     <button type="submit" class="rt-pw-toggle" aria-label="Lookup ticket code">
                         <i class="bi bi-arrow-right-circle-fill fs-5 text-primary" aria-hidden="true"></i>
                     </button>

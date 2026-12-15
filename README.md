@@ -80,7 +80,7 @@ flowchart LR
 ### Role & Module Map
 | Area | Route(s) | Who Uses It | Key Capabilities |
 |---|---|---|---|
-| **Landing & Tracker** | `/`, `/track`, `/portal/ticket` | Customer (no account) | Darkened `login-bg.mp4` stage, hover FAQs, 5-char HEX Code + 4-digit PIN (5-attempt lockout), quote upgrade toggles, revision history, adaptive chat polling |
+| **Landing & Tracker** | `/`, `/track`, `/portal/ticket` | Customer (no account) | Darkened `login-bg.mp4` stage, hover FAQs, 5-char HEX Code + 4-digit PIN for new tickets; also accepts imported RT codes + 6-digit PINs (5-attempt lockout), quote upgrade toggles, revision history, adaptive chat polling |
 | **Help, Walkthroughs & Errors** | `/guide`, supported workspace pages, `404` | Public / Staff | Role-specific reference guide, replayable page tours, and standalone 404 route recovery |
 | **Staff Auth & Recovery** | `/staff/login`, `/staff/forgot-password`, `/staff/reset-password` | All Staff | Rate-limited sign-in (`S:<hash>` key), Show/Hide password, Caps Lock detection, 30-min SHA-256 single-use email reset links |
 | **Cash Desk** | `/cashier`, `/cashier/intake`, `/cashier/slip/{id}`, `/cashier/ticket/{id}` | Cashier (+ Admin oversight) | Returning-customer lookup, catalog + *"Save 'Other' to catalog"*, receipt vs quote + catalog variance, payment, courier dispatch, PIN release, aging badges (`14d` / `30d+`) |

@@ -704,7 +704,7 @@ $prefill = strtoupper(trim((string) ($prefillCode ?? '')));
                         <span class="lp-kicker"><i class="bi bi-broadcast"></i> Live Multi-Branch Tracking</span>
                         <h1 class="lp-hero-title mt-3">Every diagnostic step, quote, and bench update in one clear portal.</h1>
                         <p class="lp-hero-sub mt-3">
-                            Scan your intake QR code or enter your 5-character ticket code and 4-digit PIN to check live repair status, approve itemized quotes, and message your assigned technician.
+                            Scan your intake QR code or enter your ticket code and portal PIN to check live repair status, approve itemized quotes, and message your assigned technician.
                         </p>
                     </div>
 
@@ -732,7 +732,7 @@ $prefill = strtoupper(trim((string) ($prefillCode ?? '')));
 
                     <form method="POST" action="<?= Helpers::e(Helpers::url('/track')) ?>" id="trackForm" novalidate>
                         <?= Csrf::field() ?>
-                        <label class="lp-field-label" for="ticket_code">Ticket Code (5-Character Hex)</label>
+                        <label class="lp-field-label" for="ticket_code">Ticket Code</label>
                         <div class="lp-input-wrap">
                             <i class="bi bi-ticket-perforated lp-input-icon"></i>
                             <input
@@ -740,14 +740,14 @@ $prefill = strtoupper(trim((string) ($prefillCode ?? '')));
                                 class="lp-input is-mono"
                                 id="ticket_code"
                                 name="ticket_code"
-                                maxlength="5"
+                                maxlength="9"
                                 value="<?= Helpers::e($prefill) ?>"
-                                placeholder="A3F9C"
+                                placeholder="A3F9C or RT0000033"
                                 autocomplete="off"
                                 required>
                         </div>
 
-                        <label class="lp-field-label" for="portal_pin">Portal PIN (Last 4 Digits of Mobile)</label>
+                        <label class="lp-field-label" for="portal_pin">Portal PIN (4 or 6 digits)</label>
                         <div class="lp-input-wrap">
                             <i class="bi bi-key lp-input-icon"></i>
                             <input
@@ -755,7 +755,7 @@ $prefill = strtoupper(trim((string) ($prefillCode ?? '')));
                                 class="lp-input is-mono"
                                 id="portal_pin"
                                 name="portal_pin"
-                                maxlength="4"
+                                maxlength="6"
                                 inputmode="numeric"
                                 placeholder="••••"
                                 autocomplete="off"
@@ -774,12 +774,8 @@ $prefill = strtoupper(trim((string) ($prefillCode ?? '')));
 
                     <?php if (Helpers::isDemoMode()): ?>
                         <div class="lp-demo-box">
-                            <div class="lp-demo-title">Offline Demo Tickets (One-Click Fill)</div>
-                            <div class="lp-demo-chips">
-                                <button type="button" class="lp-demo-chip" onclick="fillDemo('D9A1F','4504')">D9A1F · Quote Approval</button>
-                                <button type="button" class="lp-demo-chip" onclick="fillDemo('E2B6C','4505')">E2B6C · In Repair</button>
-                                <button type="button" class="lp-demo-chip" onclick="fillDemo('5E4C1','4511')">5E4C1 · Ready / Billing</button>
-                            </div>
+                            <div class="lp-demo-title">Offline Demo</div>
+                            <p class="lp-helper-note mb-0">Use the exact Ticket Code and Portal PIN for a record in your current demo database.</p>
                         </div>
                     <?php endif; ?>
                 </div>
@@ -871,7 +867,7 @@ $prefill = strtoupper(trim((string) ($prefillCode ?? '')));
                         <div class="lp-faq-q">Where do I find my Ticket Code and Portal PIN? <i class="bi bi-chevron-down" aria-hidden="true"></i></div>
                         <div class="lp-faq-collapse">
                             <div class="lp-faq-body-inner">
-                                <div class="lp-faq-body">Your 5-character Ticket Code (like <code>A3F9C</code>) is on your printed intake slip and confirmation email. Your Portal PIN is the last 4 digits of the mobile number registered at intake.</div>
+                                <div class="lp-faq-body">Your Ticket Code and Portal PIN are on your printed intake slip or confirmation details. New tickets use a five-character code and the last four digits of the recorded mobile number; imported demo tickets may use an RT code and a six-digit PIN.</div>
                             </div>
                         </div>
                     </article>
@@ -930,16 +926,6 @@ $prefill = strtoupper(trim((string) ($prefillCode ?? '')));
     <script>
     window.__RT_FLASHES__ = <?= json_encode($flashes, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
 
-    function fillDemo(code, pin) {
-        const codeEl = document.getElementById('ticket_code');
-        const pinEl = document.getElementById('portal_pin');
-        if (codeEl) codeEl.value = code;
-        if (pinEl) {
-            pinEl.value = pin;
-            pinEl.focus();
-        }
-    }
-
     (function() {
         const toggle = document.getElementById('lpMenuToggle');
         const nav = document.getElementById('lpNav');
@@ -959,7 +945,7 @@ $prefill = strtoupper(trim((string) ($prefillCode ?? '')));
         const codeInput = document.getElementById('ticket_code');
         if (codeInput) {
             codeInput.addEventListener('input', function() {
-                this.value = this.value.toUpperCase().replace(/[^A-F0-9]/g, '').slice(0, 5);
+                this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 9);
             });
         }
 
