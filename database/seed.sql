@@ -5,19 +5,21 @@
 USE `repairtrack`;
 
 SET FOREIGN_KEY_CHECKS = 0;
+TRUNCATE TABLE operational_logs;
+TRUNCATE TABLE ticket_events;
 TRUNCATE TABLE `audit_logs`;
 TRUNCATE TABLE `login_attempts`;
-TRUNCATE TABLE `sms_logs`;
-TRUNCATE TABLE `notifications_log`;
-TRUNCATE TABLE `progress_notes`;
-TRUNCATE TABLE `messages`;
+
+
+
+
 TRUNCATE TABLE `payments`;
 TRUNCATE TABLE `invoices`;
 TRUNCATE TABLE `receipt_items`;
 TRUNCATE TABLE `receipts`;
 TRUNCATE TABLE `quote_items`;
 TRUNCATE TABLE `quotes`;
-TRUNCATE TABLE `ticket_status_history`;
+
 TRUNCATE TABLE `tickets`;
 TRUNCATE TABLE `customers`;
 TRUNCATE TABLE `users`;
@@ -97,29 +99,29 @@ INSERT INTO `tickets` (
 (15, '9C0A4', '4515', 1, 15, 2, 5, 1, 'Gaming Console', 'Sony', 'PlayStation 5', 'S01-8829102-A', 'Power cord', 'HDMI port replacement & thermal cleaning', 'Walk-in', NULL, NULL, NULL, 'Released', DATE_SUB(NOW(), INTERVAL 16 DAY), DATE_SUB(NOW(), INTERVAL 14 DAY), NULL, 300.00, 'Pickup', NULL, NULL, 'Released personally by Admin after PIN verification', DATE_SUB(NOW(), INTERVAL 13 DAY), DATE_SUB(NOW(), INTERVAL 18 DAY));
 
 -- 5. Ticket Status History (sample trail)
-INSERT INTO `ticket_status_history` (`ticket_id`, `old_status`, `new_status`, `changed_by_user_id`, `changed_by_role`, `remarks`, `created_at`) VALUES
-(1, NULL, 'Received', 2, 'cashier', 'Device checked in at Manila Main Branch', DATE_SUB(NOW(), INTERVAL 1 HOUR)),
-(2, NULL, 'Received', 2, 'cashier', 'Walk-in intake completed', DATE_SUB(NOW(), INTERVAL 6 HOUR)),
-(2, 'Received', 'Diagnosing', 4, 'technician', 'Started power rail and motherboard diagnostics', DATE_SUB(NOW(), INTERVAL 4 HOUR)),
-(3, NULL, 'Received', 2, 'cashier', 'Mail-in package received via LBC', DATE_SUB(NOW(), INTERVAL 1 DAY)),
-(3, 'Received', 'Diagnosing', 5, 'technician', 'Checked battery health (48%) and topcase', DATE_SUB(NOW(), INTERVAL 20 HOUR)),
-(3, 'Diagnosing', 'Awaiting Admin Validation', 5, 'technician', 'Submitted quote v1 for admin approval', DATE_SUB(NOW(), INTERVAL 12 HOUR)),
-(4, NULL, 'Received', 2, 'cashier', 'Walk-in intake', DATE_SUB(NOW(), INTERVAL 2 DAY)),
-(4, 'Received', 'Diagnosing', 4, 'technician', 'Inspected OLED and charging daughterboard', DATE_SUB(NOW(), INTERVAL 40 HOUR)),
-(4, 'Diagnosing', 'Awaiting Admin Validation', 4, 'technician', 'Quote prepared with optional screen protector upgrade', DATE_SUB(NOW(), INTERVAL 30 HOUR)),
-(4, 'Awaiting Admin Validation', 'Awaiting Customer Approval', 1, 'admin', 'Quote verified and approved for customer review', DATE_SUB(NOW(), INTERVAL 24 HOUR)),
-(5, NULL, 'Received', 2, 'cashier', 'Walk-in intake', DATE_SUB(NOW(), INTERVAL 3 DAY)),
-(5, 'Awaiting Customer Approval', 'In Repair', 5, 'technician', 'Customer approved quote; started thermal repaste and fan replacement', DATE_SUB(NOW(), INTERVAL 14 HOUR)),
-(6, 'In Repair', 'Waiting for Parts', 6, 'technician', 'Ordered CD3217 charging IC from supplier', DATE_SUB(NOW(), INTERVAL 1 DAY)),
-(7, 'In Repair', 'Repaired - For Validation', 4, 'technician', 'LCD & battery installed, passed QC test', DATE_SUB(NOW(), INTERVAL 2 HOUR)),
-(8, 'Diagnosing', 'Unrepairable - Ready for Return', 6, 'technician', 'Severe liquid corrosion on mainboard', DATE_SUB(NOW(), INTERVAL 4 DAY)),
-(9, 'Awaiting Customer Approval', 'Denied - Ready for Return', NULL, 'customer', 'Customer declined repair quote', DATE_SUB(NOW(), INTERVAL 5 DAY)),
-(10, 'Awaiting Customer Approval', 'Quote Expired', NULL, 'system', 'Quote expired after 7 days with no response', DATE_SUB(NOW(), INTERVAL 1 DAY)),
-(11, 'Repaired - For Validation', 'Ready for Pickup', 2, 'cashier', 'Invoice paid; customer selected Pickup', DATE_SUB(NOW(), INTERVAL 1 DAY)),
-(12, 'Repaired - For Validation', 'Out for Delivery', 3, 'cashier', 'Dispatched via LBC Express LBC-OUT-99201', DATE_SUB(NOW(), INTERVAL 1 DAY)),
-(13, 'Ready for Pickup', 'Released', 2, 'cashier', 'Device released to customer', DATE_SUB(NOW(), INTERVAL 5 DAY)),
-(14, 'Ready for Pickup', 'Released', 3, 'cashier', 'Device released to customer', DATE_SUB(NOW(), INTERVAL 9 DAY)),
-(15, 'Ready for Pickup', 'Released', 1, 'admin', 'Device released personally by Admin', DATE_SUB(NOW(), INTERVAL 13 DAY));
+INSERT INTO ticket_events (kind, ticket_id, old_status, new_status, actor_user_id, actor_role, body, created_at) VALUES
+('status', 1, NULL, 'Received', 2, 'cashier', 'Device checked in at Manila Main Branch', DATE_SUB(NOW(), INTERVAL 1 HOUR)),
+('status', 2, NULL, 'Received', 2, 'cashier', 'Walk-in intake completed', DATE_SUB(NOW(), INTERVAL 6 HOUR)),
+('status', 2, 'Received', 'Diagnosing', 4, 'technician', 'Started power rail and motherboard diagnostics', DATE_SUB(NOW(), INTERVAL 4 HOUR)),
+('status', 3, NULL, 'Received', 2, 'cashier', 'Mail-in package received via LBC', DATE_SUB(NOW(), INTERVAL 1 DAY)),
+('status', 3, 'Received', 'Diagnosing', 5, 'technician', 'Checked battery health (48%) and topcase', DATE_SUB(NOW(), INTERVAL 20 HOUR)),
+('status', 3, 'Diagnosing', 'Awaiting Admin Validation', 5, 'technician', 'Submitted quote v1 for admin approval', DATE_SUB(NOW(), INTERVAL 12 HOUR)),
+('status', 4, NULL, 'Received', 2, 'cashier', 'Walk-in intake', DATE_SUB(NOW(), INTERVAL 2 DAY)),
+('status', 4, 'Received', 'Diagnosing', 4, 'technician', 'Inspected OLED and charging daughterboard', DATE_SUB(NOW(), INTERVAL 40 HOUR)),
+('status', 4, 'Diagnosing', 'Awaiting Admin Validation', 4, 'technician', 'Quote prepared with optional screen protector upgrade', DATE_SUB(NOW(), INTERVAL 30 HOUR)),
+('status', 4, 'Awaiting Admin Validation', 'Awaiting Customer Approval', 1, 'admin', 'Quote verified and approved for customer review', DATE_SUB(NOW(), INTERVAL 24 HOUR)),
+('status', 5, NULL, 'Received', 2, 'cashier', 'Walk-in intake', DATE_SUB(NOW(), INTERVAL 3 DAY)),
+('status', 5, 'Awaiting Customer Approval', 'In Repair', 5, 'technician', 'Customer approved quote; started thermal repaste and fan replacement', DATE_SUB(NOW(), INTERVAL 14 HOUR)),
+('status', 6, 'In Repair', 'Waiting for Parts', 6, 'technician', 'Ordered CD3217 charging IC from supplier', DATE_SUB(NOW(), INTERVAL 1 DAY)),
+('status', 7, 'In Repair', 'Repaired - For Validation', 4, 'technician', 'LCD & battery installed, passed QC test', DATE_SUB(NOW(), INTERVAL 2 HOUR)),
+('status', 8, 'Diagnosing', 'Unrepairable - Ready for Return', 6, 'technician', 'Severe liquid corrosion on mainboard', DATE_SUB(NOW(), INTERVAL 4 DAY)),
+('status', 9, 'Awaiting Customer Approval', 'Denied - Ready for Return', NULL, 'customer', 'Customer declined repair quote', DATE_SUB(NOW(), INTERVAL 5 DAY)),
+('status', 10, 'Awaiting Customer Approval', 'Quote Expired', NULL, 'system', 'Quote expired after 7 days with no response', DATE_SUB(NOW(), INTERVAL 1 DAY)),
+('status', 11, 'Repaired - For Validation', 'Ready for Pickup', 2, 'cashier', 'Invoice paid; customer selected Pickup', DATE_SUB(NOW(), INTERVAL 1 DAY)),
+('status', 12, 'Repaired - For Validation', 'Out for Delivery', 3, 'cashier', 'Dispatched via LBC Express LBC-OUT-99201', DATE_SUB(NOW(), INTERVAL 1 DAY)),
+('status', 13, 'Ready for Pickup', 'Released', 2, 'cashier', 'Device released to customer', DATE_SUB(NOW(), INTERVAL 5 DAY)),
+('status', 14, 'Ready for Pickup', 'Released', 3, 'cashier', 'Device released to customer', DATE_SUB(NOW(), INTERVAL 9 DAY)),
+('status', 15, 'Ready for Pickup', 'Released', 1, 'admin', 'Device released personally by Admin', DATE_SUB(NOW(), INTERVAL 13 DAY));
 
 -- 6. Quotes
 INSERT INTO `quotes` (`id`, `ticket_id`, `technician_id`, `version`, `status`, `admin_id`, `admin_remarks`, `subtotal`, `approved_total`, `diagnostic_fee`, `expires_at`, `created_at`) VALUES
@@ -193,16 +195,16 @@ INSERT INTO `payments` (`invoice_id`, `ticket_id`, `recorded_by_user_id`, `payme
 (6, 9, 2, 'Cash', 300.00, 'DIAG-0009', DATE_SUB(NOW(), INTERVAL 4 DAY));
 
 -- 10. Sample Progress Notes & Chat Messages
-INSERT INTO `progress_notes` (`ticket_id`, `user_id`, `note`, `is_visible_to_customer`, `created_at`) VALUES
-(5, 5, 'Disassembled chassis and cleaned old dried thermal compound. Installing new cooling fans now.', 1, DATE_SUB(NOW(), INTERVAL 10 HOUR)),
-(5, 5, 'Running 30-minute thermal stress test; CPU temp dropped from 98C to 74C.', 1, DATE_SUB(NOW(), INTERVAL 3 HOUR)),
-(6, 6, 'Replacement charging IC ordered; ETA 2 business days.', 1, DATE_SUB(NOW(), INTERVAL 20 HOUR));
+INSERT INTO ticket_events (kind, ticket_id, note_user_id, body, is_visible_to_customer, created_at) VALUES
+('note', 5, 5, 'Disassembled chassis and cleaned old dried thermal compound. Installing new cooling fans now.', 1, DATE_SUB(NOW(), INTERVAL 10 HOUR)),
+('note', 5, 5, 'Running 30-minute thermal stress test; CPU temp dropped from 98C to 74C.', 1, DATE_SUB(NOW(), INTERVAL 3 HOUR)),
+('note', 6, 6, 'Replacement charging IC ordered; ETA 2 business days.', 1, DATE_SUB(NOW(), INTERVAL 20 HOUR));
 
-INSERT INTO `messages` (`ticket_id`, `sender_type`, `sender_user_id`, `sender_name`, `message`, `created_at`) VALUES
-(4, 'technician', 4, 'Juan Dela Cruz', 'Hi Camille! Your Galaxy S23 Ultra quote is ready. Let me know if you want the optional UV tempered glass included.', DATE_SUB(NOW(), INTERVAL 22 HOUR)),
-(4, 'customer', NULL, 'Camille Garcia', 'Thanks Juan! How long will the repair take once I approve?', DATE_SUB(NOW(), INTERVAL 20 HOUR)),
-(4, 'technician', 4, 'Juan Dela Cruz', 'We have the OLED in stock, so it takes about 1 business day after approval.', DATE_SUB(NOW(), INTERVAL 19 HOUR)),
-(5, 'technician', 5, 'Paolo Reyes', 'Hi Gabriel, your ROG G14 fans are installed and temperatures look great so far!', DATE_SUB(NOW(), INTERVAL 2 HOUR));
+INSERT INTO ticket_events (kind, ticket_id, actor_role, actor_user_id, sender_name, body, created_at) VALUES
+('message', 4, 'technician', 4, 'Juan Dela Cruz', 'Hi Camille! Your Galaxy S23 Ultra quote is ready. Let me know if you want the optional UV tempered glass included.', DATE_SUB(NOW(), INTERVAL 22 HOUR)),
+('message', 4, 'customer', NULL, 'Camille Garcia', 'Thanks Juan! How long will the repair take once I approve?', DATE_SUB(NOW(), INTERVAL 20 HOUR)),
+('message', 4, 'technician', 4, 'Juan Dela Cruz', 'We have the OLED in stock, so it takes about 1 business day after approval.', DATE_SUB(NOW(), INTERVAL 19 HOUR)),
+('message', 5, 'technician', 5, 'Paolo Reyes', 'Hi Gabriel, your ROG G14 fans are installed and temperatures look great so far!', DATE_SUB(NOW(), INTERVAL 2 HOUR));
 
 -- 11. Sample Audit Logs
 INSERT INTO `audit_logs` (`user_id`, `actor_role`, `actor_name`, `action`, `entity_type`, `entity_id`, `ticket_id`, `details`, `ip_address`, `created_at`) VALUES

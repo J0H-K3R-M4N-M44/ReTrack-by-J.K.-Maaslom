@@ -121,6 +121,7 @@
 
     // ---- 3. Mobile Drawer with Focus Trap ----
     const hamburger = document.getElementById('rtTbHamburger');
+    const mobileMenu = document.querySelector('[data-mobile-menu]');
     const drawer = document.getElementById('rtMobileDrawer');
     const backdrop = document.getElementById('rtDrawerBackdrop');
     const drawerClose = document.getElementById('rtMobileDrawerClose');
@@ -132,7 +133,7 @@
         drawer.classList.add('open');
         backdrop.classList.add('open');
         drawer.setAttribute('aria-hidden', 'false');
-        if (hamburger) hamburger.setAttribute('aria-expanded', 'true');
+        for (const trigger of [hamburger, mobileMenu]) trigger?.setAttribute('aria-expanded', 'true');
         document.body.style.overflow = 'hidden';
         const firstFocusable = drawer.querySelector('button, a, select');
         if (firstFocusable) firstFocusable.focus();
@@ -143,14 +144,15 @@
         drawer.classList.remove('open');
         backdrop.classList.remove('open');
         drawer.setAttribute('aria-hidden', 'true');
-        if (hamburger) hamburger.setAttribute('aria-expanded', 'false');
+        for (const trigger of [hamburger, mobileMenu]) trigger?.setAttribute('aria-expanded', 'false');
         document.body.style.overflow = '';
         if (previousFocus && typeof previousFocus.focus === 'function') {
             previousFocus.focus();
         }
     }
 
-    if (hamburger) hamburger.addEventListener('click', openDrawer);
+    hamburger?.addEventListener('click', openDrawer);
+    mobileMenu?.addEventListener('click', openDrawer);
     if (drawerClose) drawerClose.addEventListener('click', closeDrawer);
     if (backdrop) backdrop.addEventListener('click', closeDrawer);
 
@@ -192,136 +194,96 @@
     }
 
     // ---- 5. Global Workspace Settings (UserMenu -> Settings) ----
-    const PREF_KEY = 'rt_user_settings_v1';
-    const DEFAULT_SETTINGS = {
-        theme: 'system',
-        accent: '',
-        density: 'comfortable',
-        view: 'kanban',
-        sort: 'urgency',
-        pageSize: 8,
-        mine: false,
-    };
-
-    function getGlobalSettings() {
-        try {
-            return Object.assign({}, DEFAULT_SETTINGS, JSON.parse(localStorage.getItem(PREF_KEY) || '{}'));
-        } catch {
-            return { ...DEFAULT_SETTINGS };
-        }
-    }
-
-    function applyAppearance(s) {
-        const theme = s.theme || 'system';
-        const resolved = theme === 'system'
-            ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'tide' : 'slate')
-            : (theme === 'light' ? 'slate' : (theme === 'dark' ? 'tide' : theme));
-        document.documentElement.dataset.theme = resolved;
-        document.documentElement.dataset.density = s.density || 'comfortable';
-        if (s.accent && /^#[0-9a-f]{6}$/i.test(s.accent)) {
-            document.documentElement.style.setProperty('--rt-primary', s.accent);
-            document.documentElement.style.setProperty('--bd-accent', s.accent);
-        } else {
-            document.documentElement.style.removeProperty('--rt-primary');
-            document.documentElement.style.removeProperty('--bd-accent');
-        }
-    }
-
-    window.RTSettings = {
-        get: getGlobalSettings,
-        applyTheme: (t) => applyAppearance({ ...getGlobalSettings(), theme: t }),
-        applyAppearance,
-    };
-
-    applyAppearance(getGlobalSettings());
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyAppearance(getGlobalSettings()));
-
-    const settingsModalEl = document.getElementById('rtSettingsModal');
+    const settingsModal = document.getElementById('rtSettingsModal');
     const settingsForm = document.getElementById('rtSettingsForm');
-
-    function syncThemeButtons(val) {
-        document.getElementById('pref_theme').value = val;
-        document.querySelectorAll('[data-theme-pick]').forEach(b => b.classList.toggle('active', b.dataset.themePick === val));
-    }
-    function syncAccentButtons(val) {
-        document.getElementById('pref_accent').value = val;
-        document.querySelectorAll('[data-accent-pick]').forEach(b => b.classList.toggle('active', b.dataset.accentPick === val));
-    }
-
-    document.querySelectorAll('[data-theme-pick]').forEach(b => {
-        b.addEventListener('click', () => {
-            syncThemeButtons(b.dataset.themePick);
-            applyAppearance({ ...getGlobalSettings(), theme: b.dataset.themePick, accent: document.getElementById('pref_accent').value, density: document.getElementById('pref_density').value });
-        });
-    });
-    document.querySelectorAll('[data-accent-pick]').forEach(b => {
-        b.addEventListener('click', () => {
-            syncAccentButtons(b.dataset.accentPick);
-            applyAppearance({ ...getGlobalSettings(), theme: document.getElementById('pref_theme').value, accent: b.dataset.accentPick, density: document.getElementById('pref_density').value });
-        });
-    });
-
-    document.querySelectorAll('[data-open-settings]').forEach(btn => {
-        btn.addEventListener('click', () => {
-            closeAllDropdowns();
-            closeDrawer();
-            if (!settingsModalEl) return;
-            const cur = getGlobalSettings();
-            syncThemeButtons(cur.theme || 'system');
-            syncAccentButtons(cur.accent || '');
-            document.getElementById('pref_density').value = cur.density || 'comfortable';
-            document.getElementById('pref_board_view').value = cur.view || 'kanban';
-            document.getElementById('pref_board_sort').value = cur.sort || 'urgency';
-            document.getElementById('pref_page_size').value = String(cur.pageSize || 8);
-            document.getElementById('pref_mine_default').checked = Boolean(cur.mine);
-            bootstrap.Modal.getOrCreateInstance(settingsModalEl).show();
-        });
-    });
-
     if (settingsForm) {
-        settingsForm.addEventListener('submit', e => {
-            e.preventDefault();
-            const updated = {
-                theme: document.getElementById('pref_theme').value,
-                accent: document.getElementById('pref_accent').value,
-                density: document.getElementById('pref_density').value,
-                view: document.getElementById('pref_board_view').value,
-                sort: document.getElementById('pref_board_sort').value,
-                pageSize: parseInt(document.getElementById('pref_page_size').value, 10) || 8,
-                mine: document.getElementById('pref_mine_default').checked,
-            };
-            try { localStorage.setItem(PREF_KEY, JSON.stringify(updated)); } catch {}
-            applyAppearance(updated);
+        const settings = window.RTSettings;
+        const fields = settingsForm.elements;
+        const modalBody = settingsForm.querySelector('.modal-body');
+        const error = document.getElementById('rtSettingsError');
+        const submit = settingsForm.querySelector('[type="submit"]');
+        const options = settingsForm.querySelectorAll('[data-theme-pick], [data-accent-pick]');
+        let initial;
 
-            // Sync appearance/board preferences to staff DB preferences_json cleanly when available
-            const prefsUrl = settingsForm.dataset.prefsUrl || '';
-            const csrfTok = (window.__RT_VERIFY_API__ && window.__RT_VERIFY_API__.csrf) ? window.__RT_VERIFY_API__.csrf : '';
-            if (prefsUrl && csrfTok) {
-                const body = new URLSearchParams({
-                    theme: updated.theme,
-                    accent: updated.accent,
-                    density: updated.density,
-                    board_view: updated.view,
-                    board_sort: updated.sort,
-                    page_size: String(updated.pageSize),
-                });
-                if (updated.mine) body.set('mine_default', '1');
-                fetch(prefsUrl, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/x-www-form-urlencoded',
-                        'X-CSRF-TOKEN': csrfTok,
-                        'X-Requested-With': 'XMLHttpRequest',
-                    },
-                    body: body.toString(),
-                }).catch(() => {});
-            }
+        const read = () => ({
+            theme: fields.theme.value,
+            accent: fields.accent.value,
+            density: fields.density.value,
+            typography: fields.typography.value,
+            board_view: fields.board_view.value,
+            board_sort: fields.board_sort.value,
+            page_size: Number(fields.page_size.value),
+            mine_default: fields.mine_default.checked,
+        });
 
-            bootstrap.Modal.getOrCreateInstance(settingsModalEl).hide();
-            window.dispatchEvent(new CustomEvent('rt:settings-changed', { detail: updated }));
-            if (window.RTAlerts) {
-                window.RTAlerts.toastSuccess('Settings saved');
+        function updateButtons() {
+            options.forEach(button => {
+                const { themePick, accentPick } = button.dataset;
+                const active = themePick !== undefined
+                    ? themePick === fields.theme.value
+                    : accentPick === fields.accent.value;
+                button.classList.toggle('active', active);
+                button.setAttribute('aria-pressed', String(active));
+            });
+        }
+
+        function preview() {
+            updateButtons();
+            settings.apply({ ...settings.get(), ...read() });
+        }
+
+        options.forEach(button => {
+            button.addEventListener('click', () => {
+                const { themePick, accentPick } = button.dataset;
+                if (themePick !== undefined) fields.theme.value = themePick;
+                else fields.accent.value = accentPick;
+                preview();
+            });
+        });
+        fields.density.addEventListener('change', preview);
+        fields.typography.addEventListener('change', preview);
+
+        document.querySelectorAll('[data-open-settings]').forEach(button => {
+            button.addEventListener('click', () => {
+                closeAllDropdowns();
+                closeDrawer();
+                initial = settings.get();
+                for (const name of Object.keys(read())) {
+                    if (name === 'mine_default') fields[name].checked = initial[name];
+                    else fields[name].value = initial[name];
+                }
+                error.hidden = true;
+                updateButtons();
+                bootstrap.Modal.getOrCreateInstance(settingsModal).show();
+            });
+        });
+
+        settingsModal.addEventListener('hide.bs.modal', event => {
+            if (submit.disabled) event.preventDefault();
+            else settings.apply();
+        });
+        settingsForm.addEventListener('submit', async event => {
+            event.preventDefault();
+            if (submit.disabled) return;
+            const patch = Object.fromEntries(Object.entries(read()).filter(([name, value]) => value !== initial[name]));
+            error.hidden = true;
+            submit.disabled = true;
+            modalBody.inert = true;
+            settingsForm.setAttribute('aria-busy', 'true');
+            try {
+                await settings.save(patch);
+            } catch {
+                settings.apply();
+                error.hidden = false;
+                return;
+            } finally {
+                modalBody.inert = false;
+                if (!error.hidden) error.focus();
+                submit.disabled = false;
+                settingsForm.removeAttribute('aria-busy');
             }
+            bootstrap.Modal.getOrCreateInstance(settingsModal).hide();
+            if (Object.keys(patch).length) window.RTAlerts?.toastSuccess('Settings saved');
         });
     }
 

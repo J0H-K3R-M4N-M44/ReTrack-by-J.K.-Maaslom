@@ -9,7 +9,11 @@
     },
     "autoload": {
         "psr-4": {
-            "App\\": "app/"
+            "App\\": "app/",
+            "App\\Core\\": "app/core/",
+            "App\\Models\\": "app/models/",
+            "App\\Controllers\\": "app/controllers/",
+            "App\\Services\\": "app/services/"
         }
     },
     "scripts": {

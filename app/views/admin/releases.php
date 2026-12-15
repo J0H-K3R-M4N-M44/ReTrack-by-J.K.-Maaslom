@@ -11,10 +11,10 @@ use App\Core\Helpers;
                 <a href="<?= Helpers::e(Helpers::url('/admin/releases')) ?>" class="small ms-1 text-decoration-none">(All)</a>
             <?php endif; ?>
         </span>
-        <span class="small text-muted"><?= count($tickets) ?> ticket(s)</span>
+        <span class="small text-muted"><?= $pagination['total'] ?> ticket(s)</span>
     </div>
     <div class="rt-table-wrap">
-        <table class="table table-hover align-middle" data-paginate="10">
+        <table class="table table-hover align-middle">
             <thead>
                 <tr>
                     <th style="width:8%;">Ticket</th>
@@ -79,3 +79,5 @@ use App\Core\Helpers;
         </table>
     </div>
 </div>
+
+<?php require __DIR__ . '/../components/TicketPages.php'; ?>

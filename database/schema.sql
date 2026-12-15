@@ -1,3 +1,4 @@
+-- Fresh setup only. Import event_tables.sql before seed.sql. See docs/MIGRATION.md for upgrades.
 -- RepairTrack Multi-Branch Device Repair Tracking System
 -- Database Schema (MySQL 8 / MariaDB 10.4+)
 
@@ -9,19 +10,17 @@ USE `repairtrack`;
 
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS operational_logs, ticket_events;
 DROP TABLE IF EXISTS `audit_logs`;
 DROP TABLE IF EXISTS `login_attempts`;
-DROP TABLE IF EXISTS `sms_logs`;
-DROP TABLE IF EXISTS `notifications_log`;
-DROP TABLE IF EXISTS `progress_notes`;
-DROP TABLE IF EXISTS `messages`;
+
 DROP TABLE IF EXISTS `payments`;
 DROP TABLE IF EXISTS `invoices`;
 DROP TABLE IF EXISTS `receipt_items`;
 DROP TABLE IF EXISTS `receipts`;
 DROP TABLE IF EXISTS `quote_items`;
 DROP TABLE IF EXISTS `quotes`;
-DROP TABLE IF EXISTS `ticket_status_history`;
+
 DROP TABLE IF EXISTS `tickets`;
 DROP TABLE IF EXISTS `customers`;
 DROP TABLE IF EXISTS `users`;
@@ -133,22 +132,6 @@ CREATE TABLE `tickets` (
     CONSTRAINT `fk_tickets_cashier` FOREIGN KEY (`cashier_id`) REFERENCES `users` (`id`),
     CONSTRAINT `fk_tickets_technician` FOREIGN KEY (`technician_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
     CONSTRAINT `fk_tickets_release_handler` FOREIGN KEY (`release_handler_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- 5. Ticket Status History
-CREATE TABLE `ticket_status_history` (
-    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    `ticket_id` INT UNSIGNED NOT NULL,
-    `old_status` VARCHAR(60) NULL,
-    `new_status` VARCHAR(60) NOT NULL,
-    `changed_by_user_id` INT UNSIGNED NULL,
-    `changed_by_role` VARCHAR(30) NOT NULL,
-    `remarks` TEXT NULL,
-    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (`id`),
-    INDEX `idx_history_ticket` (`ticket_id`, `created_at`),
-    CONSTRAINT `fk_history_ticket` FOREIGN KEY (`ticket_id`) REFERENCES `tickets` (`id`) ON DELETE CASCADE,
-    CONSTRAINT `fk_history_user` FOREIGN KEY (`changed_by_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 6. Quotes
@@ -275,65 +258,6 @@ CREATE TABLE `payments` (
     CONSTRAINT `fk_payments_invoice` FOREIGN KEY (`invoice_id`) REFERENCES `invoices` (`id`) ON DELETE CASCADE,
     CONSTRAINT `fk_payments_ticket` FOREIGN KEY (`ticket_id`) REFERENCES `tickets` (`id`) ON DELETE CASCADE,
     CONSTRAINT `fk_payments_user` FOREIGN KEY (`recorded_by_user_id`) REFERENCES `users` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- 12. Chat Messages (Customer <-> Technician)
-CREATE TABLE `messages` (
-    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    `ticket_id` INT UNSIGNED NOT NULL,
-    `sender_type` ENUM('customer', 'technician', 'cashier', 'admin') NOT NULL,
-    `sender_user_id` INT UNSIGNED NULL,
-    `sender_name` VARCHAR(120) NOT NULL,
-    `message` TEXT NOT NULL,
-    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (`id`),
-    INDEX `idx_messages_ticket` (`ticket_id`, `id`),
-    CONSTRAINT `fk_messages_ticket` FOREIGN KEY (`ticket_id`) REFERENCES `tickets` (`id`) ON DELETE CASCADE,
-    CONSTRAINT `fk_messages_user` FOREIGN KEY (`sender_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- 13. Repair Progress Notes
-CREATE TABLE `progress_notes` (
-    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    `ticket_id` INT UNSIGNED NOT NULL,
-    `user_id` INT UNSIGNED NOT NULL,
-    `note` TEXT NOT NULL,
-    `is_visible_to_customer` TINYINT(1) NOT NULL DEFAULT 1,
-    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (`id`),
-    INDEX `idx_progress_notes_ticket` (`ticket_id`, `created_at`),
-    CONSTRAINT `fk_progress_notes_ticket` FOREIGN KEY (`ticket_id`) REFERENCES `tickets` (`id`) ON DELETE CASCADE,
-    CONSTRAINT `fk_progress_notes_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- 14. Email Notifications Log
-CREATE TABLE `notifications_log` (
-    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    `ticket_id` INT UNSIGNED NULL,
-    `recipient_email` VARCHAR(150) NOT NULL,
-    `subject` VARCHAR(255) NOT NULL,
-    `event_type` VARCHAR(60) NOT NULL,
-    `status` ENUM('sent', 'failed', 'logged') NOT NULL DEFAULT 'logged',
-    `error_message` TEXT NULL,
-    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (`id`),
-    INDEX `idx_notifications_ticket` (`ticket_id`),
-    CONSTRAINT `fk_notifications_ticket` FOREIGN KEY (`ticket_id`) REFERENCES `tickets` (`id`) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- 15. Simulated SMS Logs (Ready for Semaphore / gateway swap)
-CREATE TABLE `sms_logs` (
-    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    `ticket_id` INT UNSIGNED NULL,
-    `recipient_number` VARCHAR(30) NOT NULL,
-    `message` TEXT NOT NULL,
-    `event_type` VARCHAR(60) NOT NULL,
-    `provider` VARCHAR(50) NOT NULL DEFAULT 'mock',
-    `status` VARCHAR(20) NOT NULL DEFAULT 'logged',
-    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (`id`),
-    INDEX `idx_sms_ticket` (`ticket_id`),
-    CONSTRAINT `fk_sms_ticket` FOREIGN KEY (`ticket_id`) REFERENCES `tickets` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 16. Customer Portal Login Attempts (Rate-limit / 15-min lockout after 5 failures)

@@ -43,7 +43,10 @@ class ReceiptModel
 
     public function createReceipt(int $ticketId, ?int $quoteId, int $technicianId, array $items, ?string $notes, float $approvedQuoteTotal): int
     {
-        $this->pdo->beginTransaction();
+        $owned = !$this->pdo->inTransaction();
+        if ($owned) {
+            $this->pdo->beginTransaction();
+        }
         try {
             $total = 0.0;
             foreach ($items as $item) {
@@ -84,10 +87,14 @@ class ReceiptModel
                 ]);
             }
 
-            $this->pdo->commit();
+            if ($owned) {
+                $this->pdo->commit();
+            }
             return $receiptId;
         } catch (\Throwable $e) {
-            $this->pdo->rollBack();
+            if ($owned && $this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
             throw $e;
         }
     }

@@ -1,25 +1,28 @@
 <?php
+declare(strict_types=1);
 
 namespace App\Controllers;
 
 use App\Core\Auth;
 use App\Core\View;
+use App\Services\WalkthroughCatalog;
 
 class GuideController
 {
     public function index(): void
     {
         $staff = Auth::user();
-        $reqRole = trim((string) ($_GET['role'] ?? ''));
-        $allowedRoles = ['customer', 'cashier', 'technician', 'admin'];
-        $currentRole = in_array($reqRole, $allowedRoles, true)
-            ? $reqRole
-            : ($staff['role'] ?? 'customer');
+        $staffRole = WalkthroughCatalog::staffRole($staff);
+        $currentRole = WalkthroughCatalog::guideRole($_GET['role'] ?? null, $staffRole);
+        $customerAuthenticated = Auth::customerTicketId() !== null;
 
         View::render('shared/guide', [
-            'title'       => 'Customer & Staff Guide',
+            'title'       => 'Help & Guided Walkthroughs',
             'currentRole' => $currentRole,
             'staffUser'   => $staff,
-        ], null);
+            'signedInRole' => $staffRole,
+            'customerAuthenticated' => $customerAuthenticated,
+            'guideTours' => WalkthroughCatalog::guideTours($currentRole, $staffRole, $customerAuthenticated),
+        ]);
     }
 }

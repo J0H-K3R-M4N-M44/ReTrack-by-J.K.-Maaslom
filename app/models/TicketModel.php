@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Core\Auth;
 use App\Core\Database;
 use App\Services\AuditLogger;
+use App\Services\IntakeWorkflow;
 use App\Services\NotificationService;
 use PDO;
 
@@ -91,21 +92,15 @@ class TicketModel
         $this->pdo->beginTransaction();
         try {
             if ($existingCustomerId !== null && $existingCustomerId > 0) {
-                $check = $this->pdo->prepare('SELECT id FROM customers WHERE id = :id LIMIT 1');
+                $check = $this->pdo->prepare('SELECT id, full_name, contact_number, email FROM customers WHERE id = :id LIMIT 1 FOR UPDATE');
                 $check->execute(['id' => $existingCustomerId]);
-                if ($check->fetchColumn()) {
-                    $this->pdo->prepare(
-                        'UPDATE customers SET full_name = :full_name, contact_number = :contact_number, email = :email, updated_at = NOW() WHERE id = :id'
-                    )->execute([
-                        'full_name' => $customerData['full_name'],
-                        'contact_number' => $customerData['contact_number'],
-                        'email' => $customerData['email'],
-                        'id' => $existingCustomerId,
-                    ]);
-                    $customerId = $existingCustomerId;
-                } else {
-                    $existingCustomerId = null;
+                $existingCustomer = $check->fetch();
+                if (!$existingCustomer || !IntakeWorkflow::customerMatches($existingCustomer, $customerData)) {
+                    throw new \DomainException('The selected customer changed or was removed. Search again, or clear the selection to create a new customer record.');
                 }
+                // Intake reuses the selected identity; editing its fields must
+                // not silently rewrite the customer on their older tickets.
+                $customerId = $existingCustomerId;
             }
 
             if (empty($existingCustomerId)) {
@@ -161,8 +156,8 @@ class TicketModel
             // Initial status history entry
             $user = Auth::user();
             $hStmt = $this->pdo->prepare(
-                'INSERT INTO ticket_status_history (ticket_id, old_status, new_status, changed_by_user_id, changed_by_role, remarks, created_at)
-                 VALUES (:ticket_id, NULL, :new_status, :user_id, :role, :remarks, NOW())'
+                "INSERT INTO ticket_events (kind, ticket_id, old_status, new_status, actor_user_id, actor_role, body, created_at)
+                 VALUES ('status', :ticket_id, NULL, :new_status, :user_id, :role, :remarks, NOW())"
             );
             $hStmt->execute([
                 'ticket_id' => $ticketId,
@@ -172,19 +167,20 @@ class TicketModel
                 'remarks' => 'Device checked in (' . $ticketData['intake_type'] . ').',
             ]);
 
-            $this->pdo->commit();
-
             AuditLogger::log('TICKET_CREATED', 'ticket', $ticketId, $ticketId, 'Created ticket ' . $ticketData['ticket_code']);
+            $this->pdo->commit();
             return $ticketId;
         } catch (\Throwable $e) {
-            $this->pdo->rollBack();
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
             throw $e;
         }
     }
 
     /**
      * Mandatory workflow status transition:
-     * Updates tickets.status, writes ticket_status_history, writes audit_logs, and sends email + SMS.
+     * Updates tickets.status, writes a ticket_events status row, writes audit_logs, and sends email + SMS.
      */
     public function changeStatus(
         int $ticketId,
@@ -217,8 +213,8 @@ class TicketModel
         }
 
         $this->pdo->prepare(
-            'INSERT INTO ticket_status_history (ticket_id, old_status, new_status, changed_by_user_id, changed_by_role, remarks, created_at)
-             VALUES (:ticket_id, :old_status, :new_status, :user_id, :role, :remarks, NOW())'
+            "INSERT INTO ticket_events (kind, ticket_id, old_status, new_status, actor_user_id, actor_role, body, created_at)
+             VALUES ('status', :ticket_id, :old_status, :new_status, :user_id, :role, :remarks, NOW())"
         )->execute([
             'ticket_id' => $ticketId,
             'old_status' => $oldStatus,
@@ -247,7 +243,7 @@ class TicketModel
     {
         $stmt = $this->pdo->prepare(
             'SELECT h.*, u.full_name AS actor_name
-             FROM ticket_status_history h
+             FROM rt_ticket_status_history h
              LEFT JOIN users u ON u.id = h.changed_by_user_id
              WHERE h.ticket_id = :tid
              ORDER BY h.created_at ASC, h.id ASC'
@@ -259,7 +255,7 @@ class TicketModel
     public function getProgressNotes(int $ticketId, bool $customerOnly = false): array
     {
         $sql = 'SELECT pn.*, u.full_name AS author_name, u.role AS author_role
-                FROM progress_notes pn
+                FROM rt_progress_notes pn
                 INNER JOIN users u ON u.id = pn.user_id
                 WHERE pn.ticket_id = :tid';
         if ($customerOnly) {
@@ -274,8 +270,8 @@ class TicketModel
     public function addProgressNote(int $ticketId, int $userId, string $note, bool $visibleToCustomer = true): void
     {
         $this->pdo->prepare(
-            'INSERT INTO progress_notes (ticket_id, user_id, note, is_visible_to_customer, created_at)
-             VALUES (:tid, :uid, :note, :vis, NOW())'
+            "INSERT INTO ticket_events (kind, ticket_id, note_user_id, body, is_visible_to_customer, created_at)
+             VALUES ('note', :tid, :uid, :note, :vis, NOW())"
         )->execute([
             'tid' => $ticketId,
             'uid' => $userId,
@@ -290,7 +286,7 @@ class TicketModel
     {
         $stmt = $this->pdo->prepare(
             'SELECT id, ticket_id, sender_type, sender_user_id, sender_name, message, created_at
-             FROM messages
+             FROM rt_messages
              WHERE ticket_id = :tid AND id > :after_id
              ORDER BY id ASC'
         );
@@ -301,8 +297,8 @@ class TicketModel
     public function addMessage(int $ticketId, string $senderType, ?int $senderUserId, string $senderName, string $message): int
     {
         $stmt = $this->pdo->prepare(
-            'INSERT INTO messages (ticket_id, sender_type, sender_user_id, sender_name, message, created_at)
-             VALUES (:tid, :stype, :suid, :sname, :msg, NOW())'
+            "INSERT INTO ticket_events (kind, ticket_id, actor_role, actor_user_id, sender_name, body, created_at)
+             VALUES ('message', :tid, :stype, :suid, :sname, :msg, NOW())"
         );
         $stmt->execute([
             'tid' => $ticketId,
@@ -317,22 +313,19 @@ class TicketModel
     /**
      * List tickets with optional branch, technician, statuses, or code search.
      */
-    public function listTickets(array $filters = []): array
+    private const QUEUES = [
+        'intake' => "t.status IN ('Received','Diagnosing')",
+        'validation' => "t.status='Repaired - For Validation'",
+        'payment' => "t.status IN ('Repaired - For Validation','Unrepairable - Ready for Return',
+            'Denied - Ready for Return','Quote Expired','Ready for Pickup') AND COALESCE(i.payment_status,'Unpaid') <> 'Paid'",
+        'release' => "(t.status IN ('Ready for Pickup','Out for Delivery') OR
+            (t.status IN ('Repaired - For Validation','Unrepairable - Ready for Return',
+            'Denied - Ready for Return','Quote Expired') AND i.payment_status='Paid'))",
+    ];
+
+    private function ticketFilter(array $filters): array
     {
-        $sql = 'SELECT t.*,
-                       c.full_name AS customer_name, c.contact_number AS customer_contact,
-                       b.name AS branch_name, b.code AS branch_code,
-                       ut.full_name AS technician_name,
-                       ur.full_name AS release_handler_name,
-                       i.id AS invoice_id, i.payment_status, i.total_amount AS invoice_total, i.amount_paid,
-                       (SELECT q2.status FROM quotes q2 WHERE q2.ticket_id = t.id ORDER BY q2.version DESC, q2.id DESC LIMIT 1) AS quote_status
-                FROM tickets t
-                INNER JOIN customers c ON c.id = t.customer_id
-                INNER JOIN branches b ON b.id = t.branch_id
-                LEFT JOIN users ut ON ut.id = t.technician_id
-                LEFT JOIN users ur ON ur.id = t.release_handler_id
-                LEFT JOIN invoices i ON i.ticket_id = t.id
-                WHERE 1=1';
+        $sql = ' WHERE 1=1';
         $params = [];
 
         if (!empty($filters['branch_id'])) {
@@ -343,7 +336,7 @@ class TicketModel
             $sql .= ' AND t.technician_id = :technician_id';
             $params['technician_id'] = (int) $filters['technician_id'];
         }
-        if (!empty($filters['code'])) {
+        if (($filters['code'] ?? '') !== '') {
             $sql .= ' AND (t.ticket_code LIKE :code OR c.full_name LIKE :code2 OR t.model LIKE :code3)';
             $like = '%' . trim($filters['code']) . '%';
             $params['code'] = $like;
@@ -360,7 +353,73 @@ class TicketModel
             $sql .= ' AND t.status IN (' . implode(',', $placeholders) . ')';
         }
 
-        $sql .= ' ORDER BY t.updated_at DESC, t.id DESC';
+        if (isset($filters['queue'])) {
+            $sql .= ' AND ' . self::QUEUES[$filters['queue']];
+        }
+        return [$sql, $params];
+    }
+
+    public function queueCounts(?int $branchId): array
+    {
+        $counts = [];
+        foreach (self::QUEUES as $name => $condition) {
+            $counts[] = "COALESCE(SUM($condition),0) AS `$name`";
+        }
+        $sql = 'SELECT ' . implode(', ', $counts) . ' FROM tickets t LEFT JOIN invoices i ON i.ticket_id=t.id';
+        $stmt = $this->pdo->prepare($sql . ($branchId ? ' WHERE t.branch_id=?' : ''));
+        $stmt->execute($branchId ? [$branchId] : []);
+        return $stmt->fetch();
+    }
+
+    public function ticketPage(array $filters, int $requested, ?int $total = null): array
+    {
+        $size = 10;
+        [$where, $params] = $this->ticketFilter($filters);
+        $from = ' FROM tickets t';
+        if (($filters['code'] ?? '') !== '') {
+            $from .= ' JOIN customers c ON c.id=t.customer_id';
+        }
+        if (isset($filters['queue'])) {
+            $from .= ' LEFT JOIN invoices i ON i.ticket_id=t.id';
+        }
+        if ($total === null) {
+            $count = $this->pdo->prepare('SELECT COUNT(*)' . $from . $where);
+            $count->execute($params);
+            $total = (int)$count->fetchColumn();
+        }
+        $pages = max(1, (int)ceil($total / $size));
+        $page = max(1, min($pages, $requested));
+        $offset = ($page - 1) * $size;
+        // Select only the requested IDs before joining staff, customers, invoices and quotes.
+        $ids = $this->pdo->prepare('SELECT t.id' . $from . $where
+            . " ORDER BY t.updated_at DESC, t.id DESC LIMIT $size OFFSET $offset");
+        $ids->execute($params);
+        $selected = $ids->fetchAll(\PDO::FETCH_COLUMN);
+        $rows = $selected ? $this->listTickets($filters, $selected) : [];
+        return compact('rows', 'page', 'pages', 'total');
+    }
+
+    public function listTickets(array $filters = [], array $selected = []): array
+    {
+        $sql = 'SELECT t.*,
+                       c.full_name AS customer_name, c.contact_number AS customer_contact,
+                       b.name AS branch_name, b.code AS branch_code,
+                       ut.full_name AS technician_name,
+                       ur.full_name AS release_handler_name,
+                       i.id AS invoice_id, i.payment_status, i.total_amount AS invoice_total, i.amount_paid,
+                       (SELECT q2.status FROM quotes q2 WHERE q2.ticket_id = t.id ORDER BY q2.version DESC, q2.id DESC LIMIT 1) AS quote_status
+                FROM tickets t
+                INNER JOIN customers c ON c.id = t.customer_id
+                INNER JOIN branches b ON b.id = t.branch_id
+                LEFT JOIN users ut ON ut.id = t.technician_id
+                LEFT JOIN users ur ON ur.id = t.release_handler_id
+                LEFT JOIN invoices i ON i.ticket_id = t.id
+                ';
+        [$where, $params] = $this->ticketFilter($filters);
+        if ($selected) {
+            $where .= ' AND t.id IN (' . implode(',', array_map('intval', $selected)) . ')';
+        }
+        $sql .= $where . ' ORDER BY t.updated_at DESC, t.id DESC';
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($params);
         return $stmt->fetchAll();

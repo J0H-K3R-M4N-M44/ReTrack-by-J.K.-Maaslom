@@ -1,0 +1,305 @@
+RepairTrack Fusion — Staff Workflow Verification
+Date: 15 December 2026 (Asia/Manila)
+Baseline: Fusion Admin Dashboard
+Runtime: PHP 8.2.36 WebAssembly; Chromium 158 through Playwright; Node.js syntax checks.
+Scope: real PHP execution and browser interaction, with fixtures as identified.
+NOT EXECUTED: live MySQL transaction, row-lock/concurrency, stock SQL, end-to-end notification/camera/QR verification.
+New JavaScript syntax: public/assets/js/intake-workflow.js and public/assets/js/staff-workflows.js both pass node --check.
+
+PHP syntax — all project PHP, vendor excluded
+=============================================
+No syntax errors detected in app/controllers/AdminController.php
+No syntax errors detected in app/controllers/AuthController.php
+No syntax errors detected in app/controllers/BoardController.php
+No syntax errors detected in app/controllers/CashierController.php
+No syntax errors detected in app/controllers/CatalogController.php
+No syntax errors detected in app/controllers/ChatController.php
+No syntax errors detected in app/controllers/CustomerController.php
+No syntax errors detected in app/controllers/GuideController.php
+No syntax errors detected in app/controllers/NotificationApiController.php
+No syntax errors detected in app/controllers/QrApiController.php
+No syntax errors detected in app/controllers/SettingsController.php
+No syntax errors detected in app/controllers/SupplyController.php
+No syntax errors detected in app/controllers/TechnicianController.php
+No syntax errors detected in app/core/ApiResponse.php
+No syntax errors detected in app/core/Auth.php
+No syntax errors detected in app/core/Csrf.php
+No syntax errors detected in app/core/Database.php
+No syntax errors detected in app/core/Helpers.php
+No syntax errors detected in app/core/Router.php
+No syntax errors detected in app/core/View.php
+No syntax errors detected in app/models/BranchModel.php
+No syntax errors detected in app/models/CatalogModel.php
+No syntax errors detected in app/models/InvoiceModel.php
+No syntax errors detected in app/models/QuoteModel.php
+No syntax errors detected in app/models/ReceiptModel.php
+No syntax errors detected in app/models/SupplyModel.php
+No syntax errors detected in app/models/TicketModel.php
+No syntax errors detected in app/models/UserModel.php
+No syntax errors detected in app/services/AfterResponse.php
+No syntax errors detected in app/services/AuditLogger.php
+No syntax errors detected in app/services/BoardFeed.php
+No syntax errors detected in app/services/CodeGenerator.php
+No syntax errors detected in app/services/ContactValidator.php
+No syntax errors detected in app/services/ContactVerificationService.php
+No syntax errors detected in app/services/DashboardLayout.php
+No syntax errors detected in app/services/IntakeWorkflow.php
+No syntax errors detected in app/services/InvoiceAmounts.php
+No syntax errors detected in app/services/NotificationService.php
+No syntax errors detected in app/services/PasswordResetService.php
+No syntax errors detected in app/services/PaymentSubmission.php
+No syntax errors detected in app/services/QrService.php
+No syntax errors detected in app/services/QuoteExpiryService.php
+No syntax errors detected in app/services/StaffWorkflow.php
+No syntax errors detected in app/services/SupplyService.php
+No syntax errors detected in app/views/admin/audit.php
+No syntax errors detected in app/views/admin/branches.php
+No syntax errors detected in app/views/admin/dashboard.php
+No syntax errors detected in app/views/admin/invoices.php
+No syntax errors detected in app/views/admin/quotes.php
+No syntax errors detected in app/views/admin/releases.php
+No syntax errors detected in app/views/admin/staff.php
+No syntax errors detected in app/views/admin/supply_invoice_print.php
+No syntax errors detected in app/views/auth/forgot_password.php
+No syntax errors detected in app/views/auth/login.php
+No syntax errors detected in app/views/auth/reset_password.php
+No syntax errors detected in app/views/cashier/dashboard.php
+No syntax errors detected in app/views/cashier/intake.php
+No syntax errors detected in app/views/cashier/invoice_print.php
+No syntax errors detected in app/views/cashier/slip.php
+No syntax errors detected in app/views/cashier/ticket.php
+No syntax errors detected in app/views/components/BranchSwitcher.php
+No syntax errors detected in app/views/components/MobileDrawer.php
+No syntax errors detected in app/views/components/NavLinks.php
+No syntax errors detected in app/views/components/PageHeader.php
+No syntax errors detected in app/views/components/QrScannerModal.php
+No syntax errors detected in app/views/components/QuoteHistoryAccordion.php
+No syntax errors detected in app/views/components/SettingsModal.php
+No syntax errors detected in app/views/components/StaffWorkflow.php
+No syntax errors detected in app/views/components/TicketPages.php
+No syntax errors detected in app/views/components/TopBar.php
+No syntax errors detected in app/views/components/UserMenu.php
+No syntax errors detected in app/views/components/VideoBackdrop.php
+No syntax errors detected in app/views/components/WorkspaceNavigation.php
+No syntax errors detected in app/views/customer/home.php
+No syntax errors detected in app/views/customer/quote.php
+No syntax errors detected in app/views/customer/ticket.php
+No syntax errors detected in app/views/emails/layout.php
+No syntax errors detected in app/views/layouts/main.php
+No syntax errors detected in app/views/shared/404.php
+No syntax errors detected in app/views/shared/board.php
+No syntax errors detected in app/views/shared/catalog.php
+No syntax errors detected in app/views/shared/guide.php
+No syntax errors detected in app/views/shared/settings.php
+No syntax errors detected in app/views/shared/supplies.php
+No syntax errors detected in app/views/technician/dashboard.php
+No syntax errors detected in app/views/technician/ticket.php
+No syntax errors detected in config/config.example.php
+No syntax errors detected in config/config.offline.example.php
+No syntax errors detected in config/config.online.example.php
+No syntax errors detected in cron/archive_logs.php
+No syntax errors detected in cron/check_quote_expiry.php
+No syntax errors detected in cron/test_notifications.php
+No syntax errors detected in database/migrate.php
+No syntax errors detected in database/optimize.php
+No syntax errors detected in public/index.php
+No syntax errors detected in tests/board_feed.php
+No syntax errors detected in tests/dashboard_integration.php
+No syntax errors detected in tests/dashboard_layout.php
+No syntax errors detected in tests/event_storage.php
+No syntax errors detected in tests/intake_workflow.php
+No syntax errors detected in tests/optimization.php
+No syntax errors detected in tests/payment_workflow.php
+No syntax errors detected in tests/run_all.php
+No syntax errors detected in tests/staff_workflow.php
+No syntax errors detected in tests/workflow_integration.php
+PHP syntax: 105 project PHP files; failures 0
+
+Final changed PHP recheck
+=========================
+No syntax errors detected in app/controllers/CashierController.php
+No syntax errors detected in app/controllers/TechnicianController.php
+No syntax errors detected in app/views/cashier/dashboard.php
+No syntax errors detected in app/views/cashier/ticket.php
+No syntax errors detected in app/views/technician/ticket.php
+No syntax errors detected in app/services/StaffWorkflow.php
+No syntax errors detected in tests/workflow_integration.php
+
+Pure intake workflow
+====================
+PASS: A valid intake normalizes contacts and combines selected and written issues without duplicates
+PASS: Draft values survive navigation while walk-in ticket values exclude hidden mail-in data
+PASS: Custom catalog fields resolve without losing the selected Other values in the draft
+PASS: A selected Other option requires its matching custom field
+PASS: Mail-in requires courier and tracking details while condition notes remain optional
+PASS: The server enforces serial, acknowledgment, and a reported issue
+PASS: Malformed arrays, invalid contacts, and hostile identifiers produce field errors instead of coercions
+PASS: Schema lengths, issue count, control characters, and retained draft size are bounded
+PASS: Returning-customer reuse requires matching identity with equivalent normalized contact formatting
+PASS: Separate form tokens preserve independent tab drafts, field errors, and photo notices
+PASS: Draft tokens cannot cross staff accounts or branches and malformed tokens are rejected
+PASS: A completed token keeps the original ticket, clears contact drafts, and cannot be rewritten
+PASS: Expired forms and completed-token mappings stop being accepted
+PASS: The session retains only a bounded number of intake forms
+Intake workflow: 14/14 checks passed.
+
+Pure billing and payment tokens
+===============================
+PASS: A repaired ticket uses its validated receipt and does not add a diagnostic fee
+PASS: Missing and unvalidated receipts cannot open repaired-ticket billing
+PASS: A repaired device requires a positive final receipt total
+PASS: Denied, expired, and unrepairable returns use only their recorded diagnostic fee
+PASS: An explicitly zero-fee return stays free
+PASS: An existing invoice fixes its own charges and exact remaining balance
+PASS: A one-cent balance remains due without tolerance-based forgiveness
+PASS: Paid invoices, released devices, and unfinished repairs cannot accept another payment
+PASS: Decimal amounts use integer cents and tolerate only harmless binary float noise
+PASS: Negative, non-finite, fractional-cent, oversized, and malformed amounts are rejected
+PASS: Corrupt receipt or overpaid invoice values require review instead of enabling payment
+PASS: Independent open forms receive separate pending payment tokens
+PASS: Tokens cannot cross staff, ticket, or branch scope and reject malformed input
+PASS: A completed form returns its invoice on replay without consuming a different open form
+PASS: Expired payment forms cannot submit a new payment
+PASS: The session retains a bounded set of recent forms and rejects pruned forms
+Payment workflow: 16 checks passed. No database writes were exercised.
+
+Pure staff presentation
+=======================
+PASS: Incoming unassigned devices lead to assignment, without premature billing or release
+PASS: Unvalidated repair receipts lead to review and cannot invite payment or handoff
+PASS: Validated repair charges lead to payment while release stays blocked
+PASS: A partial payment cannot invite dispatch or device release
+PASS: Paid pickup tickets lead to customer verification without another payment form
+PASS: Paid delivery preference leads to courier details
+PASS: An already dispatched device leads to handoff, without another dispatch form
+PASS: Another cashier cannot be invited to submit an assigned handoff
+PASS: An administrator can perform the assigned handoff
+PASS: A recorded zero-fee return leads directly to verification
+PASS: A return with a diagnostic fee leads to payment first
+PASS: Released records offer no operational handoff forms
+PASS: Administrator ticket review never advertises a technician-only mutation
+PASS: Diagnosis can begin a first quote
+PASS: A pending quote leads to review instead of a new quote submission
+PASS: Returned quotes can be revised only while diagnosing
+PASS: Repair starts only after an approved customer decision
+PASS: Final receipts are available on the bench and absent from released records
+PASS: Queue links reach the next relevant ticket section
+PASS: Return paths highlight checkout and unknown statuses do not invent a completed phase
+
+20 staff workflow checks passed.
+
+Dashboard layout regression
+===========================
+PASS An account without a layout receives every default widget.
+PASS Custom order, valid sizes, and hidden widgets survive a JSON roundtrip.
+PASS Old malformed preferences recover safely and missing widgets are appended.
+PASS Unreadable, oversized, and incomplete submitted layouts are rejected.
+PASS Unknown or duplicate widgets, invalid sizes, and coerced visibility values are rejected.
+PASS An empty dashboard cannot be saved and an older empty layout remains usable.
+PASS Dashboard decoding preserves the existing workspace and navigation preferences.
+Dashboard layout checks completed.
+
+Board feed regression
+=====================
+PASS Initial blocks
+PASS Unchanged refresh
+PASS Single changed block
+PASS Trailing deletion
+PASS Empty board
+PASS Reordered rows
+PASS Large board fallback
+
+Actual intake controller: rejection/replay; SQLite read-only fixtures
+=====================================================================
+PASS: intake controller required
+PASS: intake controller mail_in
+PASS: intake controller hostile
+PASS: intake controller custom
+PASS: intake controller missing_token
+PASS: intake controller expired_token
+PASS: intake controller wrong_staff
+PASS: intake controller wrong_branch
+PASS: intake controller photo_error
+PASS: intake controller inactive_technician
+PASS: intake controller other_branch_technician
+PASS: intake controller missing_customer
+PASS: intake controller changed_customer
+PASS: intake controller lookup_failure
+PASS: intake controller completed
+PASS: intake controller csrf
+Intake controller rejection/replay checks: 16/16 passed (SQLite read-only lookup fixtures; no MySQL writes exercised).
+
+Actual invoice and quote models: serial SQLite adapter only
+===========================================================
+PASS: Real InvoiceModel ignores submitted charges and records a partial validated-receipt payment
+PASS: Overpayment rejects before adding payment or changing the balance
+PASS: Stored invoice amount remains authoritative and a one-cent balance stays Partial
+PASS: Exact full payment marks Paid and another payment cannot follow
+PASS: Unvalidated repair cannot acquire an initial invoice
+PASS: A posted waiver cannot change the recorded return diagnostic fee
+PASS: A genuinely zero-fee return creates a paid zero invoice without a payment row
+PASS: A stale ticket snapshot cannot cross the ticket branch after reload
+PASS: A released ticket is rejected after its fresh locked state is loaded
+PASS: An audit insertion failure rolls back the actual invoice and payment model transaction
+PASS: A caller rollback removes invoice, payment, and audit together
+PASS: Real QuoteModel creates exact-cent lines and rejects a duplicate pending version
+PASS: QuoteModel joins the outer transaction instead of prematurely committing a revision
+PASS: Returned-quote revisions advance one version and a stale ticket state blocks another revision
+PASS: Quote overflow and fractional-cent prices cannot create rows
+Serial model checks: 15 passed. SQLite adapter strips FOR UPDATE; this does not verify MySQL locking, races, migrations, or stock SQL.
+
+Actual payment/dispatch controller: serial SQLite adapter only
+==============================================================
+PASS: actual payment controller serial write partial
+PASS: actual payment controller serial write paid
+PASS: actual payment controller serial write status_failure
+PASS: actual payment controller serial write payment_audit_failure
+PASS: actual payment controller serial write notification_failure
+PASS: actual payment controller serial write zero_return
+PASS: actual payment controller serial write dispatch_without_invoice
+Payment controller serial writes: 7/7 passed. SQLite adapter strips FOR UPDATE; no MySQL lock or concurrency verification.
+
+Guided intake browser
+=====================
+PASS: Real PHP intake enhances to four steps and blocks an empty customer step
+PASS: Enter advances a valid early step without posting the intake
+PASS: Catalog cascades, serial and reported-issue rules, and Back preserve the entered device
+PASS: Mail-in courier/tracking are required, oversized photos are blocked, and review shows the captured details
+PASS: Acknowledgement is required; rapid final submits produce one multipart request with CSRF, replay token, and original field names
+PASS: Returning-customer search escapes server text, supports keyboard selection, and clears a selected identity when edited
+PASS: Escape cancels an in-flight customer lookup and prevents stale results reopening it
+PASS: Custom type, brand, and model reach review and all customer/device review strings remain text
+PASS: Server-error draft restores customer, catalog, issue, and mail-in fields; error links reveal and focus the right step
+PASS: Without JavaScript all four sections and the final form remain usable with native required fields
+PASS: Guided intake fits 1440, 1024, 768, 390, and 320 pixels in dark compact mode with 44-pixel targets
+PASS: All five workspace themes render the guided intake without horizontal overflow
+PASS: No PHP rendering failures or uncaught browser JavaScript errors occurred
+Checks passed: 13
+Scope: real PHP views in PHP 8.2 WASM, SQLite shell fixtures, Chromium browser, fixture HTTP endpoints. No operational MySQL writes were exercised.
+
+Staff workspace browser
+=======================
+PASS: Cash desk uses server queue totals, separate page counts, existing pagination, and per-ticket next actions
+PASS: Search retains its query through pagination and both queues explain empty states
+PASS: Received and unvalidated repair screens expose assignment or validation and withhold billing/release
+PASS: Billing displays validated repair charges, waived repair diagnostic fee, existing partial balances, and recorded return fees
+PASS: Paid handoff preserves both verification methods and print routes; handler restrictions and Released state hide invalid actions
+PASS: Nine technician workflow states render matching next actions, valid phase markers, and stable section targets
+PASS: Administrator technician views keep authorized progress notes while withholding technician-only action forms
+PASS: Final receipt keeps reserved-only stock ID and agreed price, excludes declined optional items, and updates actual totals
+PASS: Quote add/remove keeps parallel field arrays and optional-item indexes aligned, resets stock for labor, and retains one line
+PASS: Section links open disclosures and move focus; history and chat render; printing expands records then restores disclosure choices
+PASS: Both queues and cashier/technician quote/receipt workspaces fit 1440, 1024, 768, 390, and 320 pixels
+PASS: Mobile technician controls retain 44-pixel targets and screenshots capture desktop and mobile layouts
+PASS: Without JavaScript the cashier payment and seeded technician receipt forms remain present with stock references intact
+PASS: No PHP rendering failures or uncaught browser JavaScript errors occurred
+Checks passed: 14
+Scope: real PHP views in PHP 8.2 WASM, SQLite shell fixtures, Chromium browser, fixture HTTP endpoints. No operational MySQL writes were exercised.
+
+MySQL integration gate
+======================
+Included: tests/workflow_integration.php
+Command: php tests/workflow_integration.php --offline-copy
+Native PHP CLI with PDO MySQL and proc_open, offline demo configuration, and a disposable fully migrated database are required.
+The suite was syntax checked. Its database preflight cannot proceed with the unavailable configured MySQL service here. No integration assertions are claimed as passed.
+The SQLite adapter removes FOR UPDATE and supplies NOW/YEAR. Its passing serial operations cannot establish MySQL locking, races, schema behavior, reservation, or consumption correctness.

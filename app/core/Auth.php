@@ -156,6 +156,7 @@ class Auth
     public static function loginCustomerTicket(array $ticket): void
     {
         session_regenerate_id(true);
+        unset($_SESSION['portal_quote_review']);
         $_SESSION['customer_ticket'] = [
             'id' => (int) $ticket['id'],
             'ticket_code' => $ticket['ticket_code'],
@@ -165,7 +166,7 @@ class Auth
 
     public static function logoutCustomer(): void
     {
-        unset($_SESSION['customer_ticket']);
+        unset($_SESSION['customer_ticket'], $_SESSION['portal_quote_review']);
     }
 
     /**

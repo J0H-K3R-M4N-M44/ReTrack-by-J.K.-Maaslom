@@ -9,6 +9,7 @@ use App\Core\Database;
 use App\Core\Helpers;
 use App\Core\View;
 use App\Services\AuditLogger;
+use App\Services\DashboardLayout;
 
 /**
  * SettingsController — Dedicated Staff Account, Security & Tab Customization Workspace.
@@ -51,30 +52,55 @@ class SettingsController
         return $items;
     }
 
-    /**
-     * Decode user preferences JSON safely with sensible defaults.
-     */
+    private const PREFERENCE_OPTIONS = [
+        'theme' => ['system', 'slate', 'linen', 'tide', 'ember', 'forest'],
+        'density' => ['comfortable', 'compact'],
+        'typography' => ['default', 'system', 'jakarta'],
+        'sidebar' => ['expanded', 'compact'],
+        'board_view' => ['kanban', 'table', 'list'],
+        'board_sort' => ['urgency', 'oldest', 'newest'],
+        'page_size' => [8, 10, 25, 50],
+    ];
+
+    private static function workspacePatch(array $input): array
+    {
+        $patch = [];
+        foreach (self::PREFERENCE_OPTIONS as $key => $options) {
+            $value = $input[$key] ?? null;
+            if ($key === 'page_size' && is_string($value) && ctype_digit($value)) {
+                $value = (int) $value;
+            }
+            if (in_array($value, $options, true)) {
+                $patch[$key] = $value;
+            }
+        }
+        $accent = $input['accent'] ?? null;
+        if (is_string($accent) && ($accent === '' || preg_match('/^#[0-9a-f]{6}$/iD', $accent))) {
+            $patch['accent'] = strtolower($accent);
+        }
+        $mine = $input['mine_default'] ?? null;
+        if (in_array($mine, [true, false, 1, 0, '1', '0'], true)) {
+            $patch['mine_default'] = (bool) $mine;
+        }
+        return $patch;
+    }
+
     public static function decodePreferences(?string $raw): array
     {
-        $defaults = [
-            'hidden_tabs'    => [],
-            'tab_order'      => [],
-            'theme'          => 'system',
-            'accent'         => '',
-            'density'        => 'comfortable',
-            'board_view'     => 'kanban',
-            'board_sort'     => 'urgency',
-            'page_size'      => 8,
-            'mine_default'   => false,
+        $decoded = json_decode($raw ?? '', true);
+        $stored = is_array($decoded) ? $decoded : [];
+        $defaults = array_map(static fn(array $options) => $options[0], self::PREFERENCE_OPTIONS);
+        $defaults += ['accent' => '', 'mine_default' => false];
+        return self::workspacePatch($stored) + $defaults + [
+            'hidden_tabs' => self::tabValues($stored['hidden_tabs'] ?? null),
+            'tab_order' => self::tabValues($stored['tab_order'] ?? null),
+            'dashboard_layout' => DashboardLayout::normalize($stored['dashboard_layout'] ?? null),
         ];
-        if (!$raw) {
-            return $defaults;
-        }
-        $decoded = json_decode($raw, true);
-        if (!is_array($decoded)) {
-            return $defaults;
-        }
-        return array_merge($defaults, $decoded);
+    }
+
+    private static function tabValues($values): array
+    {
+        return is_array($values) ? array_values(array_unique(array_filter($values, 'is_string'))) : [];
     }
 
     public function index(): void
@@ -233,75 +259,96 @@ class SettingsController
         $role = (string) $sessionUser['role'];
         $permittedHrefs = array_column(self::permittedTabsForRole($role), 'href');
 
-        $pdo = Database::getConnection();
-        $curRaw = $pdo->prepare('SELECT preferences_json FROM users WHERE id = :id LIMIT 1');
-        $curRaw->execute(['id' => $uid]);
-        $prefs = self::decodePreferences($curRaw->fetchColumn() ?: null);
-
-        if (!empty($_POST['reset_tabs'])) {
-            $prefs['hidden_tabs'] = [];
-            $prefs['tab_order'] = $permittedHrefs;
-        } else {
-            // Visible tabs submitted as visible_tabs[]; if tabs panel was posted with none checked, hide all permitted tabs
-            $visiblePosted = $_POST['visible_tabs'] ?? null;
-            if (is_array($visiblePosted)) {
-                $visibleClean = array_values(array_intersect($permittedHrefs, array_map('strval', $visiblePosted)));
-                $prefs['hidden_tabs'] = array_values(array_diff($permittedHrefs, $visibleClean));
-            } elseif (!empty($_POST['tabs_panel_present'])) {
-                $prefs['hidden_tabs'] = $permittedHrefs;
+        $wantsJson = !empty($_SERVER['HTTP_X_REQUESTED_WITH'])
+            || str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json');
+        $hasDashboardLayout = array_key_exists('dashboard_layout', $_POST);
+        $redirect = $hasDashboardLayout && $role === 'admin' ? '/admin' : '/settings?tab=tabs';
+        $dashboardBranch = $_POST['dashboard_branch_id'] ?? null;
+        if ($hasDashboardLayout && $role === 'admin' && (is_string($dashboardBranch) || is_int($dashboardBranch))) {
+            $branchValue = (string) $dashboardBranch;
+            if (strlen($branchValue) <= 10 && ctype_digit($branchValue)
+                && (int) $branchValue > 0 && (int) $branchValue <= 4294967295) {
+                $redirect .= '?branch_id=' . (int) $branchValue;
             }
-
-            $orderPosted = $_POST['tab_order'] ?? null;
-            if (is_array($orderPosted)) {
-                $orderClean = array_values(array_intersect(array_map('strval', $orderPosted), $permittedHrefs));
-                // Append any newly added system tabs not present in POST
-                foreach ($permittedHrefs as $href) {
-                    if (!in_array($href, $orderClean, true)) {
-                        $orderClean[] = $href;
-                    }
+        }
+        $dashboardLayout = null;
+        if ($hasDashboardLayout) {
+            if ($role !== 'admin') {
+                $message = 'Only administrators can customize the admin dashboard.';
+                if ($wantsJson) {
+                    Helpers::json(['ok' => false, 'message' => $message], 403);
                 }
-                $prefs['tab_order'] = $orderClean;
+                Helpers::flash('danger', $message);
+                Helpers::redirect($redirect);
+            }
+            try {
+                $dashboardLayout = DashboardLayout::fromInput($_POST['dashboard_layout']);
+            } catch (\InvalidArgumentException $e) {
+                if ($wantsJson) {
+                    Helpers::json(['ok' => false, 'message' => $e->getMessage()], 422);
+                }
+                Helpers::flash('danger', $e->getMessage());
+                Helpers::redirect($redirect);
             }
         }
 
-        // Workspace preferences (synced with localStorage rt_user_settings_v1)
-        $allowedThemes = ['system', 'slate', 'linen', 'tide', 'ember', 'forest'];
-        $allowedViews = ['kanban', 'table', 'list'];
-        $allowedSorts = ['urgency', 'oldest', 'newest'];
+        $patch = self::workspacePatch($_POST);
+        if (!empty($_POST['reset_tabs'])) {
+            $patch = ['hidden_tabs' => [], 'tab_order' => $permittedHrefs];
+        } else {
+            if (is_array($_POST['visible_tabs'] ?? null) || !empty($_POST['tabs_panel_present'])) {
+                $patch['hidden_tabs'] = array_values(array_diff(
+                    $permittedHrefs,
+                    self::tabValues($_POST['visible_tabs'] ?? null)
+                ));
+            }
+            if (is_array($_POST['tab_order'] ?? null)) {
+                $order = array_values(array_intersect(self::tabValues($_POST['tab_order']), $permittedHrefs));
+                $patch['tab_order'] = array_values(array_unique(array_merge($order, $permittedHrefs)));
+            }
+        }
 
-        if (isset($_POST['theme']) && in_array($_POST['theme'], $allowedThemes, true)) {
-            $prefs['theme'] = $_POST['theme'];
+        if ($hasDashboardLayout) {
+            $patch['dashboard_layout'] = $dashboardLayout;
         }
-        if (isset($_POST['accent'])) {
-            $acc = trim((string) $_POST['accent']);
-            $prefs['accent'] = ($acc === '' || preg_match('/^#[0-9a-f]{6}$/i', $acc)) ? $acc : '';
-        }
-        if (isset($_POST['density']) && in_array($_POST['density'], ['comfortable', 'compact'], true)) {
-            $prefs['density'] = $_POST['density'];
-        }
-        if (isset($_POST['board_view']) && in_array($_POST['board_view'], $allowedViews, true)) {
-            $prefs['board_view'] = $_POST['board_view'];
-        }
-        if (isset($_POST['board_sort']) && in_array($_POST['board_sort'], $allowedSorts, true)) {
-            $prefs['board_sort'] = $_POST['board_sort'];
-        }
-        if (isset($_POST['page_size'])) {
-            $ps = (int) $_POST['page_size'];
-            $prefs['page_size'] = in_array($ps, [8, 10, 25, 50], true) ? $ps : 8;
-        }
-        $prefs['mine_default'] = !empty($_POST['mine_default']);
 
-        $json = json_encode($prefs, JSON_UNESCAPED_SLASHES);
-        $pdo->prepare('UPDATE users SET preferences_json = :p WHERE id = :id')
-            ->execute(['p' => $json, 'id' => $uid]);
+        $pdo = Database::getConnection();
+        try {
+            $pdo->beginTransaction();
+            $current = $pdo->prepare('SELECT preferences_json FROM users WHERE id = :id FOR UPDATE');
+            $current->execute(['id' => $uid]);
+            $row = $current->fetch();
+            if (!$row) {
+                throw new \RuntimeException('Staff account no longer exists.');
+            }
+            $decoded = json_decode($row['preferences_json'] ?? '', true);
+            $stored = is_array($decoded) ? $decoded : [];
+            $json = json_encode((object) ($patch + $stored), JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+            if ($patch) {
+                $pdo->prepare('UPDATE users SET preferences_json = :p WHERE id = :id')
+                    ->execute(['p' => $json, 'id' => $uid]);
+                AuditLogger::log('STAFF_PREFERENCES_UPDATED', 'user', $uid, null, 'Updated staff workspace preferences.');
+            }
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            error_log('Workspace preference save failed: ' . $e->getMessage());
+            if ($wantsJson) {
+                Helpers::json(['ok' => false, 'message' => 'Could not save workspace settings. Please try again.'], 500);
+            }
+            Helpers::flash('danger', 'Could not save workspace settings. Please try again.');
+            Helpers::redirect($redirect);
+        }
 
+        $prefs = self::decodePreferences($json);
         $_SESSION['staff_user']['preferences'] = $prefs;
-        AuditLogger::log('STAFF_PREFERENCES_UPDATED', 'user', $uid, null, 'Customized navigation tabs and workspace preferences.');
-        if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) || str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json')) {
+        if ($wantsJson) {
             Helpers::json(['ok' => true, 'preferences' => $prefs]);
         }
-        Helpers::flash('success', !empty($_POST['reset_tabs']) ? 'Navigation tabs reset to defaults.' : 'Tab customization and workspace settings saved.');
-        Helpers::redirect('/settings?tab=tabs');
+        Helpers::flash('success', !empty($_POST['reset_tabs']) ? 'Navigation tabs reset to defaults.' : 'Settings saved.');
+        Helpers::redirect($redirect);
     }
 
     public function health(): void

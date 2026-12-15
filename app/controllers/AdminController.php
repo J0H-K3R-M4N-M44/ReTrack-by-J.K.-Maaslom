@@ -13,6 +13,7 @@ use App\Models\TicketModel;
 use App\Models\UserModel;
 use App\Services\AuditLogger;
 use App\Services\ContactValidator;
+use App\Services\DashboardLayout;
 use App\Services\PasswordResetService;
 use App\Services\QuoteExpiryService;
 
@@ -49,14 +50,48 @@ class AdminController
     }
 
     /**
-     * Admin Dashboard: KPI cards + 4 Chart.js analytics charts + Manual Quote Expiry button.
+     * Account-customized dashboard using the existing branch-scoped statistics.
      */
     public function dashboard(): void
     {
-        Auth::requireRole(['admin']);
+        $user = Auth::requireRole(['admin']);
         $pdo = Database::getConnection();
         [$branchId, $activeBranch] = $this->resolveBranchFilter();
 
+        // Read on every request: another browser may have saved this account's layout.
+        // Only statistics belong in the short-lived session cache below.
+        $storedLayout = null;
+        try {
+            $preferencesQuery = $pdo->prepare('SELECT preferences_json FROM users WHERE id = :id');
+            $preferencesQuery->execute(['id' => (int) $user['id']]);
+            $storedPreferences = json_decode($preferencesQuery->fetchColumn() ?: '{}', true);
+            $storedLayout = is_array($storedPreferences) ? ($storedPreferences['dashboard_layout'] ?? null) : null;
+        } catch (\PDOException $e) {
+            if ($e->getCode() !== '42S22') {
+                throw $e;
+            }
+        }
+
+        $key = [$branchId, date('Y-m-d')];
+        $cached = $_SESSION['dashboard_summary'] ?? [];
+        if (($cached['key'] ?? null) !== $key || ($cached['until'] ?? 0) <= time()
+            || isset($_GET['refresh'])) {
+            $cached = [
+                'key' => $key, 'until' => time() + 15,
+                'data' => $this->dashboardSummary($pdo, $branchId),
+            ];
+            $_SESSION['dashboard_summary'] = $cached;
+        }
+        View::render('admin/dashboard', [
+            'title' => 'Admin Dashboard',
+            'activeBranch' => $activeBranch,
+            'dashboardLayout' => DashboardLayout::normalize($storedLayout),
+            'dashboardCatalog' => DashboardLayout::catalog(),
+        ] + $cached['data']);
+    }
+
+    private function dashboardSummary(\PDO $pdo, ?int $branchId): array
+    {
         $runScalar = function (string $sql, array $params = []) use ($pdo) {
             $st = $pdo->prepare($sql);
             $st->execute($params);
@@ -132,22 +167,27 @@ class AdminController
             $bParams
         );
 
-        // Chart 4: Tickets per technician
+        // Count the selected branch's tickets even if their technician later moved.
+        // Keep current branch technicians with zero tickets, without counting their
+        // assignments in a different branch. Native PDO requires distinct placeholders.
+        $techParams = $branchId !== null
+            ? ['ticket_branch_id' => $branchId, 'staff_branch_id' => $branchId]
+            : [];
         $techRows = $runAll(
             "SELECT u.full_name AS label, COUNT(t.id) AS cnt
              FROM users u
-             LEFT JOIN tickets t ON t.technician_id = u.id
-             WHERE u.role = 'technician'" . ($branchId !== null ? ' AND u.branch_id = :bid' : '') . '
+             LEFT JOIN tickets t ON t.technician_id = u.id"
+                . ($branchId !== null ? ' AND t.branch_id = :ticket_branch_id' : '') . "
+             WHERE u.role = 'technician'"
+                . ($branchId !== null ? ' AND (u.branch_id = :staff_branch_id OR t.id IS NOT NULL)' : '') . '
              GROUP BY u.id, u.full_name
-             ORDER BY cnt DESC',
-            $bParams
+             ORDER BY cnt DESC, u.full_name ASC',
+            $techParams
         );
 
         $pendingQuotesCount = count($this->quotes->listPendingAdminValidation($branchId));
 
-        View::render('admin/dashboard', [
-            'title' => 'Admin Dashboard',
-            'activeBranch' => $activeBranch,
+        return [
             'kpi' => [
                 'open_tickets' => $openTickets,
                 'repaired_month' => $repairedMonth,
@@ -161,7 +201,7 @@ class AdminController
                 'branch' => $branchRows,
                 'technician' => $techRows,
             ],
-        ]);
+        ];
     }
 
     /**
@@ -302,7 +342,8 @@ class AdminController
         if ($branchId !== null) {
             $filters['branch_id'] = $branchId;
         }
-        $tickets = $this->tickets->listTickets($filters);
+        $pagination = $this->tickets->ticketPage($filters, (int)($_GET['page'] ?? 1));
+        $tickets = $pagination['rows'];
 
         $handlersByBranch = [];
         foreach ($tickets as $t) {
@@ -316,6 +357,7 @@ class AdminController
             'title' => 'Release Handler Assignment',
             'tickets' => $tickets,
             'handlersByBranch' => $handlersByBranch,
+            'pagination' => $pagination,
             'activeBranch' => $activeBranch,
         ]);
     }
@@ -607,14 +649,14 @@ class AdminController
 
         $emailLogs = $pdo->query(
             'SELECT n.*, t.ticket_code
-             FROM notifications_log n
+             FROM rt_notifications_log n
              LEFT JOIN tickets t ON t.id = n.ticket_id
              ORDER BY n.id DESC LIMIT 100'
         )->fetchAll();
 
         $smsLogs = $pdo->query(
             'SELECT s.*, t.ticket_code
-             FROM sms_logs s
+             FROM rt_sms_logs s
              LEFT JOIN tickets t ON t.id = s.ticket_id
              ORDER BY s.id DESC LIMIT 100'
         )->fetchAll();
@@ -623,7 +665,7 @@ class AdminController
         try {
             $qrLogs = $pdo->query(
                 'SELECT q.*, t.ticket_code, u.full_name AS actor_name
-                 FROM qr_scan_logs q
+                 FROM rt_qr_scan_logs q
                  LEFT JOIN tickets t ON t.id = q.ticket_id
                  LEFT JOIN users u ON u.id = q.actor_user_id
                  ORDER BY q.id DESC LIMIT 150'

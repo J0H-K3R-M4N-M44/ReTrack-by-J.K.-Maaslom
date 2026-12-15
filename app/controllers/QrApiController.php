@@ -250,10 +250,10 @@ class QrApiController
         $offset = ($page - 1) * $limit;
 
         $pdo = Database::getConnection();
-        $total = (int) $pdo->query('SELECT COUNT(*) FROM qr_scan_logs')->fetchColumn();
+        $total = (int) $pdo->query('SELECT COUNT(*) FROM rt_qr_scan_logs')->fetchColumn();
         $stmt = $pdo->prepare(
             'SELECT l.*, t.ticket_code, u.full_name AS actor_name
-             FROM qr_scan_logs l
+             FROM rt_qr_scan_logs l
              LEFT JOIN tickets t ON t.id = l.ticket_id
              LEFT JOIN users u ON u.id = l.actor_user_id
              ORDER BY l.id DESC

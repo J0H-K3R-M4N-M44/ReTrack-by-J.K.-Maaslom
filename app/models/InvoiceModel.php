@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Core\Database;
 use App\Services\AuditLogger;
 use App\Services\CodeGenerator;
+use App\Services\InvoiceAmounts;
 use PDO;
 
 class InvoiceModel
@@ -48,23 +49,61 @@ class InvoiceModel
         float $paymentAmount,
         ?string $referenceNo
     ): int {
-        $this->pdo->beginTransaction();
+        $owned = !$this->pdo->inTransaction();
+        if ($owned) {
+            $this->pdo->beginTransaction();
+        }
         try {
+            // Lock the parent row even before an invoice exists. Two sessions
+            // cannot both create an initial invoice for the same ticket.
+            $ticketLock = $this->pdo->prepare('SELECT * FROM tickets WHERE id = :id FOR UPDATE');
+            $ticketLock->execute(['id' => (int) ($ticket['id'] ?? 0)]);
+            $currentTicket = $ticketLock->fetch();
+            if (!$currentTicket || (int) $currentTicket['branch_id'] !== (int) ($ticket['branch_id'] ?? 0)) {
+                throw new \RuntimeException('The ticket changed. Refresh it before recording payment.');
+            }
+            $ticket = $currentTicket;
             $exSt = $this->pdo->prepare('SELECT * FROM invoices WHERE ticket_id = :tid LIMIT 1 FOR UPDATE');
             $exSt->execute(['tid' => (int) $ticket['id']]);
             $existing = $exSt->fetch() ?: null;
-            $totalAmount = round($subtotal + $diagnosticFee, 2);
+
+            $receipt = null;
+            if (!$existing) {
+                $receiptQuery = $this->pdo->prepare('SELECT total_amount, validated_at FROM receipts WHERE ticket_id = :tid ORDER BY id DESC LIMIT 1 FOR UPDATE');
+                $receiptQuery->execute(['tid' => (int) $ticket['id']]);
+                $receipt = $receiptQuery->fetch() ?: null;
+            }
+            $amounts = InvoiceAmounts::forTicket($ticket, $receipt, $existing);
+            if (!$amounts['ready']) {
+                throw new \RuntimeException($amounts['message']);
+            }
+            try {
+                $paymentCents = InvoiceAmounts::cents($paymentAmount, 'Payment amount');
+            } catch (\InvalidArgumentException $error) {
+                throw new \RuntimeException($error->getMessage(), 0, $error);
+            }
+            if ($amounts['remaining_cents'] > 0 && $paymentCents <= 0) {
+                throw new \RuntimeException('Payment amount must be greater than ₱0.00.');
+            }
+            if ($paymentCents > $amounts['remaining_cents']) {
+                throw new \RuntimeException('Payment amount exceeds remaining balance (' . \App\Core\Helpers::formatPeso($amounts['remaining_balance']) . ').');
+            }
+            if (!in_array($paymentMethod, ['Cash', 'GCash', 'Maya', 'Bank Transfer', 'Card'], true)) {
+                throw new \RuntimeException('Choose a supported payment method.');
+            }
+            $referenceNo = trim((string) $referenceNo);
+            if (mb_strlen($referenceNo) > 100) {
+                throw new \RuntimeException('Payment reference must not exceed 100 characters.');
+            }
+
+            // The public signature keeps existing callers compatible. The posted
+            // subtotal and diagnosticFee never determine a new invoice's charges.
+            $subtotal = $amounts['subtotal'];
+            $diagnosticFee = $amounts['diagnostic_fee'];
+            $totalAmount = $amounts['total_amount'];
+            $paymentAmount = $paymentCents / 100;
 
             if (!$existing) {
-                if ($totalAmount <= 0 && ($ticket['status'] ?? '') === 'Repaired - For Validation') {
-                    throw new \RuntimeException('Invoice total for a repaired device must be greater than ₱0.00.');
-                }
-                if ($totalAmount > 0 && $paymentAmount <= 0) {
-                    throw new \RuntimeException('Payment amount must be greater than ₱0.00.');
-                }
-                if ($paymentAmount > $totalAmount + 0.01) {
-                    throw new \RuntimeException('Payment amount exceeds the invoice total (' . \App\Core\Helpers::formatPeso($totalAmount) . ').');
-                }
                 $invoiceNo = CodeGenerator::generateInvoiceNumber();
                 $stmt = $this->pdo->prepare(
                     "INSERT INTO invoices (invoice_number, ticket_id, branch_id, cashier_id, subtotal, diagnostic_fee, total_amount, amount_paid, payment_status, created_at)
@@ -80,21 +119,8 @@ class InvoiceModel
                     'total' => $totalAmount,
                 ]);
                 $invoiceId = (int) $this->pdo->lastInsertId();
-                $currentPaid = 0.0;
             } else {
-                if (($existing['payment_status'] ?? '') === 'Paid') {
-                    throw new \RuntimeException('This invoice is already Paid in full.');
-                }
                 $invoiceId = (int) $existing['id'];
-                $totalAmount = (float) $existing['total_amount'];
-                $currentPaid = (float) $existing['amount_paid'];
-                $remaining = max(0.0, round($totalAmount - $currentPaid, 2));
-                if ($totalAmount > 0 && $paymentAmount <= 0) {
-                    throw new \RuntimeException('Payment amount must be greater than ₱0.00.');
-                }
-                if ($paymentAmount > $remaining + 0.01) {
-                    throw new \RuntimeException('Payment amount exceeds remaining balance (' . \App\Core\Helpers::formatPeso($remaining) . ').');
-                }
             }
 
             if ($paymentAmount > 0) {
@@ -111,21 +137,20 @@ class InvoiceModel
                 ]);
             }
 
-            $newPaid = round($currentPaid + $paymentAmount, 2);
+            $newPaidCents = $amounts['total_cents'] - $amounts['remaining_cents'] + $paymentCents;
+            $newPaid = $newPaidCents / 100;
             $status = 'Unpaid';
-            if ($totalAmount <= 0.0) {
+            if ($amounts['total_cents'] === 0) {
                 $status = 'Paid';
-            } elseif ($newPaid >= $totalAmount - 0.01) {
+            } elseif ($newPaidCents === $amounts['total_cents']) {
                 $status = 'Paid';
-            } elseif ($newPaid > 0) {
+            } elseif ($newPaidCents > 0) {
                 $status = 'Partial';
             }
 
             $this->pdo->prepare(
                 'UPDATE invoices SET amount_paid = :paid, payment_status = :status, updated_at = NOW() WHERE id = :id'
             )->execute(['paid' => $newPaid, 'status' => $status, 'id' => $invoiceId]);
-
-            $this->pdo->commit();
 
             AuditLogger::log(
                 'PAYMENT_RECORDED',
@@ -135,9 +160,15 @@ class InvoiceModel
                 sprintf('Recorded %s payment of PHP %.2f (Status: %s)', $paymentMethod, $paymentAmount, $status)
             );
 
+            if ($owned) {
+                $this->pdo->commit();
+            }
+
             return $invoiceId;
         } catch (\Throwable $e) {
-            $this->pdo->rollBack();
+            if ($owned && $this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
             throw $e;
         }
     }

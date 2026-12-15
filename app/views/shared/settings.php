@@ -15,21 +15,21 @@ $accents = [
 ?>
 <div class="card mb-3">
     <div class="card-body py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <ul class="nav nav-pills gap-1" role="tablist">
+        <ul class="nav nav-pills gap-1" id="rtSettingsTabs" aria-label="Account settings sections">
             <li class="nav-item">
-                <a class="nav-link py-1 px-3 <?= $activeTab === 'profile' ? 'active' : '' ?>"
+                <a id="rtSettingsProfileLink" class="nav-link py-1 px-3 <?= $activeTab === 'profile' ? 'active' : '' ?>"
                    href="<?= Helpers::e(Helpers::url('/settings?tab=profile')) ?>">
                     <i class="bi bi-person me-1"></i>Profile &amp; Contact
                 </a>
             </li>
             <li class="nav-item">
-                <a class="nav-link py-1 px-3 <?= $activeTab === 'security' ? 'active' : '' ?>"
+                <a id="rtSettingsSecurityLink" class="nav-link py-1 px-3 <?= $activeTab === 'security' ? 'active' : '' ?>"
                    href="<?= Helpers::e(Helpers::url('/settings?tab=security')) ?>">
                     <i class="bi bi-shield-lock me-1"></i>Security &amp; Password
                 </a>
             </li>
             <li class="nav-item">
-                <a class="nav-link py-1 px-3 <?= $activeTab === 'tabs' ? 'active' : '' ?>"
+                <a id="rtSettingsWorkspaceLink" class="nav-link py-1 px-3 <?= $activeTab === 'tabs' ? 'active' : '' ?>"
                    href="<?= Helpers::e(Helpers::url('/settings?tab=tabs')) ?>">
                     <i class="bi bi-layout-text-sidebar me-1"></i>Customize Tabs &amp; Workspace
                 </a>
@@ -39,6 +39,7 @@ $accents = [
 </div>
 
 <!-- TAB 1: PROFILE & CONTACT -->
+<div id="rtSettingsContent">
 <?php if ($activeTab === 'profile'): ?>
 <div class="row g-3">
     <div class="col-lg-7">
@@ -176,11 +177,10 @@ $accents = [
 
 <!-- TAB 3: CUSTOMIZE NAVIGATION TABS & WORKSPACE -->
 <?php if ($activeTab === 'tabs'): ?>
-<form method="POST" action="<?= Helpers::e(Helpers::url('/settings/preferences')) ?>" id="tabPrefsForm">
-    <?= Csrf::field() ?>
-    <input type="hidden" name="tabs_panel_present" value="1">
     <div class="row g-3">
-        <div class="col-lg-6">
+        <form class="col-lg-6" method="POST" action="<?= Helpers::e(Helpers::url('/settings/preferences')) ?>" id="tabPrefsForm">
+            <?= Csrf::field() ?>
+            <input type="hidden" name="tabs_panel_present" value="1">
             <div class="card h-100">
                 <div class="card-header bg-white d-flex justify-content-between align-items-center">
                     <span class="fw-semibold"><i class="bi bi-list-check me-2 text-primary"></i>Navigation Tabs (TopBar &amp; Mobile)</span>
@@ -219,11 +219,15 @@ $accents = [
                             </div>
                         <?php endforeach; ?>
                     </div>
+                    <div class="text-end mt-3">
+                        <button type="submit" class="btn btn-primary fw-semibold">Save Tabs</button>
+                    </div>
                 </div>
             </div>
-        </div>
+        </form>
 
-        <div class="col-lg-6">
+        <form class="col-lg-6" method="POST" action="<?= Helpers::e(Helpers::url('/settings/preferences')) ?>">
+            <?= Csrf::field() ?>
             <div class="card h-100">
                 <div class="card-header bg-white fw-semibold">
                     <i class="bi bi-palette me-2 text-primary"></i>Workspace &amp; Display Defaults
@@ -240,6 +244,9 @@ $accents = [
                     <div class="col-sm-6">
                         <label class="form-label small fw-semibold" for="wsAccent">Accent Color</label>
                         <select name="accent" id="wsAccent" class="form-select form-select-sm">
+                            <?php if (!array_key_exists($prefs['accent'], $accents)): ?>
+                                <option value="<?= Helpers::e($prefs['accent']) ?>" selected>Custom accent</option>
+                            <?php endif; ?>
                             <?php foreach ($accents as $av => $al): ?>
                                 <option value="<?= Helpers::e($av) ?>" <?= ($prefs['accent'] ?? '') === $av ? 'selected' : '' ?>><?= Helpers::e($al) ?></option>
                             <?php endforeach; ?>
@@ -250,6 +257,14 @@ $accents = [
                         <select name="density" id="wsDensity" class="form-select form-select-sm">
                             <option value="comfortable" <?= ($prefs['density'] ?? 'comfortable') === 'comfortable' ? 'selected' : '' ?>>Comfortable</option>
                             <option value="compact" <?= ($prefs['density'] ?? '') === 'compact' ? 'selected' : '' ?>>Compact</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label small fw-semibold" for="wsTypography">Typography</label>
+                        <select name="typography" id="wsTypography" class="form-select form-select-sm">
+                            <?php foreach (['default' => 'RepairTrack Default', 'system' => 'System Sans', 'jakarta' => 'Plus Jakarta Sans'] as $font => $label): ?>
+                                <option value="<?= $font ?>" <?= $prefs['typography'] === $font ? 'selected' : '' ?>><?= Helpers::e($label) ?></option>
+                            <?php endforeach; ?>
                         </select>
                     </div>
                     <div class="col-sm-6">
@@ -278,6 +293,7 @@ $accents = [
                     </div>
                     <div class="col-12">
                         <div class="form-check">
+                            <input type="hidden" name="mine_default" value="0">
                             <input class="form-check-input" type="checkbox" name="mine_default" id="wsMine" value="1" <?= !empty($prefs['mine_default']) ? 'checked' : '' ?>>
                             <label class="form-check-label small fw-medium" for="wsMine">
                                 Default Status Board filter to "Mine" tickets only
@@ -286,14 +302,13 @@ $accents = [
                     </div>
                     <div class="col-12 text-end mt-auto">
                         <button type="submit" class="btn btn-primary fw-semibold">
-                            <i class="bi bi-check2-circle me-1"></i>Save Tabs &amp; Preferences
+                            <i class="bi bi-check2-circle me-1"></i>Save Workspace Settings
                         </button>
                     </div>
                 </div>
             </div>
-        </div>
+        </form>
     </div>
-</form>
 
 <script>
 (function() {
@@ -338,3 +353,5 @@ $accents = [
 })();
 </script>
 <?php endif; ?>
+
+</div>

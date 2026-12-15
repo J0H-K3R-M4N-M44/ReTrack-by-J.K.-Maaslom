@@ -222,7 +222,7 @@
 
                 form.dataset.confirmed = '1';
                 RTAlerts.loading(form.dataset.loadingText || 'Processing…');
-                form.submit();
+                if (RTBeginSubmit(form)) form.submit();
             });
         });
 
@@ -250,9 +250,38 @@
                         hidden.value = btn.value;
                         form.appendChild(hidden);
                     }
-                    form.submit();
+                    if (RTBeginSubmit(form)) form.submit();
                 }
             });
         });
     });
 })();
+
+// Keep named submitters enabled so the server receives the selected action.
+function RTBeginSubmit(form) {
+    if (form.hasAttribute('data-submitting')) return false;
+    form.dataset.submitting = '1';
+    form.setAttribute('aria-busy', 'true');
+    return true;
+}
+window.addEventListener('submit', event => {
+    const form = event.target;
+    if (event.defaultPrevented || form.method !== 'post' || form.target === '_blank') return;
+    if (!RTBeginSubmit(form)) event.preventDefault();
+});
+window.addEventListener('pageshow', () => {
+    document.querySelectorAll('form[data-submitting]').forEach(form => {
+        delete form.dataset.submitting;
+        form.removeAttribute('aria-busy');
+        form.querySelectorAll('[data-confirmed]').forEach(button => delete button.dataset.confirmed);
+        delete form.dataset.confirmed;
+    });
+});
+
+// Keep the browser's native validation message and highlight the invalid field.
+document.addEventListener('invalid', event => {
+    event.target.classList.add('is-invalid');
+}, true);
+document.addEventListener('input', event => {
+    if (event.target.validity?.valid) event.target.classList.remove('is-invalid');
+});

@@ -1,9 +1,55 @@
 # RepairTrack — Multi-Branch Device Repair Tracking System
 
-RepairTrack is a plain-PHP 8.1+ MVC-style web application for managing multi-branch device repairs from check-in to verified release—complete with a public QR/PIN tracking portal, role-tuned dashboards, interactive Status Board, branch-scoped Parts & Supplies inventory, email/SMS alerts, and analytics.
+RepairTrack is a plain-PHP 8.2+ MVC-style web application for managing multi-branch device repairs from check-in to verified release—complete with a public QR/PIN tracking portal, role-tuned dashboards, interactive Status Board, branch-scoped Parts & Supplies inventory, email/SMS alerts, and analytics.
+
+## 24-table edition
+
+For an **existing installation**, read [Migration and rollback](docs/MIGRATION.md) before changing anything. The fresh setup below resets data. Run it only on a blank demo database. Select the repairtrack database when importing event_tables.sql. This edition uses 24 InnoDB tables and six filtered views. Run `php tests/event_storage.php` on the seeded offline demo to check the new storage.
+
+## Local interface
+
+The browser loads its styles, icons, fonts, charts, alerts and QR reader from the local server. Use PHP 8.2+ with PDO MySQL and mbstring. A running application server and database are required. Real email and SMS still require their providers. For the same 24-table edition, no SQL changes are needed. Keep your current configuration, database, uploads and storage directories.
+
+Phones and reduced-motion browsers use a static background. The Status Board checks every 30 seconds while visible. It sends hashes for groups of 20 tickets and receives changed groups. Beyond 2,560 tickets it uses full responses. The server still reads the branch list. Admin summary results last up to 15 seconds per session and branch. Add refresh=1 to the dashboard query to bypass reuse.
+
+On PHP-FPM, configured remote ticket notifications run after the response in the same worker. On Apache module PHP and local CLI they run synchronously. A failed API connection or DNS lookup gets one retry. Timeouts and SMTP sends are never replayed automatically. There is no persistent queue. Interrupted work can be lost.
+
+Run `php tests/board_feed.php` without a database to check incremental responses. See docs/VERIFICATION.md for other tests.
+
+## Fusion workspace: guided walkthroughs and defense materials
+
+This package continues the completed Board and Supplies edition. **Help & Guide** opens a role-aware reference hub. On supported pages, **Start page tour** explains the controls already available to the signed-in role. Tours support keyboard navigation, pause/resume, restart, completion and replay. They leave business actions to the user: no ticket decisions, payments, stock changes, form submissions or account-preference saves occur during a tour.
+
+Staff progress stays in this browser under the staff account and role; customer progress lasts for the browser session. Tour progress contains only guide/step identifiers and completion state. The guide remains readable without JavaScript. Choosing a role in the public guide changes the educational content; it does not grant access to that role's workspace.
+
+The package includes a [defense guide](docs/FUSION_DEFENSE_GUIDE.md) and a [demonstration runbook](docs/FUSION_DEMO_RUNBOOK.md) with a seeded main path, timing, role handoffs, fallback presentation and source references. Read the [walkthrough milestone handoff](docs/FUSION_WALKTHROUGHS_DEFENSE.md) for page coverage and current verification evidence.
+
+Existing Fusion/24-table installations need **no new SQL migration or dependency** for this milestone. Preserve configuration, database, uploads and storage when applying the updated files, then refresh the browser. All documented Fusion feature milestones are now implemented. Native MySQL acceptance, a rehearsal using a disposable demo database and deployment preparation remain follow-up work; the local browser checks do not establish database concurrency or production readiness.
+
+## Fusion workspace: Board and Supplies
+
+This package continues the completed Cashier and Technician Workflows edition. The **Status board** now exposes search, branch/device filters, Board/Table/Compact views, sort and page size, manual refresh, pause, and browser fullscreen. Incremental updates retain the last valid view on failure, ignore stale responses, and preserve keyboard focus. Board Undo is tied to the exact successful board move and rejects later workflow changes.
+
+**Supplies & parts** now has a role-aware summary, explicit Available / On hand / Reserved stock, branch-aware filters, responsive records, and clearer catalog, adjustment, request, and receiving dialogs. Receiving retains correct part/request references and validates whole quantities, dates, costs, and complete request fulfillment. Stock writes and audits commit together; repeated submissions of the same stock form do not write twice.
+
+Existing Fusion/24-table installations need **no new SQL migration** for this milestone. Preserve configuration, database, uploads, and storage, then refresh open staff pages. See [Board and Supplies handoff](docs/FUSION_BOARD_SUPPLIES.md) for behavior, verification and the required native MySQL integration gate. Guided walkthroughs and defense materials are included in the current package.
+
+## Fusion workspace: cashier and technician workflows
+
+This package continues the Fusion Admin Dashboard edition. **New intake** now uses four steps: customer, device and issues, arrival, and review. Back navigation retains entries, server validation restores the draft, and only the final action creates a ticket. Returning-customer selection reuses the matching record without changing its existing identity details. A serial/IMEI and the customer acknowledgment are required; Mail-in also requires a courier and tracking number.
+
+The **Cash desk** and **My bench** queues retain server pagination and show each ticket's next action. Ticket workspaces group device details, quotes, receipts, progress, history, messages, billing, and release around the current stage. Payment amounts come from the validated final receipt or recorded diagnostic fee; existing invoices retain their charges. Repeated submissions of the same active intake or payment form are recognized within the session. Technician quotes are serialized per ticket, and reserved stock references survive in the final receipt picker.
+
+Existing Fusion or 24-table installations require **no new database migration for this milestone**. Keep the existing configuration, database, uploads, and storage when updating the project files, then refresh open staff pages. See [the staff workflow handoff](docs/FUSION_STAFF_WORKFLOWS.md) for changes, commands, verification scope, and the required disposable-MySQL integration check. The [Fusion architecture](docs/FUSION_ARCHITECTURE.md) records completed milestones and the current roadmap.
+
+## Fusion workspace: customizable admin dashboard
+
+This package continues the Fusion Customer Portal edition with account-saved admin dashboard widgets. On **Overview**, select **Customize** to reorder, resize, or hide widgets, then choose **Save layout**. Drag handles, keyboard controls, and move buttons are available. Changes preview before saving; Cancel restores the saved layout, and Reset to default also requires a save. The dashboard follows the existing account theme, accent, typography, and density.
+
+The dashboard milestone also required no database migration. Follow the fresh installation instructions below only when creating a new installation. See [the dashboard handoff](docs/FUSION_DASHBOARD.md) for its behavior, verification results, and remaining MySQL integration checks.
 
 ## Tech Stack
-- **Backend:** PHP 8.1+ (plain PHP, lightweight front-controller MVC)
+- **Backend:** PHP 8.2+ (plain PHP, lightweight front-controller MVC)
 - **Database:** MySQL 8 / MariaDB via PDO prepared statements only
 - **Composer Packages:** `phpmailer/phpmailer` (SMTP HTML emails), `chillerlan/php-qrcode` (SVG/PNG QR codes)
 - **Frontend:** HTML5, Bootstrap 5, Bootstrap Icons, SweetAlert2, Vanilla JavaScript (`fetch`/AJAX + client pagination + `jsQR`), Chart.js
@@ -34,12 +80,12 @@ flowchart LR
 ### Role & Module Map
 | Area | Route(s) | Who Uses It | Key Capabilities |
 |---|---|---|---|
-| **Landing & Tracker** | `/`, `/track`, `/portal/ticket` | Customer (no account) | Darkened `login-bg.mp4` stage, hover FAQs, 5-char HEX Code + 4-digit PIN (5-attempt lockout), quote upgrade toggles, revision history, 5s chat |
-| **Role Playbook & Errors** | `/guide`, `404` | Public / Staff | Zero-scroll split-screen playbook matching the login aesthetic; standalone 404 route recovery card |
+| **Landing & Tracker** | `/`, `/track`, `/portal/ticket` | Customer (no account) | Darkened `login-bg.mp4` stage, hover FAQs, 5-char HEX Code + 4-digit PIN (5-attempt lockout), quote upgrade toggles, revision history, adaptive chat polling |
+| **Help, Walkthroughs & Errors** | `/guide`, supported workspace pages, `404` | Public / Staff | Role-specific reference guide, replayable page tours, and standalone 404 route recovery |
 | **Staff Auth & Recovery** | `/staff/login`, `/staff/forgot-password`, `/staff/reset-password` | All Staff | Rate-limited sign-in (`S:<hash>` key), Show/Hide password, Caps Lock detection, 30-min SHA-256 single-use email reset links |
 | **Cash Desk** | `/cashier`, `/cashier/intake`, `/cashier/slip/{id}`, `/cashier/ticket/{id}` | Cashier (+ Admin oversight) | Returning-customer lookup, catalog + *"Save 'Other' to catalog"*, receipt vs quote + catalog variance, payment, courier dispatch, PIN release, aging badges (`14d` / `30d+`) |
 | **Technician Bench** | `/technician`, `/technician/ticket/{id}` | Technician (+ Admin oversight) | Diagnosis start, model-matched branch parts picker, missing-part requests, `repair_started_at` stamp, quote history, final receipt consumption |
-| **Interactive Board** | `/board` | Admin, Cashier, Technician | Clickable stage rail, `←`/`→` keyboard switch, drag-and-drop with 120s same-user Undo guard, slide-over drawer, `Ctrl+K` palette (`Scan QR`) |
+| **Interactive Board** | `/board` | Admin, Cashier, Technician | Clickable stage rail, `←`/`→` keyboard switch, search, refresh/pause/fullscreen, drag-and-drop with board-issued single-use Undo, slide-over drawer, `Ctrl+K` palette (`Scan QR`) |
 | **Supplies & Procurement** | `/supplies` | Admin, Cashier, Technician | Branch stock catalog, part reservations/consumption, Tech part requests, Admin restock invoicing & stock ledger |
 | **Catalog Management** | `/catalog` | Admin, Cashier, Technician | Device Types, Brands, Models, and Common Issues combobox data |
 | **Admin Suite** | `/admin`, `/admin/quotes`, `/admin/releases`, `/admin/invoices`, `/admin/branches`, `/admin/staff`, `/admin/audit` | Admin | Multi-branch KPIs/charts (`BranchSwitcher` preserves current page), quote approval + revision history, handler assignment, CSV export, staff password resets, audit/email/SMS/QR logs |
@@ -73,7 +119,7 @@ RepairTrack/
 │   ├── .htaccess
 │   ├── assets/css/    (app, auth-stage, board, guide, swal-theme, themes, topbar)
 │   ├── assets/js/     (alerts, board, chat, intake-catalog, paginate, qr-scanner, topbar, verify-contact)
-│   ├── assets/img/    (hero-workshop.jpg, services-repair.jpg, admin-repair-illustration.jpg)
+│   ├── assets/img/    (hero-workshop.webp, services-repair.webp, admin-repair-illustration.webp)
 │   ├── assets/media/  (login-bg.mp4)
 │   ├── uploads/       (Intake photos, max 2MB, JPG/PNG/WEBP)
 │   └── qrcodes/       (Legacy fallback directory)
@@ -82,6 +128,7 @@ RepairTrack/
 │   └── qrcodes/       (Private email-attachment QR cache outside public web root)
 ├── database/
 │   ├── schema.sql
+│   ├── event_tables.sql
 │   ├── seed.sql
 │   ├── catalog.sql
 │   ├── qr_api.sql
@@ -101,7 +148,7 @@ RepairTrack/
 ## Setup Instructions (XAMPP / Laragon)
 
 ### 1. Place Project & Install Dependencies
-Place the project folder at `C:\xampp\htdocs\RepairTrack` and run:
+Place the project folder at `C:\xampp\htdocs\RepairTrack`. The ZIP includes Composer dependencies. Only run this command to rebuild a missing vendor directory.
 ```bash
 cd C:\xampp\htdocs\RepairTrack
 composer install
@@ -109,9 +156,10 @@ composer install
 > **Tip for PNG QR Codes:** In `C:\xampp\php\php.ini`, uncomment `extension=gd` and restart Apache. If GD is disabled locally, `QrService` automatically renders clean SVG QR codes instead (and `Dockerfile` enables `gd` automatically in cloud deployments).
 
 ### 2. Import Database Schema & Migrations
-Start **Apache** and **MySQL** in the XAMPP Control Panel, then import the **9 SQL files** in order:
+Start **Apache** and **MySQL** in the XAMPP Control Panel, then import the **10 SQL files** in order:
 ```bash
 C:\xampp\mysql\bin\mysql.exe -u root < database/schema.sql
+C:\xampp\mysql\bin\mysql.exe -u root repairtrack < database/event_tables.sql
 C:\xampp\mysql\bin\mysql.exe -u root < database/seed.sql
 C:\xampp\mysql\bin\mysql.exe -u root < database/catalog.sql
 C:\xampp\mysql\bin\mysql.exe -u root < database/qr_api.sql
@@ -125,9 +173,19 @@ C:\xampp\mysql\bin\mysql.exe -u root < database/password_reset.sql
 ### 3. Configure `config/config.php` (Offline vs. Online)
 - **Local Demo (XAMPP):** Copy `config/config.offline.example.php` to `config/config.php`. Sets `app.env = 'offline'`, enables one-click demo chips on `/` and `/staff/login`, and uses local MySQL `repairtrack`.
 - **Online Hosting:** See [docs/DEPLOY_FREE.md](docs/DEPLOY_FREE.md). Copy `config/config.online.example.php` (or set env vars with `APP_ENV=online`), disabling demo shortcuts and exposing `/health`.
-- **Email & SMS Transports:** Configure Gmail SMTP App Password for real PHPMailer HTML emails (`notifications_log`) and **TextBee** (`textbee.dev` API key + device ID) for real Android-gateway SMS (`sms_logs`). *(When disabled, notifications log cleanly in the database without blocking workflows. Note: TextBee replaced the earlier Semaphore draft; external third-party Bearer API keys remain an optional future extension.)*
+- **Email & SMS Transports:** Configure Gmail SMTP App Password for real PHPMailer HTML emails (`rt_notifications_log`) and **TextBee** (`textbee.dev` API key + device ID) for real Android-gateway SMS (`rt_sms_logs`). *(When disabled, notifications log cleanly in the database without blocking workflows. Note: TextBee replaced the earlier Semaphore draft; external third-party Bearer API keys remain an optional future extension.)*
 
-### 4. Schedule Quote Expiry Cron (Windows Task Scheduler)
+### 4. Finalize the 24-table setup
+
+The ten imports create an intermediate schema. Configure the target connection and run this required command from the project directory before opening the application.
+
+```bash
+php database/optimize.php --offline-copy
+```
+
+The command consolidates the four seeded catalog tables, validates the records and installs the indexes. Existing installations follow [Migration and rollback](docs/MIGRATION.md). The [verification notes](docs/VERIFICATION.md) cover test scope and local timings.
+
+### 5. Schedule Quote Expiry Cron (Windows Task Scheduler)
 Run every hour using:
 ```text
 Program:   C:\xampp\php\php.exe
@@ -151,6 +209,13 @@ Run syntax lint + the self-restoring regression test suite against your configur
 composer test
 # or directly:
 C:\xampp\php\php.exe tests/run_all.php
+```
+
+The dashboard's layout validation can also be checked without a database. Its controller persistence and branch-scope integration suite requires a disposable, fully migrated offline database:
+
+```bash
+php tests/dashboard_layout.php
+php tests/dashboard_integration.php --offline-copy
 ```
 
 ---

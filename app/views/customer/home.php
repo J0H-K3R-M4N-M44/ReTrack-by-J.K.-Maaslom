@@ -10,13 +10,13 @@ $prefill = strtoupper(trim((string) ($prefillCode ?? '')));
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="<?= Helpers::e(Helpers::url('/assets/brand/favicon.svg')) ?>">
     <title>RepairTrack | Track Your Device Repair</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="<?= Helpers::e(Helpers::url('/assets/css/local.css')) ?>" rel="stylesheet">
+    <link href="<?= Helpers::e(Helpers::url('/assets/libs/bootstrap@5.3.3/dist/css/bootstrap.min.css')) ?>" rel="stylesheet">
+    <link href="<?= Helpers::e(Helpers::url('/assets/libs/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css')) ?>" rel="stylesheet">
     <link href="<?= Helpers::e(Helpers::url('/assets/css/swal-theme.css')) ?>" rel="stylesheet">
+    <link href="<?= Helpers::e(Helpers::url('/assets/css/walkthroughs.css')) ?>" rel="stylesheet">
     <style>
         :root {
             --lp-bg: #070b11;
@@ -669,16 +669,16 @@ $prefill = strtoupper(trim((string) ($prefillCode ?? '')));
     </style>
 </head>
 <body class="lp-body" id="top">
-    <video class="rt-bg-video" autoplay muted loop playsinline poster="<?= Helpers::e(Helpers::url('/assets/img/hero-workshop.jpg')) ?>" aria-hidden="true">
-        <source src="<?= Helpers::e(Helpers::url('/assets/media/login-bg.mp4')) ?>" type="video/mp4">
+    <video class="rt-bg-video" autoplay muted loop playsinline poster="<?= Helpers::e(Helpers::url('/assets/img/hero-workshop.webp')) ?>" aria-hidden="true">
+        <source media="(min-width: 769px) and (prefers-reduced-motion: no-preference)" src="<?= Helpers::e(Helpers::url('/assets/media/login-bg.mp4')) ?>" type="video/mp4">
     </video>
-    <img class="rt-bg-poster" src="<?= Helpers::e(Helpers::url('/assets/img/hero-workshop.jpg')) ?>" alt="" aria-hidden="true">
+    <img class="rt-bg-poster" src="<?= Helpers::e(Helpers::url('/assets/img/hero-workshop.webp')) ?>" alt="" aria-hidden="true">
     <div class="rt-video-overlay" aria-hidden="true"></div>
 
     <div class="lp-vertical-stage">
         <header class="lp-nav lp-glass" id="lpNav">
             <a class="lp-brand" href="<?= Helpers::e(Helpers::url('/')) ?>">
-                <span class="lp-brand-mark"><i class="bi bi-wrench-adjustable"></i></span>
+                <span class="lp-brand-mark"><img width="32" height="32" src="<?= Helpers::e(Helpers::url('/assets/brand/symbol.svg')) ?>" alt=""></span>
                 <span>RepairTrack</span>
             </a>
 
@@ -696,7 +696,8 @@ $prefill = strtoupper(trim((string) ($prefillCode ?? '')));
             </div>
         </header>
 
-        <main>
+        <main id="rtMain" tabindex="-1">
+            <?php require dirname(__DIR__) . '/components/Walkthrough.php'; ?>
             <section class="lp-hero">
                 <div class="lp-hero-copy lp-glass">
                     <div>
@@ -801,7 +802,7 @@ $prefill = strtoupper(trim((string) ($prefillCode ?? '')));
                         <h3>Walk-In or Mail-In Registration With Instant QR Tracking</h3>
                         <p>Your cashier logs device serial/IMEI, included accessories, and reported symptoms, generating a unique 5-character code, PIN, and QR link.</p>
                         <div class="lp-photo-wrap">
-                            <img src="<?= Helpers::e(Helpers::url('/assets/img/services-repair.jpg')) ?>" alt="Device intake and diagnostic bench">
+                            <img loading="lazy" decoding="async" src="<?= Helpers::e(Helpers::url('/assets/img/services-repair.webp')) ?>" alt="Device intake and diagnostic bench">
                         </div>
                     </article>
 
@@ -810,7 +811,7 @@ $prefill = strtoupper(trim((string) ($prefillCode ?? '')));
                         <h3>No Surprise Charges Before Wrench Time</h3>
                         <p>Technicians itemize parts, labor, and optional upgrades. Admins verify pricing before your portal enables individual upgrade toggles and final approval.</p>
                         <div class="lp-photo-wrap">
-                            <img src="<?= Helpers::e(Helpers::url('/assets/img/hero-workshop.jpg')) ?>" alt="Precision repair workshop bench">
+                            <img loading="lazy" decoding="async" src="<?= Helpers::e(Helpers::url('/assets/img/hero-workshop.webp')) ?>" alt="Precision repair workshop bench">
                         </div>
                     </article>
 
@@ -925,7 +926,7 @@ $prefill = strtoupper(trim((string) ($prefillCode ?? '')));
         </footer>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="<?= Helpers::e(Helpers::url('/assets/libs/sweetalert2.js')) ?>"></script>
     <script>
     window.__RT_FLASHES__ = <?= json_encode($flashes, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
 
@@ -982,5 +983,6 @@ $prefill = strtoupper(trim((string) ($prefillCode ?? '')));
     })();
     </script>
     <script src="<?= Helpers::e(Helpers::url('/assets/js/alerts.js')) ?>"></script>
+    <script src="<?= Helpers::e(Helpers::url('/assets/js/walkthroughs.js')) ?>" defer></script>
 </body>
 </html>

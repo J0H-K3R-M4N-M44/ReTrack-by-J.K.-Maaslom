@@ -19,16 +19,19 @@ Instead, deploy RepairTrack free using:
 ### 1. Create Your Free Cloud MySQL Database
 1. Create a free cluster in **TiDB Cloud** (Starter/Serverless) or **Aiven** (Free MySQL).
 2. Create a database named `repairtrack`.
-3. Import all **9 SQL files in this exact order** (via MySQL Workbench, DBeaver, or `mysql` CLI):
+3. Import all **10 SQL files in this exact order** (via MySQL Workbench, DBeaver, or `mysql` CLI):
    1. `database/schema.sql`
-   2. `database/seed.sql`
-   3. `database/catalog.sql`
-   4. `database/qr_api.sql`
-   5. `database/notifications_verify.sql`
-   6. `database/supplies.sql`
-   7. `database/supplies_seed_models.sql`
-   8. `database/staff_settings.sql`
-   9. `database/password_reset.sql`
+   2. `database/event_tables.sql` (select the repairtrack database first)
+   3. `database/seed.sql`
+   4. `database/catalog.sql`
+   5. `database/qr_api.sql`
+   6. `database/notifications_verify.sql`
+   7. `database/supplies.sql`
+   8. `database/supplies_seed_models.sql`
+   9. `database/staff_settings.sql`
+   10. `database/password_reset.sql`
+
+4. From a local checkout with Composer dependencies installed, set the PHP CLI configuration to the new offline database copy. Run `php database/optimize.php --offline-copy` and verify 24 base tables and six views before deploying. The tested engine is MariaDB 11.8. Test the SQL dialect, constraints, and permissions on your chosen host first.
 
 ### 2. Deploy the Web App on Render (Free)
 1. Push your branch (`System-Overhaul`) to GitHub.

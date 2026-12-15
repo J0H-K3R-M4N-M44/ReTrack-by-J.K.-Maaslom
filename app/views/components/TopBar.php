@@ -11,7 +11,7 @@ use App\Core\Database;
 use App\Core\Helpers;
 use App\Models\BranchModel;
 
-$staff = Auth::user();
+$staff = $workspaceStaff;
 $customer = Auth::customerTicket();
 
 // Active route path detection
@@ -28,16 +28,7 @@ if ($reqPath !== '/') {
 // Config-driven Role-Based Navigation (respecting per-user hidden_tabs & tab_order from /settings)
 $allNavConfig = SettingsController::allNavConfig();
 
-$userPrefs = ['hidden_tabs' => [], 'tab_order' => []];
-if ($staff) {
-    try {
-        $pSt = Database::getConnection()->prepare('SELECT preferences_json FROM users WHERE id = :id LIMIT 1');
-        $pSt->execute(['id' => (int) $staff['id']]);
-        $userPrefs = SettingsController::decodePreferences($pSt->fetchColumn() ?: null);
-    } catch (\Throwable $e) {
-        // Fallback silently if preferences_json migration hasn't run yet
-    }
-}
+$userPrefs = $workspacePreferences ?? [];
 $hiddenSet = array_flip($userPrefs['hidden_tabs'] ?? []);
 
 $roleNavItems = [];
@@ -140,8 +131,8 @@ $notifUrl = match ($staff['role'] ?? '') {
 <header class="rt-topbar no-print" id="rtTopBar">
     <div class="rt-topbar-inner">
         <!-- Brand (Icon + Wordmark, No Heavy Bordered Box) -->
-        <a class="rt-tb-brand" href="<?= Helpers::e(Helpers::url($homeUrl)) ?>">
-            <span class="rt-tb-brand-icon" aria-hidden="true"><i class="bi bi-wrench-adjustable"></i></span>
+        <a aria-label="RepairTrack" class="rt-tb-brand" href="<?= Helpers::e(Helpers::url($homeUrl)) ?>">
+            <span class="rt-tb-brand-icon" aria-hidden="true"><img class="rt-brand-symbol" src="<?= Helpers::e(Helpers::url('/assets/brand/symbol.svg')) ?>" alt="" width="30" height="30"></span>
             <span>RepairTrack</span>
         </a>
 
@@ -209,7 +200,7 @@ $notifUrl = match ($staff['role'] ?? '') {
                         <button type="submit" class="rt-tb-icon-btn" aria-label="Exit customer portal">Exit</button>
                     </form>
                 <?php endif; ?>
-                <a class="rt-tb-branch-btn" style="text-decoration:none;" href="<?= Helpers::e(Helpers::url('/staff/login')) ?>">
+                <a aria-label="Staff Login" title="Staff Login" class="rt-tb-branch-btn" style="text-decoration:none;" href="<?= Helpers::e(Helpers::url('/staff/login')) ?>">
                     <i class="bi bi-person-lock" aria-hidden="true"></i>
                     <span>Staff Login</span>
                 </a>

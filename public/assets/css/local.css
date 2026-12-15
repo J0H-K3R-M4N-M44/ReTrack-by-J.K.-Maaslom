@@ -1,0 +1,17 @@
+@font-face{font-family:'Inter';src:url('../libs/inter.woff2') format('woff2');font-weight:100 800;font-display:swap}
+@font-face{font-family:'Plus Jakarta Sans';src:url('../libs/plus-jakarta-sans.woff2') format('woff2');font-weight:100 800;font-display:swap}
+@font-face{font-family:'JetBrains Mono';src:url('../libs/jetbrains-mono.woff2') format('woff2');font-weight:100 800;font-display:swap}
+
+form[data-submitting] [type=submit] { cursor:progress; opacity:.7; pointer-events:none }
+form[data-submitting] [type=submit]::after { content:' …' }
+@media(max-width:768px),(prefers-reduced-motion:reduce){
+ .rt-bg-video{display:none!important}
+ .rt-bg-poster{display:block!important}
+}
+@media(max-width:768px){
+ .rt-table-wrap,.table-responsive{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+ .rt-table-wrap table{min-width:36rem}
+ .modal-body,.navbar-nav,.card-body{overflow-wrap:anywhere;min-width:0}
+ .modal-footer{flex-wrap:wrap}
+ .navbar-nav .nav-link{min-height:44px}
+}

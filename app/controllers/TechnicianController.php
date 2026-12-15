@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Core\Auth;
+use App\Core\Database;
 use App\Core\Helpers;
 use App\Core\View;
 use App\Models\QuoteModel;
@@ -10,6 +11,7 @@ use App\Models\ReceiptModel;
 use App\Models\SupplyModel;
 use App\Models\TicketModel;
 use App\Services\AuditLogger;
+use App\Services\InvoiceAmounts;
 use App\Services\SupplyService;
 
 class TechnicianController
@@ -28,14 +30,15 @@ class TechnicianController
     public function dashboard(): void
     {
         $user = Auth::requireRole(['technician']);
-        $assigned = $this->tickets->listTickets([
+        $pagination = $this->tickets->ticketPage([
             'branch_id' => (int) $user['branch_id'],
             'technician_id' => (int) $user['id'],
-        ]);
+        ], (int)($_GET['page'] ?? 1));
 
         View::render('technician/dashboard', [
             'title' => 'Technician Bench',
-            'tickets' => $assigned,
+            'tickets' => $pagination['rows'],
+            'pagination' => $pagination,
         ]);
     }
 
@@ -109,25 +112,42 @@ class TechnicianController
         }
         Auth::assertBranchAccess((int) $ticket['branch_id']);
         $latestQuote = $this->quotes->getLatestForTicket($ticketId);
-        $canSubmitQuote = ($ticket['status'] === 'Diagnosing')
-            || ($latestQuote && $latestQuote['status'] === 'Returned for Revision');
+        $canSubmitQuote = $ticket['status'] === 'Diagnosing'
+            && (!$latestQuote || $latestQuote['status'] === 'Returned for Revision');
         if (!$canSubmitQuote) {
             Helpers::flash('warning', "Cannot submit a quote while ticket status is '{$ticket['status']}'.");
             Helpers::redirect('/technician/ticket/' . $ticketId);
         }
 
+        foreach (['item_type', 'description', 'qty', 'unit_price', 'is_optional', 'supply_id'] as $field) {
+            if (isset($_POST[$field]) && !is_array($_POST[$field])) {
+                Helpers::flash('danger', 'The quote fields could not be read. Reload the ticket and try again.');
+                Helpers::redirect('/technician/ticket/' . $ticketId);
+            }
+        }
         $types = $_POST['item_type'] ?? [];
         $descs = $_POST['description'] ?? [];
         $qtys = $_POST['qty'] ?? [];
         $prices = $_POST['unit_price'] ?? [];
         $optionals = $_POST['is_optional'] ?? [];
         $supplyIds = $_POST['supply_id'] ?? [];
-        $diagFee = max(0, (float) ($_POST['diagnostic_fee'] ?? Helpers::config('app.default_diagnostic_fee', 300)));
+        try {
+            $diagFee = InvoiceAmounts::cents($_POST['diagnostic_fee'] ?? Helpers::config('app.default_diagnostic_fee', 300), 'Diagnostic fee') / 100;
+        } catch (\InvalidArgumentException $error) {
+            Helpers::flash('danger', $error->getMessage());
+            Helpers::redirect('/technician/ticket/' . $ticketId);
+        }
 
         $supplyModel = new SupplyModel();
         $items = [];
         $allowedTypes = ['Service', 'Part', 'Upgrade', 'Labor'];
         for ($i = 0; $i < count($descs); $i++) {
+            foreach ([$descs[$i] ?? '', $types[$i] ?? '', $qtys[$i] ?? 1, $prices[$i] ?? 0, $supplyIds[$i] ?? '', $optionals[$i] ?? 0] as $value) {
+                if (!is_scalar($value)) {
+                    Helpers::flash('danger', 'Each quote line must contain text, a whole-number quantity, and a valid price.');
+                    Helpers::redirect('/technician/ticket/' . $ticketId);
+                }
+            }
             $desc = trim((string) ($descs[$i] ?? ''));
             if ($desc === '') {
                 continue;
@@ -135,6 +155,17 @@ class TechnicianController
             $type = in_array($types[$i] ?? '', $allowedTypes, true) ? $types[$i] : 'Service';
             $rawSid = (string) ($supplyIds[$i] ?? '');
             $sid = (ctype_digit($rawSid) && (int) $rawSid > 0) ? (int) $rawSid : null;
+            $quantity = filter_var($qtys[$i] ?? 1, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 4294967295]]);
+            if ($quantity === false) {
+                Helpers::flash('danger', 'Quote quantities must be positive whole numbers.');
+                Helpers::redirect('/technician/ticket/' . $ticketId);
+            }
+            try {
+                $price = InvoiceAmounts::cents($prices[$i] ?? 0, 'Quote unit price') / 100;
+            } catch (\InvalidArgumentException $error) {
+                Helpers::flash('danger', $error->getMessage());
+                Helpers::redirect('/technician/ticket/' . $ticketId);
+            }
             if ($sid !== null) {
                 $sRow = $supplyModel->find($sid);
                 if (!$sRow || empty($sRow['is_active']) || (int) $sRow['branch_id'] !== (int) $ticket['branch_id']) {
@@ -150,8 +181,8 @@ class TechnicianController
                 'supply_id' => $sid,
                 'item_type' => $type,
                 'description' => $desc,
-                'qty' => max(1, (int) ($qtys[$i] ?? 1)),
-                'unit_price' => max(0, (float) ($prices[$i] ?? 0)),
+                'qty' => $quantity,
+                'unit_price' => $price,
                 'is_optional' => !empty($optionals[$i]) ? 1 : 0,
             ];
         }
@@ -161,18 +192,42 @@ class TechnicianController
             Helpers::redirect('/technician/ticket/' . $ticketId);
         }
 
-        $quoteId = $this->quotes->createQuote($ticketId, (int) $user['id'], $items, $diagFee);
-        AuditLogger::log('QUOTE_SUBMITTED', 'quote', $quoteId, $ticketId, 'Technician submitted quote #' . $quoteId . ' for admin validation');
-        $this->tickets->changeStatus($ticketId, 'Awaiting Admin Validation', 'Repair quote submitted for admin validation.');
-        (new \App\Services\NotificationService())->notifyRole(
-            'admin',
-            null,
-            'Quote Awaiting Validation: ' . $ticket['ticket_code'],
-            sprintf('%s submitted a repair quote for %s %s (%s).', $user['full_name'], $ticket['brand'], $ticket['model'], $ticket['customer_name']),
-            'staff_quote_submitted',
-            $ticketId,
-            '/admin/quotes'
-        );
+        $db = Database::getConnection();
+        $remarks = 'Repair quote submitted for admin validation.';
+        try {
+            $db->beginTransaction();
+            $lock = $db->prepare('SELECT status, branch_id FROM tickets WHERE id = :id FOR UPDATE');
+            $lock->execute(['id' => $ticketId]);
+            $current = $lock->fetch();
+            if (!$current || $current['status'] !== 'Diagnosing' || (int) $current['branch_id'] !== (int) $ticket['branch_id']) {
+                throw new \RuntimeException('The ticket changed. Refresh before submitting a quote.');
+            }
+            $quoteId = $this->quotes->createQuote($ticketId, (int) $user['id'], $items, $diagFee);
+            AuditLogger::log('QUOTE_SUBMITTED', 'quote', $quoteId, $ticketId, 'Technician submitted quote #' . $quoteId . ' for admin validation');
+            $this->tickets->changeStatus($ticketId, 'Awaiting Admin Validation', $remarks, null, false);
+            $db->commit();
+        } catch (\Throwable $error) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            error_log('Quote submission failed: ' . get_class($error));
+            Helpers::flash('danger', $error instanceof \RuntimeException && !$error instanceof \PDOException
+                ? $error->getMessage() : 'Could not save the quote. Refresh the ticket and try again.');
+            Helpers::redirect('/technician/ticket/' . $ticketId);
+        }
+        try {
+            $updated = $this->tickets->findFullById($ticketId);
+            $notifications = new \App\Services\NotificationService();
+            $notifications->notifyStatusChange($updated, 'Awaiting Admin Validation', $remarks);
+            $notifications->notifyRole(
+                'admin', null, 'Quote Awaiting Validation: ' . $ticket['ticket_code'],
+                sprintf('%s submitted a repair quote for %s %s (%s).', $user['full_name'], $ticket['brand'], $ticket['model'], $ticket['customer_name']),
+                'staff_quote_submitted', $ticketId, '/admin/quotes'
+            );
+        } catch (\Throwable $error) {
+            error_log('Saved quote notification failed: ' . get_class($error));
+            Helpers::flash('warning', 'The quote was saved, but notification delivery could not be confirmed.');
+        }
 
         Helpers::flash('success', 'Quote submitted for Admin Validation.');
         Helpers::redirect('/technician/ticket/' . $ticketId);
@@ -308,18 +363,32 @@ class TechnicianController
         $quoteId = $quote ? (int) $quote['id'] : null;
         $approvedTotal = $quote ? (float) $quote['approved_total'] : 0.0;
 
-        $receiptId = $this->receipts->createReceipt($ticketId, $quoteId, (int) $user['id'], $items, $notes, $approvedTotal);
+        $db = \App\Core\Database::getConnection();
+        $db->beginTransaction();
         try {
-            (new SupplyService())->consumeForTicketReceipt($ticketId, $receiptId, (int) $user['id']);
+            $lock = $db->prepare('SELECT status,branch_id FROM tickets WHERE id=? FOR UPDATE');
+            $lock->execute([$ticketId]);
+            $current = $lock->fetch();
+            if (!$current || $current['branch_id'] != $ticket['branch_id']
+                || !in_array($current['status'], ['In Repair', 'Waiting for Parts'], true)) {
+                throw new \RuntimeException('The ticket changed. Refresh before submitting a receipt.');
+            }
+            $receiptId = $this->receipts->createReceipt($ticketId, $quoteId, (int)$user['id'], $items, $notes, $approvedTotal);
+            (new SupplyService())->consumeForTicketReceipt($ticketId, $receiptId, (int)$user['id']);
+            $this->tickets->markRepairCompleted($ticketId);
+            AuditLogger::log('RECEIPT_SUBMITTED', 'receipt', $receiptId, $ticketId, 'Technician submitted final receipt #' . $receiptId);
+            $remarks = 'Repair completed; final receipt submitted for cashier validation.';
+            $this->tickets->changeStatus($ticketId, 'Repaired - For Validation', $remarks, null, false);
+            $db->commit();
         } catch (\Throwable $e) {
-            // Roll back the receipt record if branch stock is insufficient
-            \App\Core\Database::getConnection()->prepare('DELETE FROM receipts WHERE id = :id')->execute(['id' => $receiptId]);
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
             Helpers::flash('danger', $e->getMessage());
             Helpers::redirect('/technician/ticket/' . $ticketId);
         }
-        $this->tickets->markRepairCompleted($ticketId);
-        AuditLogger::log('RECEIPT_SUBMITTED', 'receipt', $receiptId, $ticketId, 'Technician submitted final receipt #' . $receiptId);
-        $this->tickets->changeStatus($ticketId, 'Repaired - For Validation', 'Repair completed; final receipt submitted for cashier validation.');
+        $updated = $this->tickets->findFullById($ticketId);
+        (new \App\Services\NotificationService())->notifyStatusChange($updated, 'Repaired - For Validation', $remarks);
         (new \App\Services\NotificationService())->notifyRole(
             'cashier',
             (int) $ticket['branch_id'],

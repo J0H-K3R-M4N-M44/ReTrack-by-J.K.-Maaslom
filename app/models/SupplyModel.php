@@ -4,6 +4,10 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Core\Database;
+use App\Core\Auth;
+use App\Services\AuditLogger;
+use App\Services\InvoiceAmounts;
+use App\Services\SupplyInput;
 use PDO;
 
 /**
@@ -72,7 +76,7 @@ class SupplyModel
                 WHERE 1=1";
         $params = [];
 
-        if ($branchId !== null && $branchId > 0) {
+        if ($branchId !== null) {
             $sql .= " AND s.branch_id = :branch_id";
             $params['branch_id'] = $branchId;
         }
@@ -96,6 +100,8 @@ class SupplyModel
             } elseif ($filters['stock_state'] === 'low') {
                 $sql .= " AND (CAST(s.stock_qty AS SIGNED) - CAST(s.reserved_qty AS SIGNED)) > 0
                           AND (CAST(s.stock_qty AS SIGNED) - CAST(s.reserved_qty AS SIGNED)) <= s.reorder_level";
+            } elseif ($filters['stock_state'] === 'attention') {
+                $sql .= " AND s.is_active = 1 AND (CAST(s.stock_qty AS SIGNED) - CAST(s.reserved_qty AS SIGNED)) <= s.reorder_level";
             } elseif ($filters['stock_state'] === 'in') {
                 $sql .= " AND (CAST(s.stock_qty AS SIGNED) - CAST(s.reserved_qty AS SIGNED)) > 0";
             }
@@ -224,73 +230,80 @@ class SupplyModel
      */
     public function saveSupply(array $data): int
     {
-        $id = (int) ($data['id'] ?? 0);
-        $branchId = (int) $data['branch_id'];
-        $sku = strtoupper(trim((string) $data['sku']));
-        $name = trim((string) $data['name']);
-        $category = in_array($data['category'] ?? 'Other', self::CATEGORIES, true) ? $data['category'] : 'Other';
-        $compatible = trim((string) ($data['compatible_device'] ?? ''));
-        $supplier = trim((string) ($data['supplier_name'] ?? '')) ?: null;
-        $cost = max(0.0, round((float) ($data['cost_price'] ?? 0), 2));
-        $selling = max(0.0, round((float) ($data['selling_price'] ?? 0), 2));
-        $reorder = max(0, (int) ($data['reorder_level'] ?? 3));
-        $isActive = isset($data['is_active']) ? ((int) $data['is_active'] ? 1 : 0) : 1;
-
-        if ($sku === '' || $name === '' || $branchId <= 0) {
-            throw new \InvalidArgumentException('Branch, SKU, and Part Name are required.');
+        $id = SupplyInput::optionalId($data['id'] ?? null, 'Supply item') ?? 0;
+        $postedBranch = SupplyInput::optionalId($data['branch_id'] ?? null, 'Branch');
+        $sku = strtoupper(SupplyInput::text($data['sku'] ?? '', 'SKU', 40, true));
+        $name = SupplyInput::text($data['name'] ?? '', 'Part name', 150, true);
+        $category = $data['category'] ?? 'Other';
+        if (!in_array($category, self::CATEGORIES, true)) {
+            throw new \InvalidArgumentException('Select a valid part category.');
         }
+        $values = [
+            'sku' => $sku, 'name' => $name, 'category' => $category,
+            'compat' => SupplyInput::text($data['compatible_device'] ?? '', 'Compatible device', 150),
+            'supplier' => SupplyInput::text($data['supplier_name'] ?? '', 'Supplier name', 120) ?: null,
+            'cost' => InvoiceAmounts::cents($data['cost_price'] ?? 0, 'Cost price') / 100,
+            'selling' => InvoiceAmounts::cents($data['selling_price'] ?? 0, 'Selling price') / 100,
+            'reorder' => SupplyInput::integer($data['reorder_level'] ?? 3, 'Reorder level'),
+            'active' => SupplyInput::integer($data['is_active'] ?? 1, 'Active selection', 0, 1),
+        ];
+        $initialQty = $id === 0 ? SupplyInput::integer($data['stock_qty'] ?? 0, 'Opening stock') : 0;
+        $owned = !$this->db->inTransaction();
+        if ($owned) $this->db->beginTransaction();
+        try {
+            $actor = Auth::user();
+            $checkActor = $this->db->prepare("SELECT id FROM users WHERE id = :id AND role = 'admin' AND is_active = 1");
+            $checkActor->execute(['id' => (int) ($actor['id'] ?? 0)]);
+            if (!$checkActor->fetch()) throw new \DomainException('Only an active admin can manage the catalog.');
+            $branchId = $postedBranch;
+            if ($id > 0) {
+                $existing = $this->db->prepare('SELECT branch_id FROM supplies WHERE id = :id FOR UPDATE');
+                $existing->execute(['id' => $id]);
+                $row = $existing->fetch();
+                if (!$row) throw new \DomainException('Supply item not found.');
+                $branchId = (int) $row['branch_id'];
+                if ($postedBranch !== null && $postedBranch !== $branchId) {
+                    throw new \DomainException('A catalog item cannot be moved to another branch.');
+                }
+            }
+            $branch = $this->db->prepare('SELECT id FROM branches WHERE id = :id AND is_active = 1');
+            $branch->execute(['id' => $branchId ?? 0]);
+            if (!$branch->fetch()) throw new \DomainException('Select an active branch for this supply item.');
+            $dup = $this->db->prepare('SELECT id FROM supplies WHERE branch_id = :b AND sku = :sku AND id <> :id LIMIT 1');
+            $dup->execute(['b' => $branchId, 'sku' => $sku, 'id' => $id]);
+            if ($dup->fetch()) throw new \DomainException("SKU '{$sku}' already exists in this branch.");
 
-        // Enforce unique SKU per branch
-        $dup = $this->db->prepare("SELECT id FROM supplies WHERE branch_id = :b AND sku = :sku AND id <> :id LIMIT 1");
-        $dup->execute(['b' => $branchId, 'sku' => $sku, 'id' => $id]);
-        if ($dup->fetch()) {
-            throw new \InvalidArgumentException("SKU '{$sku}' already exists in this branch.");
-        }
-
-        if ($id > 0) {
-            $st = $this->db->prepare(
-                "UPDATE supplies
-                 SET sku = :sku, name = :name, category = :category, compatible_device = :compat,
+            if ($id > 0) {
+                $this->db->prepare(
+                    'UPDATE supplies SET sku = :sku, name = :name, category = :category, compatible_device = :compat,
                      supplier_name = :supplier, cost_price = :cost, selling_price = :selling,
-                     reorder_level = :reorder, is_active = :active
-                 WHERE id = :id"
-            );
-            $st->execute([
-                'sku'      => $sku,
-                'name'     => $name,
-                'category' => $category,
-                'compat'   => $compatible,
-                'supplier' => $supplier,
-                'cost'     => $cost,
-                'selling'  => $selling,
-                'reorder'  => $reorder,
-                'active'   => $isActive,
-                'id'       => $id,
-            ]);
-            return $id;
+                     reorder_level = :reorder, is_active = :active WHERE id = :id'
+                )->execute($values + ['id' => $id]);
+                $savedId = $id;
+            } else {
+                $this->db->prepare(
+                    'INSERT INTO supplies
+                     (branch_id, sku, name, category, compatible_device, supplier_name, cost_price, selling_price, stock_qty, reserved_qty, reorder_level, is_active)
+                     VALUES (:branch_id, :sku, :name, :category, :compat, :supplier, :cost, :selling, :stock_qty, 0, :reorder, :active)'
+                )->execute($values + ['branch_id' => $branchId, 'stock_qty' => $initialQty]);
+                $savedId = (int) $this->db->lastInsertId();
+                if ($initialQty > 0) {
+                    $this->db->prepare(
+                        "INSERT INTO supply_movements
+                         (supply_id, branch_id, movement_type, qty_change, stock_before, stock_after, reference_type, reference_id, user_id, remarks)
+                         VALUES (:sid, :bid, 'ADJUST_IN', :qty, 0, :after, 'catalog_opening', :ref, :uid, 'Opening stock on catalog creation.')"
+                    )->execute(['sid' => $savedId, 'bid' => $branchId, 'qty' => $initialQty, 'after' => $initialQty,
+                        'ref' => $savedId, 'uid' => (int) $actor['id']]);
+                }
+            }
+            AuditLogger::log($id > 0 ? 'SUPPLY_UPDATED' : 'SUPPLY_CREATED', 'supply', $savedId, null,
+                ($id > 0 ? 'Updated' : 'Created') . " supply {$sku} — {$name}");
+            if ($owned) $this->db->commit();
+            return $savedId;
+        } catch (\Throwable $error) {
+            if ($owned && $this->db->inTransaction()) $this->db->rollBack();
+            throw $error;
         }
-
-        $initialQty = max(0, (int) ($data['stock_qty'] ?? 0));
-        $st = $this->db->prepare(
-            "INSERT INTO supplies
-                (branch_id, sku, name, category, compatible_device, supplier_name, cost_price, selling_price, stock_qty, reserved_qty, reorder_level, is_active)
-             VALUES
-                (:branch_id, :sku, :name, :category, :compat, :supplier, :cost, :selling, :stock_qty, 0, :reorder, :active)"
-        );
-        $st->execute([
-            'branch_id' => $branchId,
-            'sku'       => $sku,
-            'name'      => $name,
-            'category'  => $category,
-            'compat'    => $compatible,
-            'supplier'  => $supplier,
-            'cost'      => $cost,
-            'selling'   => $selling,
-            'stock_qty' => $initialQty,
-            'reorder'   => $reorder,
-            'active'    => $isActive,
-        ]);
-        return (int) $this->db->lastInsertId();
     }
 
     /**
@@ -300,7 +313,7 @@ class SupplyModel
     {
         $where = 's.is_active = 1';
         $params = [];
-        if ($branchId !== null && $branchId > 0) {
+        if ($branchId !== null) {
             $where .= ' AND s.branch_id = :b';
             $params['b'] = $branchId;
         }
@@ -319,7 +332,7 @@ class SupplyModel
 
         $reqWhere = "status IN ('Pending', 'Approved', 'Ordered')";
         $reqParams = [];
-        if ($branchId !== null && $branchId > 0) {
+        if ($branchId !== null) {
             $reqWhere .= ' AND branch_id = :b';
             $reqParams['b'] = $branchId;
         }
@@ -328,7 +341,7 @@ class SupplyModel
         $openRequests = (int) $rq->fetchColumn();
 
         $pendingRq = $this->db->prepare(
-            "SELECT COUNT(*) FROM supply_requests WHERE status = 'Pending'" . ($branchId ? ' AND branch_id = :b' : '')
+            "SELECT COUNT(*) FROM supply_requests WHERE status = 'Pending'" . ($branchId !== null ? ' AND branch_id = :b' : '')
         );
         $pendingRq->execute($reqParams);
 
@@ -362,7 +375,7 @@ class SupplyModel
                 LEFT JOIN supply_invoices si ON si.id = r.fulfilled_invoice_id
                 WHERE 1=1";
         $params = [];
-        if ($branchId !== null && $branchId > 0) {
+        if ($branchId !== null) {
             $sql .= " AND r.branch_id = :b";
             $params['b'] = $branchId;
         }
@@ -398,39 +411,77 @@ class SupplyModel
 
     public function createRequest(array $data): int
     {
-        $partName = trim((string) ($data['part_name'] ?? ''));
-        $qty = (int) ($data['qty'] ?? 0);
-        if ($partName === '' || $qty < 1) {
-            throw new \InvalidArgumentException('Part name and quantity (at least 1) are required.');
+        $partName = SupplyInput::text($data['part_name'] ?? '', 'Part name', 150, true);
+        $qty = SupplyInput::integer($data['qty'] ?? 0, 'Requested quantity', 1);
+        $branchId = SupplyInput::integer($data['branch_id'] ?? 0, 'Branch', 1, SupplyInput::MAX_STOCK);
+        $ticketId = SupplyInput::optionalId($data['ticket_id'] ?? null, 'Ticket');
+        $supplyId = SupplyInput::optionalId($data['supply_id'] ?? null, 'Supply item');
+        $requestedBy = SupplyInput::integer($data['requested_by'] ?? 0, 'Requester', 1, SupplyInput::MAX_STOCK);
+        $category = $data['category'] ?? 'Other';
+        $urgency = $data['urgency'] ?? 'Normal';
+        if (!in_array($category, self::CATEGORIES, true) || !in_array($urgency, ['Normal', 'Urgent'], true)) {
+            throw new \InvalidArgumentException('Select a valid category and urgency.');
         }
-
-        $category = in_array($data['category'] ?? 'Other', self::CATEGORIES, true) ? $data['category'] : 'Other';
-        $urgency = ($data['urgency'] ?? 'Normal') === 'Urgent' ? 'Urgent' : 'Normal';
-        $estCost = max(0.0, round((float) ($data['estimated_unit_cost'] ?? 0), 2));
-
-        $st = $this->db->prepare(
-            "INSERT INTO supply_requests
-                (branch_id, ticket_id, supply_id, requested_by, part_name, category, compatible_device,
-                 qty, estimated_unit_cost, supplier_hint, urgency, notes, status)
-             VALUES
-                (:branch_id, :ticket_id, :supply_id, :requested_by, :part_name, :category, :compat,
-                 :qty, :est_cost, :supplier_hint, :urgency, :notes, 'Pending')"
-        );
-        $st->execute([
-            'branch_id'     => (int) $data['branch_id'],
-            'ticket_id'     => !empty($data['ticket_id']) ? (int) $data['ticket_id'] : null,
-            'supply_id'     => !empty($data['supply_id']) ? (int) $data['supply_id'] : null,
-            'requested_by'  => (int) $data['requested_by'],
-            'part_name'     => $partName,
-            'category'      => $category,
-            'compat'        => trim((string) ($data['compatible_device'] ?? '')),
-            'qty'           => $qty,
-            'est_cost'      => $estCost,
-            'supplier_hint' => trim((string) ($data['supplier_hint'] ?? '')) ?: null,
-            'urgency'       => $urgency,
-            'notes'         => trim((string) ($data['notes'] ?? '')) ?: null,
-        ]);
-        return (int) $this->db->lastInsertId();
+        $values = [
+            'branch_id' => $branchId, 'ticket_id' => $ticketId, 'supply_id' => $supplyId,
+            'requested_by' => $requestedBy, 'part_name' => $partName, 'category' => $category,
+            'compat' => SupplyInput::text($data['compatible_device'] ?? '', 'Compatible device', 150),
+            'qty' => $qty, 'est_cost' => InvoiceAmounts::cents($data['estimated_unit_cost'] ?? 0, 'Estimated cost') / 100,
+            'supplier_hint' => SupplyInput::text($data['supplier_hint'] ?? '', 'Suggested supplier', 150) ?: null,
+            'urgency' => $urgency, 'notes' => SupplyInput::text($data['notes'] ?? '', 'Request notes', 5000) ?: null,
+        ];
+        $owned = !$this->db->inTransaction();
+        if ($owned) $this->db->beginTransaction();
+        try {
+            $actor = $this->db->prepare('SELECT role, branch_id, is_active FROM users WHERE id = :id');
+            $actor->execute(['id' => $requestedBy]);
+            $requester = $actor->fetch();
+            if (!$requester || !(int) $requester['is_active'] || !in_array($requester['role'], ['admin', 'technician'], true)
+                || ($requester['role'] !== 'admin' && (int) $requester['branch_id'] !== $branchId)) {
+                throw new \DomainException('Only an active technician in this branch or an admin can request parts.');
+            }
+            $branch = $this->db->prepare('SELECT id FROM branches WHERE id = :id AND is_active = 1');
+            $branch->execute(['id' => $branchId]);
+            if (!$branch->fetch()) throw new \DomainException('Select an active branch for the part request.');
+            $ticket = null;
+            if ($ticketId !== null) {
+                $lock = $this->db->prepare('SELECT id, branch_id, status FROM tickets WHERE id = :id FOR UPDATE');
+                $lock->execute(['id' => $ticketId]);
+                $ticket = $lock->fetch();
+                if (!$ticket || (int) $ticket['branch_id'] !== $branchId) {
+                    throw new \DomainException('The linked ticket must belong to the request branch.');
+                }
+            }
+            if ($supplyId !== null) {
+                $supply = $this->db->prepare('SELECT branch_id, is_active FROM supplies WHERE id = :id FOR UPDATE');
+                $supply->execute(['id' => $supplyId]);
+                $row = $supply->fetch();
+                if (!$row || (int) $row['branch_id'] !== $branchId || !(int) $row['is_active']) {
+                    throw new \DomainException('Select an active supply item from the request branch.');
+                }
+            }
+            if (!empty($data['set_waiting_parts']) && (!$ticket || $ticket['status'] !== 'In Repair')) {
+                throw new \DomainException('The ticket is no longer In Repair. Refresh it before requesting a parts hold.');
+            }
+            $this->db->prepare(
+                "INSERT INTO supply_requests
+                 (branch_id, ticket_id, supply_id, requested_by, part_name, category, compatible_device,
+                  qty, estimated_unit_cost, supplier_hint, urgency, notes, status)
+                 VALUES (:branch_id, :ticket_id, :supply_id, :requested_by, :part_name, :category, :compat,
+                         :qty, :est_cost, :supplier_hint, :urgency, :notes, 'Pending')"
+            )->execute($values);
+            $requestId = (int) $this->db->lastInsertId();
+            if (!empty($data['set_waiting_parts'])) {
+                (new TicketModel())->changeStatus($ticketId, 'Waiting for Parts', 'Requested part order: ' . $partName, null, false);
+            }
+            AuditLogger::log('SUPPLY_REQUEST_CREATED', 'supply_request', $requestId, $ticketId,
+                "Part order request: {$partName} (Qty: {$qty})");
+            if ($owned) $this->db->commit();
+            return $requestId;
+        } catch (\Throwable $error) {
+            if ($owned && $this->db->inTransaction()) $this->db->rollBack();
+            throw $error;
+        }
     }
 
     /**
@@ -447,7 +498,7 @@ class SupplyModel
                 JOIN users u ON u.id = si.received_by
                 WHERE 1=1";
         $params = [];
-        if ($branchId !== null && $branchId > 0) {
+        if ($branchId !== null) {
             $sql .= " AND si.branch_id = :b";
             $params['b'] = $branchId;
         }
@@ -500,7 +551,7 @@ class SupplyModel
                 LEFT JOIN users u ON u.id = m.user_id
                 WHERE 1=1";
         $params = [];
-        if ($branchId !== null && $branchId > 0) {
+        if ($branchId !== null) {
             $sql .= " AND m.branch_id = :b";
             $params['b'] = $branchId;
         }

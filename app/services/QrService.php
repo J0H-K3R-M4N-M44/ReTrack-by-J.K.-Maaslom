@@ -187,14 +187,14 @@ class QrService
     }
 
     /**
-     * Record QR activity into qr_scan_logs.
+     * Record QR activity in operational_logs.
      */
     public static function logEvent(?int $ticketId, ?int $actorUserId, string $actorType, string $action, string $result): void
     {
         try {
             $stmt = Database::getConnection()->prepare(
-                'INSERT INTO qr_scan_logs (ticket_id, actor_user_id, actor_type, ip_address, action, result, created_at)
-                 VALUES (:tid, :uid, :atype, :ip, :act, :res, NOW())'
+                "INSERT INTO operational_logs (channel, ticket_id, actor_user_id, event_type, status, details, created_at)
+                 VALUES ('qr', :tid, :uid, :act, :res, JSON_OBJECT('actor_type', :atype, 'ip_address', :ip), NOW())"
             );
             $stmt->execute([
                 'tid' => $ticketId,

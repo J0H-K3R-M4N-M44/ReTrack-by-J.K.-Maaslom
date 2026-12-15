@@ -1,0 +1,161 @@
+RepairTrack Fusion Admin Dashboard — verification record
+Release date: 2026-12-15 (Asia/Manila)
+
+EXECUTED
+- PHP 8.2.36 WebAssembly syntax lint: 96/96 project PHP files passed (vendor excluded).
+- tests/dashboard_layout.php: 7/7 database-independent checks passed.
+- tests/board_feed.php: 7/7 existing board-feed checks passed.
+- Actual SettingsController validation and redirect checks: 10/10 passed without database access.
+- Chromium browser suite: 25/25 passed on real PHP-rendered views.
+- Targeted rendered chart-color check passed with normal and reduced-motion settings.
+- node --check passed for admin-dashboard.js and preferences.js.
+
+LIMITS
+The browser suite used an in-memory SQLite fixture only for shared-shell lookups and mocked account-save responses. Its separate-browser check is not proof of MySQL persistence. A native PHP/MySQL environment could not be provisioned because the available package mirrors returned service errors. No live database, notification provider, or deployment was used.
+
+NOT EXECUTED
+- tests/dashboard_integration.php --offline-copy (15 intended database integration checks).
+- Existing database-dependent run_all.php, event_storage.php, and optimization.php suites.
+
+PHP SYNTAX LOG
+PHP 8.2.36 WebAssembly CLI syntax checks
+
+No syntax errors detected in app/controllers/AdminController.php
+No syntax errors detected in app/controllers/AuthController.php
+No syntax errors detected in app/controllers/BoardController.php
+No syntax errors detected in app/controllers/CashierController.php
+No syntax errors detected in app/controllers/CatalogController.php
+No syntax errors detected in app/controllers/ChatController.php
+No syntax errors detected in app/controllers/CustomerController.php
+No syntax errors detected in app/controllers/GuideController.php
+No syntax errors detected in app/controllers/NotificationApiController.php
+No syntax errors detected in app/controllers/QrApiController.php
+No syntax errors detected in app/controllers/SettingsController.php
+No syntax errors detected in app/controllers/SupplyController.php
+No syntax errors detected in app/controllers/TechnicianController.php
+No syntax errors detected in app/core/ApiResponse.php
+No syntax errors detected in app/core/Auth.php
+No syntax errors detected in app/core/Csrf.php
+No syntax errors detected in app/core/Database.php
+No syntax errors detected in app/core/Helpers.php
+No syntax errors detected in app/core/Router.php
+No syntax errors detected in app/core/View.php
+No syntax errors detected in app/models/BranchModel.php
+No syntax errors detected in app/models/CatalogModel.php
+No syntax errors detected in app/models/InvoiceModel.php
+No syntax errors detected in app/models/QuoteModel.php
+No syntax errors detected in app/models/ReceiptModel.php
+No syntax errors detected in app/models/SupplyModel.php
+No syntax errors detected in app/models/TicketModel.php
+No syntax errors detected in app/models/UserModel.php
+No syntax errors detected in app/services/AfterResponse.php
+No syntax errors detected in app/services/AuditLogger.php
+No syntax errors detected in app/services/BoardFeed.php
+No syntax errors detected in app/services/CodeGenerator.php
+No syntax errors detected in app/services/ContactValidator.php
+No syntax errors detected in app/services/ContactVerificationService.php
+No syntax errors detected in app/services/DashboardLayout.php
+No syntax errors detected in app/services/NotificationService.php
+No syntax errors detected in app/services/PasswordResetService.php
+No syntax errors detected in app/services/QrService.php
+No syntax errors detected in app/services/QuoteExpiryService.php
+No syntax errors detected in app/services/SupplyService.php
+No syntax errors detected in app/views/admin/audit.php
+No syntax errors detected in app/views/admin/branches.php
+No syntax errors detected in app/views/admin/dashboard.php
+No syntax errors detected in app/views/admin/invoices.php
+No syntax errors detected in app/views/admin/quotes.php
+No syntax errors detected in app/views/admin/releases.php
+No syntax errors detected in app/views/admin/staff.php
+No syntax errors detected in app/views/admin/supply_invoice_print.php
+No syntax errors detected in app/views/auth/forgot_password.php
+No syntax errors detected in app/views/auth/login.php
+No syntax errors detected in app/views/auth/reset_password.php
+No syntax errors detected in app/views/cashier/dashboard.php
+No syntax errors detected in app/views/cashier/intake.php
+No syntax errors detected in app/views/cashier/invoice_print.php
+No syntax errors detected in app/views/cashier/slip.php
+No syntax errors detected in app/views/cashier/ticket.php
+No syntax errors detected in app/views/components/BranchSwitcher.php
+No syntax errors detected in app/views/components/MobileDrawer.php
+No syntax errors detected in app/views/components/NavLinks.php
+No syntax errors detected in app/views/components/PageHeader.php
+No syntax errors detected in app/views/components/QrScannerModal.php
+No syntax errors detected in app/views/components/QuoteHistoryAccordion.php
+No syntax errors detected in app/views/components/SettingsModal.php
+No syntax errors detected in app/views/components/TicketPages.php
+No syntax errors detected in app/views/components/TopBar.php
+No syntax errors detected in app/views/components/UserMenu.php
+No syntax errors detected in app/views/components/VideoBackdrop.php
+No syntax errors detected in app/views/components/WorkspaceNavigation.php
+No syntax errors detected in app/views/customer/home.php
+No syntax errors detected in app/views/customer/quote.php
+No syntax errors detected in app/views/customer/ticket.php
+No syntax errors detected in app/views/emails/layout.php
+No syntax errors detected in app/views/layouts/main.php
+No syntax errors detected in app/views/shared/404.php
+No syntax errors detected in app/views/shared/board.php
+No syntax errors detected in app/views/shared/catalog.php
+No syntax errors detected in app/views/shared/guide.php
+No syntax errors detected in app/views/shared/settings.php
+No syntax errors detected in app/views/shared/supplies.php
+No syntax errors detected in app/views/technician/dashboard.php
+No syntax errors detected in app/views/technician/ticket.php
+No syntax errors detected in config/config.example.php
+No syntax errors detected in config/config.offline.example.php
+No syntax errors detected in config/config.online.example.php
+No syntax errors detected in cron/archive_logs.php
+No syntax errors detected in cron/check_quote_expiry.php
+No syntax errors detected in cron/test_notifications.php
+No syntax errors detected in database/migrate.php
+No syntax errors detected in database/optimize.php
+No syntax errors detected in public/index.php
+No syntax errors detected in tests/board_feed.php
+No syntax errors detected in tests/dashboard_integration.php
+No syntax errors detected in tests/dashboard_layout.php
+No syntax errors detected in tests/event_storage.php
+No syntax errors detected in tests/optimization.php
+No syntax errors detected in tests/run_all.php
+
+CONTROLLER VALIDATION
+PHP 8.2.36 WebAssembly — real controller rejection paths; no database persistence test.
+PASS (403) Cashier layout writes are forbidden
+PASS (403) Technician layout writes are forbidden
+PASS (422) Malformed JSON rejects the complete mixed preference submission
+PASS (422) An incomplete layout rejects the complete mixed preference submission
+PASS (422) Duplicate widgets reject the complete mixed preference submission
+PASS (422) An all-hidden layout rejects the complete mixed preference submission
+PASS (419) Invalid CSRF rejects an admin layout write
+PASS (422) Array form inputs fail layout validation
+PASS (302) Non-AJAX errors preserve a validated branch filter
+PASS (302) Non-AJAX redirects reject a URL-shaped branch value
+10/10 controller rejection checks passed.
+
+BROWSER VERIFICATION
+Browser checks: Chromium, real PHP-rendered template, SQLite shell fixture, mocked account save endpoint. MySQL persistence and operational SQL are not exercised.
+PASS: Real PHP template renders eight widgets and three local Chart.js charts without JavaScript errors
+PASS: Keyboard Home reorders editor and dashboard together while retaining focus
+PASS: Keyboard arrow keys and pointer move buttons both reorder widgets
+PASS: Resize and visibility changes preview without writing to the account
+PASS: Cancel restores the saved order, sizes, and visibility without a save request
+PASS: Native pointer drag updates the canonical widget order
+PASS: Save submits canonical JSON and only reports success after the mocked account endpoint acknowledges
+PASS: A separate browser context renders the saved layout from mocked server state (not MySQL verification)
+PASS: A server failure keeps the draft, retains committed account values, and offers retry
+PASS: Retry saves the retained draft successfully
+PASS: The editor prevents saving an all-hidden dashboard and explains recovery
+PASS: Reset previews defaults without silently saving
+PASS: Saving a reset persists the default layout
+PASS: Appearance saves update chart styling and retain unsaved layout edits
+PASS: All five themes repaint rendered chart lines, points, and bars and retain distinct widget text and surfaces
+PASS: Dashboard and editor have no horizontal overflow at 1440, 1200, 1024, 768, 390, and 320 pixels
+PASS: Mobile customization controls retain at least 44-pixel touch targets
+PASS: Reduced motion disables chart animation
+PASS: Printing exposes exact data tables, hides controls and charts, and restores details state
+PASS: Without JavaScript, saved widgets and exact chart data remain readable
+PASS: Empty datasets render explicit empty states without chart failures
+PASS: Hostile chart labels remain escaped text in HTML and embedded JSON
+PASS: Branch-scoped refresh, board, and invoice links preserve the selected branch
+PASS: Long currency values and 25 technician rows remain readable without page overflow or dropped data
+PASS: No uncaught browser JavaScript errors occurred throughout the suite
+25 browser checks passed.

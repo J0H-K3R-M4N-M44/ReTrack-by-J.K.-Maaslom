@@ -40,13 +40,13 @@ class SupplyService
      * Reserve branch stock for all accepted quote items linked to a supply_id.
      * Called when a customer approves a quote.
      */
-    public function reserveForTicketQuote(int $ticketId, int $quoteId, ?int $actorId = null): void
+    public function reserveForTicketQuote(int $ticketId, int $quoteId, ?int $actorId = null): ?array
     {
         $tSt = $this->db->prepare("SELECT id, branch_id, ticket_code, technician_id FROM tickets WHERE id = :id LIMIT 1");
         $tSt->execute(['id' => $ticketId]);
         $ticket = $tSt->fetch();
         if (!$ticket) {
-            return;
+            return null;
         }
         $branchId = (int) $ticket['branch_id'];
 
@@ -59,7 +59,7 @@ class SupplyService
         $qSt->execute(['qid' => $quoteId]);
         $needed = $qSt->fetchAll();
         if (empty($needed)) {
-            return;
+            return null;
         }
 
         $shortages = [];
@@ -147,37 +147,51 @@ class SupplyService
             throw $e;
         }
 
-        if (!empty($shortages)) {
-            $summary = implode('; ', $shortages);
-            AuditLogger::log(
-                'STOCK_RESERVATION_SHORTAGE',
-                'ticket',
-                $ticketId,
-                $ticketId,
-                "Approved quote #{$quoteId} stock shortage on {$ticket['ticket_code']}: {$summary}"
-            );
-            $notifier = new NotificationService();
-            $notifier->notifyRole(
-                'admin',
-                null,
-                'Stock Shortage on Approved Ticket ' . $ticket['ticket_code'],
-                'Customer approved Quote #' . $quoteId . ', but branch stock is short: ' . $summary,
-                'staff_stock_shortage',
-                $ticketId,
-                '/supplies?tab=requests'
-            );
-            if (!empty($ticket['technician_id'])) {
-                $tech = (new \App\Models\UserModel())->find((int) $ticket['technician_id']);
-                if ($tech) {
-                    $notifier->notifyStaff(
-                        $tech,
-                        'Part Stock Shortage: ' . $ticket['ticket_code'],
-                        'Branch stock ran short after customer quote approval: ' . $summary . '. Please submit a part order request if needed.',
-                        'staff_stock_shortage',
-                        $ticketId,
-                        '/technician/ticket/' . $ticketId
-                    );
-                }
+        if (empty($shortages)) {
+            return null;
+        }
+        $report = ['ticket'=>$ticket, 'shortages'=>$shortages, 'quote_id'=>$quoteId];
+        if ($ownTx) {
+            $this->notifyShortage($report);
+        }
+        return $report;
+    }
+
+    public function notifyShortage(array $report): void
+    {
+        $ticket = $report['ticket'];
+        $ticketId = (int)$ticket['id'];
+        $shortages = $report['shortages'];
+        $quoteId = $report['quote_id'];
+        $summary = implode('; ', $shortages);
+        AuditLogger::log(
+            'STOCK_RESERVATION_SHORTAGE',
+            'ticket',
+            $ticketId,
+            $ticketId,
+            "Approved quote #{$quoteId} stock shortage on {$ticket['ticket_code']}: {$summary}"
+        );
+        $notifier = new NotificationService();
+        $notifier->notifyRole(
+            'admin',
+            null,
+            'Stock Shortage on Approved Ticket ' . $ticket['ticket_code'],
+            'Customer approved Quote #' . $quoteId . ', but branch stock is short: ' . $summary,
+            'staff_stock_shortage',
+            $ticketId,
+            '/supplies?tab=requests'
+        );
+        if (!empty($ticket['technician_id'])) {
+            $tech = (new \App\Models\UserModel())->find((int) $ticket['technician_id']);
+            if ($tech) {
+                $notifier->notifyStaff(
+                    $tech,
+                    'Part Stock Shortage: ' . $ticket['ticket_code'],
+                    'Branch stock ran short after customer quote approval: ' . $summary . '. Please submit a part order request if needed.',
+                    'staff_stock_shortage',
+                    $ticketId,
+                    '/technician/ticket/' . $ticketId
+                );
             }
         }
     }
@@ -394,31 +408,33 @@ class SupplyService
      */
     public function adjustStock(int $supplyId, int $delta, string $reason, int $adminId): array
     {
-        $reason = trim($reason);
+        $reason = SupplyInput::text($reason, 'Adjustment reason', 250, true);
+        SupplyInput::integer($delta, 'Adjustment quantity', -SupplyInput::MAX_QUANTITY);
         if ($delta === 0) {
             throw new \InvalidArgumentException('Adjustment quantity cannot be zero.');
         }
-        if ($reason === '') {
-            throw new \InvalidArgumentException('A reason is required for manual stock adjustments.');
-        }
-
-        $this->db->beginTransaction();
+        $this->requireActor($adminId, 'admin');
+        $owned = !$this->db->inTransaction();
+        if ($owned) $this->db->beginTransaction();
         try {
             $sRow = $this->lockSupply($supplyId);
             if (!$sRow) {
-                throw new \RuntimeException('Supply item not found.');
+                throw new \DomainException('Supply item not found.');
             }
             $before = (int) $sRow['stock_qty'];
             $reserved = (int) $sRow['reserved_qty'];
             $after = $before + $delta;
 
             if ($after < 0) {
-                throw new \RuntimeException("Cannot reduce stock below 0 (current stock: {$before}).");
+                throw new \DomainException("Cannot reduce stock below 0 (current stock: {$before}).");
             }
             if ($after < $reserved) {
-                throw new \RuntimeException(
+                throw new \DomainException(
                     "Cannot reduce stock to {$after} because {$reserved} unit(s) are currently reserved for approved repairs."
                 );
+            }
+            if ($after > SupplyInput::MAX_STOCK) {
+                throw new \DomainException('The adjusted stock exceeds the supported quantity.');
             }
 
             $this->db->prepare("UPDATE supplies SET stock_qty = :s WHERE id = :id")
@@ -438,7 +454,6 @@ class SupplyService
                 $reason
             );
 
-            $this->db->commit();
             AuditLogger::log(
                 'SUPPLY_STOCK_ADJUSTED',
                 'supply',
@@ -446,10 +461,11 @@ class SupplyService
                 null,
                 "Adjusted {$sRow['sku']} by {$delta} ({$before} -> {$after}): {$reason}"
             );
+            if ($owned) $this->db->commit();
 
             return ['before' => $before, 'after' => $after, 'sku' => $sRow['sku'], 'name' => $sRow['name']];
         } catch (\Throwable $e) {
-            if ($this->db->inTransaction()) {
+            if ($owned && $this->db->inTransaction()) {
                 $this->db->rollBack();
             }
             throw $e;
@@ -467,41 +483,45 @@ class SupplyService
         ?string $remarks = null,
         ?string $poReference = null
     ): array {
-        $this->db->beginTransaction();
+        $actor = $this->requireActor($actorId, $actorRole);
+        $remarksClean = SupplyInput::text($remarks ?? '', 'Request remarks', 5000);
+        $poClean = SupplyInput::text($poReference ?? '', 'Purchase order reference', 80);
+        $owned = !$this->db->inTransaction();
+        if ($owned) $this->db->beginTransaction();
         try {
             $st = $this->db->prepare("SELECT * FROM supply_requests WHERE id = :id FOR UPDATE");
             $st->execute(['id' => $requestId]);
             $req = $st->fetch();
             if (!$req) {
-                throw new \RuntimeException('Part request not found.');
+                throw new \DomainException('Part request not found.');
             }
 
             $current = (string) $req['status'];
             $allowed = self::REQUEST_TRANSITIONS[$current] ?? [];
             if (!in_array($targetStatus, $allowed, true)) {
-                throw new \RuntimeException("Cannot transition part request from '{$current}' to '{$targetStatus}'.");
+                throw new \DomainException("Cannot transition part request from '{$current}' to '{$targetStatus}'.");
             }
 
             if ($targetStatus === 'Cancelled') {
-                if ($actorRole !== 'admin' && (int) $req['requested_by'] !== $actorId) {
-                    throw new \RuntimeException('Only the requesting technician or an admin can cancel this request.');
+                if ($actorRole !== 'admin' && ($actorRole !== 'technician'
+                    || (int) $req['requested_by'] !== $actorId || (int) $req['branch_id'] !== (int) $actor['branch_id'])) {
+                    throw new \DomainException('Only the requesting technician or an admin can cancel this request.');
                 }
             } else {
                 if ($actorRole !== 'admin') {
-                    throw new \RuntimeException('Only admins can approve, reject, or mark part requests ordered.');
+                    throw new \DomainException('Only admins can approve, reject, or mark part requests ordered.');
                 }
             }
 
             if ($targetStatus === 'Received') {
-                throw new \RuntimeException('Part requests can only be marked Received via a Supplier Stock-In Invoice.');
+                throw new \DomainException('Part requests can only be marked Received via a Supplier Stock-In Invoice.');
             }
 
-            $remarksClean = trim((string) ($remarks ?? ''));
             if ($targetStatus === 'Rejected' && $remarksClean === '') {
                 throw new \InvalidArgumentException('Please provide rejection remarks for the technician.');
             }
 
-            $poClean = trim((string) ($poReference ?? '')) ?: ($req['po_reference'] ?? null);
+            $poClean = $poClean !== '' ? $poClean : ($req['po_reference'] ?? null);
             $adminId = $actorRole === 'admin' ? $actorId : ($req['admin_id'] ?: null);
 
             $this->db->prepare(
@@ -519,8 +539,6 @@ class SupplyService
                 'id'  => $requestId,
             ]);
 
-            $this->db->commit();
-
             AuditLogger::log(
                 'SUPPLY_REQUEST_' . strtoupper($targetStatus),
                 'supply_request',
@@ -528,10 +546,11 @@ class SupplyService
                 !empty($req['ticket_id']) ? (int) $req['ticket_id'] : null,
                 "Part request '{$req['part_name']}' moved {$current} -> {$targetStatus}" . ($remarksClean !== '' ? " ({$remarksClean})" : '')
             );
-
-            return $req;
+            if ($owned) $this->db->commit();
+            return array_replace($req, ['status' => $targetStatus, 'admin_id' => $adminId,
+                'admin_remarks' => $remarksClean !== '' ? $remarksClean : $req['admin_remarks'], 'po_reference' => $poClean]);
         } catch (\Throwable $e) {
-            if ($this->db->inTransaction()) {
+            if ($owned && $this->db->inTransaction()) {
                 $this->db->rollBack();
             }
             throw $e;
@@ -545,225 +564,208 @@ class SupplyService
      */
     public function receiveSupplierInvoice(array $header, array $lines, int $adminId): array
     {
-        $branchId = (int) ($header['branch_id'] ?? 0);
-        $supplierName = trim((string) ($header['supplier_name'] ?? ''));
-        $supplierRef = trim((string) ($header['supplier_reference'] ?? '')) ?: null;
-        $invoiceDate = trim((string) ($header['invoice_date'] ?? date('Y-m-d')));
-        $notes = trim((string) ($header['notes'] ?? '')) ?: null;
+        $branchId = SupplyInput::integer($header['branch_id'] ?? 0, 'Branch', 1, SupplyInput::MAX_STOCK);
+        // Supply catalog supplier_name is VARCHAR(120), including existing items restocked here.
+        $supplierName = SupplyInput::text($header['supplier_name'] ?? '', 'Supplier name', 120, true);
+        $supplierRef = SupplyInput::text($header['supplier_reference'] ?? '', 'Supplier reference', 100) ?: null;
+        $invoiceDate = SupplyInput::date($header['invoice_date'] ?? date('Y-m-d'));
+        $notes = SupplyInput::text($header['notes'] ?? '', 'Invoice notes', 5000) ?: null;
+        if (!$lines || !array_is_list($lines) || count($lines) > 100) {
+            throw new \InvalidArgumentException('Enter between 1 and 100 received part lines.');
+        }
+        $this->requireActor($adminId, 'admin');
+        $normalized = [];
+        $requestIds = [];
+        $totalCents = 0;
+        foreach ($lines as $line) {
+            if (!is_array($line)) throw new \InvalidArgumentException('The invoice lines could not be read.');
+            $qty = SupplyInput::integer($line['qty'] ?? 0, 'Received quantity', 1);
+            $unitCents = InvoiceAmounts::cents($line['unit_cost'] ?? 0, 'Unit cost');
+            if ($unitCents > 0 && $qty > intdiv(SupplyInput::MAX_TOTAL_CENTS, $unitCents)) {
+                throw new \InvalidArgumentException('A received line exceeds the supported invoice total.');
+            }
+            $lineCents = $qty * $unitCents;
+            $totalCents += $lineCents;
+            if ($totalCents > SupplyInput::MAX_TOTAL_CENTS) {
+                throw new \InvalidArgumentException('The invoice total exceeds the supported amount.');
+            }
+            $supplyId = SupplyInput::optionalId($line['supply_id'] ?? null, 'Supply item') ?? 0;
+            $requestId = SupplyInput::optionalId($line['supply_request_id'] ?? null, 'Part request') ?? 0;
+            if ($requestId > 0) {
+                if (isset($requestIds[$requestId])) {
+                    throw new \InvalidArgumentException("Part request #{$requestId} cannot be fulfilled twice in one invoice.");
+                }
+                $requestIds[$requestId] = $requestId;
+            }
+            $category = $line['category'] ?? 'Other';
+            if (!in_array($category, SupplyModel::CATEGORIES, true)) {
+                throw new \InvalidArgumentException('Select a valid part category.');
+            }
+            $normalized[] = [
+                'supply_id' => $supplyId, 'request_id' => $requestId, 'qty' => $qty,
+                'unit_cost' => $unitCents / 100, 'line_total' => $lineCents / 100,
+                'selling_price' => !isset($line['selling_price']) || $line['selling_price'] === ''
+                    ? null : InvoiceAmounts::cents($line['selling_price'], 'Selling price') / 100,
+                'part_name' => SupplyInput::text($line['part_name'] ?? '', 'Part name', 150),
+                'sku' => strtoupper(SupplyInput::text($line['sku'] ?? '', 'SKU', 40)),
+                'category' => $category,
+                'compatible_device' => SupplyInput::text($line['compatible_device'] ?? '', 'Compatible device', 150),
+                'description' => SupplyInput::text($line['description'] ?? '', 'Line description', 200),
+            ];
+        }
 
-        if ($branchId <= 0 || $supplierName === '') {
-            throw new \InvalidArgumentException('Branch and Supplier Name are required.');
-        }
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $invoiceDate)) {
-            $invoiceDate = date('Y-m-d');
-        }
-        if (empty($lines)) {
-            throw new \InvalidArgumentException('At least one received part line item is required.');
-        }
-
-        $this->db->beginTransaction();
+        $owned = !$this->db->inTransaction();
+        if ($owned) $this->db->beginTransaction();
         try {
+            $branch = $this->db->prepare('SELECT id FROM branches WHERE id = :id AND is_active = 1');
+            $branch->execute(['id' => $branchId]);
+            if (!$branch->fetch()) throw new \DomainException('Select an active branch for this invoice.');
+
+            // Lock ticket parents before request/supply rows, matching repair allocation writes.
+            sort($requestIds, SORT_NUMERIC);
+            $ticketIds = [];
+            foreach ($requestIds as $requestId) {
+                $query = $this->db->prepare('SELECT ticket_id FROM supply_requests WHERE id = :id');
+                $query->execute(['id' => $requestId]);
+                $ticketId = (int) ($query->fetchColumn() ?: 0);
+                if ($ticketId > 0) $ticketIds[$ticketId] = $ticketId;
+            }
+            sort($ticketIds, SORT_NUMERIC);
+            $ticketBranches = [];
+            foreach ($ticketIds as $ticketId) {
+                $query = $this->db->prepare('SELECT branch_id FROM tickets WHERE id = :id FOR UPDATE');
+                $query->execute(['id' => $ticketId]);
+                $ticketBranches[$ticketId] = (int) ($query->fetchColumn() ?: 0);
+            }
+            $requests = [];
+            foreach ($requestIds as $requestId) {
+                $query = $this->db->prepare('SELECT * FROM supply_requests WHERE id = :id FOR UPDATE');
+                $query->execute(['id' => $requestId]);
+                $request = $query->fetch();
+                if (!$request || !in_array($request['status'], ['Approved', 'Ordered'], true)) {
+                    throw new \DomainException("Part request #{$requestId} is no longer Approved or Ordered and cannot be received.");
+                }
+                if ((int) $request['branch_id'] !== $branchId
+                    || (!empty($request['ticket_id']) && ($ticketBranches[(int) $request['ticket_id']] ?? 0) !== $branchId)) {
+                    throw new \DomainException("Part request #{$requestId} belongs to a different branch.");
+                }
+                $requests[$requestId] = $request;
+            }
+            $supplyIds = [];
+            foreach ($normalized as &$line) {
+                $request = $requests[$line['request_id']] ?? null;
+                if ($request) {
+                    if ($line['qty'] < (int) $request['qty']) {
+                        throw new \DomainException("Receive at least {$request['qty']} unit(s) to complete part request #{$request['id']}. Partial fulfillment is not supported.");
+                    }
+                    $requestedSupply = (int) ($request['supply_id'] ?? 0);
+                    if ($requestedSupply > 0) {
+                        if ($line['supply_id'] > 0 && $line['supply_id'] !== $requestedSupply) {
+                            throw new \DomainException("Part request #{$request['id']} must be received into its linked supply item.");
+                        }
+                        $line['supply_id'] = $requestedSupply;
+                    }
+                    if ($line['part_name'] === '') $line['part_name'] = $request['part_name'];
+                    if ($line['compatible_device'] === '') $line['compatible_device'] = $request['compatible_device'];
+                }
+                if ($line['supply_id'] > 0) $supplyIds[$line['supply_id']] = $line['supply_id'];
+            }
+            unset($line);
+            sort($supplyIds, SORT_NUMERIC);
+            foreach ($supplyIds as $supplyId) {
+                $supply = $this->lockSupply($supplyId);
+                if (!$supply || (int) $supply['branch_id'] !== $branchId) {
+                    throw new \DomainException('Every received supply item must belong to the invoice branch.');
+                }
+                if (!(int) $supply['is_active']) {
+                    throw new \DomainException("Reactivate supply '{$supply['name']}' before receiving stock.");
+                }
+            }
+
             $invoiceNumber = $this->generateInvoiceNumber();
-            $invSt = $this->db->prepare(
-                "INSERT INTO supply_invoices
-                    (invoice_number, branch_id, supplier_name, supplier_reference, invoice_date, total_cost, received_by, notes)
-                 VALUES
-                    (:num, :bid, :sup, :sref, :idate, 0.00, :uid, :notes)"
-            );
-            $invSt->execute([
-                'num'   => $invoiceNumber,
-                'bid'   => $branchId,
-                'sup'   => $supplierName,
-                'sref'  => $supplierRef,
-                'idate' => $invoiceDate,
-                'uid'   => $adminId,
-                'notes' => $notes,
-            ]);
+            $this->db->prepare(
+                'INSERT INTO supply_invoices
+                 (invoice_number, branch_id, supplier_name, supplier_reference, invoice_date, total_cost, received_by, notes)
+                 VALUES (:num, :bid, :sup, :sref, :idate, :total, :uid, :notes)'
+            )->execute(['num' => $invoiceNumber, 'bid' => $branchId, 'sup' => $supplierName,
+                'sref' => $supplierRef, 'idate' => $invoiceDate, 'total' => $totalCents / 100, 'uid' => $adminId, 'notes' => $notes]);
             $invoiceId = (int) $this->db->lastInsertId();
 
-            $totalCost = 0.0;
-            $processedRequests = [];
-
-            foreach ($lines as $line) {
-                $qty = (int) ($line['qty'] ?? 0);
-                $unitCost = round(max(0.0, (float) ($line['unit_cost'] ?? 0)), 2);
-                $sellingPrice = isset($line['selling_price']) && $line['selling_price'] !== ''
-                    ? round(max(0.0, (float) $line['selling_price']), 2)
-                    : null;
-                $supplyId = !empty($line['supply_id']) ? (int) $line['supply_id'] : 0;
-                $requestId = !empty($line['supply_request_id']) ? (int) $line['supply_request_id'] : 0;
-
-                if ($qty < 1) {
-                    throw new \InvalidArgumentException('Every received line item must have quantity >= 1.');
-                }
-
-                $reqRow = null;
-                if ($requestId > 0) {
-                    if (isset($processedRequests[$requestId])) {
-                        throw new \InvalidArgumentException("Part request #{$requestId} cannot be fulfilled twice in one invoice.");
-                    }
-                    $rqSt = $this->db->prepare("SELECT * FROM supply_requests WHERE id = :id FOR UPDATE");
-                    $rqSt->execute(['id' => $requestId]);
-                    $reqRow = $rqSt->fetch();
-                    if (!$reqRow) {
-                        throw new \RuntimeException("Part request #{$requestId} not found.");
-                    }
-                    if (!in_array($reqRow['status'], ['Approved', 'Ordered'], true)) {
-                        throw new \RuntimeException("Part request #{$requestId} is '{$reqRow['status']}' and cannot be received.");
-                    }
-                    if ((int) $reqRow['branch_id'] !== $branchId) {
-                        throw new \RuntimeException("Part request #{$requestId} belongs to a different branch.");
-                    }
-                    if ($supplyId === 0 && !empty($reqRow['supply_id'])) {
-                        $supplyId = (int) $reqRow['supply_id'];
-                    }
-                    $processedRequests[$requestId] = true;
-                }
-
-                // Auto-create new branch supply record if this is a brand-new special-order part
+            foreach ($normalized as $line) {
+                $supplyId = $line['supply_id'];
+                $requestId = $line['request_id'];
+                $request = $requests[$requestId] ?? null;
+                $qty = $line['qty'];
                 if ($supplyId === 0) {
-                    $newName = trim((string) ($line['part_name'] ?? ($reqRow['part_name'] ?? '')));
-                    if ($newName === '') {
-                        throw new \InvalidArgumentException('Part name is required when receiving a new supply item.');
+                    if ($line['part_name'] === '') throw new \InvalidArgumentException('Part name is required for a new supply item.');
+                    $sku = $line['sku'] !== '' ? $line['sku'] : $this->generateUniqueSku($branchId, $line['part_name']);
+                    $duplicate = $this->db->prepare('SELECT id FROM supplies WHERE branch_id = :bid AND sku = :sku LIMIT 1');
+                    $duplicate->execute(['bid' => $branchId, 'sku' => $sku]);
+                    if ($duplicate->fetch()) {
+                        throw new \DomainException("SKU '{$sku}' already exists. Select that catalog item instead.");
                     }
-                    $category = (string) ($line['category'] ?? ($reqRow['category'] ?? 'Other'));
-                    if (!in_array($category, SupplyModel::CATEGORIES, true)) {
-                        $category = 'Other';
-                    }
-                    $compat = trim((string) ($line['compatible_device'] ?? ($reqRow['compatible_device'] ?? '')));
-                    $sku = strtoupper(trim((string) ($line['sku'] ?? '')));
-                    if ($sku === '') {
-                        $sku = $this->generateUniqueSku($branchId, $newName);
-                    }
-                    $autoSell = $sellingPrice !== null && $sellingPrice > 0
-                        ? $sellingPrice
-                        : round($unitCost * 1.45, 2);
-
-                    $insSup = $this->db->prepare(
-                        "INSERT INTO supplies
-                            (branch_id, sku, name, category, compatible_device, supplier_name, cost_price, selling_price, stock_qty, reserved_qty, reorder_level, is_active)
-                         VALUES
-                            (:bid, :sku, :name, :cat, :compat, :sup, :cost, :sell, 0, 0, 2, 1)"
-                    );
-                    $insSup->execute([
-                        'bid'    => $branchId,
-                        'sku'    => $sku,
-                        'name'   => $newName,
-                        'cat'    => $category,
-                        'compat' => $compat,
-                        'sup'    => $supplierName,
-                        'cost'   => $unitCost,
-                        'sell'   => $autoSell,
-                    ]);
+                    $selling = $line['selling_price'] ?? round($line['unit_cost'] * 1.45, 2);
+                    InvoiceAmounts::cents($selling, 'Default selling price');
+                    $this->db->prepare(
+                        'INSERT INTO supplies
+                         (branch_id, sku, name, category, compatible_device, supplier_name, cost_price, selling_price, stock_qty, reserved_qty, reorder_level, is_active)
+                         VALUES (:bid, :sku, :name, :cat, :compat, :sup, :cost, :sell, 0, 0, 2, 1)'
+                    )->execute(['bid' => $branchId, 'sku' => $sku, 'name' => $line['part_name'], 'cat' => $line['category'],
+                        'compat' => $line['compatible_device'], 'sup' => $supplierName, 'cost' => $line['unit_cost'], 'sell' => $selling]);
                     $supplyId = (int) $this->db->lastInsertId();
                 }
-
-                $sRow = $this->lockSupply($supplyId);
-                if (!$sRow) {
-                    throw new \RuntimeException("Supply #{$supplyId} not found.");
-                }
-                if ((int) $sRow['branch_id'] !== $branchId) {
-                    throw new \RuntimeException("Supply '{$sRow['name']}' belongs to a different branch than the invoice.");
-                }
-
-                $before = (int) $sRow['stock_qty'];
+                $supply = $this->lockSupply($supplyId);
+                $before = (int) $supply['stock_qty'];
                 $after = $before + $qty;
-                $newSell = ($sellingPrice !== null && $sellingPrice > 0) ? $sellingPrice : (float) $sRow['selling_price'];
-
+                if ($after > SupplyInput::MAX_STOCK || (int) $supply['reserved_qty'] > $after) {
+                    throw new \DomainException("Received stock exceeds the supported quantity for '{$supply['name']}'.");
+                }
                 $this->db->prepare(
-                    "UPDATE supplies
-                     SET stock_qty = :after, cost_price = :cost, selling_price = :sell, supplier_name = :sup
-                     WHERE id = :id"
-                )->execute([
-                    'after' => $after,
-                    'cost'  => $unitCost,
-                    'sell'  => $newSell,
-                    'sup'   => $supplierName,
-                    'id'    => $supplyId,
-                ]);
-
-                $lineTotal = round($qty * $unitCost, 2);
-                $totalCost += $lineTotal;
-                $desc = trim((string) ($line['description'] ?? $sRow['name']));
-
+                    'UPDATE supplies SET stock_qty = :after, cost_price = :cost, selling_price = :sell, supplier_name = :sup WHERE id = :id'
+                )->execute(['after' => $after, 'cost' => $line['unit_cost'],
+                    'sell' => $line['selling_price'] ?? $supply['selling_price'], 'sup' => $supplierName, 'id' => $supplyId]);
                 $this->db->prepare(
-                    "INSERT INTO supply_invoice_items
-                        (supply_invoice_id, supply_id, supply_request_id, description, qty, unit_cost, line_total)
-                     VALUES
-                        (:inv, :sid, :req, :desc, :qty, :ucost, :ltot)"
-                )->execute([
-                    'inv'   => $invoiceId,
-                    'sid'   => $supplyId,
-                    'req'   => $requestId > 0 ? $requestId : null,
-                    'desc'  => $desc,
-                    'qty'   => $qty,
-                    'ucost' => $unitCost,
-                    'ltot'  => $lineTotal,
-                ]);
-
-                $this->logMovement(
-                    $supplyId,
-                    $branchId,
-                    'IN_PURCHASE',
-                    $qty,
-                    $before,
-                    $after,
-                    'supply_invoice',
-                    $invoiceId,
-                    $adminId,
-                    "Received via {$invoiceNumber} from {$supplierName}" . ($requestId ? " (Fulfilled Req #{$requestId})" : '')
-                );
-
-                // Mark linked part request as Received & notify ticket progress notes if ticket-linked
-                if ($reqRow) {
+                    'INSERT INTO supply_invoice_items
+                     (supply_invoice_id, supply_id, supply_request_id, description, qty, unit_cost, line_total)
+                     VALUES (:inv, :sid, :req, :description, :qty, :cost, :total)'
+                )->execute(['inv' => $invoiceId, 'sid' => $supplyId, 'req' => $requestId ?: null,
+                    'description' => $line['description'] !== '' ? $line['description'] : $supply['name'],
+                    'qty' => $qty, 'cost' => $line['unit_cost'], 'total' => $line['line_total']]);
+                $this->logMovement($supplyId, $branchId, 'IN_PURCHASE', $qty, $before, $after, 'supply_invoice', $invoiceId, $adminId,
+                    "Received via {$invoiceNumber} from {$supplierName}" . ($requestId ? " (Fulfilled Req #{$requestId})" : ''));
+                if ($request) {
                     $this->db->prepare(
-                        "UPDATE supply_requests
-                         SET status = 'Received', supply_id = :sid, fulfilled_invoice_id = :inv, admin_id = :aid
-                         WHERE id = :id"
-                    )->execute([
-                        'sid' => $supplyId,
-                        'inv' => $invoiceId,
-                        'aid' => $adminId,
-                        'id'  => $requestId,
-                    ]);
-
-                    if (!empty($reqRow['ticket_id'])) {
+                        "UPDATE supply_requests SET status = 'Received', supply_id = :sid, fulfilled_invoice_id = :inv, admin_id = :aid WHERE id = :id"
+                    )->execute(['sid' => $supplyId, 'inv' => $invoiceId, 'aid' => $adminId, 'id' => $requestId]);
+                    if (!empty($request['ticket_id'])) {
                         $this->db->prepare(
-                            "INSERT INTO progress_notes (ticket_id, user_id, note)
-                             VALUES (:tid, :uid, :note)"
-                        )->execute([
-                            'tid'  => (int) $reqRow['ticket_id'],
-                            'uid'  => $adminId,
-                            'note' => "Replacement part arrived in stock: {$sRow['name']} (Qty: {$qty}, SKU: {$sRow['sku']}).",
-                        ]);
+                            "INSERT INTO ticket_events (kind, ticket_id, note_user_id, body, is_visible_to_customer, created_at)
+                             VALUES ('note', :tid, :uid, :note, 1, NOW())"
+                        )->execute(['tid' => (int) $request['ticket_id'], 'uid' => $adminId,
+                            'note' => "Replacement part arrived in stock: {$supply['name']} (Qty: {$qty}, SKU: {$supply['sku']})."]);
                     }
                 }
             }
-
-            $this->db->prepare("UPDATE supply_invoices SET total_cost = :tot WHERE id = :id")
-                ->execute(['tot' => round($totalCost, 2), 'id' => $invoiceId]);
-
-            $this->db->commit();
-
-            AuditLogger::log(
-                'SUPPLY_INVOICE_RECEIVED',
-                'supply_invoice',
-                $invoiceId,
-                null,
-                "Received {$invoiceNumber} from {$supplierName} (Branch #{$branchId}, " . count($lines) . " line(s), Total PHP " . number_format($totalCost, 2) . ")"
-            );
-
-            return [
-                'id'             => $invoiceId,
-                'invoice_number' => $invoiceNumber,
-                'total_cost'     => round($totalCost, 2),
-            ];
-        } catch (\Throwable $e) {
-            if ($this->db->inTransaction()) {
-                $this->db->rollBack();
-            }
-            throw $e;
+            AuditLogger::log('SUPPLY_INVOICE_RECEIVED', 'supply_invoice', $invoiceId, null,
+                "Received {$invoiceNumber} from {$supplierName} (Branch #{$branchId}, " . count($normalized)
+                . ' line(s), Total PHP ' . number_format($totalCents / 100, 2) . ')');
+            if ($owned) $this->db->commit();
+            return ['id' => $invoiceId, 'invoice_number' => $invoiceNumber, 'total_cost' => $totalCents / 100];
+        } catch (\Throwable $error) {
+            if ($owned && $this->db->inTransaction()) $this->db->rollBack();
+            throw $error;
         }
+    }
+
+    private function requireActor(int $actorId, string $role): array
+    {
+        $query = $this->db->prepare('SELECT id, role, branch_id, is_active FROM users WHERE id = :id');
+        $query->execute(['id' => $actorId]);
+        $actor = $query->fetch();
+        if (!$actor || !(int) $actor['is_active'] || $actor['role'] !== $role || !in_array($role, ['admin', 'technician'], true)) {
+            throw new \DomainException('Your account no longer has permission for this inventory action.');
+        }
+        return $actor;
     }
 
     private function lockSupply(int $supplyId): ?array

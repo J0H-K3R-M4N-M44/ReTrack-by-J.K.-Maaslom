@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Core\Auth;
+use App\Core\Database;
 use App\Core\Helpers;
 use App\Core\View;
 use App\Models\InvoiceModel;
@@ -99,63 +100,174 @@ class CustomerController
             Helpers::redirect('/');
         }
 
-        $history = $this->tickets->getStatusHistory($ticketId);
-        $quote = $this->quotes->getLatestForTicket($ticketId);
-        $allCustomerVisible = $this->quotes->listVersionsForTicket(
-            $ticketId,
-            false,
-            ['Awaiting Customer Approval', 'Approved by Customer', 'Denied by Customer', 'Expired']
-        );
-        $quoteHistory = $quote
-            ? array_values(array_filter($allCustomerVisible, static fn(array $q): bool => (int) $q['id'] !== (int) $quote['id']))
-            : $allCustomerVisible;
-        $notes = $this->tickets->getProgressNotes($ticketId, true);
+        header('Cache-Control: private, no-store');
+        $timeline = $this->buildTimeline($ticket);
+        $latest = $this->quotes->getLatestForTicket($ticketId);
+        $quote = $latest && QuoteModel::isCustomerVisible($latest) ? $latest : null;
+        $quoteHistory = array_values(array_filter(
+            $this->quotes->listCustomerVersionsForTicket($ticketId),
+            static fn(array $version): bool => !$quote || (int) $version['id'] !== (int) $quote['id']
+        ));
+        $canRespond = $quote && self::canRespondToQuote($ticket['status'], $quote);
+        $review = $canRespond ? $this->getQuoteReview($_GET['review'] ?? null, (int) $quote['id']) : null;
+        $editingReview = $review && ($_GET['edit'] ?? '') === '1';
         $messages = $this->tickets->getMessages($ticketId);
         $invoice = $this->invoices->findByTicketId($ticketId);
 
         View::render('customer/ticket', [
             'title' => 'Ticket ' . $ticket['ticket_code'],
             'ticket' => $ticket,
-            'history' => $history,
+            'timeline' => $timeline,
             'quote' => $quote,
             'quoteHistory' => $quoteHistory,
-            'notes' => $notes,
+            'canRespond' => $canRespond,
+            'review' => $editingReview ? null : $review,
+            'selectedOptionalIds' => $editingReview ? $review['optional_ids'] : null,
+            'quoteInReview' => $latest && !$quote,
             'messages' => $messages,
             'invoice' => $invoice,
         ]);
     }
 
-    /**
-     * Customer approves or denies quote (with individual optional upgrade toggles).
-     */
+    private function buildTimeline(array $ticket): array
+    {
+        $ticketId = (int) $ticket['id'];
+        $history = $this->tickets->getStatusHistory($ticketId);
+        $events = [];
+        foreach ($history as $entry) {
+            $events[] = [
+                'id' => (int) $entry['id'],
+                'title' => $entry['new_status'],
+                'status' => $entry['new_status'],
+                'time' => $entry['created_at'],
+            ];
+        }
+        foreach ($this->tickets->getProgressNotes($ticketId, true) as $note) {
+            $events[] = [
+                'id' => (int) $note['id'],
+                'title' => 'Repair update',
+                'body' => $note['note'],
+                'time' => $note['created_at'],
+            ];
+        }
+        if (!in_array('Received', array_column($history, 'new_status'), true)) {
+            $events[] = ['id' => 0, 'title' => 'Received', 'status' => 'Received', 'time' => $ticket['created_at']];
+        }
+        usort($events, static fn(array $a, array $b): int => [$b['time'], $b['id']] <=> [$a['time'], $a['id']]);
+        return $events;
+    }
+
+    private static function canRespondToQuote(string $ticketStatus, array $quote): bool
+    {
+        return $ticketStatus === 'Awaiting Customer Approval'
+            && $quote['status'] === 'Awaiting Customer Approval'
+            && empty($quote['is_overdue']);
+    }
+
+    private function getQuoteReview(mixed $token, int $quoteId): ?array
+    {
+        $review = $_SESSION['portal_quote_review'] ?? null;
+        if (!is_string($token) || !$review || !hash_equals($review['token'], $token)
+            || $review['ticket_id'] !== Auth::customerTicketId() || $review['quote_id'] !== $quoteId) {
+            return null;
+        }
+        return $review;
+    }
+
     public function respondQuote(): void
     {
         $ticketId = Auth::customerTicketId();
         if (!$ticketId) {
             Helpers::redirect('/');
         }
-
         $ticket = $this->tickets->findFullById($ticketId);
         $quote = $this->quotes->getLatestForTicket($ticketId);
-
-        if (!$ticket || !$quote || $ticket['status'] !== 'Awaiting Customer Approval' || $quote['status'] !== 'Awaiting Customer Approval') {
-            Helpers::flash('warning', 'This quote is no longer awaiting approval.');
-            Helpers::redirect('/portal/ticket');
+        $postedQuoteId = filter_var($_POST['quote_id'] ?? null, FILTER_VALIDATE_INT);
+        if (!$ticket || !$quote || $postedQuoteId !== (int) $quote['id']
+            || !self::canRespondToQuote($ticket['status'], $quote)) {
+            Helpers::flash('warning', 'This quote changed or is no longer available. Check the latest quote before responding.');
+            Helpers::redirect('/portal/ticket#rtTicketQuote');
         }
 
-        $decision = ($_POST['decision'] ?? '') === 'approve' ? 'approve' : 'deny';
-        $acceptedOptionalIds = $_POST['optional_items'] ?? [];
-        if (!is_array($acceptedOptionalIds)) {
-            $acceptedOptionalIds = [];
+        $decision = $_POST['decision'] ?? '';
+        if (in_array($decision, ['review_approve', 'review_deny'], true)) {
+            $options = $_POST['optional_items'] ?? [];
+            $options = is_array($options) ? array_filter($options, 'is_string') : [];
+            $selection = QuoteModel::customerSelection($quote['items'], array_map('intval', $options));
+            $optionalItems = array_filter($selection['items'], static fn(array $item): bool => (int) $item['is_optional'] === 1);
+            $token = bin2hex(random_bytes(16));
+            $_SESSION['portal_quote_review'] = [
+                'token' => $token,
+                'ticket_id' => $ticketId,
+                'quote_id' => (int) $quote['id'],
+                'decision' => $decision === 'review_approve' ? 'approve' : 'deny',
+                'optional_ids' => array_map('intval', array_column($optionalItems, 'id')),
+                'items' => $selection['items'],
+                'total_cents' => $decision === 'review_approve'
+                    ? $selection['total_cents'] : (int) round((float) $quote['diagnostic_fee'] * 100),
+            ];
+            Helpers::redirect('/portal/ticket?review=' . $token . '#rtTicketQuote');
         }
 
+        $quoteId = (int) $quote['id'];
+        $review = $this->getQuoteReview($_POST['review_token'] ?? null, $quoteId);
+        if (!$review || $decision !== $review['decision']) {
+            Helpers::flash('warning', 'Review the quote before confirming your decision.');
+            Helpers::redirect('/portal/ticket#rtTicketQuote');
+        }
+
+        $acceptedOptionalIds = $review['optional_ids'];
+        $pdo = Database::getConnection();
+        $supplies = new \App\Services\SupplyService();
+        $pdo->beginTransaction();
+        try {
+            $lock = $pdo->prepare('SELECT status FROM tickets WHERE id=? FOR UPDATE');
+            $lock->execute([$ticketId]);
+            $status = $lock->fetchColumn();
+            $latest = $pdo->prepare('SELECT id FROM quotes WHERE ticket_id=? ORDER BY version DESC, id DESC LIMIT 1 FOR UPDATE');
+            $latest->execute([$ticketId]);
+            if ((int) $latest->fetchColumn() !== $quoteId) {
+                throw new \RuntimeException('This quote is no longer available.');
+            }
+            $current = $this->quotes->getLatestForTicket($ticketId);
+            if (!$status || !$current || (int) $current['id'] !== $quoteId || !self::canRespondToQuote($status, $current)) {
+                throw new \RuntimeException('This quote is no longer available.');
+            }
+            $selection = QuoteModel::customerSelection($current['items'], $acceptedOptionalIds);
+            $totalCents = $decision === 'approve'
+                ? $selection['total_cents'] : (int) round((float) $current['diagnostic_fee'] * 100);
+            if ($totalCents !== $review['total_cents']
+                || ($decision === 'approve' && $selection['items'] !== $review['items'])) {
+                throw new \RuntimeException('This quote changed after review.');
+            }
+            $amount = $this->quotes->customerRespond($quoteId, $decision, $acceptedOptionalIds);
+            if ($decision === 'approve') {
+                $shortage = $supplies->reserveForTicketQuote($ticketId, $quoteId);
+                AuditLogger::log('QUOTE_CUSTOMER_APPROVED', 'quote', $quoteId, $ticketId, 'Customer approved quote total ' . Helpers::formatPeso($amount));
+                $this->tickets->addProgressNote($ticketId, (int)$ticket['technician_id'] ?: (int)$ticket['cashier_id'],
+                    'Customer approved quote #' . $quote['version'] . ' for ' . Helpers::formatPeso($amount) . '.', true);
+            } else {
+                $diagFee = $amount;
+                $supplies->releaseTicketReservations($ticketId, null, 'Customer denied quote');
+                $pdo->prepare('UPDATE tickets SET diagnostic_fee=? WHERE id=?')->execute([$diagFee, $ticketId]);
+                $remarks = 'Customer denied quote. Diagnostic fee applied: ' . Helpers::formatPeso($diagFee);
+                $this->tickets->changeStatus($ticketId, 'Denied - Ready for Return', $remarks, null, false);
+            }
+            $pdo->commit();
+            unset($_SESSION['portal_quote_review']);
+        } catch (\Throwable $error) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            error_log($error->getMessage());
+            Helpers::flash('warning', 'Could not record the decision. Refresh the ticket and check the latest quote.');
+            Helpers::redirect('/portal/ticket#rtTicketQuote');
+        }
         if ($decision === 'approve') {
-            $approvedTotal = $this->quotes->customerRespond((int) $quote['id'], 'approve', $acceptedOptionalIds);
-            (new \App\Services\SupplyService())->reserveForTicketQuote($ticketId, (int) $quote['id'], null);
-            AuditLogger::log('QUOTE_CUSTOMER_APPROVED', 'quote', (int) $quote['id'], $ticketId, 'Customer approved quote total ' . Helpers::formatPeso($approvedTotal));
-            Helpers::flash('success', 'Thank you! You approved the quote (' . Helpers::formatPeso($approvedTotal) . '). Your technician has been notified to start repair.');
-            $this->tickets->addProgressNote($ticketId, (int) $ticket['technician_id'] ?: (int) $ticket['cashier_id'], 'Customer approved quote #' . $quote['version'] . ' for ' . Helpers::formatPeso($approvedTotal) . '.', true);
-
+            if ($shortage) {
+                $supplies->notifyShortage($shortage);
+            }
+            Helpers::flash('success', 'You approved the quote (' . Helpers::formatPeso($amount) . ').');
             // Notify assigned technician to start repair
             if (!empty($ticket['technician_id'])) {
                 $tech = (new \App\Models\UserModel())->find((int) $ticket['technician_id']);
@@ -163,7 +275,7 @@ class CustomerController
                     (new \App\Services\NotificationService())->notifyStaff(
                         $tech,
                         'Quote Approved — Start Repair: ' . $ticket['ticket_code'],
-                        sprintf('%s approved the quote (%s) for %s %s. You may now start repair.', $ticket['customer_name'], Helpers::formatPeso($approvedTotal), $ticket['brand'], $ticket['model']),
+                        sprintf('%s approved the quote (%s) for %s %s. You may now start repair.', $ticket['customer_name'], Helpers::formatPeso($amount), $ticket['brand'], $ticket['model']),
                         'staff_quote_approved',
                         $ticketId,
                         '/technician/ticket/' . $ticketId
@@ -171,16 +283,8 @@ class CustomerController
                 }
             }
         } else {
-            $diagFee = $this->quotes->customerRespond((int) $quote['id'], 'deny', []);
-            (new \App\Services\SupplyService())->releaseTicketReservations($ticketId, null, 'Customer denied quote');
-            $pdo = \App\Core\Database::getConnection();
-            $pdo->prepare('UPDATE tickets SET diagnostic_fee = :fee WHERE id = :id')
-                ->execute(['fee' => $diagFee, 'id' => $ticketId]);
-            $this->tickets->changeStatus(
-                $ticketId,
-                'Denied - Ready for Return',
-                'Customer denied quote. Diagnostic fee applied: ' . Helpers::formatPeso($diagFee)
-            );
+            $updated = $this->tickets->findFullById($ticketId);
+            (new \App\Services\NotificationService())->notifyStatusChange($updated, 'Denied - Ready for Return', $remarks);
             (new \App\Services\NotificationService())->notifyRole(
                 'cashier',
                 (int) $ticket['branch_id'],

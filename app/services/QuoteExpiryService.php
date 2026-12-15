@@ -71,22 +71,37 @@ class QuoteExpiryService
         $expiredQuotes = $expStmt->fetchAll();
 
         foreach ($expiredQuotes as $q) {
-            $pdo->prepare("UPDATE quotes SET status = 'Expired', approved_total = 0.00 WHERE id = :id")
-                ->execute(['id' => $q['id']]);
-
-            $diagFee = (float) $q['diagnostic_fee'];
-            $pdo->prepare('UPDATE tickets SET diagnostic_fee = :fee WHERE id = :tid')
-                ->execute(['fee' => $diagFee, 'tid' => $q['ticket_id']]);
-
-            $ticketModel->changeStatus(
-                (int) $q['ticket_id'],
-                'Quote Expired',
-                'Quote expired with no customer response (treated as denied; diagnostic fee ' . Helpers::formatPeso($diagFee) . ').',
-                ['id' => null, 'role' => 'system', 'name' => 'Expiry Cron']
-            );
-            (new SupplyService())->releaseTicketReservations((int) $q['ticket_id'], null, 'Quote expired');
-
-            $t = $ticketModel->findFullById((int) $q['ticket_id']);
+            $pdo->beginTransaction();
+            try {
+                $lock = $pdo->prepare('SELECT status FROM tickets WHERE id=? FOR UPDATE');
+                $lock->execute([$q['ticket_id']]);
+                $check = $pdo->prepare("SELECT id, status, expires_at <= NOW() AS overdue FROM quotes
+                    WHERE ticket_id=? ORDER BY version DESC,id DESC LIMIT 1 FOR UPDATE");
+                $check->execute([$q['ticket_id']]);
+                $current = $check->fetch();
+                if ($lock->fetchColumn() !== 'Awaiting Customer Approval' || !$current || !$current['overdue']
+                    || $current['id'] != $q['id'] || $current['status'] !== 'Awaiting Customer Approval') {
+                    $pdo->rollBack();
+                    continue;
+                }
+                $pdo->prepare("UPDATE quotes SET status='Expired', approved_total=0 WHERE id=?")->execute([$q['id']]);
+                $diagFee = (float)$q['diagnostic_fee'];
+                $pdo->prepare('UPDATE tickets SET diagnostic_fee=? WHERE id=?')->execute([$diagFee, $q['ticket_id']]);
+                $remarks = 'Quote expired without a customer response. Diagnostic fee ' . Helpers::formatPeso($diagFee) . '.';
+                $ticketModel->changeStatus((int)$q['ticket_id'], 'Quote Expired', $remarks,
+                    ['id'=>null, 'role'=>'system', 'name'=>'Expiry Cron'], false);
+                (new SupplyService())->releaseTicketReservations((int)$q['ticket_id'], null, 'Quote expired');
+                $pdo->commit();
+            } catch (\Throwable $error) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                throw $error;
+            }
+            $t = $ticketModel->findFullById((int)$q['ticket_id']);
+            if ($t) {
+                $notifier->notifyStatusChange($t, 'Quote Expired', $remarks);
+            }
             $summary['quotes_expired']++;
             if ($t) {
                 $summary['expired_codes'][] = $t['ticket_code'];

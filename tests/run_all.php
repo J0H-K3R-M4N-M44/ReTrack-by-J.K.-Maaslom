@@ -59,6 +59,7 @@ $_SERVER['REQUEST_METHOD'] = 'POST';
 if (session_status() === PHP_SESSION_NONE) {
     @session_start();
 }
+$_SESSION['csrf_token'] = 'suite-csrf';
 register_shutdown_function(function () {
     $out = ob_get_level() > 0 ? ob_get_clean() : '';
     echo json_encode([
@@ -95,6 +96,12 @@ function normalizeStaffSession(array $u): array {
         'role' => $u['role'],
     ];
 }
+
+// Pure inventory/board authority checks run in an isolated process so their session
+// fixtures cannot alter this database-backed suite's staff session.
+$supplyRules = runControllerSubprocess('require ' . var_export($root . '/tests/supply_workflow.php', true) . ';');
+rtAssert($supplyRules['code'] === 200 && preg_match('/Supply and board rules: [0-9]+ checks passed\./', $supplyRules['output']) === 1,
+    'Supply input validation and board/stock submission authority checks pass', $supplyRules['output']);
 
 // 1. CSRF & Open-Redirect Safety
 rtAssert(method_exists(Csrf::class, 'verifyOrFail'), 'Csrf::verifyOrFail() exists');
@@ -185,8 +192,10 @@ $guideHtml = captureRender(function () {
     (new GuideController())->index();
 });
 rtAssert(
-    str_contains($guideHtml, 'rt-guide-shell') && str_contains($guideHtml, 'rt-step-tile') && !str_contains($guideHtml, 'rt-stage-topbar') && !str_contains($guideHtml, 'id="rtTopBar"'),
-    'GET /guide renders side-by-side split layout with zero top header chrome'
+    str_contains($guideHtml, 'id="rtGuideHub"')
+        && str_contains($guideHtml, 'id="rtTopBar"')
+        && str_contains($guideHtml, 'role=technician'),
+    'GET /guide renders the role-aware guide hub in the shared workspace shell'
 );
 
 $notFoundHtml = captureRender(function () {
@@ -211,15 +220,15 @@ $repairedUnpaidTicket = $db->query("SELECT t.* FROM tickets t LEFT JOIN invoices
 
 $tid = (int) $receivedTicket['id'];
 $resUndo = runControllerSubprocess(sprintf(
-    '$_SESSION["staff_user"] = %s; $_POST = ["status" => "Released", "undo" => "1"]; (new \App\Controllers\BoardController())->apiTransitionStatus(["id" => "%d"]);',
+    '$_SESSION["staff_user"] = %s; $_POST = ["_csrf" => "suite-csrf", "status" => "Released", "undo" => "1"]; (new \App\Controllers\BoardController())->apiTransitionStatus(["id" => "%d"]);',
     var_export($mnlTech, true),
     $tid
 ));
-rtAssert($resUndo['code'] === 403, 'BoardController blocks undo=1 transition bypass (HTTP 403)');
+rtAssert($resUndo['code'] === 409, 'BoardController blocks undo without board-issued authority (HTTP 409)');
 
 if ($awaitingCustTicket) {
     $resSkipApprove = runControllerSubprocess(sprintf(
-        '$_SESSION["staff_user"] = %s; $_POST = ["status" => "In Repair"]; (new \App\Controllers\BoardController())->apiTransitionStatus(["id" => "%d"]);',
+        '$_SESSION["staff_user"] = %s; $_POST = ["_csrf" => "suite-csrf", "status" => "In Repair"]; (new \App\Controllers\BoardController())->apiTransitionStatus(["id" => "%d"]);',
         var_export($mnlTech, true),
         (int) $awaitingCustTicket['id']
     ));
@@ -228,7 +237,7 @@ if ($awaitingCustTicket) {
 
 if ($inRepairTicket) {
     $resSkipReceipt = runControllerSubprocess(sprintf(
-        '$_SESSION["staff_user"] = %s; $_POST = ["status" => "Repaired - For Validation"]; (new \App\Controllers\BoardController())->apiTransitionStatus(["id" => "%d"]);',
+        '$_SESSION["staff_user"] = %s; $_POST = ["_csrf" => "suite-csrf", "status" => "Repaired - For Validation"]; (new \App\Controllers\BoardController())->apiTransitionStatus(["id" => "%d"]);',
         var_export($mnlTech, true),
         (int) $inRepairTicket['id']
     ));
@@ -237,7 +246,7 @@ if ($inRepairTicket) {
 
 if ($awaitingAdminTicket) {
     $resSkipQuoteSync = runControllerSubprocess(sprintf(
-        '$_SESSION["staff_user"] = %s; $_POST = ["status" => "Awaiting Customer Approval"]; (new \App\Controllers\BoardController())->apiTransitionStatus(["id" => "%d"]);',
+        '$_SESSION["staff_user"] = %s; $_POST = ["_csrf" => "suite-csrf", "status" => "Awaiting Customer Approval"]; (new \App\Controllers\BoardController())->apiTransitionStatus(["id" => "%d"]);',
         var_export($adminUser, true),
         (int) $awaitingAdminTicket['id']
     ));
@@ -246,7 +255,7 @@ if ($awaitingAdminTicket) {
 
 if ($repairedUnpaidTicket) {
     $resUnpaidPickup = runControllerSubprocess(sprintf(
-        '$_SESSION["staff_user"] = %s; $_POST = ["status" => "Ready for Pickup"]; (new \App\Controllers\BoardController())->apiTransitionStatus(["id" => "%d"]);',
+        '$_SESSION["staff_user"] = %s; $_POST = ["_csrf" => "suite-csrf", "status" => "Ready for Pickup"]; (new \App\Controllers\BoardController())->apiTransitionStatus(["id" => "%d"]);',
         var_export($mnlCashier, true),
         (int) $repairedUnpaidTicket['id']
     ));
@@ -304,30 +313,48 @@ rtAssert($qrOk, 'QrService writes attachment cache safely inside storage/qrcodes
 // 7. Billing Integrity, Unpaid Diagnostic Fee, Staff Guards, Reset Lockout Clear & Stock Shortage Alert
 $invModel = new \App\Models\InvoiceModel();
 if ($repairedUnpaidTicket) {
+    $billing = \App\Services\InvoiceAmounts::forTicket(
+        $repairedUnpaidTicket,
+        (new \App\Models\ReceiptModel())->getLatestForTicket((int) $repairedUnpaidTicket['id']),
+        $invModel->findByTicketId((int) $repairedUnpaidTicket['id'])
+    );
     $zeroBlocked = false;
+    $db->beginTransaction();
     try {
         $invModel->createAndPay($repairedUnpaidTicket, (int) $mnlCashier['id'], 0.0, 0.0, 'Cash', 0.0, '');
     } catch (\RuntimeException $e) {
-        $zeroBlocked = str_contains($e->getMessage(), 'greater than');
+        $zeroBlocked = $billing['ready']
+            ? str_contains($e->getMessage(), 'greater than')
+            : $e->getMessage() === $billing['message'];
+    } finally {
+        if ($db->inTransaction()) $db->rollBack();
     }
-    rtAssert($zeroBlocked, 'InvoiceModel::createAndPay blocks ₱0.00 invoice on Repaired - For Validation');
+    rtAssert($zeroBlocked, 'Repaired-ticket billing requires validation and a positive payment on its remaining balance');
 
     $overpayBlocked = false;
+    $db->beginTransaction();
     try {
-        $invModel->createAndPay($repairedUnpaidTicket, (int) $mnlCashier['id'], 500.0, 0.0, 'Cash', 999.0, '');
+        $invModel->createAndPay($repairedUnpaidTicket, (int) $mnlCashier['id'], 500.0, 0.0, 'Cash', $billing['remaining_balance'] + 0.01, '');
     } catch (\RuntimeException $e) {
-        $overpayBlocked = str_contains($e->getMessage(), 'exceeds');
+        $overpayBlocked = $billing['ready']
+            ? str_contains($e->getMessage(), 'exceeds')
+            : $e->getMessage() === $billing['message'];
+    } finally {
+        if ($db->inTransaction()) $db->rollBack();
     }
-    rtAssert($overpayBlocked, 'InvoiceModel::createAndPay blocks overpayment exceeding invoice total/balance');
+    rtAssert($overpayBlocked, 'Server-derived balance blocks overpayment; unvalidated billing stays blocked');
 }
 
 $paidTicket = $db->query("SELECT t.* FROM tickets t INNER JOIN invoices i ON i.ticket_id = t.id WHERE i.payment_status = 'Paid' LIMIT 1")->fetch();
 if ($paidTicket) {
     $dupPaidBlocked = false;
+    $db->beginTransaction();
     try {
         $invModel->createAndPay($paidTicket, (int) $mnlCashier['id'], 100.0, 0.0, 'Cash', 100.0, '');
     } catch (\RuntimeException $e) {
-        $dupPaidBlocked = str_contains($e->getMessage(), 'already Paid');
+        $dupPaidBlocked = str_contains(strtolower($e->getMessage()), 'already paid');
+    } finally {
+        if ($db->inTransaction()) $db->rollBack();
     }
     rtAssert($dupPaidBlocked, 'InvoiceModel::createAndPay blocks duplicate payment on already-Paid invoice');
 }
@@ -349,7 +376,7 @@ if ($returnableUnpaid) {
         );
 
         $resDiagBoard = runControllerSubprocess(sprintf(
-            '$_SESSION["staff_user"] = %s; $_POST = ["status" => "Ready for Pickup"]; (new \App\Controllers\BoardController())->apiTransitionStatus(["id" => "%d"]);',
+            '$_SESSION["staff_user"] = %s; $_POST = ["_csrf" => "suite-csrf", "status" => "Ready for Pickup"]; (new \App\Controllers\BoardController())->apiTransitionStatus(["id" => "%d"]);',
             var_export($mnlCashier, true),
             $retId
         ));

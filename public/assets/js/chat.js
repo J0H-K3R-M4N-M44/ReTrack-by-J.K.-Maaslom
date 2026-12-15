@@ -1,13 +1,12 @@
 /**
- * RepairTrack Live Chat (AJAX polling every 5 seconds)
+ * RepairTrack Live Chat (adaptive AJAX polling)
  * Used on both Customer Portal and Technician Ticket Workspace.
  */
 (function () {
     const container = document.getElementById('rt-chat-widget');
     if (!container) return;
 
-    const ticketId = container.dataset.ticketId;
-    const pollUrl = container.dataset.pollUrl;
+    const pollUrl = new URL(container.dataset.pollUrl, window.location.href);
     const sendUrl = container.dataset.sendUrl;
     const currentRole = container.dataset.currentRole; // 'customer' or 'staff'
     const csrfToken = container.dataset.csrf;
@@ -16,6 +15,8 @@
     const formEl = document.getElementById('rt-chat-form');
     const inputEl = document.getElementById('rt-chat-input');
     const statusEl = document.getElementById('rt-chat-status');
+    const connectionEl = document.getElementById('rt-chat-connection');
+    const sendButton = formEl.querySelector('button[type="submit"]');
 
     const lastIdInitial = parseInt(container.dataset.lastId || '0', 10);
     const isTerminal = container.dataset.terminal === '1';
@@ -30,6 +31,7 @@
 
     function appendMessages(items) {
         if (!items || !items.length) return;
+        const nearBottom = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 48;
         const emptyNotice = messagesEl.querySelector('.rt-chat-empty');
         if (emptyNotice) emptyNotice.remove();
 
@@ -45,31 +47,56 @@
             messagesEl.appendChild(bubble);
             lastId = Math.max(lastId, parseInt(msg.id, 10));
         });
-        messagesEl.scrollTop = messagesEl.scrollHeight;
+        if (nearBottom || items.some(msg => (msg.sender_type === 'customer') === (currentRole === 'customer'))) {
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+        }
     }
 
+    let timer;
+    let pending = false;
+    let pollAgain = false;
+    let delay = 5000;
+
     async function pollMessages() {
+        clearTimeout(timer);
+        if (pending) {
+            pollAgain = true;
+            return;
+        }
         if (document.hidden || isTerminal) return;
+        pending = true;
         try {
-            const res = await fetch(pollUrl + '?after_id=' + encodeURIComponent(lastId), {
-                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            pollUrl.searchParams.set('after_id', String(lastId));
+            const res = await fetch(pollUrl, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                signal: AbortSignal.timeout(10000),
             });
-            if (!res.ok) return;
+            if (!res.ok) throw new Error('Polling failed');
             const data = await res.json();
+            if (connectionEl) connectionEl.textContent = '';
             if (data.messages && data.messages.length > 0) {
                 appendMessages(data.messages);
+                delay = 5000;
+            } else {
+                delay = Math.min(delay + 5000, 30000);
             }
-        } catch (err) {
-            // Silent retry on next 5s tick
+        } catch {
+            delay = Math.min(delay * 2, 30000);
+            if (connectionEl) connectionEl.textContent = 'Could not refresh messages. Retrying…';
+        } finally {
+            pending = false;
+            timer = setTimeout(pollMessages, pollAgain ? 0 : delay);
+            pollAgain = false;
         }
     }
 
     formEl.addEventListener('submit', async function (e) {
         e.preventDefault();
         const text = inputEl.value.trim();
-        if (!text) return;
+        if (!text || inputEl.disabled) return;
 
         inputEl.disabled = true;
+        if (sendButton) sendButton.disabled = true;
         if (statusEl) statusEl.textContent = 'Sending...';
 
         try {
@@ -88,7 +115,9 @@
             });
             const data = await res.json();
             if (res.ok && data.message) {
-                appendMessages([data.message]);
+                delay = 5000;
+                if (isTerminal) appendMessages([data.message]);
+                else pollMessages();
                 inputEl.value = '';
                 if (statusEl) statusEl.textContent = '';
             } else {
@@ -97,16 +126,18 @@
         } catch (err) {
             if (statusEl) statusEl.textContent = 'Network error sending message.';
         } finally {
+            const focusWasInForm = formEl.contains(document.activeElement) || document.activeElement === document.body;
             inputEl.disabled = false;
-            inputEl.focus();
+            if (sendButton) sendButton.disabled = false;
+            if (focusWasInForm) inputEl.focus();
         }
     });
 
     // Scroll to bottom initially
     messagesEl.scrollTop = messagesEl.scrollHeight;
-    // Poll every 5 seconds while ticket is active & tab is visible
+    // Pause in hidden tabs and resume immediately on return.
     if (!isTerminal) {
-        setInterval(pollMessages, 5000);
+        timer = setTimeout(pollMessages, delay);
         document.addEventListener('visibilitychange', function () {
             if (!document.hidden) {
                 pollMessages();

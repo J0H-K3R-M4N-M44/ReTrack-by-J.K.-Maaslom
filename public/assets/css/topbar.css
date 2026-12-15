@@ -561,3 +561,14 @@
         transition: none !important;
     }
 }
+
+@media (max-width: 500px) {
+    .rt-topbar-inner { padding-inline: 8px; gap: 4px; }
+    .rt-tb-actions { gap: 3px; }
+    .rt-tb-brand { font-size: 1rem; gap: 4px; }
+    .rt-tb-actions a.rt-tb-branch-btn { padding-inline: 10px; }
+    .rt-tb-actions a.rt-tb-branch-btn span { display: none; }
+}
+@media (max-width: 369px) {
+    .rt-tb-brand span:last-child { display: none; }
+}

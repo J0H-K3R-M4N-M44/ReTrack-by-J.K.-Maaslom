@@ -19,8 +19,8 @@ if (!empty($staff['id'])) {
 }
 ?>
 <div class="modal fade" id="rtSettingsModal" tabindex="-1" aria-labelledby="rtSettingsTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <form class="modal-content" id="rtSettingsForm" data-prefs-url="<?= Helpers::e(Helpers::url('/settings/preferences')) ?>">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <form class="modal-content" id="rtSettingsForm">
             <div class="modal-header">
                 <h5 class="modal-title fw-bold" id="rtSettingsTitle">
                     <i class="bi bi-sliders me-2 text-primary"></i>Workspace Settings
@@ -57,7 +57,7 @@ if (!empty($staff['id'])) {
                 <?php endif; ?>
                 <div>
                     <label class="form-label">Theme Palette</label>
-                    <input type="hidden" id="pref_theme" value="system">
+                    <input type="hidden" id="pref_theme" name="theme" value="system">
                     <div class="rt-theme-grid" id="rtThemeGrid">
                         <button type="button" class="rt-theme-option" data-theme-pick="system"><span class="rt-swatch" style="background:#64748b;"></span>System</button>
                         <button type="button" class="rt-theme-option" data-theme-pick="slate"><span class="rt-swatch" style="background:#f8fafc;"></span>Slate</button>
@@ -71,7 +71,7 @@ if (!empty($staff['id'])) {
                 <div class="row g-2 align-items-center">
                     <div class="col-7">
                         <label class="form-label">Accent Color</label>
-                        <input type="hidden" id="pref_accent" value="">
+                        <input type="hidden" id="pref_accent" name="accent" value="">
                         <div class="rt-accent-row" id="rtAccentRow">
                             <button type="button" class="rt-accent-dot" data-accent-pick="" title="Theme Default" style="background:#64748b;"></button>
                             <button type="button" class="rt-accent-dot" data-accent-pick="#2563eb" title="Cobalt" style="background:#2563eb;"></button>
@@ -84,17 +84,26 @@ if (!empty($staff['id'])) {
                     </div>
                     <div class="col-5">
                         <label class="form-label" for="pref_density">UI Density</label>
-                        <select id="pref_density" class="form-select form-select-sm">
+                        <select id="pref_density" name="density" class="form-select form-select-sm">
                             <option value="comfortable">Comfortable</option>
                             <option value="compact">Compact</option>
                         </select>
                     </div>
                 </div>
 
+                <div>
+                    <label class="form-label" for="pref_typography">Typography</label>
+                    <select id="pref_typography" name="typography" class="form-select form-select-sm">
+                        <option value="default">RepairTrack Default</option>
+                        <option value="system">System Sans</option>
+                        <option value="jakarta">Plus Jakarta Sans</option>
+                    </select>
+                </div>
+
                 <div class="row g-2">
                     <div class="col-6">
                         <label class="form-label" for="pref_board_view">Default Board View</label>
-                        <select id="pref_board_view" class="form-select form-select-sm">
+                        <select id="pref_board_view" name="board_view" class="form-select form-select-sm">
                             <option value="kanban">Kanban Pipeline</option>
                             <option value="table">Table View</option>
                             <option value="list">Compact List</option>
@@ -102,7 +111,7 @@ if (!empty($staff['id'])) {
                     </div>
                     <div class="col-6">
                         <label class="form-label" for="pref_board_sort">Default Ticket Sort</label>
-                        <select id="pref_board_sort" class="form-select form-select-sm">
+                        <select id="pref_board_sort" name="board_sort" class="form-select form-select-sm">
                             <option value="urgency">Urgency & Age</option>
                             <option value="oldest">Oldest First</option>
                             <option value="newest">Newest First</option>
@@ -113,7 +122,7 @@ if (!empty($staff['id'])) {
                 <div class="row g-2 align-items-center">
                     <div class="col-6">
                         <label class="form-label" for="pref_page_size">Table Rows per Page</label>
-                        <select id="pref_page_size" class="form-select form-select-sm">
+                        <select id="pref_page_size" name="page_size" class="form-select form-select-sm">
                             <option value="8">8 rows (compact fit)</option>
                             <option value="10">10 rows</option>
                             <option value="25">25 rows</option>
@@ -122,13 +131,16 @@ if (!empty($staff['id'])) {
                     </div>
                     <div class="col-6 pt-3">
                         <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="pref_mine_default">
+                            <input class="form-check-input" type="checkbox" id="pref_mine_default" name="mine_default">
                             <label class="form-check-label small fw-medium" for="pref_mine_default">
                                 Show "Mine" tickets by default
                             </label>
                         </div>
                     </div>
                 </div>
+                <p id="rtSettingsError" class="text-danger small mb-0" role="alert" tabindex="-1" hidden>
+                    Could not confirm the save. Try again or reload to check your saved settings.
+                </p>
             </div>
             <div class="modal-footer d-flex justify-content-between align-items-center">
                 <a href="<?= Helpers::e(Helpers::url('/settings?tab=tabs')) ?>" class="small text-decoration-none fw-medium">

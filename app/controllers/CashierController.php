@@ -4,6 +4,8 @@ namespace App\Controllers;
 
 use App\Core\ApiResponse;
 use App\Core\Auth;
+use App\Core\Csrf;
+use App\Core\Database;
 use App\Core\Helpers;
 use App\Core\View;
 use App\Models\CatalogModel;
@@ -16,7 +18,10 @@ use App\Services\AuditLogger;
 use App\Services\CodeGenerator;
 use App\Services\ContactValidator;
 use App\Services\ContactVerificationService;
+use App\Services\IntakeWorkflow;
+use App\Services\InvoiceAmounts;
 use App\Services\NotificationService;
+use App\Services\PaymentSubmission;
 use App\Services\QrService;
 
 class CashierController
@@ -44,57 +49,32 @@ class CashierController
         $user = Auth::requireRole(['cashier', 'admin']);
         $branchId = $user['role'] === 'admin' ? null : (int) $user['branch_id'];
         $search = trim($_GET['q'] ?? '');
-        $activeTab = $_GET['tab'] ?? 'intake';
+        $activeTab = is_string($_GET['tab'] ?? null) ? $_GET['tab'] : 'intake';
 
-        $allBranchTickets = $this->tickets->listTickets([
-            'branch_id' => $branchId,
-            'code' => $search,
-        ]);
-
-        $tabs = [
-            'intake' => [],
-            'validation' => [],
-            'payment' => [],
-            'release' => [],
-        ];
-
-        foreach ($allBranchTickets as $t) {
-            if (in_array($t['status'], ['Received', 'Diagnosing'], true)) {
-                $tabs['intake'][] = $t;
-            }
-            if ($t['status'] === 'Repaired - For Validation') {
-                $tabs['validation'][] = $t;
-            }
-            // For Payment: tickets that need payment (Repaired - For Validation, Denied, Unrepairable, Quote Expired, Ready for Pickup) and not yet Paid
-            $billable = in_array($t['status'], [
-                'Repaired - For Validation',
-                'Unrepairable - Ready for Return',
-                'Denied - Ready for Return',
-                'Quote Expired',
-                'Ready for Pickup',
-            ], true);
-            if ($billable && ($t['payment_status'] ?? 'Unpaid') !== 'Paid') {
-                $tabs['payment'][] = $t;
-            }
-            // For Release: Ready for Pickup, Out for Delivery, or Ready for Return / Repaired once Paid
-            if (in_array($t['status'], ['Ready for Pickup', 'Out for Delivery'], true) ||
-                (in_array($t['status'], ['Repaired - For Validation', 'Unrepairable - Ready for Return', 'Denied - Ready for Return', 'Quote Expired'], true) && ($t['payment_status'] ?? '') === 'Paid')) {
-                $tabs['release'][] = $t;
-            }
+        $counts = $search === '' ? $this->tickets->queueCounts($branchId) : [];
+        $filters = ['branch_id'=>$branchId, 'code'=>$search];
+        if ($search === '') {
+            $activeTab = is_string($activeTab) && isset($counts[$activeTab]) ? $activeTab : 'intake';
+            $filters['queue'] = $activeTab;
         }
+        $pagination = $this->tickets->ticketPage($filters, (int)($_GET['page'] ?? 1), $counts[$activeTab] ?? null);
 
         View::render('cashier/dashboard', [
             'title' => 'Cashier Cash Desk',
             'search' => $search,
             'activeTab' => $activeTab,
-            'allTickets' => $allBranchTickets,
-            'tabs' => $tabs,
+            'pagination' => $pagination,
+            'counts' => $counts,
         ]);
     }
 
     public function showIntake(): void
     {
         $user = Auth::requireRole(['cashier']);
+        $form = IntakeWorkflow::open($user, $_GET['draft'] ?? null);
+        if ($form['ticket_id'] !== null) {
+            Helpers::redirect('/cashier/slip/' . $form['ticket_id']);
+        }
         $technicians = $this->users->techniciansByBranch((int) $user['branch_id']);
         $catalog = (new CatalogModel())->getIntakeCatalogPayload();
 
@@ -102,164 +82,211 @@ class CashierController
             'title' => 'New Device Intake',
             'technicians' => $technicians,
             'catalog' => $catalog,
+            'intakeDraft' => $form['draft'],
+            'intakeErrors' => $form['errors'],
+            'intakeSubmissionToken' => $form['token'],
+            'intakePhotoNotice' => $form['photo_notice'],
         ]);
     }
 
     public function storeIntake(): void
     {
         $user = Auth::requireRole(['cashier']);
+        Csrf::verifyOrFail();
         $branchId = (int) $user['branch_id'];
-
-        $customerName = trim($_POST['customer_name'] ?? '');
-        $contactNumber = trim($_POST['contact_number'] ?? '');
-        $email = trim($_POST['email'] ?? '');
-
-        // Resolve cascading comboboxes (only use manual *_other input when "__other__" is chosen)
-        $deviceType = trim($_POST['device_type'] ?? '');
-        if ($deviceType === '__other__') {
-            $deviceType = trim($_POST['device_type_other'] ?? '');
-        }
-        $brand = trim($_POST['brand'] ?? '');
-        if ($brand === '__other__') {
-            $brand = trim($_POST['brand_other'] ?? '');
-        }
-        $model = trim($_POST['model'] ?? '');
-        if ($model === '__other__') {
-            $model = trim($_POST['model_other'] ?? '');
+        $form = IntakeWorkflow::get($user, $_POST['intake_submission_token'] ?? null);
+        if ($form !== null && $form['ticket_id'] !== null) {
+            // The normal PHP session lock serializes repeated submissions from
+            // this browser. Do not recreate uploads, tickets, or notifications.
+            Helpers::flash('info', 'This intake was already created. Opening its original slip.');
+            Helpers::redirect('/cashier/slip/' . $form['ticket_id']);
         }
 
-        // Resolve selected damages/issues + optional custom "Other" note
-        $selectedIssues = $_POST['selected_issues'] ?? [];
-        if (!is_array($selectedIssues)) {
-            $selectedIssues = [];
-        }
-        $cleanIssues = array_values(array_filter(array_map('trim', $selectedIssues), fn($v) => $v !== '' && $v !== '__other__'));
-        $customIssue = trim($_POST['reported_issue_other'] ?? '');
-        if ($customIssue !== '') {
-            $cleanIssues[] = $customIssue;
-        }
-        $reportedIssue = !empty($cleanIssues)
-            ? implode('; ', $cleanIssues)
-            : trim($_POST['reported_issue'] ?? '');
+        $validated = IntakeWorkflow::validate($_POST);
+        $draft = $validated['draft'];
+        $values = $validated['values'];
+        $errors = $validated['errors'];
+        $photo = $_FILES['intake_photo'] ?? null;
+        $photoSupplied = $photo !== null && (!is_array($photo) || ($photo['error'] ?? null) !== UPLOAD_ERR_NO_FILE);
+        $photoNotice = $photoSupplied
+            ? 'Files cannot be restored after a failed submission. Select the arrival photo again if you want to attach it.'
+            : '';
 
-        $serialImei = trim($_POST['serial_imei'] ?? '');
-        $accessories = trim($_POST['accessories'] ?? '');
-        $intakeType = ($_POST['intake_type'] ?? 'Walk-in') === 'Mail-in' ? 'Mail-in' : 'Walk-in';
-        $technicianId = !empty($_POST['technician_id']) ? (int) $_POST['technician_id'] : null;
-
-        if ($customerName === '' || $contactNumber === '' || $email === '' || $deviceType === '' || $brand === '' || $model === '' || $reportedIssue === '') {
-            Helpers::flash('danger', 'Please complete all required intake fields.');
-            Helpers::redirect('/cashier/intake');
+        if ($form === null) {
+            $form = IntakeWorkflow::open($user);
+            $errors['_form'] = 'This intake form expired or has already left this session. Review the restored details and submit again; no ticket was created by this request.';
+            $this->returnToIntake($user, $form['token'], $draft, $errors, $photoNotice);
         }
+        $token = $form['token'];
 
-        // Strict Email & Phone validation + normalization
-        $emailCheck = ContactValidator::validateEmail($email);
-        if (!$emailCheck['valid']) {
-            Helpers::flash('danger', $emailCheck['error']);
-            Helpers::redirect('/cashier/intake');
-        }
-        $phoneCheck = ContactValidator::validatePhone($contactNumber);
-        if (!$phoneCheck['valid']) {
-            Helpers::flash('danger', $phoneCheck['error']);
-            Helpers::redirect('/cashier/intake');
-        }
-        $email = $emailCheck['normalized'];
-        $contactNumber = $phoneCheck['normalized'];
-
-        // Verify technician belongs to same branch if selected
-        if ($technicianId !== null) {
-            $tech = $this->users->find($technicianId);
-            if (!$tech || $tech['role'] !== 'technician' || (int) $tech['branch_id'] !== $branchId) {
-                Helpers::flash('danger', 'Selected technician does not belong to your branch.');
-                Helpers::redirect('/cashier/intake');
+        if ($photoSupplied) {
+            if (!is_array($photo) || !is_int($photo['error'] ?? null)) {
+                $errors['intake_photo'] = 'Choose one JPG, PNG, or WEBP image.';
+            } elseif ($photo['error'] !== UPLOAD_ERR_OK) {
+                $errors['intake_photo'] = in_array($photo['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)
+                    ? 'The arrival photo exceeds the upload limit. Choose an image no larger than 2 MB.'
+                    : 'The arrival photo did not upload completely. Select it again.';
+            } elseif (!is_string($photo['tmp_name'] ?? null) || !is_int($photo['size'] ?? null)
+                || $photo['size'] < 0 || !is_uploaded_file($photo['tmp_name'])) {
+                $errors['intake_photo'] = 'The arrival photo could not be read. Select one image again.';
             }
         }
-
-        $photoPath = null;
-        if (!empty($_FILES['intake_photo']) && ($_FILES['intake_photo']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
-            try {
-                $photoPath = Helpers::handleImageUpload($_FILES['intake_photo'], 'intake');
-            } catch (\RuntimeException $e) {
-                Helpers::flash('danger', $e->getMessage());
-                Helpers::redirect('/cashier/intake');
-            }
+        if ($errors) {
+            $this->returnToIntake($user, $token, $draft, $errors, $photoNotice);
         }
 
-        $ticketCode = CodeGenerator::generateTicketCode();
-        $portalPin = CodeGenerator::extractPortalPin($contactNumber);
-        $qrToken = QrService::generateToken();
-        $qrPath = QrService::generateForTicket($ticketCode, $qrToken);
-
-        // Optional: save custom "Other" Type/Brand/Model into the Catalog
-        if (!empty($_POST['save_to_catalog'])) {
-            try {
-                $catModel = new CatalogModel();
-                $pdo = \App\Core\Database::getConnection();
-                $tStmt = $pdo->prepare('SELECT id FROM device_types WHERE name = :n LIMIT 1');
-                $tStmt->execute(['n' => $deviceType]);
-                $typeId = (int) ($tStmt->fetchColumn() ?: $catModel->addType($deviceType));
-
-                $bStmt = $pdo->prepare('SELECT id FROM device_brands WHERE device_type_id = :tid AND name = :n LIMIT 1');
-                $bStmt->execute(['tid' => $typeId, 'n' => $brand]);
-                $brandId = (int) ($bStmt->fetchColumn() ?: $catModel->addBrand($typeId, $brand));
-
-                $mStmt = $pdo->prepare('SELECT id FROM device_models WHERE brand_id = :bid AND name = :n LIMIT 1');
-                $mStmt->execute(['bid' => $brandId, 'n' => $model]);
-                if (!$mStmt->fetchColumn()) {
-                    $catModel->addModel($brandId, $model);
+        $technicianId = $values['technician_id'];
+        $customerData = [
+            'full_name' => $values['customer_name'],
+            'contact_number' => $values['contact_number'],
+            'email' => $values['email'],
+        ];
+        $existingCustomerId = $values['existing_customer_id'];
+        try {
+            if ($technicianId !== null) {
+                $tech = $this->users->find($technicianId);
+                if (!$tech || $tech['role'] !== 'technician' || empty($tech['is_active'])
+                    || (int) $tech['branch_id'] !== $branchId) {
+                    $errors['technician_id'] = 'Choose an active technician in your branch, or assign the device later.';
                 }
-            } catch (\Throwable $e) {
-                // Non-blocking catalog addition
             }
+            if ($existingCustomerId !== null) {
+                $query = Database::getConnection()->prepare('SELECT id, full_name, contact_number, email FROM customers WHERE id = :id LIMIT 1');
+                $query->execute(['id' => $existingCustomerId]);
+                $existingCustomer = $query->fetch();
+                if (!$existingCustomer || !IntakeWorkflow::customerMatches($existingCustomer, $customerData)) {
+                    $errors['existing_customer_id'] = 'The selected customer details changed. Search for the customer again, or clear the selection to create a new customer record.';
+                }
+            }
+        } catch (\Throwable $error) {
+            error_log('RepairTrack intake validation lookup failed: ' . get_class($error));
+            $errors['_form'] = 'Current customer or technician details could not be checked. Your entries are restored; try again when the connection is available.';
+        }
+        if ($errors) {
+            $this->returnToIntake($user, $token, $draft, $errors, $photoNotice);
         }
 
-        $existingCustomerId = !empty($_POST['existing_customer_id']) ? (int) $_POST['existing_customer_id'] : null;
+        // Retain the reviewed values through recoverable upload/creation errors.
+        IntakeWorkflow::preserve($user, $token, $draft, []);
+        $photoPath = null;
+        try {
+            if ($photoSupplied) {
+                $photoPath = Helpers::handleImageUpload($photo, 'intake');
+            }
+        } catch (\Throwable $error) {
+            $message = $error instanceof \RuntimeException ? $error->getMessage() : 'The arrival photo could not be saved. Choose a JPG, PNG, or WEBP image no larger than 2 MB.';
+            $this->returnToIntake($user, $token, $draft, ['intake_photo' => $message], $photoNotice);
+        }
 
-        $ticketId = $this->tickets->createIntake(
-            [
-                'full_name' => $customerName,
-                'contact_number' => $contactNumber,
-                'email' => $email,
-            ],
-            [
+        try {
+            $ticketCode = CodeGenerator::generateTicketCode();
+            $portalPin = CodeGenerator::extractPortalPin($values['contact_number']);
+            $qrToken = QrService::generateToken();
+            $qrPath = QrService::generateForTicket($ticketCode, $qrToken);
+            $ticketId = $this->tickets->createIntake($customerData, [
                 'ticket_code' => $ticketCode,
                 'portal_pin' => $portalPin,
                 'branch_id' => $branchId,
                 'cashier_id' => (int) $user['id'],
                 'technician_id' => $technicianId,
-                'device_type' => $deviceType,
-                'brand' => $brand,
-                'model' => $model,
-                'serial_imei' => $serialImei ?: 'N/A',
-                'accessories' => $accessories ?: 'None',
-                'reported_issue' => $reportedIssue,
-                'intake_type' => $intakeType,
-                'courier_name' => $intakeType === 'Mail-in' ? trim($_POST['courier_name'] ?? '') : null,
-                'courier_tracking_no' => $intakeType === 'Mail-in' ? trim($_POST['courier_tracking_no'] ?? '') : null,
-                'arrival_condition_notes' => $intakeType === 'Mail-in' ? trim($_POST['arrival_condition_notes'] ?? '') : null,
+                'device_type' => $values['device_type'],
+                'brand' => $values['brand'],
+                'model' => $values['model'],
+                'serial_imei' => $values['serial_imei'],
+                'accessories' => $values['accessories'] ?: 'None',
+                'reported_issue' => $values['reported_issue'],
+                'intake_type' => $values['intake_type'],
+                'courier_name' => $values['courier_name'],
+                'courier_tracking_no' => $values['courier_tracking_no'],
+                'arrival_condition_notes' => $values['arrival_condition_notes'],
                 'intake_photo_path' => $photoPath,
                 'qr_code_path' => $qrPath,
                 'qr_token' => $qrToken,
-            ],
-            $existingCustomerId
-        );
-
-        $ticket = $this->tickets->findFullById($ticketId);
-
-        // Stamp verification timestamps on customer if verified via OTP during intake
-        $verSvc = new ContactVerificationService();
-        $pdo = \App\Core\Database::getConnection();
-        if ($verSvc->isRecentlyVerified('email', $email)) {
-            $pdo->prepare('UPDATE customers SET email_verified_at = NOW() WHERE id = :cid')->execute(['cid' => $ticket['customer_id']]);
-        }
-        if ($verSvc->isRecentlyVerified('phone', $contactNumber)) {
-            $pdo->prepare('UPDATE customers SET phone_verified_at = NOW() WHERE id = :cid')->execute(['cid' => $ticket['customer_id']]);
+            ], $existingCustomerId);
+        } catch (\DomainException $error) {
+            $this->removeFailedIntakePhoto($photoPath);
+            $this->returnToIntake($user, $token, $draft, ['existing_customer_id' => $error->getMessage()], $photoNotice);
+        } catch (\Throwable $error) {
+            $this->removeFailedIntakePhoto($photoPath);
+            error_log('RepairTrack intake creation failed: ' . get_class($error));
+            $this->returnToIntake($user, $token, $draft, [
+                '_form' => 'The intake could not be completed. Your entered details are restored. Check the cash desk before retrying if the connection was interrupted.',
+            ], $photoNotice);
         }
 
-        (new NotificationService())->notifyIntake($ticket);
+        // Mark the committed ticket before any optional work. A notification or
+        // catalog failure must never turn a retry into another intake.
+        IntakeWorkflow::complete($user, $token, $ticketId);
+        $warnings = [];
+        if ($values['save_to_catalog'] && in_array('__other__', [$draft['device_type'], $draft['brand'], $draft['model']], true)) {
+            try {
+                $catalogModel = new CatalogModel();
+                $pdo = Database::getConnection();
+                $typeQuery = $pdo->prepare("SELECT id FROM catalog_entries WHERE kind = 'type' AND name = :name LIMIT 1");
+                $typeQuery->execute(['name' => $values['device_type']]);
+                $typeId = (int) ($typeQuery->fetchColumn() ?: $catalogModel->addType($values['device_type']));
+                $brandQuery = $pdo->prepare("SELECT id FROM catalog_entries WHERE kind = 'brand' AND parent_id = :type_id AND name = :name LIMIT 1");
+                $brandQuery->execute(['type_id' => $typeId, 'name' => $values['brand']]);
+                $brandId = (int) ($brandQuery->fetchColumn() ?: $catalogModel->addBrand($typeId, $values['brand']));
+                $modelQuery = $pdo->prepare("SELECT id FROM catalog_entries WHERE kind = 'model' AND parent_id = :brand_id AND name = :name LIMIT 1");
+                $modelQuery->execute(['brand_id' => $brandId, 'name' => $values['model']]);
+                if (!$modelQuery->fetchColumn()) {
+                    $catalogModel->addModel($brandId, $values['model']);
+                }
+            } catch (\Throwable $error) {
+                error_log('RepairTrack intake catalog update failed: ' . get_class($error));
+                $warnings[] = 'Custom device values could not be added to the catalog.';
+            }
+        }
 
-        Helpers::flash('success', "Ticket {$ticketCode} created! Portal PIN: {$portalPin}. Email & SMS notifications queued.");
+        try {
+            $ticket = $this->tickets->findFullById($ticketId);
+        } catch (\Throwable $error) {
+            $ticket = null;
+            error_log('RepairTrack intake follow-up lookup failed: ' . get_class($error));
+        }
+        if ($ticket) {
+            try {
+                $verification = new ContactVerificationService();
+                $pdo = Database::getConnection();
+                if ($verification->isRecentlyVerified('email', $values['email'])) {
+                    $pdo->prepare('UPDATE customers SET email_verified_at = NOW() WHERE id = :id')->execute(['id' => $ticket['customer_id']]);
+                }
+                if ($verification->isRecentlyVerified('phone', $values['contact_number'])) {
+                    $pdo->prepare('UPDATE customers SET phone_verified_at = NOW() WHERE id = :id')->execute(['id' => $ticket['customer_id']]);
+                }
+            } catch (\Throwable $error) {
+                error_log('RepairTrack intake contact verification update failed: ' . get_class($error));
+                $warnings[] = 'Contact verification markers could not be refreshed.';
+            }
+            try {
+                (new NotificationService())->notifyIntake($ticket);
+            } catch (\Throwable $error) {
+                error_log('RepairTrack intake notification failed: ' . get_class($error));
+                $warnings[] = 'The intake notification could not be completed. Give the customer the printed tracking details.';
+            }
+        } else {
+            $warnings[] = 'The saved ticket could not be loaded for follow-up notifications. Open its slip again when the connection is restored.';
+        }
+
+        Helpers::flash('success', "Ticket {$ticketCode} created! Portal PIN: {$portalPin}.");
+        if ($warnings) {
+            Helpers::flash('warning', 'The ticket is saved. ' . implode(' ', $warnings));
+        }
         Helpers::redirect('/cashier/slip/' . $ticketId);
+    }
+
+    private function returnToIntake(array $user, string $token, array $draft, array $errors, string $photoNotice = ''): never
+    {
+        IntakeWorkflow::preserve($user, $token, $draft, $errors, $photoNotice);
+        Helpers::redirect('/cashier/intake?draft=' . rawurlencode($token));
+    }
+
+    private function removeFailedIntakePhoto(?string $photoPath): void
+    {
+        if ($photoPath !== null && preg_match('~^uploads/intake_[a-f0-9]{16}\.(jpg|png|webp)$~D', $photoPath)) {
+            @unlink(dirname(__DIR__, 2) . '/public/' . $photoPath);
+        }
     }
 
     /**
@@ -366,6 +393,10 @@ class CashierController
         $comparison = $this->receipts->compareWithQuote($receipt, $quote);
         $invoice = $this->invoices->findByTicketId($ticketId);
         $history = $this->tickets->getStatusHistory($ticketId);
+        $billing = InvoiceAmounts::forTicket($ticket, $receipt, $invoice);
+        $paymentSubmissionToken = $billing['ready']
+            ? PaymentSubmission::issue((int) $user['id'], $ticketId, (int) $ticket['branch_id'])
+            : '';
 
         View::render('cashier/ticket', [
             'title' => 'Cash Desk — ' . $ticket['ticket_code'],
@@ -375,7 +406,9 @@ class CashierController
             'receipt' => $receipt,
             'comparison' => $comparison,
             'invoice' => $invoice,
+            'paymentSubmissionToken' => $paymentSubmissionToken,
             'history' => $history,
+            'messages' => $this->tickets->getMessages($ticketId),
             'currentUser' => $user,
         ]);
     }
@@ -431,56 +464,79 @@ class CashierController
     public function recordPayment(array $params): void
     {
         $user = Auth::requireRole(['cashier', 'admin']);
+        Csrf::verifyOrFail();
         $ticketId = (int) ($params['id'] ?? 0);
         $ticket = $this->tickets->findFullById($ticketId);
         if (!$ticket) {
             Helpers::redirect('/cashier');
         }
         Auth::assertBranchAccess((int) $ticket['branch_id']);
-        $billableStatuses = [
-            'Repaired - For Validation',
-            'Unrepairable - Ready for Return',
-            'Denied - Ready for Return',
-            'Quote Expired',
-            'Ready for Pickup',
-            'Out for Delivery',
-        ];
-        if (!in_array($ticket['status'], $billableStatuses, true)) {
-            Helpers::flash('warning', "Payment cannot be recorded while ticket is in '{$ticket['status']}' stage.");
+        $userId = (int) $user['id'];
+        $branchId = (int) $ticket['branch_id'];
+        $submissionToken = $_POST['payment_submission_token'] ?? null;
+        $submission = PaymentSubmission::lookup($submissionToken, $userId, $ticketId, $branchId);
+        if ($submission === null) {
+            Helpers::flash('warning', 'This payment form expired or is no longer available in this session. Refresh the ticket and review its remaining balance before submitting again.');
             Helpers::redirect('/cashier/ticket/' . $ticketId);
         }
-
-        if ($ticket['status'] === 'Repaired - For Validation') {
-            $receipt = $this->receipts->getLatestForTicket($ticketId);
-            if (!$receipt || empty($receipt['validated_at'])) {
-                Helpers::flash('warning', 'Please validate the technician\'s final receipt before recording invoice & payment.');
-                Helpers::redirect('/cashier/ticket/' . $ticketId);
-            }
-        }
-
-        $subtotal = max(0, (float) ($_POST['subtotal'] ?? 0));
-        $diagnosticFee = max(0, (float) ($_POST['diagnostic_fee'] ?? 0));
-        $method = $_POST['payment_method'] ?? 'Cash';
-        $amount = max(0, (float) ($_POST['amount'] ?? 0));
-        $refNo = trim($_POST['reference_no'] ?? '');
-
-        $allowedMethods = ['Cash', 'GCash', 'Maya', 'Bank Transfer', 'Card'];
-        if (!in_array($method, $allowedMethods, true)) {
-            $method = 'Cash';
+        if ($submission['invoice_id'] !== null) {
+            Helpers::flash('info', 'This form already recorded its payment. The original invoice is shown below.');
+            Helpers::redirect('/cashier/ticket/' . $ticketId);
         }
 
         try {
-            $this->invoices->createAndPay($ticket, (int) $user['id'], $subtotal, $diagnosticFee, $method, $amount, $refNo);
-        } catch (\RuntimeException $e) {
-            Helpers::flash('danger', $e->getMessage());
+            $amount = InvoiceAmounts::cents($_POST['amount'] ?? '0', 'Payment amount') / 100;
+            $method = $_POST['payment_method'] ?? 'Cash';
+            if (!is_string($method) || !in_array($method, ['Cash', 'GCash', 'Maya', 'Bank Transfer', 'Card'], true)) {
+                throw new \InvalidArgumentException('Choose a supported payment method.');
+            }
+            $refNo = $_POST['reference_no'] ?? '';
+            if (!is_string($refNo) || mb_strlen(trim($refNo)) > 100) {
+                throw new \InvalidArgumentException('Payment reference must not exceed 100 characters.');
+            }
+            $refNo = trim($refNo);
+        } catch (\InvalidArgumentException $error) {
+            Helpers::flash('danger', $error->getMessage());
             Helpers::redirect('/cashier/ticket/' . $ticketId);
         }
 
-        // If paid and customer already selected Pickup, automatically move to Ready for Pickup
-        $inv = $this->invoices->findByTicketId($ticketId);
-        if ($inv && $inv['payment_status'] === 'Paid' && $ticket['status'] === 'Repaired - For Validation') {
-            if (($ticket['release_method'] ?? 'Pickup') === 'Pickup') {
-                $this->tickets->changeStatus($ticketId, 'Ready for Pickup', 'Invoice paid in full; ready for customer pickup.');
+        $pdo = Database::getConnection();
+        $readyForPickup = false;
+        try {
+            $pdo->beginTransaction();
+            // The model locks and reloads this ticket, its existing invoice, and
+            // the validated receipt. Display-only subtotal/fee inputs are ignored.
+            $invoiceId = $this->invoices->createAndPay($ticket, $userId, 0, 0, $method, $amount, $refNo);
+            $currentTicket = $this->tickets->findFullById($ticketId);
+            $invoice = $this->invoices->findByTicketId($ticketId);
+            if ($invoice && $invoice['payment_status'] === 'Paid'
+                && $currentTicket['status'] === 'Repaired - For Validation'
+                && ($currentTicket['release_method'] ?? 'Pickup') === 'Pickup') {
+                $this->tickets->changeStatus($ticketId, 'Ready for Pickup', 'Invoice paid in full; ready for customer pickup.', null, false);
+                $readyForPickup = true;
+            }
+            $pdo->commit();
+        } catch (\Throwable $error) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            error_log('RepairTrack payment failed: ' . get_class($error));
+            $message = $error instanceof \RuntimeException && !$error instanceof \PDOException
+                ? $error->getMessage()
+                : 'The payment could not be confirmed. Review the invoice before trying again.';
+            Helpers::flash('danger', $message);
+            Helpers::redirect('/cashier/ticket/' . $ticketId);
+        }
+
+        // Complete before optional delivery work. The PHP session lock makes a
+        // repeated submission of this form return the same successful invoice.
+        PaymentSubmission::complete($submissionToken, $userId, $ticketId, $branchId, $invoiceId);
+        if ($readyForPickup) {
+            try {
+                (new NotificationService())->notifyStatusChange($currentTicket, 'Ready for Pickup', 'Invoice paid in full; ready for customer pickup.');
+            } catch (\Throwable $error) {
+                error_log('RepairTrack paid-ticket notification failed: ' . get_class($error));
+                Helpers::flash('warning', 'The payment is saved and the device is ready for pickup. Customer notification could not be confirmed.');
             }
         }
 
@@ -512,6 +568,7 @@ class CashierController
         $diagFeeDispatch = (float) ($ticket['diagnostic_fee'] ?? 0) > 0.009;
         if (
             ($ticket['status'] === 'Repaired - For Validation' && (!$invDispatch || $invDispatch['payment_status'] !== 'Paid'))
+            || (!empty($ticket['repair_completed_at']) && (!$invDispatch || $invDispatch['payment_status'] !== 'Paid'))
             || ($diagFeeDispatch && (!$invDispatch || $invDispatch['payment_status'] !== 'Paid'))
             || ($invDispatch && $invDispatch['payment_status'] !== 'Paid')
         ) {

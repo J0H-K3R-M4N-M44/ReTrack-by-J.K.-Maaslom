@@ -1,116 +1,90 @@
 <?php
+use App\Core\Auth;
 use App\Core\Helpers;
-
+use App\Services\StaffWorkflow;
+$currentUser = Auth::user() ?? [];
 $tabDefs = [
-    'intake' => ['label' => 'For Intake', 'icon' => 'bi-inbox'],
-    'validation' => ['label' => 'For Validation', 'icon' => 'bi-clipboard-check'],
-    'payment' => ['label' => 'For Payment', 'icon' => 'bi-credit-card'],
-    'release' => ['label' => 'For Release', 'icon' => 'bi-box-arrow-up-right'],
+    'intake' => ['label' => 'Intake & diagnosis', 'icon' => 'bi-inbox', 'help' => 'Assign incoming devices and follow diagnosis.'],
+    'validation' => ['label' => 'Receipt validation', 'icon' => 'bi-clipboard-check', 'help' => 'Compare the final work with the accepted quote before billing.'],
+    'payment' => ['label' => 'Payment', 'icon' => 'bi-credit-card', 'help' => 'Review repair charges or diagnostic fees and record payments.'],
+    'release' => ['label' => 'Release & return', 'icon' => 'bi-box-arrow-up-right', 'help' => 'Check payment and customer verification before the final handoff.'],
 ];
-$rows = $search !== '' ? $allTickets : ($tabs[$activeTab] ?? $tabs['intake']);
+$rows = $pagination['rows'];
 ?>
-<!-- Compact Queue Toolbar Card (No bulky header -> fits cleanly without scroll) -->
-<div class="card mb-3">
-    <div class="card-body py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <?php if ($search === ''): ?>
-            <ul class="nav rt-tabs mb-0">
-                <?php foreach ($tabDefs as $key => $meta): ?>
-                    <li class="nav-item">
-                        <a class="nav-link <?= $activeTab === $key ? 'active' : '' ?>"
-                           href="<?= Helpers::e(Helpers::url('/cashier?tab=' . $key)) ?>">
-                            <i class="bi <?= $meta['icon'] ?>"></i><?= $meta['label'] ?>
-                            <span class="badge rounded-pill bg-light text-secondary border ms-1"><?= count($tabs[$key]) ?></span>
-                        </a>
+<link rel="stylesheet" href="<?= Helpers::e(Helpers::url('/assets/css/staff-workflows.css')) ?>">
+<div class="rt-staff rt-staff--queue" data-staff-workspace="cashier-queue">
+    <header class="rt-staff-header">
+        <div>
+            <p class="rt-staff-eyebrow">Front desk · <?= Helpers::e(($currentUser['role'] ?? '') === 'admin' ? 'All branches' : ($currentUser['branch_name'] ?? 'Your branch')) ?></p>
+            <h1>Cash desk</h1>
+            <p class="rt-staff-intro">Move each device from arrival to a verified handoff.</p>
+        </div>
+        <?php if (($currentUser['role'] ?? '') === 'cashier'): ?>
+            <a href="<?= Helpers::e(Helpers::url('/cashier/intake')) ?>" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> New intake</a>
+        <?php endif; ?>
+    </header>
+    <section class="rt-staff-queue-tools" aria-label="Cash desk queues and search">
+        <nav class="rt-staff-queue-tabs" aria-label="Cash desk queues">
+            <?php foreach ($tabDefs as $key => $meta): ?>
+                <a class="<?= $search === '' && $activeTab === $key ? 'is-active' : '' ?>" href="<?= Helpers::e(Helpers::url('/cashier?tab=' . $key)) ?>" <?= $search === '' && $activeTab === $key ? 'aria-current="page"' : '' ?>>
+                    <i class="bi <?= Helpers::e($meta['icon']) ?>" aria-hidden="true"></i>
+                    <span><?= Helpers::e($meta['label']) ?></span><?php if (isset($counts[$key])): ?><span class="rt-staff-count"><?= (int) $counts[$key] ?></span><?php endif; ?>
+                </a>
+            <?php endforeach; ?>
+        </nav>
+        <form method="GET" action="<?= Helpers::e(Helpers::url('/cashier')) ?>" class="rt-staff-search" role="search">
+            <div>
+                <label for="staffQueueSearch">Find a ticket across queues</label>
+                <input id="staffQueueSearch" type="search" name="q" class="form-control" value="<?= Helpers::e($search) ?>" placeholder="Ticket code, customer, or device model">
+            </div>
+            <button type="submit" class="btn btn-outline-primary"><i class="bi bi-search" aria-hidden="true"></i> Search</button>
+            <?php if ($search !== ''): ?><a href="<?= Helpers::e(Helpers::url('/cashier')) ?>" class="btn btn-outline-secondary">Clear search</a><?php endif; ?>
+        </form>
+        <p class="rt-staff-help mb-0"><?= $search === '' ? 'Queue counts cover all matching tickets in your branch scope. A ticket can appear in more than one queue.' : 'Search covers matching tickets in your branch scope, including completed handoffs.' ?></p>
+    </section>
+    <section class="rt-staff-queue" aria-labelledby="staffQueueTitle">
+        <div class="rt-staff-queue-heading">
+            <div>
+                <h2 id="staffQueueTitle"><?= $search !== '' ? 'Search results' : Helpers::e($tabDefs[$activeTab]['label']) ?></h2>
+                <p><?= $search !== '' ? 'Matches for “' . Helpers::e($search) . '” across all queues.' : Helpers::e($tabDefs[$activeTab]['help']) ?></p>
+            </div>
+            <span class="rt-staff-page-count"><?= count($rows) ?> on this page <span aria-hidden="true">·</span> <?= (int) $pagination['total'] ?> total</span>
+        </div>
+        <?php if (empty($rows)): ?>
+            <div class="rt-staff-empty">
+                <i class="bi <?= $search !== '' ? 'bi-search' : 'bi-check2-circle' ?>" aria-hidden="true"></i>
+                <h3><?= $search !== '' ? 'No matching tickets' : 'This queue is clear' ?></h3>
+                <p><?= $search !== '' ? 'Try a ticket code, a customer name, or another device model.' : 'Tickets that need this step will appear here. Check another queue for the rest of the workflow.' ?></p>
+            </div>
+        <?php else: ?>
+            <ol class="rt-staff-queue-list">
+                <?php foreach ($rows as $t): $queueAction = StaffWorkflow::queueAction($t, 'cashier'); ?>
+                    <li class="rt-ticket-row">
+                        <div class="rt-ticket-row__identity">
+                            <span class="rt-staff-eyebrow font-monospace"><?= Helpers::e($t['ticket_code']) ?></span>
+                            <h3><?= Helpers::e($t['brand'] . ' ' . $t['model']) ?></h3>
+                            <p><?= Helpers::e($t['device_type']) ?><?php if (($currentUser['role'] ?? '') === 'admin'): ?> · <?= Helpers::e($t['branch_name'] ?? '') ?><?php endif; ?></p>
+                            <span class="rt-staff-help">Technician: <?= Helpers::e($t['technician_name'] ?? 'Unassigned') ?></span>
+                        </div>
+                        <div class="rt-ticket-row__customer">
+                            <span class="rt-staff-label">Customer</span>
+                            <strong><?= Helpers::e($t['customer_name']) ?></strong>
+                            <span><?= Helpers::e($t['customer_contact']) ?></span>
+                            <span class="rt-staff-help">Payment: <?= Helpers::e($t['payment_status'] ?? 'No invoice') ?></span>
+                        </div>
+                        <div class="rt-ticket-row__stage">
+                            <span class="status-badge <?= Helpers::e(Helpers::statusBadgeClass($t['status'])) ?>"><?= Helpers::e($t['status']) ?></span>
+                            <p><i class="bi bi-arrow-return-right" aria-hidden="true"></i><?= Helpers::e($queueAction['label']) ?></p>
+                            <?php if ($aging = Helpers::agingBadge($t['status'], $t['updated_at'] ?? null)): ?>
+                                <span class="rt-staff-aging" title="<?= Helpers::e($aging['title']) ?>"><i class="bi bi-clock-history" aria-hidden="true"></i><?= Helpers::e($aging['label']) ?></span>
+                            <?php endif; ?>
+                            <span class="rt-staff-help">Updated <?= Helpers::e(Helpers::formatDateTime($t['updated_at'])) ?></span>
+                        </div>
+                        <a class="btn btn-outline-primary rt-ticket-row__open" href="<?= Helpers::e(Helpers::url('/cashier/ticket/' . (int) $t['id']) . $queueAction['target']) ?>" aria-label="Open ticket <?= Helpers::e($t['ticket_code']) ?>">Open <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
                     </li>
                 <?php endforeach; ?>
-            </ul>
-        <?php else: ?>
-            <div class="d-flex align-items-center gap-2">
-                <span class="small text-muted">Showing <strong><?= count($rows) ?></strong> result(s) for <strong>"<?= Helpers::e($search) ?>"</strong></span>
-                <a href="<?= Helpers::e(Helpers::url('/cashier')) ?>" class="btn btn-sm btn-outline-secondary">Clear</a>
-            </div>
+            </ol>
         <?php endif; ?>
-
-        <div class="d-flex align-items-center gap-2 flex-grow-1 justify-content-end">
-            <form method="GET" action="<?= Helpers::e(Helpers::url('/cashier')) ?>" class="d-flex gap-2" style="min-width:220px;max-width:340px;flex:1;">
-                <div class="input-group input-group-sm">
-                    <span class="input-group-text"><i class="bi bi-search"></i></span>
-                    <input type="text" name="q" class="form-control" value="<?= Helpers::e($search) ?>"
-                           placeholder="Search code, customer, model...">
-                </div>
-                <button type="submit" class="btn btn-sm btn-outline-secondary">Search</button>
-            </form>
-            <a href="<?= Helpers::e(Helpers::url('/cashier/intake')) ?>" class="btn btn-primary btn-sm fw-semibold text-nowrap">
-                <i class="bi bi-plus-lg"></i>New Intake
-            </a>
-        </div>
-    </div>
-</div>
-
-<!-- Results Table -->
-<div class="card">
-    <div class="rt-table-wrap">
-        <table class="table table-hover align-middle" data-paginate="10">
-            <thead>
-                <tr>
-                    <th style="width:9%;">Ticket</th>
-                    <th style="width:17%;">Customer</th>
-                    <th style="width:19%;" class="d-none d-md-table-cell">Device</th>
-                    <th style="width:12%;" class="d-none d-xl-table-cell">Technician</th>
-                    <th style="width:17%;" class="text-center">Status</th>
-                    <th style="width:8%;" class="text-center d-none d-lg-table-cell">Payment</th>
-                    <th style="width:10%;" class="text-end d-none d-xl-table-cell">Updated</th>
-                    <th style="width:8%;" class="text-center">Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php if (empty($rows)): ?>
-                    <tr class="rt-empty-row">
-                        <td colspan="8" class="text-center text-muted py-5">
-                            <i class="bi bi-inbox fs-3 d-block mb-2 opacity-50"></i>
-                            No tickets in this queue.
-                        </td>
-                    </tr>
-                <?php else: ?>
-                    <?php foreach ($rows as $t): ?>
-                        <tr>
-                            <td class="font-monospace fw-bold text-primary"><?= Helpers::e($t['ticket_code']) ?></td>
-                            <td>
-                                <div class="fw-medium text-truncate" title="<?= Helpers::e($t['customer_name']) ?>"><?= Helpers::e($t['customer_name']) ?></div>
-                                <div class="small text-muted text-truncate"><?= Helpers::e($t['customer_contact']) ?></div>
-                                <div class="d-md-none small text-muted text-truncate"><?= Helpers::e($t['brand'] . ' ' . $t['model']) ?></div>
-                            </td>
-                            <td class="d-none d-md-table-cell">
-                                <div class="text-truncate" title="<?= Helpers::e($t['brand'] . ' ' . $t['model']) ?>"><?= Helpers::e($t['brand'] . ' ' . $t['model']) ?></div>
-                                <div class="small text-muted"><?= Helpers::e($t['device_type']) ?></div>
-                            </td>
-                            <td class="small text-muted text-truncate d-none d-xl-table-cell"><?= Helpers::e($t['technician_name'] ?? 'Unassigned') ?></td>
-                            <td class="text-center">
-                                <span class="status-badge <?= Helpers::e(Helpers::statusBadgeClass($t['status'])) ?>" title="<?= Helpers::e($t['status']) ?>">
-                                    <?= Helpers::e($t['status']) ?>
-                                </span>
-                                <?php if ($aging = Helpers::agingBadge($t['status'], $t['updated_at'] ?? null)): ?>
-                                    <div class="mt-1">
-                                        <span class="badge rounded-pill bg-<?= $aging['level'] ?>-subtle text-<?= $aging['level'] ?> border border-<?= $aging['level'] ?>-subtle" title="<?= Helpers::e($aging['title']) ?>">
-                                            <i class="bi bi-clock-history me-1"></i><?= Helpers::e($aging['label']) ?>
-                                        </span>
-                                    </div>
-                                <?php endif; ?>
-                            </td>
-                            <td class="text-center d-none d-lg-table-cell">
-                                <?php $ps = $t['payment_status'] ?? 'Unpaid'; ?>
-                                <span class="badge rounded-pill <?= $ps === 'Paid' ? 'bg-success-subtle text-success border border-success-subtle' : ($ps === 'Partial' ? 'bg-warning-subtle text-warning border border-warning-subtle' : 'bg-light text-secondary border') ?>">
-                                    <?= Helpers::e($ps) ?>
-                                </span>
-                            </td>
-                            <td class="text-end small text-muted d-none d-xl-table-cell"><?= Helpers::e(Helpers::formatDateTime($t['updated_at'])) ?></td>
-                            <td class="text-center text-nowrap">
-                                <a href="<?= Helpers::e(Helpers::url('/cashier/ticket/' . $t['id'])) ?>" class="btn-rt-open">Open</a>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                <?php endif; ?>
-            </tbody>
-        </table>
-    </div>
+    </section>
+    <?php require __DIR__ . '/../components/TicketPages.php'; ?>
 </div>

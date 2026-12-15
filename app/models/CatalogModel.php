@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Models;
 
 use App\Core\Database;
@@ -8,6 +7,10 @@ use PDO;
 class CatalogModel
 {
     private PDO $pdo;
+    private const KINDS = [
+        'device_types'=>'type', 'device_brands'=>'brand',
+        'device_models'=>'model', 'common_issues'=>'issue',
+    ];
 
     public function __construct()
     {
@@ -16,93 +19,100 @@ class CatalogModel
 
     public function getTypes(bool $onlyActive = false): array
     {
-        $sql = 'SELECT * FROM device_types' . ($onlyActive ? ' WHERE is_active = 1' : '') . ' ORDER BY name ASC';
-        return $this->pdo->query($sql)->fetchAll();
+        $sql = "SELECT id,name,is_active,created_at FROM catalog_entries WHERE kind='type'";
+        return $this->pdo->query($sql . ($onlyActive ? ' AND is_active=1' : '') . ' ORDER BY name')->fetchAll();
     }
 
     public function getBrands(bool $onlyActive = false): array
     {
-        $sql = 'SELECT b.*, t.name AS type_name
-                FROM device_brands b
-                INNER JOIN device_types t ON t.id = b.device_type_id'
-            . ($onlyActive ? ' WHERE b.is_active = 1 AND t.is_active = 1' : '')
-            . ' ORDER BY t.name ASC, b.name ASC';
-        return $this->pdo->query($sql)->fetchAll();
+        $sql = "SELECT b.id,b.name,b.is_active,b.created_at,t.id AS device_type_id,t.name AS type_name
+                FROM catalog_entries b JOIN catalog_entries t ON b.parent_id=t.id WHERE b.kind='brand'";
+        return $this->pdo->query($sql . ($onlyActive ? ' AND b.is_active=1 AND t.is_active=1' : '')
+            . ' ORDER BY t.name,b.name')->fetchAll();
     }
 
     public function getModels(bool $onlyActive = false): array
     {
-        $sql = 'SELECT m.*, b.name AS brand_name, b.device_type_id, t.name AS type_name
-                FROM device_models m
-                INNER JOIN device_brands b ON b.id = m.brand_id
-                INNER JOIN device_types t ON t.id = b.device_type_id'
-            . ($onlyActive ? ' WHERE m.is_active = 1 AND b.is_active = 1 AND t.is_active = 1' : '')
-            . ' ORDER BY t.name ASC, b.name ASC, m.name ASC';
-        return $this->pdo->query($sql)->fetchAll();
+        $sql = "SELECT m.id,m.name,m.is_active,m.created_at,b.id AS brand_id,b.name AS brand_name,
+                    t.id AS device_type_id,t.name AS type_name
+                FROM catalog_entries m JOIN catalog_entries b ON m.parent_id=b.id
+                JOIN catalog_entries t ON b.parent_id=t.id WHERE m.kind='model'";
+        return $this->pdo->query($sql . ($onlyActive ? ' AND m.is_active=1 AND b.is_active=1 AND t.is_active=1' : '')
+            . ' ORDER BY t.name,b.name,m.name')->fetchAll();
     }
 
     public function getIssues(bool $onlyActive = false): array
     {
-        $sql = 'SELECT i.*, t.name AS type_name
-                FROM common_issues i
-                LEFT JOIN device_types t ON t.id = i.device_type_id'
-            . ($onlyActive ? ' WHERE i.is_active = 1' : '')
-            . ' ORDER BY i.category ASC, i.title ASC';
-        return $this->pdo->query($sql)->fetchAll();
+        $sql = "SELECT i.id,i.name AS title,i.category,i.created_at,i.is_active,i.parent_id AS device_type_id,t.name AS type_name
+                FROM catalog_entries i LEFT JOIN catalog_entries t ON i.parent_id=t.id WHERE i.kind='issue'";
+        return $this->pdo->query($sql . ($onlyActive ? ' AND i.is_active=1' : '') . ' ORDER BY i.category,i.name')->fetchAll();
+    }
+
+    private function cachePath(): string
+    {
+        $key = $this->pdo->query('SELECT DATABASE()')->fetchColumn();
+        return dirname(__DIR__, 2) . '/storage/catalog-' . sha1($key) . '.json';
     }
 
     public function getIntakeCatalogPayload(): array
     {
-        return [
-            'types' => $this->getTypes(true),
-            'brands' => $this->getBrands(true),
-            'models' => $this->getModels(true),
-            'issues' => $this->getIssues(true),
+        $path = $this->cachePath();
+        clearstatcache(true, $path);
+        if (!$this->pdo->inTransaction() && @filemtime($path) > time() - 60) {
+            $cached = json_decode((string)@file_get_contents($path), true);
+            if (isset($cached['types'],$cached['brands'],$cached['models'],$cached['issues'])) {
+                return $cached;
+            }
+        }
+        $data = [
+            'types'=>$this->getTypes(true), 'brands'=>$this->getBrands(true),
+            'models'=>$this->getModels(true), 'issues'=>$this->getIssues(true),
         ];
+        $json = json_encode($data);
+        if (!$this->pdo->inTransaction() && $json !== false && is_writable(dirname($path))) {
+            $tmp = tempnam(dirname($path), 'catalog');
+            if ($tmp && (@file_put_contents($tmp, $json) !== strlen($json) || !@rename($tmp, $path))) {
+                @unlink($tmp);
+            }
+        }
+        return $data;
+    }
+
+    private function add(string $kind, string $name, ?int $parent=null, ?string $category=null): int
+    {
+        $parentKind = $parent === null ? null : ($kind === 'model' ? 'brand' : 'type');
+        $stmt = $this->pdo->prepare('INSERT INTO catalog_entries (kind,name,parent_id,parent_kind,category) VALUES (?,?,?,?,?)');
+        $stmt->execute([$kind,trim($name),$parent,$parentKind,$category]);
+        $id = (int)$this->pdo->lastInsertId();
+        @unlink($this->cachePath());
+        return $id;
     }
 
     public function addType(string $name): int
     {
-        $stmt = $this->pdo->prepare('INSERT INTO device_types (name, is_active, created_at) VALUES (:name, 1, NOW())');
-        $stmt->execute(['name' => trim($name)]);
-        return (int) $this->pdo->lastInsertId();
+        return $this->add('type', $name);
     }
 
     public function addBrand(int $typeId, string $name): int
     {
-        $stmt = $this->pdo->prepare('INSERT INTO device_brands (device_type_id, name, is_active, created_at) VALUES (:tid, :name, 1, NOW())');
-        $stmt->execute(['tid' => $typeId, 'name' => trim($name)]);
-        return (int) $this->pdo->lastInsertId();
+        return $this->add('brand', $name, $typeId);
     }
 
     public function addModel(int $brandId, string $name): int
     {
-        $stmt = $this->pdo->prepare('INSERT INTO device_models (brand_id, name, is_active, created_at) VALUES (:bid, :name, 1, NOW())');
-        $stmt->execute(['bid' => $brandId, 'name' => trim($name)]);
-        return (int) $this->pdo->lastInsertId();
+        return $this->add('model', $name, $brandId);
     }
 
     public function addIssue(?int $typeId, string $title, string $category): int
     {
-        $stmt = $this->pdo->prepare(
-            'INSERT INTO common_issues (device_type_id, title, category, is_active, created_at)
-             VALUES (:tid, :title, :cat, 1, NOW())'
-        );
-        $stmt->execute([
-            'tid' => $typeId ?: null,
-            'title' => trim($title),
-            'cat' => trim($category) ?: 'Hardware',
-        ]);
-        return (int) $this->pdo->lastInsertId();
+        return $this->add('issue', $title, $typeId ?: null, trim($category) ?: 'Hardware');
     }
 
     public function toggleActive(string $table, int $id): void
     {
-        $allowed = ['device_types', 'device_brands', 'device_models', 'common_issues'];
-        if (!in_array($table, $allowed, true)) {
-            throw new \InvalidArgumentException('Invalid catalog table.');
-        }
-        $stmt = $this->pdo->prepare("UPDATE `{$table}` SET is_active = IF(is_active = 1, 0, 1) WHERE id = :id");
-        $stmt->execute(['id' => $id]);
+        $kind = self::KINDS[$table] ?? throw new \InvalidArgumentException('Invalid catalog type.');
+        $this->pdo->prepare('UPDATE catalog_entries SET is_active=1-is_active WHERE id=? AND kind=?')
+            ->execute([$id,$kind]);
+        @unlink($this->cachePath());
     }
 }

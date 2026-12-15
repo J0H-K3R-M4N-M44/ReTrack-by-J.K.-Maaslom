@@ -180,8 +180,8 @@ class NotificationApiController
         $limit = max(1, min(100, (int) ($_GET['limit'] ?? 25)));
         $pdo = Database::getConnection();
 
-        $emails = $pdo->query("SELECT * FROM notifications_log ORDER BY id DESC LIMIT {$limit}")->fetchAll();
-        $sms = $pdo->query("SELECT * FROM sms_logs ORDER BY id DESC LIMIT {$limit}")->fetchAll();
+        $emails = $pdo->query("SELECT * FROM rt_notifications_log ORDER BY id DESC LIMIT {$limit}")->fetchAll();
+        $sms = $pdo->query("SELECT * FROM rt_sms_logs ORDER BY id DESC LIMIT {$limit}")->fetchAll();
 
         ApiResponse::ok([
             'emails' => $emails,

@@ -9,11 +9,17 @@ use PHPMailer\PHPMailer\Exception as MailException;
 
 /**
  * NotificationService
- * - sendEmail(): PHPMailer with SMTP config + HTML templates + notifications_log persistence.
- * - sendSms(): Mock SMS logger to sms_logs table (ready for Semaphore API integration later).
+ * - sendEmail(): PHPMailer with SMTP config + HTML templates + operational_logs persistence.
+ * - sendSms(): Logs SMS details in operational_logs.
  */
 class NotificationService
 {
+    private function usesRemoteDelivery(): bool
+    {
+        return in_array(Helpers::config('email.driver'), ['api', 'smtp'], true)
+            || Helpers::config('sms.provider') === 'textbee';
+    }
+
     public function sendEmail(
         string $toEmail,
         string $toName,
@@ -75,8 +81,8 @@ class NotificationService
 
         $pdo = Database::getConnection();
         $stmt = $pdo->prepare(
-            'INSERT INTO notifications_log (ticket_id, recipient_email, subject, event_type, status, error_message, created_at)
-             VALUES (:ticket_id, :email, :subject, :event_type, :status, :error_message, NOW())'
+            "INSERT INTO operational_logs (channel, ticket_id, event_type, status, details, created_at)
+             VALUES ('email', :ticket_id, :event_type, :status, JSON_OBJECT('recipient_email', :email, 'subject', :subject, 'error_message', :error_message), NOW())"
         );
         $stmt->execute([
             'ticket_id' => $ticketId,
@@ -119,7 +125,7 @@ class NotificationService
             ],
             CURLOPT_POSTFIELDS => $payload,
         ]);
-        $resp = curl_exec($ch);
+        $resp = AfterResponse::execute($ch);
         $err = curl_error($ch);
         $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
@@ -138,6 +144,10 @@ class NotificationService
      */
     public function notifyStaff(array $staffUser, string $subject, string $message, string $eventType, ?int $ticketId = null, ?string $ctaPath = null): void
     {
+        if ($this->usesRemoteDelivery() && AfterResponse::defer(fn() => $this->notifyStaff($staffUser, $subject, $message, $eventType, $ticketId, $ctaPath))) {
+            return;
+        }
+
         $ctaUrl = $ctaPath ? Helpers::fullUrl($ctaPath) : null;
         $body = sprintf(
             '<p>Hi <strong>%s</strong>,</p><p>%s</p>',
@@ -194,8 +204,8 @@ class NotificationService
 
         $pdo = Database::getConnection();
         $stmt = $pdo->prepare(
-            'INSERT INTO sms_logs (ticket_id, recipient_number, message, event_type, provider, status, created_at)
-             VALUES (:ticket_id, :recipient_number, :message, :event_type, :provider, :status, NOW())'
+            "INSERT INTO operational_logs (channel, ticket_id, event_type, status, details, created_at)
+             VALUES ('sms', :ticket_id, :event_type, :status, JSON_OBJECT('recipient_number', :recipient_number, 'message', :message, 'provider', :provider), NOW())"
         );
         $stmt->execute([
             'ticket_id' => $ticketId,
@@ -237,7 +247,7 @@ class NotificationService
             ],
             CURLOPT_POSTFIELDS => $payload,
         ]);
-        $resp = curl_exec($ch);
+        $resp = AfterResponse::execute($ch);
         $err = curl_error($ch);
         $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
@@ -281,6 +291,10 @@ class NotificationService
 
     public function notifyIntake(array $ticket): void
     {
+        if ($this->usesRemoteDelivery() && AfterResponse::defer(fn() => $this->notifyIntake($ticket))) {
+            return;
+        }
+
         $trackUrl = !empty($ticket['qr_token'])
             ? QrService::payloadForToken($ticket['qr_token'])
             : Helpers::fullUrl('/track?code=' . urlencode($ticket['ticket_code']));
@@ -346,6 +360,10 @@ class NotificationService
 
     public function notifyStatusChange(array $ticket, string $newStatus, ?string $remarks = null): void
     {
+        if ($this->usesRemoteDelivery() && AfterResponse::defer(fn() => $this->notifyStatusChange($ticket, $newStatus, $remarks))) {
+            return;
+        }
+
         $trackUrl = Helpers::fullUrl('/track?code=' . urlencode($ticket['ticket_code']));
         $remarksHtml = $remarks ? '<p><strong>Notes:</strong> ' . Helpers::e($remarks) . '</p>' : '';
 
@@ -383,6 +401,10 @@ class NotificationService
 
     public function notifyQuoteReminder(array $ticket, array $quote): void
     {
+        if ($this->usesRemoteDelivery() && AfterResponse::defer(fn() => $this->notifyQuoteReminder($ticket, $quote))) {
+            return;
+        }
+
         $trackUrl = Helpers::fullUrl('/track?code=' . urlencode($ticket['ticket_code']));
         $body = sprintf(
             '<p>Hi <strong>%s</strong>,</p>
@@ -418,6 +440,10 @@ class NotificationService
 
     public function notifyReleasedWithReceipt(array $ticket, ?array $invoice): void
     {
+        if ($this->usesRemoteDelivery() && AfterResponse::defer(fn() => $this->notifyReleasedWithReceipt($ticket, $invoice))) {
+            return;
+        }
+
         $trackUrl = Helpers::fullUrl('/track?code=' . urlencode($ticket['ticket_code']));
         $invoiceHtml = '';
         if ($invoice) {

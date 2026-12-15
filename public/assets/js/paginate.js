@@ -6,7 +6,7 @@
  */
 (function () {
     function initPagination(table) {
-        const savedSize = window.RTSettings ? parseInt(window.RTSettings.get().pageSize || '8', 10) : 8;
+        const savedSize = window.RTSettings?.get().page_size;
         const defaultSize = savedSize || parseInt(table.dataset.paginate || '8', 10);
         const tbody = table.querySelector('tbody');
         if (!tbody) return;
@@ -14,9 +14,9 @@
         let pageSize = defaultSize;
         let currentPage = 1;
 
-        window.addEventListener('rt:settings-changed', e => {
-            if (e.detail && e.detail.pageSize) {
-                pageSize = parseInt(e.detail.pageSize, 10) || defaultSize;
+        window.addEventListener('rt:settings-changed', ({ detail: { previous, preferences } }) => {
+            if (previous.page_size !== preferences.page_size) {
+                pageSize = preferences.page_size;
                 currentPage = 1;
                 render();
             }

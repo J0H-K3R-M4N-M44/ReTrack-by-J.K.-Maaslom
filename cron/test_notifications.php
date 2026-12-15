@@ -60,7 +60,7 @@ $emailSent = $notifier->sendEmail(
 );
 
 $pdo = Database::getConnection();
-$lastEmailLog = $pdo->query('SELECT status, error_message FROM notifications_log ORDER BY id DESC LIMIT 1')->fetch();
+$lastEmailLog = $pdo->query('SELECT status, error_message FROM rt_notifications_log ORDER BY id DESC LIMIT 1')->fetch();
 echo "  Result     : " . ($emailSent ? 'SENT LIVE' : strtoupper((string) ($lastEmailLog['status'] ?? 'LOGGED'))) . "\n";
 if (!empty($lastEmailLog['error_message'])) {
     echo "  Details    : {$lastEmailLog['error_message']}\n";
@@ -78,7 +78,7 @@ $smsSent = $notifier->sendSms(
     'RepairTrack Test: Your SMS notification integration is working!',
     'live_test'
 );
-$lastSmsLog = $pdo->query('SELECT provider, status FROM sms_logs ORDER BY id DESC LIMIT 1')->fetch();
+$lastSmsLog = $pdo->query('SELECT provider, status FROM rt_sms_logs ORDER BY id DESC LIMIT 1')->fetch();
 echo "  Provider   : " . ($lastSmsLog['provider'] ?? 'mock') . "\n";
 echo "  Result     : " . strtoupper((string) ($lastSmsLog['status'] ?? 'logged')) . "\n\n";
 

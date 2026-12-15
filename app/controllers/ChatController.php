@@ -21,13 +21,19 @@ class ChatController
 
     private function authorizeChat(int $ticketId): array
     {
+        header('Cache-Control: private, no-store');
+        $staff = ($_GET['context'] ?? '') === 'customer' ? null : Auth::user();
+        if (!$staff && Auth::customerTicketId() !== $ticketId) {
+            Helpers::json(['error' => 'This conversation is unavailable.'], 401);
+        }
+
         $ticket = $this->tickets->findFullById($ticketId);
         if (!$ticket) {
             Helpers::json(['error' => 'Ticket not found'], 404);
         }
 
         // Staff access (admin = all branches, cashier/technician = own branch only)
-        if ($staff = Auth::user()) {
+        if ($staff) {
             if ($staff['role'] !== 'admin' && (int) $staff['branch_id'] !== (int) $ticket['branch_id']) {
                 Helpers::json(['error' => 'Forbidden'], 403);
             }
@@ -38,16 +44,11 @@ class ChatController
             ];
         }
 
-        // Customer access (strictly own ticket only)
-        if (Auth::customerTicketId() === $ticketId) {
-            return [
-                'sender_type' => 'customer',
-                'sender_user_id' => null,
-                'sender_name' => $ticket['customer_name'],
-            ];
-        }
-
-        Helpers::json(['error' => 'Unauthorized'], 401);
+        return [
+            'sender_type' => 'customer',
+            'sender_user_id' => null,
+            'sender_name' => $ticket['customer_name'],
+        ];
     }
 
     public function poll(array $params): void
@@ -64,7 +65,8 @@ class ChatController
     {
         $ticketId = (int) ($params['id'] ?? 0);
         $actor = $this->authorizeChat($ticketId);
-        $text = trim($_POST['message'] ?? '');
+        $message = $_POST['message'] ?? '';
+        $text = is_string($message) ? trim($message) : '';
 
         if ($text === '') {
             Helpers::json(['error' => 'Message cannot be empty.'], 422);

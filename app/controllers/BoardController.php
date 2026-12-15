@@ -3,6 +3,8 @@
 namespace App\Controllers;
 
 use App\Core\Auth;
+use App\Core\Csrf;
+use App\Core\Database;
 use App\Core\Helpers;
 use App\Core\View;
 use App\Models\BranchModel;
@@ -10,6 +12,9 @@ use App\Models\InvoiceModel;
 use App\Models\QuoteModel;
 use App\Models\TicketModel;
 use App\Models\UserModel;
+use App\Services\AuditLogger;
+use App\Services\BoardUndo;
+use App\Services\NotificationService;
 
 class BoardController
 {
@@ -34,9 +39,7 @@ class BoardController
     public function index(): void
     {
         $user = Auth::requireRole(['admin', 'cashier', 'technician']);
-        $selectedBranch = $user['role'] === 'admin'
-            ? (!empty($_GET['branch_id']) ? (int) $_GET['branch_id'] : null)
-            : (int) $user['branch_id'];
+        $selectedBranch = $this->selectedBranch($user);
 
         $branches = $user['role'] === 'admin' ? $this->branches->all() : [];
         $payload = $this->buildBoardPayload($user, $selectedBranch);
@@ -56,11 +59,13 @@ class BoardController
     public function apiTickets(): void
     {
         $user = Auth::requireRole(['admin', 'cashier', 'technician']);
-        $selectedBranch = $user['role'] === 'admin'
-            ? (!empty($_GET['branch_id']) ? (int) $_GET['branch_id'] : null)
-            : (int) $user['branch_id'];
+        $selectedBranch = $this->selectedBranch($user);
 
-        Helpers::json($this->buildBoardPayload($user, $selectedBranch));
+        $payload = $this->buildBoardPayload($user, $selectedBranch);
+        if (isset($_SERVER['HTTP_X_BOARD_BLOCKS'])) {
+            $payload = \App\Services\BoardFeed::encode($payload, $_SERVER['HTTP_X_BOARD_BLOCKS']);
+        }
+        Helpers::json($payload);
     }
 
     /**
@@ -124,75 +129,73 @@ class BoardController
     public function apiTransitionStatus(array $params): void
     {
         $user = Auth::requireRole(['admin', 'cashier', 'technician']);
+        Csrf::verifyOrFail();
         $ticketId = (int) ($params['id'] ?? 0);
-        $ticket = $this->tickets->findFullById($ticketId);
-        if (!$ticket) {
-            Helpers::json(['error' => 'Ticket not found'], 404);
-        }
-        if ($user['role'] !== 'admin' && (int) $ticket['branch_id'] !== (int) $user['branch_id']) {
-            Helpers::json(['error' => 'Forbidden: ticket belongs to another branch.'], 403);
-        }
-
-        $targetStatus = trim((string) ($_POST['status'] ?? ''));
+        $targetStatus = is_string($_POST['status'] ?? null) ? trim($_POST['status']) : '';
         $isUndo = !empty($_POST['undo']);
-        $allStatuses = Helpers::allStatuses();
-
-        if (!in_array($targetStatus, $allStatuses, true)) {
+        if (!in_array($targetStatus, Helpers::allStatuses(), true)) {
             Helpers::json(['error' => 'Invalid status.'], 422);
         }
-
-        $allowed = $this->allowedTransitionsFor($ticket, $user);
-        $validUndo = false;
-        $pdo = \App\Core\Database::getConnection();
-        if ($isUndo) {
-            $hSt = $pdo->prepare(
-                'SELECT old_status, new_status, changed_by_user_id, created_at
-                 FROM ticket_status_history
-                 WHERE ticket_id = :tid
-                 ORDER BY id DESC LIMIT 1'
-            );
-            $hSt->execute(['tid' => $ticketId]);
-            $lastH = $hSt->fetch();
-            $noDownstreamChanges = true;
-            if ($lastH) {
-                $chk = $pdo->prepare(
-                    'SELECT (SELECT COUNT(*) FROM receipts WHERE ticket_id = :t1 AND created_at > :d1)
-                          + (SELECT COUNT(*) FROM invoices WHERE ticket_id = :t2 AND created_at > :d2)
-                          + (SELECT COUNT(*) FROM quotes WHERE ticket_id = :t3 AND created_at > :d3)'
-                );
-                $chk->execute([
-                    't1' => $ticketId, 'd1' => $lastH['created_at'],
-                    't2' => $ticketId, 'd2' => $lastH['created_at'],
-                    't3' => $ticketId, 'd3' => $lastH['created_at'],
-                ]);
-                $noDownstreamChanges = ((int) $chk->fetchColumn()) === 0;
+        $remarks = $isUndo ? 'Reverted status change from board.' : ($_POST['remarks'] ?? 'Updated from Status Board.');
+        if (!is_string($remarks) || mb_strlen(trim($remarks)) > 2000) {
+            Helpers::json(['error' => 'Remarks must be at most 2000 characters.'], 422);
+        }
+        $remarks = trim($remarks);
+        $pdo = Database::getConnection();
+        $undoToken = null;
+        $pdo->beginTransaction();
+        try {
+            // Use the same parent-row lock as quote approval, receipt consumption, and payment.
+            $ticket = $this->lockAccessibleTicket($ticketId, $user);
+            if ($isUndo) {
+                $undo = BoardUndo::lookup($_POST['undo_token'] ?? null, $user, $ticket, $targetStatus, $this->boardFingerprint($ticketId));
+                if ($undo === null) {
+                    throw new \DomainException('This board change can no longer be undone. Refresh the ticket to review its latest state.', 409);
+                }
+                $pdo->prepare('UPDATE tickets SET repair_started_at = :started WHERE id = :id')
+                    ->execute(['started' => $undo['repair_started_at'], 'id' => $ticketId]);
+            } else {
+                if (!in_array($targetStatus, $this->allowedTransitionsFor($ticket, $user), true)) {
+                    [$reason, $httpCode] = $this->explainBlockedTransition($ticket, $targetStatus, $user);
+                    throw new \DomainException($reason, $httpCode);
+                }
+                if (($_POST['expected_status'] ?? null) !== $ticket['status']) {
+                    throw new \DomainException('The ticket changed since this board was loaded. Refresh it before moving it again.', 409);
+                }
+                if ($targetStatus === 'In Repair') {
+                    $this->tickets->markRepairStarted($ticketId);
+                }
             }
-            $validUndo = $lastH
-                && $noDownstreamChanges
-                && $lastH['new_status'] === $ticket['status']
-                && $lastH['old_status'] === $targetStatus
-                && (int) ($lastH['changed_by_user_id'] ?? 0) === (int) $user['id']
-                && (time() - strtotime((string) $lastH['created_at'])) <= 120;
+            $this->tickets->changeStatus($ticketId, $targetStatus, $remarks, null, false);
+            $updated = $this->tickets->findFullById($ticketId);
+            $fingerprint = $isUndo ? null : $this->boardFingerprint($ticketId);
+            $pdo->commit();
+            if ($isUndo) {
+                BoardUndo::consume($_POST['undo_token']);
+            } else {
+                $undoToken = BoardUndo::issue($user, $ticket, $targetStatus, $fingerprint);
+            }
+        } catch (\Throwable $error) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            if ($error instanceof \DomainException) {
+                Helpers::json(['error' => $error->getMessage()], (int) $error->getCode());
+            }
+            error_log('Board status update failed: ' . get_class($error));
+            Helpers::json(['error' => 'The status change could not be saved. Refresh the board and try again.'], 500);
         }
-        if (!$validUndo && !in_array($targetStatus, $allowed, true)) {
-            [$reason, $httpCode] = $this->explainBlockedTransition($ticket, $targetStatus, $user);
-            Helpers::json(['error' => $reason], $httpCode);
+        // A notification failure must never turn a committed move into a retryable failure.
+        $warning = null;
+        try {
+            (new NotificationService())->notifyStatusChange($updated, $targetStatus, $remarks);
+        } catch (\Throwable $error) {
+            error_log('Board status notification failed: ' . get_class($error));
+            $warning = 'Status saved; notification delivery could not be confirmed.';
         }
-
-        if ($targetStatus === 'In Repair') {
-            $this->tickets->markRepairStarted($ticketId);
-        }
-
-        $remarks = $isUndo
-            ? 'Reverted status change from board.'
-            : trim((string) ($_POST['remarks'] ?? 'Updated from Status Board.'));
-
-        $this->tickets->changeStatus($ticketId, $targetStatus, $remarks);
-        $updated = $this->tickets->findFullById($ticketId);
-
         Helpers::json([
             'ok' => true,
             'ticket' => $this->shapeTicket($updated, $user),
+            'undo_token' => $undoToken,
+            'warning' => $warning,
         ]);
     }
 
@@ -202,59 +205,92 @@ class BoardController
     public function apiAddNote(array $params): void
     {
         $user = Auth::requireRole(['admin', 'cashier', 'technician']);
+        Csrf::verifyOrFail();
         $ticketId = (int) ($params['id'] ?? 0);
-        $ticket = $this->tickets->findFullById($ticketId);
-        if (!$ticket) {
-            Helpers::json(['error' => 'Ticket not found'], 404);
+        $note = is_string($_POST['note'] ?? null) ? trim($_POST['note']) : '';
+        if ($note === '' || mb_strlen($note) > 5000) {
+            Helpers::json(['error' => 'Enter a note of 1 to 5000 characters.'], 422);
         }
-        if ($user['role'] !== 'admin' && (int) $ticket['branch_id'] !== (int) $user['branch_id']) {
-            Helpers::json(['error' => 'Forbidden'], 403);
+        $pdo = Database::getConnection();
+        $pdo->beginTransaction();
+        try {
+            $this->lockAccessibleTicket($ticketId, $user);
+            $this->tickets->addProgressNote($ticketId, (int) $user['id'], $note, true);
+            $pdo->commit();
+        } catch (\Throwable $error) {
+            $this->writeFailure($error, 'The progress note could not be saved.');
         }
-
-        $note = trim((string) ($_POST['note'] ?? ''));
-        if ($note === '') {
-            Helpers::json(['error' => 'Note cannot be empty.'], 422);
-        }
-
-        $this->tickets->addProgressNote($ticketId, (int) $user['id'], $note, true);
-        Helpers::json([
-            'ok' => true,
-            'note' => [
-                'author_name' => $user['full_name'],
-                'note' => $note,
-                'created_at' => date('Y-m-d H:i:s'),
-            ],
-        ]);
+        Helpers::json(['ok' => true, 'note' => [
+            'author_name' => $user['full_name'], 'note' => $note, 'created_at' => date('Y-m-d H:i:s'),
+        ]]);
     }
 
-    /**
-     * POST /api/board/ticket/{id}/assign — quick technician assignment (Cashier / Admin).
-     */
+    /** POST /api/board/ticket/{id}/assign — active same-branch technician assignment. */
     public function apiAssignTech(array $params): void
     {
         $user = Auth::requireRole(['admin', 'cashier']);
+        Csrf::verifyOrFail();
         $ticketId = (int) ($params['id'] ?? 0);
-        $ticket = $this->tickets->findFullById($ticketId);
-        if (!$ticket) {
-            Helpers::json(['error' => 'Ticket not found'], 404);
+        $techId = filter_var($_POST['technician_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($techId === false) Helpers::json(['error' => 'Select a valid technician.'], 422);
+        $pdo = Database::getConnection();
+        $pdo->beginTransaction();
+        try {
+            $ticket = $this->lockAccessibleTicket($ticketId, $user);
+            $techQuery = $pdo->prepare('SELECT * FROM users WHERE id = :id FOR UPDATE');
+            $techQuery->execute(['id' => $techId]);
+            $tech = $techQuery->fetch();
+            if (!$tech || !(int) $tech['is_active'] || $tech['role'] !== 'technician'
+                || (int) $tech['branch_id'] !== (int) $ticket['branch_id']) {
+                throw new \DomainException('Select an active technician from the ticket branch.', 422);
+            }
+            $changed = (int) ($ticket['technician_id'] ?? 0) !== $techId;
+            if ($changed) {
+                $pdo->prepare('UPDATE tickets SET technician_id = :tech, updated_at = NOW() WHERE id = :id')
+                    ->execute(['tech' => $techId, 'id' => $ticketId]);
+                AuditLogger::log('TECHNICIAN_ASSIGNED', 'ticket', $ticketId, $ticketId, 'Assigned technician user #' . $techId);
+            }
+            $updated = $this->tickets->findFullById($ticketId);
+            $pdo->commit();
+        } catch (\Throwable $error) {
+            $this->writeFailure($error, 'The technician assignment could not be saved.');
         }
-        if ($user['role'] !== 'admin' && (int) $ticket['branch_id'] !== (int) $user['branch_id']) {
-            Helpers::json(['error' => 'Forbidden'], 403);
+        $warning = null;
+        if ($changed) {
+            try {
+                (new NotificationService())->notifyStaff($tech, 'New Ticket Assigned: ' . $updated['ticket_code'],
+                    sprintf('You have been assigned ticket %s (%s %s) for %s.', $updated['ticket_code'], $updated['brand'], $updated['model'], $updated['customer_name']),
+                    'staff_ticket_assigned', $ticketId, '/technician/ticket/' . $ticketId);
+            } catch (\Throwable $error) {
+                error_log('Board assignment notification failed: ' . get_class($error));
+                $warning = 'Assignment saved; notification delivery could not be confirmed.';
+            }
         }
+        Helpers::json(['ok' => true, 'ticket' => $this->shapeTicket($updated, $user), 'warning' => $warning]);
+    }
 
-        $techId = (int) ($_POST['technician_id'] ?? 0);
-        $tech = $this->users->find($techId);
-        if (!$tech || $tech['role'] !== 'technician' || (int) $tech['branch_id'] !== (int) $ticket['branch_id']) {
-            Helpers::json(['error' => 'Selected technician must belong to the ticket branch.'], 422);
+    private function lockAccessibleTicket(int $ticketId, array $user): array
+    {
+        $lock = Database::getConnection()->prepare('SELECT * FROM tickets WHERE id = :id FOR UPDATE');
+        $lock->execute(['id' => $ticketId]);
+        $ticket = $lock->fetch();
+        if (!$ticket) throw new \DomainException('Ticket not found.', 404);
+        if ($user['role'] !== 'admin' && ((int) ($user['branch_id'] ?? 0) <= 0
+            || (int) $ticket['branch_id'] !== (int) $user['branch_id'])) {
+            throw new \DomainException('Forbidden: ticket belongs to another branch.', 403);
         }
+        return $ticket;
+    }
 
-        $this->tickets->assignTechnician($ticketId, $techId);
-        $updated = $this->tickets->findFullById($ticketId);
-
-        Helpers::json([
-            'ok' => true,
-            'ticket' => $this->shapeTicket($updated, $user),
-        ]);
+    private function writeFailure(\Throwable $error, string $message): never
+    {
+        $pdo = Database::getConnection();
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        if ($error instanceof \DomainException) {
+            Helpers::json(['error' => $error->getMessage()], (int) $error->getCode());
+        }
+        error_log('Board write failed: ' . get_class($error));
+        Helpers::json(['error' => $message], 500);
     }
 
     private function buildBoardPayload(array $user, ?int $selectedBranch): array
@@ -285,11 +321,48 @@ class BoardController
         ];
     }
 
+    private function selectedBranch(array $user): ?int
+    {
+        $value = $user['role'] === 'admin' ? ($_GET['branch_id'] ?? null) : ($user['branch_id'] ?? null);
+        if ($user['role'] === 'admin' && ($value === null || $value === '')) {
+            return null;
+        }
+        $branchId = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($branchId === false || !$this->branches->find($branchId)) {
+            Helpers::json(['error' => $user['role'] === 'admin' ? 'Select a valid branch.' : 'Your account needs an assigned branch.'], $user['role'] === 'admin' ? 422 : 403);
+        }
+        return $branchId;
+    }
+
+    /** Exact row/event identity catches downstream writes even within the same second. */
+    private function boardFingerprint(int $ticketId): string
+    {
+        $pdo = Database::getConnection();
+        $snapshot = [];
+        foreach (['tickets', 'quotes', 'receipts', 'invoices', 'payments', 'ticket_part_allocations'] as $table) {
+            $key = $table === 'tickets' ? 'id' : 'ticket_id';
+            $query = $pdo->prepare("SELECT * FROM {$table} WHERE {$key} = :id ORDER BY id");
+            $query->execute(['id' => $ticketId]);
+            $snapshot[$table] = $query->fetchAll();
+        }
+        foreach (['ticket_events', 'audit_logs'] as $table) {
+            $query = $pdo->prepare("SELECT COALESCE(MAX(id), 0) FROM {$table} WHERE ticket_id = :id");
+            $query->execute(['id' => $ticketId]);
+            $snapshot[$table] = (int) $query->fetchColumn();
+        }
+        return hash('sha256', json_encode($snapshot, JSON_THROW_ON_ERROR));
+    }
+
     /**
      * Shape a ticket record with role-aware urgency, ownership, and allowed workflow transitions.
      */
     private function shapeTicket(array $t, array $user): array
     {
+        if (!array_key_exists('payment_status', $t)) {
+            $invoice = $this->invoices->findByTicketId((int) $t['id']);
+            $t['payment_status'] = $invoice['payment_status'] ?? null;
+            $t['invoice_id'] = $invoice['id'] ?? null;
+        }
         $role = $user['role'];
         $uid = (int) $user['id'];
         $status = $t['status'];
@@ -377,13 +450,15 @@ class BoardController
     {
         $role = $user['role'];
         $status = $ticket['status'];
-        $quoteStatus = $ticket['quote_status'] ?? ($this->quotes->getLatestForTicket((int) $ticket['id'])['status'] ?? null);
+        $quoteStatus = array_key_exists('quote_status', $ticket)
+            ? $ticket['quote_status']
+            : ($this->quotes->getLatestForTicket((int) $ticket['id'])['status'] ?? null);
 
         $invRow = array_key_exists('payment_status', $ticket)
             ? ['payment_status' => $ticket['payment_status'], 'id' => $ticket['invoice_id'] ?? null]
             : $this->invoices->findByTicketId((int) $ticket['id']);
         $isPaid = $invRow && ($invRow['payment_status'] ?? '') === 'Paid';
-        $hasUnpaidInv = $invRow && !empty($invRow['id'] ?? true) && ($invRow['payment_status'] ?? 'Unpaid') !== 'Paid';
+        $hasUnpaidInv = $invRow && !empty($invRow['id']) && !$isPaid;
         $hasUnpaidDiagFee = (float) ($ticket['diagnostic_fee'] ?? 0) > 0.009 && !$isPaid;
 
         if ($role === 'technician') {

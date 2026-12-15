@@ -3,941 +3,507 @@ use App\Core\Csrf;
 use App\Core\Helpers;
 
 $role = $currentUser['role'];
-$isTech = ($role === 'technician');
-$isCashier = ($role === 'cashier');
+$isTech = $role === 'technician';
+$isCashier = $role === 'cashier';
 $branchQuery = $selectedBranchId ? '&branch_id=' . (int) $selectedBranchId : '';
-$defaultBranchId = $selectedBranchId ?: (int) ($currentUser['branch_id'] ?: ($branches[0]['id'] ?? 1));
+$defaultBranchId = (int) ($selectedBranchId ?: ($currentUser['branch_id'] ?? 0));
+if ($defaultBranchId <= 0) {
+    $defaultBranchId = (int) ($branches[0]['id'] ?? 0);
+}
+$scopeLabel = $isAdmin && !$selectedBranchId ? 'All branches' : 'Branch #' . (int) $selectedBranchId;
+foreach ($branches as $branch) {
+    if ((int) $branch['id'] === (int) $selectedBranchId) {
+        $scopeLabel = $branch['code'] . ' · ' . $branch['name'];
+        break;
+    }
+}
+$hasCatalogFilters = $filters['q'] !== '' || $filters['category'] !== '' || $filters['stock_state'] !== '';
+$catalogUrl = Helpers::url('/supplies?tab=catalog' . $branchQuery);
+$requestUrl = Helpers::url('/supplies?tab=requests' . $branchQuery);
+$attentionUrl = Helpers::url('/supplies?tab=catalog&stock_state=attention' . $branchQuery);
+$tabs = [
+    'catalog' => ['label' => $isCashier ? 'Price & stock lookup' : 'Parts catalog', 'icon' => 'bi-boxes'],
+    'requests' => ['label' => 'Part requests', 'icon' => 'bi-cart-check'],
+];
+if ($isAdmin) {
+    $tabs['invoices'] = ['label' => 'Supplier invoices', 'icon' => 'bi-receipt-cutoff'];
+    $tabs['ledger'] = ['label' => 'Stock ledger', 'icon' => 'bi-journal-text'];
+}
+$requestStatusClasses = [
+    'Pending' => 'warning', 'Approved' => 'info', 'Ordered' => 'info',
+    'Received' => 'success', 'Rejected' => 'danger', 'Cancelled' => 'muted',
+];
+$requestGuidance = [
+    'Pending' => $isAdmin ? 'Review this request for approval.' : 'Awaiting administrator review.',
+    'Approved' => $isAdmin ? 'Record the order or receive a confirmed delivery.' : 'Approved; awaiting order or delivery.',
+    'Ordered' => 'Awaiting delivery to this branch.',
+    'Received' => 'Stock received and invoice recorded.',
+    'Rejected' => 'Request closed. Review the administrator’s remarks.',
+    'Cancelled' => 'Request cancelled by its requester.',
+];
+$movementLabels = [
+    'IN_PURCHASE' => 'Supplier stock-in', 'OUT_REPAIR' => 'Used in repair',
+    'RESERVE' => 'Stock reserved', 'RELEASE_RESERVATION' => 'Reservation released',
+    'ADJUST_IN' => 'Adjustment in', 'ADJUST_OUT' => 'Adjustment out',
+];
+$catalogColumns = 3 + ($isAdmin ? 1 : 0) + (($isAdmin || $isTech) ? 1 : 0);
+$catalogClientFields = array_fill_keys([
+    'id', 'branch_id', 'sku', 'name', 'category', 'compatible_device', 'selling_price',
+    'stock_qty', 'reserved_qty', 'available_qty', 'reorder_level', 'is_active', 'branch_code', 'branch_name',
+], true);
+if ($isAdmin) {
+    $catalogClientFields['cost_price'] = true;
+    $catalogClientFields['supplier_name'] = true;
+}
 ?>
-
-<!-- 4-Card KPI Strip (Flat, Elevated, Zero Gradients) -->
-<div class="row g-3 mb-3">
-    <div class="col-6 col-lg-3">
-        <a href="<?= Helpers::e(Helpers::url('/supplies?tab=catalog' . $branchQuery)) ?>" class="text-decoration-none">
-            <div class="card h-100">
-                <div class="card-body py-3 px-3 d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="text-muted small fw-semibold text-uppercase" style="font-size:0.7rem;letter-spacing:0.04em;">Active Parts</div>
-                        <div class="fs-4 fw-bold mt-1"><?= (int) $kpis['active_parts'] ?></div>
-                    </div>
-                    <span class="rounded-3 d-inline-flex align-items-center justify-content-center" style="width:40px;height:40px;background:var(--rt-primary-soft);color:var(--rt-primary);">
-                        <i class="bi bi-box2-seam fs-5"></i>
-                    </span>
-                </div>
-            </div>
-        </a>
-    </div>
-    <div class="col-6 col-lg-3">
-        <a href="<?= Helpers::e(Helpers::url('/supplies?tab=catalog&stock_state=low' . $branchQuery)) ?>" class="text-decoration-none">
-            <div class="card h-100">
-                <div class="card-body py-3 px-3 d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="text-muted small fw-semibold text-uppercase" style="font-size:0.7rem;letter-spacing:0.04em;">Low / Out of Stock</div>
-                        <div class="fs-4 fw-bold mt-1 <?= $kpis['low_stock_count'] > 0 ? 'text-danger' : '' ?>"><?= (int) $kpis['low_stock_count'] ?></div>
-                    </div>
-                    <span class="rounded-3 d-inline-flex align-items-center justify-content-center" style="width:40px;height:40px;background:rgba(220,38,38,0.1);color:#dc2626;">
-                        <i class="bi bi-exclamation-triangle fs-5"></i>
-                    </span>
-                </div>
-            </div>
-        </a>
-    </div>
-    <div class="col-6 col-lg-3">
-        <a href="<?= Helpers::e(Helpers::url('/supplies?tab=requests' . $branchQuery)) ?>" class="text-decoration-none">
-            <div class="card h-100">
-                <div class="card-body py-3 px-3 d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="text-muted small fw-semibold text-uppercase" style="font-size:0.7rem;letter-spacing:0.04em;">Part Requests</div>
-                        <div class="fs-4 fw-bold mt-1">
-                            <?= (int) $kpis['open_requests'] ?>
-                            <?php if ($kpis['pending_requests'] > 0): ?>
-                                <span class="badge bg-warning text-dark ms-1" style="font-size:0.68rem;vertical-align:middle;"><?= (int) $kpis['pending_requests'] ?> pending</span>
-                            <?php endif; ?>
-                        </div>
-                    </div>
-                    <span class="rounded-3 d-inline-flex align-items-center justify-content-center" style="width:40px;height:40px;background:rgba(217,119,6,0.12);color:#d97706;">
-                        <i class="bi bi-cart-plus fs-5"></i>
-                    </span>
-                </div>
-            </div>
-        </a>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="card h-100">
-            <div class="card-body py-3 px-3 d-flex justify-content-between align-items-center">
-                <div>
-                    <?php if ($isAdmin): ?>
-                        <div class="text-muted small fw-semibold text-uppercase" style="font-size:0.7rem;letter-spacing:0.04em;">Stock Value (Cost)</div>
-                        <div class="fs-5 fw-bold mt-1"><?= Helpers::e(Helpers::formatPeso($kpis['total_cost_value'])) ?></div>
-                    <?php else: ?>
-                        <div class="text-muted small fw-semibold text-uppercase" style="font-size:0.7rem;letter-spacing:0.04em;">Available Units</div>
-                        <div class="fs-4 fw-bold mt-1"><?= (int) $kpis['total_available_units'] ?></div>
-                    <?php endif; ?>
-                </div>
-                <span class="rounded-3 d-inline-flex align-items-center justify-content-center" style="width:40px;height:40px;background:rgba(22,163,74,0.12);color:#16a34a;">
-                    <i class="bi <?= $isAdmin ? 'bi-cash-stack' : 'bi-check2-all' ?> fs-5"></i>
-                </span>
-            </div>
+<link rel="stylesheet" href="<?= Helpers::e(Helpers::url('/assets/css/staff-workflows.css')) ?>">
+<link rel="stylesheet" href="<?= Helpers::e(Helpers::url('/assets/css/supplies-workspace.css')) ?>">
+<div class="rt-staff rt-supplies" data-supplies-workspace data-role="<?= Helpers::e($role) ?>">
+    <header class="rt-staff-header rt-supply-header">
+        <div>
+            <p class="rt-staff-eyebrow">Inventory · <?= Helpers::e($scopeLabel) ?></p>
+            <h1><?= $isCashier ? 'Price & stock lookup' : 'Supplies & parts' ?></h1>
+            <p class="rt-staff-intro"><?= $isAdmin ? 'Keep branch stock ready for the next repair.' : ($isTech ? 'Check available parts and follow the orders your repairs need.' : 'Check current selling prices and the units available in your branch.') ?></p>
         </div>
-    </div>
-</div>
-
-<!-- Role-Adaptive Tab Navigation + Branch Filter + Primary Action -->
-<div class="card mb-3">
-    <div class="card-body py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <ul class="nav nav-pills gap-1">
-            <li class="nav-item">
-                <a class="nav-link py-1 px-3 <?= $tab === 'catalog' ? 'active' : '' ?>" href="<?= Helpers::e(Helpers::url('/supplies?tab=catalog' . $branchQuery)) ?>">
-                    <i class="bi bi-boxes me-1"></i><?= $isCashier ? 'Price Lookup' : 'Stock Catalog' ?>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link py-1 px-3 <?= $tab === 'requests' ? 'active' : '' ?>" href="<?= Helpers::e(Helpers::url('/supplies?tab=requests' . $branchQuery)) ?>">
-                    <i class="bi bi-cart-check me-1"></i>Part Requests
-                    <?php if ($kpis['pending_requests'] > 0): ?>
-                        <span class="badge bg-warning text-dark ms-1"><?= (int) $kpis['pending_requests'] ?></span>
-                    <?php endif; ?>
-                </a>
-            </li>
+        <div class="rt-supply-actions">
             <?php if ($isAdmin): ?>
-                <li class="nav-item">
-                    <a class="nav-link py-1 px-3 <?= $tab === 'invoices' ? 'active' : '' ?>" href="<?= Helpers::e(Helpers::url('/supplies?tab=invoices' . $branchQuery)) ?>">
-                        <i class="bi bi-receipt-cutoff me-1"></i>Supplier Invoices
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link py-1 px-3 <?= $tab === 'ledger' ? 'active' : '' ?>" href="<?= Helpers::e(Helpers::url('/supplies?tab=ledger' . $branchQuery)) ?>">
-                        <i class="bi bi-journal-text me-1"></i>Stock Ledger
-                    </a>
-                </li>
-            <?php endif; ?>
-        </ul>
-
-        <div class="d-flex flex-wrap align-items-center gap-2">
-            <?php if ($isAdmin): ?>
-                <form method="GET" action="<?= Helpers::e(Helpers::url('/supplies')) ?>" class="d-flex align-items-center gap-2">
-                    <input type="hidden" name="tab" value="<?= Helpers::e($tab) ?>">
-                    <select name="branch_id" class="form-select form-select-sm" style="width:auto;" onchange="this.form.submit()" aria-label="Filter by branch">
-                        <option value="">All Branches</option>
-                        <?php foreach ($branches as $b): ?>
-                            <option value="<?= (int) $b['id'] ?>" <?= (int) $selectedBranchId === (int) $b['id'] ? 'selected' : '' ?>>
-                                <?= Helpers::e($b['code'] . ' — ' . $b['name']) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                </form>
-                <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#receiveInvoiceModal">
-                    <i class="bi bi-box-arrow-in-down me-1"></i>Receive / Invoice Stock
-                </button>
-                <button type="button" class="btn btn-sm btn-primary" onclick="openSupplyModal()">
-                    <i class="bi bi-plus-lg me-1"></i>Add Part
-                </button>
+                <button type="button" class="btn btn-outline-primary" data-supply-action="new-part" data-supply-js><i class="bi bi-plus-lg" aria-hidden="true"></i> Add part</button>
+                <button type="button" class="btn btn-primary" data-supply-action="receive" data-supply-js><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i> Receive stock</button>
             <?php elseif ($isTech): ?>
-                <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#partRequestModal">
-                    <i class="bi bi-cart-plus me-1"></i>Request Missing Part
-                </button>
+                <button type="button" class="btn btn-primary" data-supply-action="new-request" data-supply-js><i class="bi bi-cart-plus" aria-hidden="true"></i> Request a part</button>
+            <?php else: ?>
+                <a class="btn btn-outline-primary" href="<?= Helpers::e($requestUrl) ?>"><i class="bi bi-cart-check" aria-hidden="true"></i> Check requests</a>
             <?php endif; ?>
         </div>
-    </div>
-</div>
+    </header>
 
-<!-- ===================================================================== -->
-<!-- TAB 1: STOCK CATALOG / CASHIER PRICE LOOKUP                           -->
-<!-- ===================================================================== -->
-<?php if ($tab === 'catalog'): ?>
-    <div class="card">
-        <div class="card-header bg-white py-2 px-3">
-            <form method="GET" action="<?= Helpers::e(Helpers::url('/supplies')) ?>" class="row g-2 align-items-center">
-                <input type="hidden" name="tab" value="catalog">
-                <?php if ($selectedBranchId): ?>
-                    <input type="hidden" name="branch_id" value="<?= (int) $selectedBranchId ?>">
+    <section class="rt-supply-summary" aria-label="Inventory summary for <?= Helpers::e($scopeLabel) ?>">
+        <div class="rt-supply-stat">
+            <span class="rt-supply-stat__icon"><i class="bi bi-box2-seam" aria-hidden="true"></i></span>
+            <div><span class="rt-supply-stat__label">Active parts</span><strong><?= (int) $kpis['active_parts'] ?></strong><span class="rt-supply-stat__detail">Branch catalog entries</span></div>
+        </div>
+        <a class="rt-supply-stat <?= (int) $kpis['low_stock_count'] > 0 ? 'rt-supply-stat--attention' : '' ?>" href="<?= Helpers::e($attentionUrl) ?>">
+            <span class="rt-supply-stat__icon"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i></span>
+            <div><span class="rt-supply-stat__label">Needs replenishment</span><strong><?= (int) $kpis['low_stock_count'] ?></strong><span class="rt-supply-stat__detail">At or below reorder level <i class="bi bi-arrow-up-right" aria-hidden="true"></i></span></div>
+        </a>
+        <a class="rt-supply-stat" href="<?= Helpers::e($requestUrl) ?>">
+            <span class="rt-supply-stat__icon"><i class="bi bi-cart-check" aria-hidden="true"></i></span>
+            <div><span class="rt-supply-stat__label">Open requests</span><strong><?= (int) $kpis['open_requests'] ?></strong><span class="rt-supply-stat__detail"><?= (int) $kpis['pending_requests'] ?> awaiting approval <i class="bi bi-arrow-up-right" aria-hidden="true"></i></span></div>
+        </a>
+        <div class="rt-supply-stat">
+            <span class="rt-supply-stat__icon"><i class="bi <?= $isAdmin ? 'bi-cash-stack' : 'bi-check2-all' ?>" aria-hidden="true"></i></span>
+            <div>
+                <span class="rt-supply-stat__label"><?= $isAdmin ? 'On-hand cost value' : 'Available units' ?></span>
+                <strong class="<?= $isAdmin ? 'rt-supply-stat__money' : '' ?>"><?= $isAdmin ? Helpers::e(Helpers::formatPeso($kpis['total_cost_value'])) : (int) $kpis['total_available_units'] ?></strong>
+                <span class="rt-supply-stat__detail"><?= $isAdmin ? 'Active stock, including reserved units' : 'Active stock after reservations' ?></span>
+            </div>
+        </div>
+    </section>
+    <p class="rt-supply-scope-note">Summary covers <?= Helpers::e($scopeLabel) ?>. Catalog filters do not change these totals. Open requests include Pending, Approved and Ordered.</p>
+
+    <section class="rt-supply-tools" aria-label="Inventory navigation and branch scope">
+        <nav class="rt-supply-tabs" aria-label="Supplies sections">
+            <?php foreach ($tabs as $key => $meta): ?>
+                <a href="<?= Helpers::e(Helpers::url('/supplies?tab=' . $key . $branchQuery)) ?>" class="<?= $tab === $key ? 'is-active' : '' ?>" <?= $tab === $key ? 'aria-current="page"' : '' ?>>
+                    <i class="bi <?= Helpers::e($meta['icon']) ?>" aria-hidden="true"></i><span><?= Helpers::e($meta['label']) ?></span>
+                    <?php if ($key === 'requests' && (int) $kpis['pending_requests'] > 0): ?><span class="rt-supply-count" aria-label="<?= (int) $kpis['pending_requests'] ?> pending requests"><?= (int) $kpis['pending_requests'] ?></span><?php endif; ?>
+                </a>
+            <?php endforeach; ?>
+        </nav>
+        <?php if ($isAdmin): ?>
+            <form method="GET" action="<?= Helpers::e(Helpers::url('/supplies')) ?>" class="rt-supply-branch-form">
+                <input type="hidden" name="tab" value="<?= Helpers::e($tab) ?>">
+                <?php if ($tab === 'catalog'): ?>
+                    <input type="hidden" name="q" value="<?= Helpers::e($filters['q']) ?>">
+                    <input type="hidden" name="category" value="<?= Helpers::e($filters['category']) ?>">
+                    <input type="hidden" name="stock_state" value="<?= Helpers::e($filters['stock_state']) ?>">
+                <?php elseif ($tab === 'requests'): ?>
+                    <input type="hidden" name="req_status" value="<?= Helpers::e($reqStatus) ?>">
                 <?php endif; ?>
-                <div class="col-sm-5 col-md-4">
-                    <input type="text" name="q" value="<?= Helpers::e($filters['q']) ?>" class="form-control form-control-sm" placeholder="Search SKU, part name, or compatible device…">
-                </div>
-                <div class="col-6 col-sm-3 col-md-3">
-                    <select name="category" class="form-select form-select-sm">
-                        <option value="">All Categories</option>
-                        <?php foreach ($categories as $cat): ?>
-                            <option value="<?= Helpers::e($cat) ?>" <?= $filters['category'] === $cat ? 'selected' : '' ?>><?= Helpers::e($cat) ?></option>
+                <div>
+                    <label for="supplyBranchScope">Branch scope</label>
+                    <select name="branch_id" id="supplyBranchScope" class="form-select">
+                        <option value="">All branches</option>
+                        <?php foreach ($branches as $b): ?>
+                            <option value="<?= (int) $b['id'] ?>" <?= (int) $selectedBranchId === (int) $b['id'] ? 'selected' : '' ?>><?= Helpers::e($b['code'] . ' — ' . $b['name']) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
-                <div class="col-6 col-sm-2 col-md-2">
-                    <select name="stock_state" class="form-select form-select-sm">
-                        <option value="">All Stock</option>
-                        <option value="in" <?= $filters['stock_state'] === 'in' ? 'selected' : '' ?>>In Stock</option>
-                        <option value="low" <?= $filters['stock_state'] === 'low' ? 'selected' : '' ?>>Low Stock</option>
-                        <option value="out" <?= $filters['stock_state'] === 'out' ? 'selected' : '' ?>>Out of Stock</option>
+                <button type="submit" class="btn btn-outline-primary">Apply scope</button>
+            </form>
+        <?php else: ?>
+            <p class="rt-supply-branch-context"><i class="bi bi-building" aria-hidden="true"></i> <?= Helpers::e($scopeLabel) ?></p>
+        <?php endif; ?>
+    </section>
+
+    <noscript>
+        <style>.rt-supplies [data-supply-js] { display: none !important; }</style>
+        <p class="rt-staff-notice mb-3">Filters, request status and record links work without JavaScript. All loaded rows are shown.<?= ($isAdmin || $isTech) ? ' Enable JavaScript to use the part, request and stock-receiving dialogs.' : '' ?></p>
+    </noscript>
+
+    <?php if ($tab === 'catalog'): ?>
+        <section aria-labelledby="supplyCatalogTitle">
+            <div class="rt-supply-section-heading">
+                <div>
+                    <h2 id="supplyCatalogTitle"><?= $isCashier ? 'Find a part and its price' : 'Branch parts catalog' ?></h2>
+                    <p><?= $isAdmin ? 'Receive supplier deliveries with an invoice. Use Adjust for a stock count correction.' : ($isTech ? 'Request a restock from an existing part, or request a part that is missing from the catalog.' : 'Use the selling price for customer pricing. Check the available quantity before promising a part.') ?></p>
+                </div>
+                <span class="rt-supply-result-count"><?= count($supplies) ?> <?= count($supplies) === 1 ? 'matching part' : 'matching parts' ?></span>
+            </div>
+            <form method="GET" action="<?= Helpers::e(Helpers::url('/supplies')) ?>" class="rt-supply-filters" role="search" aria-label="Search and filter branch parts">
+                <input type="hidden" name="tab" value="catalog">
+                <?php if ($selectedBranchId): ?><input type="hidden" name="branch_id" value="<?= (int) $selectedBranchId ?>"><?php endif; ?>
+                <div class="rt-supply-search-field">
+                    <label for="supplySearch">Find a part</label>
+                    <input type="search" name="q" id="supplySearch" value="<?= Helpers::e($filters['q']) ?>" class="form-control" placeholder="SKU, part name or compatible device">
+                </div>
+                <div>
+                    <label for="supplyCategoryFilter">Category</label>
+                    <select name="category" id="supplyCategoryFilter" class="form-select">
+                        <option value="">All categories</option>
+                        <?php foreach ($categories as $cat): ?><option value="<?= Helpers::e($cat) ?>" <?= $filters['category'] === $cat ? 'selected' : '' ?>><?= Helpers::e($cat) ?></option><?php endforeach; ?>
                     </select>
                 </div>
-                <div class="col-12 col-sm-2 col-md-3 d-flex gap-2 justify-content-sm-end">
-                    <button type="submit" class="btn btn-sm btn-primary">Filter</button>
-                    <?php if ($filters['q'] !== '' || $filters['category'] !== '' || $filters['stock_state'] !== ''): ?>
-                        <a href="<?= Helpers::e(Helpers::url('/supplies?tab=catalog' . $branchQuery)) ?>" class="btn btn-sm btn-outline-secondary">Reset</a>
-                    <?php endif; ?>
+                <div>
+                    <label for="supplyStockFilter">Available stock</label>
+                    <select name="stock_state" id="supplyStockFilter" class="form-select">
+                        <option value="">All stock levels</option>
+                        <option value="attention" <?= $filters['stock_state'] === 'attention' ? 'selected' : '' ?>>At or below reorder level</option>
+                        <option value="in" <?= $filters['stock_state'] === 'in' ? 'selected' : '' ?>>Available (1 or more)</option>
+                        <option value="low" <?= $filters['stock_state'] === 'low' ? 'selected' : '' ?>>Low available stock</option>
+                        <option value="out" <?= $filters['stock_state'] === 'out' ? 'selected' : '' ?>>None available</option>
+                    </select>
+                </div>
+                <div class="rt-supply-filter-actions">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-search" aria-hidden="true"></i> Apply filters</button>
+                    <?php if ($hasCatalogFilters): ?><a href="<?= Helpers::e($catalogUrl) ?>" class="btn btn-outline-secondary">Clear filters</a><?php endif; ?>
                 </div>
             </form>
-        </div>
-        <div class="rt-table-wrap">
-            <table class="table table-hover align-middle mb-0" data-paginate="10">
-                <thead class="table-light">
-                    <tr>
-                        <th style="width:14%;">SKU</th>
-                        <th style="width:<?= $isAdmin ? '25%' : '34%' ?>;">Part & Compatibility</th>
-                        <th class="d-none d-lg-table-cell" style="width:12%;">Category</th>
-                        <?php if ($isAdmin && !$selectedBranchId): ?>
-                            <th class="d-none d-xl-table-cell" style="width:9%;">Branch</th>
-                        <?php endif; ?>
-                        <?php if ($isAdmin): ?>
-                            <th class="text-end d-none d-md-table-cell" style="width:11%;">Cost</th>
-                        <?php endif; ?>
-                        <th class="text-end" style="width:13%;">Selling Price</th>
-                        <th class="text-center" style="width:13%;">Availability</th>
-                        <?php if ($isAdmin || $isTech): ?>
-                            <th class="text-end" style="width:13%;">Actions</th>
-                        <?php endif; ?>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php if (empty($supplies)): ?>
-                        <tr>
-                            <td colspan="8" class="text-center text-muted py-4">No supplies match your filter criteria.</td>
-                        </tr>
-                    <?php else: ?>
-                        <?php foreach ($supplies as $s): ?>
-                            <?php
-                            $avail = (int) $s['available_qty'];
-                            $stock = (int) $s['stock_qty'];
-                            $res = (int) $s['reserved_qty'];
+            <p class="rt-supply-stock-guide"><i class="bi bi-info-circle" aria-hidden="true"></i><span><strong>Available</strong> is on hand minus reservations, with a minimum of zero. <strong>Reserved</strong> units are held for repairs.<?= $isAdmin ? ' Administrators can also see inactive catalog entries.' : '' ?></span></p>
+            <div class="card rt-supply-records">
+                <div class="rt-table-wrap">
+                    <table class="table align-middle mb-0 rt-supply-table rt-supply-catalog-table" data-paginate="10">
+                        <caption class="visually-hidden">Parts in <?= Helpers::e($scopeLabel) ?>, with selling prices and quantities. <?= count($supplies) ?> matching records.</caption>
+                        <thead><tr><th scope="col">Part & compatibility</th><?php if ($isAdmin): ?><th scope="col" class="text-end">Unit cost</th><?php endif; ?><th scope="col" class="text-end">Selling price</th><th scope="col">Availability</th><?php if ($isAdmin || $isTech): ?><th scope="col" class="text-end">Actions</th><?php endif; ?></tr></thead>
+                        <tbody>
+                        <?php if (empty($supplies)): ?>
+                            <tr class="rt-empty-row"><td colspan="<?= $catalogColumns ?>">
+                                <div class="rt-supply-empty">
+                                    <i class="bi <?= $hasCatalogFilters ? 'bi-search' : 'bi-box2-seam' ?>" aria-hidden="true"></i>
+                                    <h3><?= $hasCatalogFilters ? 'No parts match these filters' : 'No parts in this catalog yet' ?></h3>
+                                    <p><?= $hasCatalogFilters ? 'Try a different SKU, part name or device. You can clear the filters to see the rest of this branch scope.' : ($isAdmin ? 'Add a catalog part or receive a supplier delivery to start recording branch stock.' : 'Parts will appear here when an administrator adds stock for your branch.') ?></p>
+                                    <div class="rt-supply-actions">
+                                        <?php if ($hasCatalogFilters): ?><a class="btn btn-outline-primary" href="<?= Helpers::e($catalogUrl) ?>">Clear filters</a><?php endif; ?>
+                                        <?php if ($isAdmin): ?><button type="button" class="btn btn-primary" data-supply-action="new-part" data-supply-js>Add part</button><?php elseif ($isTech): ?><button type="button" class="btn btn-primary" data-supply-action="new-request" data-supply-js>Request a missing part</button><?php endif; ?>
+                                    </div>
+                                </div>
+                            </td></tr>
+                        <?php else: foreach ($supplies as $s):
+                            $available = (int) $s['available_qty'];
+                            $onHand = (int) $s['stock_qty'];
+                            $reserved = (int) $s['reserved_qty'];
                             $reorder = (int) $s['reorder_level'];
-                            $badgeClass = $avail <= 0 ? 'bg-danger' : ($avail <= $reorder ? 'bg-warning text-dark' : 'bg-success');
-                            $badgeText = $avail <= 0 ? 'Out of Stock' : ($avail <= $reorder ? "Low ({$avail})" : "{$avail} Avail");
-                            ?>
-                            <tr class="<?= empty($s['is_active']) ? 'opacity-50' : '' ?>">
-                                <td>
-                                    <span class="font-monospace small fw-semibold"><?= Helpers::e($s['sku']) ?></span>
-                                    <?php if (empty($s['is_active'])): ?>
-                                        <span class="badge bg-secondary ms-1">Off</span>
-                                    <?php endif; ?>
+                            $stockState = $available <= 0 ? 'danger' : ($available <= $reorder ? 'warning' : 'success');
+                            $stockLabel = $available <= 0 ? ($onHand > 0 ? 'Fully reserved' : 'Out of stock') : ($available <= $reorder ? 'Low stock' : 'In stock');
+                        ?>
+                            <tr data-supply-row="<?= (int) $s['id'] ?>" class="<?= empty($s['is_active']) ? 'rt-supply-inactive' : '' ?>">
+                                <td class="rt-supply-identity">
+                                    <div class="rt-supply-part-meta"><span class="font-monospace"><?= Helpers::e($s['sku']) ?></span><?php if (empty($s['is_active'])): ?><span class="rt-supply-status rt-supply-status--muted">Inactive</span><?php endif; ?></div>
+                                    <h3><?= Helpers::e($s['name']) ?></h3>
+                                    <p><?= !empty($s['compatible_device']) ? 'Compatible: ' . Helpers::e($s['compatible_device']) : 'Compatibility not specified' ?></p>
+                                    <div class="rt-supply-part-meta"><span><?= Helpers::e($s['category']) ?></span><?php if ($isAdmin && !$selectedBranchId): ?><span class="rt-supply-part-branch"><i class="bi bi-building" aria-hidden="true"></i> <?= Helpers::e($s['branch_code']) ?></span><?php endif; ?></div>
                                 </td>
-                                <td>
-                                    <div class="fw-semibold text-truncate" title="<?= Helpers::e($s['name']) ?>"><?= Helpers::e($s['name']) ?></div>
-                                    <?php if (!empty($s['compatible_device'])): ?>
-                                        <div class="small text-muted text-truncate"><?= Helpers::e($s['compatible_device']) ?></div>
-                                    <?php endif; ?>
-                                </td>
-                                <td class="d-none d-lg-table-cell"><span class="badge bg-light text-dark border"><?= Helpers::e($s['category']) ?></span></td>
-                                <?php if ($isAdmin && !$selectedBranchId): ?>
-                                    <td class="d-none d-xl-table-cell"><span class="badge bg-light text-dark border"><?= Helpers::e($s['branch_code']) ?></span></td>
-                                <?php endif; ?>
-                                <?php if ($isAdmin): ?>
-                                    <td class="text-end d-none d-md-table-cell text-muted small"><?= Helpers::e(Helpers::formatPeso($s['cost_price'])) ?></td>
-                                <?php endif; ?>
-                                <td class="text-end fw-semibold"><?= Helpers::e(Helpers::formatPeso($s['selling_price'])) ?></td>
-                                <td class="text-center">
-                                    <span class="badge <?= $badgeClass ?>" title="On Hand: <?= $stock ?> · Reserved: <?= $res ?> · Reorder at: <?= $reorder ?>">
-                                        <?= Helpers::e($badgeText) ?>
-                                    </span>
-                                    <?php if ($res > 0): ?>
-                                        <div class="text-muted" style="font-size:0.7rem;"><?= $res ?> reserved</div>
-                                    <?php endif; ?>
+                                <?php if ($isAdmin): ?><td data-label="Unit cost" class="rt-supply-price text-end"><span><?= Helpers::e(Helpers::formatPeso($s['cost_price'])) ?></span></td><?php endif; ?>
+                                <td data-label="Selling price" class="rt-supply-price text-end"><strong><?= Helpers::e(Helpers::formatPeso($s['selling_price'])) ?></strong></td>
+                                <td class="rt-supply-availability">
+                                    <span class="rt-supply-status rt-supply-status--<?= $stockState ?>"><i class="bi <?= $available <= 0 ? 'bi-x-circle' : ($available <= $reorder ? 'bi-exclamation-triangle' : 'bi-check-circle') ?>" aria-hidden="true"></i><?= Helpers::e($stockLabel) ?></span>
+                                    <dl class="rt-supply-quantities"><div class="rt-supply-quantity-main"><dt>Available</dt><dd><?= $available ?></dd></div><div><dt>On hand</dt><dd><?= $onHand ?></dd></div><div><dt>Reserved</dt><dd><?= $reserved ?></dd></div></dl>
+                                    <p class="rt-supply-reorder">Reorder level: <?= $reorder ?><?= empty($s['is_active']) ? ' · Excluded from active stock' : '' ?></p>
                                 </td>
                                 <?php if ($isAdmin): ?>
-                                    <td class="text-end text-nowrap">
-                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2"
-                                                title="Edit supply"
-                                                onclick='openSupplyModal(<?= json_encode($s, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
-                                            <i class="bi bi-pencil"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2"
-                                                title="Adjust stock"
-                                                onclick='openAdjustModal(<?= (int) $s['id'] ?>, <?= json_encode($s['sku'] . ' — ' . $s['name']) ?>, <?= $stock ?>, <?= $res ?>)'>
-                                            <i class="bi bi-sliders"></i>
-                                        </button>
-                                    </td>
+                                    <td class="rt-supply-row-actions" data-label="Actions"><div class="rt-supply-actions">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" data-supply-action="edit" data-supply-id="<?= (int) $s['id'] ?>" aria-label="Edit <?= Helpers::e($s['name']) ?>" data-supply-js><i class="bi bi-pencil" aria-hidden="true"></i> Edit</button>
+                                        <button type="button" class="btn btn-sm btn-outline-primary" data-supply-action="adjust" data-supply-id="<?= (int) $s['id'] ?>" aria-label="Adjust stock for <?= Helpers::e($s['name']) ?>" data-supply-js><i class="bi bi-sliders" aria-hidden="true"></i> Adjust</button>
+                                    </div></td>
                                 <?php elseif ($isTech): ?>
-                                    <td class="text-end">
-                                        <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2"
-                                                onclick='openRestockRequest(<?= (int) $s['id'] ?>, <?= json_encode($s['name']) ?>, <?= json_encode($s['category']) ?>, <?= json_encode($s['compatible_device']) ?>)'>
-                                            <i class="bi bi-cart-plus me-1"></i>Order
-                                        </button>
-                                    </td>
+                                    <td class="rt-supply-row-actions" data-label="Action"><button type="button" class="btn btn-sm btn-outline-primary" data-supply-action="restock-request" data-supply-id="<?= (int) $s['id'] ?>" aria-label="Request restock of <?= Helpers::e($s['name']) ?>" data-supply-js><i class="bi bi-cart-plus" aria-hidden="true"></i> Request restock</button></td>
                                 <?php endif; ?>
                             </tr>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
-    </div>
-<?php endif; ?>
+                        <?php endforeach; endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    <?php endif; ?>
 
-<!-- ===================================================================== -->
-<!-- TAB 2: TECHNICIAN PART ORDER REQUESTS                                 -->
-<!-- ===================================================================== -->
-<?php if ($tab === 'requests'): ?>
-    <div class="card">
-        <div class="card-header bg-white py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <div class="d-flex flex-wrap gap-1">
-                <?php foreach (['' => 'All', 'Pending' => 'Pending', 'Approved' => 'Approved', 'Ordered' => 'Ordered', 'Received' => 'Received', 'Rejected' => 'Rejected'] as $stVal => $stLbl): ?>
-                    <a href="<?= Helpers::e(Helpers::url('/supplies?tab=requests' . ($stVal !== '' ? '&req_status=' . urlencode($stVal) : '') . $branchQuery)) ?>"
-                       class="btn btn-sm <?= $reqStatus === $stVal ? 'btn-dark' : 'btn-outline-secondary' ?>">
-                        <?= Helpers::e($stLbl) ?>
-                    </a>
+    <?php if ($tab === 'requests'): ?>
+        <section aria-labelledby="supplyRequestsTitle">
+            <div class="rt-supply-section-heading">
+                <div><h2 id="supplyRequestsTitle">Part requests</h2><p><?= $isAdmin ? 'Review pending requests, record orders and receive deliveries into the correct branch.' : ($isTech ? 'Follow each request from approval to delivery. You can cancel your own pending requests.' : 'Check whether a requested part is awaiting approval, on order or already received.') ?></p></div>
+                <?php if ($isTech || $isAdmin): ?><button type="button" class="btn btn-primary" data-supply-action="new-request" data-supply-js><i class="bi bi-plus-lg" aria-hidden="true"></i> New request</button><?php endif; ?>
+            </div>
+            <nav class="rt-supply-status-filters" aria-label="Filter part requests by status">
+                <?php foreach (['' => 'All requests', 'Pending' => 'Pending', 'Approved' => 'Approved', 'Ordered' => 'Ordered', 'Received' => 'Received', 'Rejected' => 'Rejected', 'Cancelled' => 'Cancelled'] as $value => $label): ?>
+                    <a href="<?= Helpers::e(Helpers::url('/supplies?tab=requests' . ($value !== '' ? '&req_status=' . urlencode($value) : '') . $branchQuery)) ?>" class="<?= $reqStatus === $value ? 'is-active' : '' ?>" <?= $reqStatus === $value ? 'aria-current="page"' : '' ?>><?= Helpers::e($label) ?></a>
                 <?php endforeach; ?>
-            </div>
-            <?php if ($isTech || $isAdmin): ?>
-                <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#partRequestModal">
-                    <i class="bi bi-plus-lg me-1"></i>New Part Request
-                </button>
-            <?php endif; ?>
-        </div>
-        <div class="rt-table-wrap">
-            <table class="table table-hover align-middle mb-0" data-paginate="10">
-                <thead class="table-light">
-                    <tr>
-                        <th style="width:26%;">Requested Part</th>
-                        <th class="d-none d-md-table-cell" style="width:12%;">Ticket / Branch</th>
-                        <th class="text-center" style="width:8%;">Qty</th>
-                        <th class="d-none d-lg-table-cell" style="width:14%;">Requested By</th>
-                        <th class="text-center" style="width:14%;">Status</th>
-                        <th class="text-end" style="width:26%;">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
+            </nav>
+            <div class="rt-supply-list-caption"><span><?= count($requests) ?> <?= count($requests) === 1 ? 'request' : 'requests' ?><?= $reqStatus !== '' ? ' · ' . Helpers::e($reqStatus) : '' ?></span><span>Receiving an invoice completes its linked request.</span></div>
+            <div class="card rt-supply-records"><div class="rt-table-wrap">
+                <table class="table align-middle mb-0 rt-supply-table rt-supply-request-table" data-paginate="10">
+                    <caption class="visually-hidden">Part requests in <?= Helpers::e($scopeLabel) ?><?= $reqStatus !== '' ? ' with status ' . Helpers::e($reqStatus) : '' ?>.</caption>
+                    <thead><tr><th scope="col">Requested part</th><th scope="col">Branch & requester</th><th scope="col">Quantity</th><th scope="col">Progress</th><th scope="col" class="text-end">Next action</th></tr></thead>
+                    <tbody>
                     <?php if (empty($requests)): ?>
-                        <tr><td colspan="6" class="text-center text-muted py-4">No part requests found.</td></tr>
-                    <?php else: ?>
-                        <?php foreach ($requests as $r): ?>
-                            <?php
-                            $stBadge = match ($r['status']) {
-                                'Pending'   => 'bg-warning text-dark',
-                                'Approved'  => 'bg-primary',
-                                'Ordered'   => 'bg-info text-dark',
-                                'Received'  => 'bg-success',
-                                'Rejected'  => 'bg-danger',
-                                default     => 'bg-secondary',
-                            };
-                            ?>
-                            <tr>
-                                <td>
-                                    <div class="fw-semibold">
-                                        <?= Helpers::e($r['part_name']) ?>
-                                        <?php if ($r['urgency'] === 'Urgent'): ?>
-                                            <span class="badge bg-danger ms-1" style="font-size:0.65rem;">Urgent</span>
-                                        <?php endif; ?>
-                                    </div>
-                                    <div class="small text-muted">
-                                        <?= Helpers::e($r['category']) ?>
-                                        <?php if (!empty($r['compatible_device'])): ?> · <?= Helpers::e($r['compatible_device']) ?><?php endif; ?>
-                                        <?php if (!empty($r['po_reference'])): ?> · PO: <span class="font-monospace"><?= Helpers::e($r['po_reference']) ?></span><?php endif; ?>
-                                    </div>
-                                    <?php if (!empty($r['admin_remarks'])): ?>
-                                        <div class="small text-muted fst-italic">Admin: <?= Helpers::e($r['admin_remarks']) ?></div>
-                                    <?php endif; ?>
-                                </td>
-                                <td class="d-none d-md-table-cell small">
-                                    <?php if (!empty($r['ticket_code'])): ?>
-                                        <span class="font-monospace fw-semibold text-primary"><?= Helpers::e($r['ticket_code']) ?></span>
-                                    <?php else: ?>
-                                        <span class="text-muted">Branch Stock</span>
-                                    <?php endif; ?>
-                                    <div class="text-muted"><?= Helpers::e($r['branch_code']) ?></div>
-                                </td>
-                                <td class="text-center fw-bold"><?= (int) $r['qty'] ?></td>
-                                <td class="d-none d-lg-table-cell small">
-                                    <div><?= Helpers::e($r['requester_name']) ?></div>
-                                    <div class="text-muted"><?= Helpers::e(Helpers::formatDateTime($r['created_at'])) ?></div>
-                                </td>
-                                <td class="text-center">
-                                    <span class="badge <?= $stBadge ?>"><?= Helpers::e($r['status']) ?></span>
-                                    <?php if (!empty($r['fulfilled_invoice_number'])): ?>
-                                        <div class="small font-monospace text-muted mt-1"><?= Helpers::e($r['fulfilled_invoice_number']) ?></div>
-                                    <?php endif; ?>
-                                </td>
-                                <td class="text-end text-nowrap">
-                                    <?php if ($isAdmin): ?>
-                                        <?php if ($r['status'] === 'Pending'): ?>
-                                            <form method="POST" action="<?= Helpers::e(Helpers::url('/supplies/requests/' . $r['id'] . '/transition')) ?>" class="d-inline">
-                                                <?= Csrf::field() ?>
-                                                <input type="hidden" name="target_status" value="Approved">
-                                                <button type="submit" class="btn btn-sm btn-success py-0 px-2">Approve</button>
-                                            </form>
-                                            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2"
-                                                    onclick="rejectRequestPrompt(<?= (int) $r['id'] ?>, <?= json_encode($r['part_name']) ?>)">
-                                                Reject
-                                            </button>
-                                        <?php elseif ($r['status'] === 'Approved'): ?>
-                                            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2"
-                                                    onclick="markOrderedPrompt(<?= (int) $r['id'] ?>, <?= json_encode($r['part_name']) ?>)">
-                                                Mark Ordered
-                                            </button>
-                                            <button type="button" class="btn btn-sm btn-primary py-0 px-2"
-                                                    onclick='openReceiveForRequest(<?= json_encode($r, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
-                                                Receive &amp; Invoice
-                                            </button>
-                                        <?php elseif ($r['status'] === 'Ordered'): ?>
-                                            <button type="button" class="btn btn-sm btn-primary py-0 px-2"
-                                                    onclick='openReceiveForRequest(<?= json_encode($r, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
-                                                Receive &amp; Invoice
-                                            </button>
-                                        <?php elseif ($r['status'] === 'Received' && !empty($r['fulfilled_invoice_id'])): ?>
-                                            <a href="<?= Helpers::e(Helpers::url('/supplies/invoices/' . $r['fulfilled_invoice_id'] . '/print')) ?>" class="btn btn-sm btn-outline-secondary py-0 px-2">
-                                                <i class="bi bi-printer"></i> Invoice
-                                            </a>
-                                        <?php endif; ?>
-                                    <?php elseif ($isTech && $r['status'] === 'Pending' && (int) $r['requested_by'] === (int) $currentUser['id']): ?>
-                                        <form method="POST" action="<?= Helpers::e(Helpers::url('/supplies/requests/' . $r['id'] . '/transition')) ?>" class="d-inline" data-confirm-title="Cancel Part Request?" data-confirm-text="This pending part request will be cancelled." data-confirm-btn="Yes, cancel request">
-                                            <?= Csrf::field() ?>
-                                            <input type="hidden" name="target_status" value="Cancelled">
-                                            <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2">Cancel</button>
-                                        </form>
-                                    <?php else: ?>
-                                        <span class="text-muted small">—</span>
-                                    <?php endif; ?>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
-    </div>
-<?php endif; ?>
+                        <tr class="rt-empty-row"><td colspan="5"><div class="rt-supply-empty"><i class="bi bi-cart-check" aria-hidden="true"></i><h3><?= $reqStatus !== '' ? 'No ' . Helpers::e(strtolower($reqStatus)) . ' requests' : 'No part requests yet' ?></h3><p><?= $reqStatus !== '' ? 'There are no requests with this status in the selected branch scope.' : 'Requests for missing parts and branch restocks will appear here.' ?></p><?php if ($reqStatus !== ''): ?><a class="btn btn-outline-primary" href="<?= Helpers::e($requestUrl) ?>">View all requests</a><?php endif; ?></div></td></tr>
+                    <?php else: foreach ($requests as $r): ?>
+                        <tr data-request-row="<?= (int) $r['id'] ?>">
+                            <td class="rt-supply-identity">
+                                <div class="rt-supply-part-meta"><span>Request #<?= (int) $r['id'] ?></span><?php if ($r['urgency'] === 'Urgent'): ?><span class="rt-supply-status rt-supply-status--danger"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> Urgent</span><?php endif; ?></div>
+                                <h3><?= Helpers::e($r['part_name']) ?></h3>
+                                <p><?= Helpers::e($r['category']) ?><?= !empty($r['compatible_device']) ? ' · ' . Helpers::e($r['compatible_device']) : '' ?></p>
+                                <?php if (!empty($r['supply_sku'])): ?><p>Stock: <span class="font-monospace"><?= Helpers::e($r['supply_sku']) ?></span></p><?php endif; ?>
+                                <?php if (!empty($r['notes']) || !empty($r['supplier_hint'])): ?><details class="rt-supply-details"><summary>Request details</summary><?php if (!empty($r['supplier_hint'])): ?><p>Suggested source: <?= Helpers::e($r['supplier_hint']) ?></p><?php endif; ?><?php if (!empty($r['notes'])): ?><p><?= nl2br(Helpers::e($r['notes'])) ?></p><?php endif; ?></details><?php endif; ?>
+                            </td>
+                            <td data-label="Branch & requester" class="rt-supply-request-context"><strong><?= Helpers::e($r['branch_code']) ?></strong><span><?= !empty($r['ticket_code']) ? Helpers::e($r['ticket_code']) : 'Branch restock' ?></span><span><?= Helpers::e($r['requester_name']) ?></span><time><?= Helpers::e(Helpers::formatDateTime($r['created_at'])) ?></time></td>
+                            <td data-label="Requested quantity"><strong class="rt-supply-number"><?= (int) $r['qty'] ?></strong><span class="rt-supply-unit"> units</span></td>
+                            <td data-label="Progress" class="rt-supply-request-progress">
+                                <span class="rt-supply-status rt-supply-status--<?= $requestStatusClasses[$r['status']] ?? 'muted' ?>"><?= Helpers::e($r['status']) ?></span>
+                                <p><?= Helpers::e($requestGuidance[$r['status']] ?? 'Review the recorded request status.') ?></p>
+                                <?php if (!empty($r['po_reference'])): ?><p>PO / tracking: <span class="font-monospace"><?= Helpers::e($r['po_reference']) ?></span></p><?php endif; ?>
+                                <?php if (!empty($r['admin_remarks'])): ?><p class="rt-supply-remark"><strong>Admin:</strong> <?= Helpers::e($r['admin_remarks']) ?></p><?php endif; ?>
+                                <?php if (!empty($r['fulfilled_invoice_number'])): ?><p class="font-monospace"><?= Helpers::e($r['fulfilled_invoice_number']) ?></p><?php endif; ?>
+                            </td>
+                            <td class="rt-supply-row-actions" data-label="Next action"><div class="rt-supply-actions">
+                                <?php if ($isAdmin && $r['status'] === 'Pending'): ?>
+                                    <form method="POST" action="<?= Helpers::e(Helpers::url('/supplies/requests/' . (int) $r['id'] . '/transition')) ?>">
+                                        <?= Csrf::field() ?><input type="hidden" name="submission_token" value="<?= Helpers::e($submissionToken ?? '') ?>"><input type="hidden" name="return_branch" value="<?= (int) $selectedBranchId ?>"><input type="hidden" name="target_status" value="Approved">
+                                        <button type="submit" class="btn btn-sm btn-primary" aria-label="Approve request for <?= Helpers::e($r['part_name']) ?>">Approve</button>
+                                    </form>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" data-supply-action="reject" data-request-id="<?= (int) $r['id'] ?>" data-part-name="<?= Helpers::e($r['part_name']) ?>" data-supply-js>Reject</button>
+                                <?php elseif ($isAdmin && in_array($r['status'], ['Approved', 'Ordered'], true)): ?>
+                                    <?php if ($r['status'] === 'Approved'): ?><button type="button" class="btn btn-sm btn-outline-primary" data-supply-action="mark-ordered" data-request-id="<?= (int) $r['id'] ?>" data-part-name="<?= Helpers::e($r['part_name']) ?>" data-supply-js>Mark ordered</button><?php endif; ?>
+                                    <button type="button" class="btn btn-sm btn-primary" data-supply-action="receive-request" data-request-id="<?= (int) $r['id'] ?>" data-supply-js>Receive & invoice</button>
+                                <?php elseif ($isAdmin && $r['status'] === 'Received' && !empty($r['fulfilled_invoice_id'])): ?>
+                                    <a class="btn btn-sm btn-outline-secondary" href="<?= Helpers::e(Helpers::url('/supplies/invoices/' . (int) $r['fulfilled_invoice_id'] . '/print')) ?>"><i class="bi bi-printer" aria-hidden="true"></i> Print invoice</a>
+                                <?php elseif ($isTech && $r['status'] === 'Pending' && (int) $r['requested_by'] === (int) $currentUser['id']): ?>
+                                    <form method="POST" action="<?= Helpers::e(Helpers::url('/supplies/requests/' . (int) $r['id'] . '/transition')) ?>" data-confirm-title="Cancel part request?" data-confirm-text="This pending part request will be cancelled." data-confirm-btn="Cancel request">
+                                        <?= Csrf::field() ?><input type="hidden" name="submission_token" value="<?= Helpers::e($submissionToken ?? '') ?>"><input type="hidden" name="return_branch" value="<?= (int) $selectedBranchId ?>"><input type="hidden" name="target_status" value="Cancelled">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary">Cancel request</button>
+                                    </form>
+                                <?php else: ?><span class="rt-supply-action-note"><?= in_array($r['status'], ['Pending', 'Approved', 'Ordered'], true) ? 'Administrator action' : 'No action needed' ?></span><?php endif; ?>
+                            </div></td>
+                        </tr>
+                    <?php endforeach; endif; ?>
+                    </tbody>
+                </table>
+            </div></div>
+        </section>
+    <?php endif; ?>
 
-<!-- ===================================================================== -->
-<!-- TAB 3: ADMIN SUPPLIER STOCK-IN INVOICES                               -->
-<!-- ===================================================================== -->
-<?php if ($tab === 'invoices' && $isAdmin): ?>
-    <div class="card">
-        <div class="card-header bg-white py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <span class="fw-semibold small">Supplier Stock-In Invoices</span>
-            <div class="d-flex gap-2">
-                <a href="<?= Helpers::e(Helpers::url('/supplies/invoices/csv' . ($selectedBranchId ? '?branch_id=' . (int) $selectedBranchId : ''))) ?>" class="btn btn-sm btn-outline-secondary">
-                    <i class="bi bi-download me-1"></i>Export CSV
-                </a>
-                <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#receiveInvoiceModal">
-                    <i class="bi bi-plus-lg me-1"></i>Record Stock-In Invoice
-                </button>
+    <?php if ($tab === 'invoices' && $isAdmin): ?>
+        <section aria-labelledby="supplyInvoicesTitle">
+            <div class="rt-supply-section-heading">
+                <div><h2 id="supplyInvoicesTitle">Supplier stock-in invoices</h2><p>Recorded deliveries, their receiving branch and the cost of the stock received.</p></div>
+                <a href="<?= Helpers::e(Helpers::url('/supplies/invoices/csv' . ($selectedBranchId ? '?branch_id=' . (int) $selectedBranchId : ''))) ?>" class="btn btn-outline-secondary"><i class="bi bi-download" aria-hidden="true"></i> Export CSV</a>
             </div>
-        </div>
-        <div class="rt-table-wrap">
-            <table class="table table-hover align-middle mb-0" data-paginate="10">
-                <thead class="table-light">
-                    <tr>
-                        <th style="width:17%;">Invoice #</th>
-                        <th style="width:22%;">Supplier</th>
-                        <th class="d-none d-md-table-cell" style="width:12%;">Branch</th>
-                        <th class="d-none d-lg-table-cell" style="width:13%;">Date</th>
-                        <th class="text-center" style="width:10%;">Units</th>
-                        <th class="text-end" style="width:14%;">Total Cost</th>
-                        <th class="text-end" style="width:12%;">Action</th>
-                    </tr>
-                </thead>
-                <tbody>
+            <div class="rt-supply-list-caption"><span><?= count($invoices) ?> <?= count($invoices) === 1 ? 'invoice' : 'invoices' ?> in this branch scope</span><span>Print an invoice to review its individual received parts.</span></div>
+            <div class="card rt-supply-records"><div class="rt-table-wrap">
+                <table class="table align-middle mb-0 rt-supply-table rt-supply-invoice-table" data-paginate="10">
+                    <caption class="visually-hidden">Supplier stock-in invoices in <?= Helpers::e($scopeLabel) ?>.</caption>
+                    <thead><tr><th scope="col">Invoice & supplier</th><th scope="col">Branch & date</th><th scope="col">Received stock</th><th scope="col" class="text-end">Total cost</th><th scope="col" class="text-end">Record</th></tr></thead>
+                    <tbody>
                     <?php if (empty($invoices)): ?>
-                        <tr><td colspan="7" class="text-center text-muted py-4">No supplier stock-in invoices recorded yet.</td></tr>
-                    <?php else: ?>
-                        <?php foreach ($invoices as $inv): ?>
-                            <tr>
-                                <td>
-                                    <span class="font-monospace fw-semibold text-primary"><?= Helpers::e($inv['invoice_number']) ?></span>
-                                    <?php if (!empty($inv['supplier_reference'])): ?>
-                                        <div class="small text-muted">Ref: <?= Helpers::e($inv['supplier_reference']) ?></div>
-                                    <?php endif; ?>
-                                </td>
-                                <td>
-                                    <div class="fw-semibold"><?= Helpers::e($inv['supplier_name']) ?></div>
-                                    <div class="small text-muted">By <?= Helpers::e($inv['received_by_name']) ?></div>
-                                </td>
-                                <td class="d-none d-md-table-cell"><span class="badge bg-light text-dark border"><?= Helpers::e($inv['branch_code']) ?></span></td>
-                                <td class="d-none d-lg-table-cell small text-muted"><?= Helpers::e($inv['invoice_date']) ?></td>
-                                <td class="text-center fw-semibold"><?= (int) $inv['total_units'] ?> <span class="text-muted small">(<?= (int) $inv['item_count'] ?>)</span></td>
-                                <td class="text-end fw-bold"><?= Helpers::e(Helpers::formatPeso($inv['total_cost'])) ?></td>
-                                <td class="text-end">
-                                    <a href="<?= Helpers::e(Helpers::url('/supplies/invoices/' . $inv['id'] . '/print')) ?>" class="btn btn-sm btn-outline-secondary py-0 px-2">
-                                        <i class="bi bi-printer me-1"></i>Print
-                                    </a>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
-    </div>
-<?php endif; ?>
+                        <tr class="rt-empty-row"><td colspan="5"><div class="rt-supply-empty"><i class="bi bi-receipt-cutoff" aria-hidden="true"></i><h3>No supplier invoices yet</h3><p>When stock arrives, record the supplier, receiving branch and received quantities to add the delivery here.</p><button type="button" class="btn btn-primary" data-supply-action="receive" data-supply-js>Receive stock</button></div></td></tr>
+                    <?php else: foreach ($invoices as $invoice): ?>
+                        <tr>
+                            <td class="rt-supply-identity"><div class="rt-supply-part-meta font-monospace"><?= Helpers::e($invoice['invoice_number']) ?></div><h3><?= Helpers::e($invoice['supplier_name']) ?></h3><?php if (!empty($invoice['supplier_reference'])): ?><p>Supplier reference: <?= Helpers::e($invoice['supplier_reference']) ?></p><?php endif; ?><p>Received by <?= Helpers::e($invoice['received_by_name']) ?></p></td>
+                            <td data-label="Branch & date"><strong><?= Helpers::e($invoice['branch_code']) ?></strong><p class="rt-supply-cell-note"><?= Helpers::e($invoice['invoice_date']) ?></p></td>
+                            <td data-label="Received stock"><strong><?= (int) $invoice['total_units'] ?> units</strong><p class="rt-supply-cell-note"><?= (int) $invoice['item_count'] ?> <?= (int) $invoice['item_count'] === 1 ? 'line item' : 'line items' ?></p></td>
+                            <td data-label="Total cost" class="rt-supply-price text-end"><strong><?= Helpers::e(Helpers::formatPeso($invoice['total_cost'])) ?></strong></td>
+                            <td data-label="Record" class="rt-supply-row-actions"><a href="<?= Helpers::e(Helpers::url('/supplies/invoices/' . (int) $invoice['id'] . '/print')) ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer" aria-hidden="true"></i> Print invoice</a></td>
+                        </tr>
+                    <?php endforeach; endif; ?>
+                    </tbody>
+                </table>
+            </div></div>
+        </section>
+    <?php endif; ?>
 
-<!-- ===================================================================== -->
-<!-- TAB 4: ADMIN STOCK MOVEMENT LEDGER                                    -->
-<!-- ===================================================================== -->
-<?php if ($tab === 'ledger' && $isAdmin): ?>
-    <div class="card">
-        <div class="card-header bg-white py-2 px-3 fw-semibold small">Immutable Stock Movement Ledger (Latest 120 Events)</div>
-        <div class="rt-table-wrap">
-            <table class="table table-sm table-hover align-middle mb-0" data-paginate="12">
-                <thead class="table-light">
-                    <tr>
-                        <th style="width:15%;">Timestamp</th>
-                        <th style="width:22%;">Part</th>
-                        <th class="text-center" style="width:14%;">Type</th>
-                        <th class="text-end" style="width:10%;">Change</th>
-                        <th class="text-center d-none d-md-table-cell" style="width:12%;">Stock</th>
-                        <th style="width:27%;">Remarks / Actor</th>
-                    </tr>
-                </thead>
-                <tbody>
+    <?php if ($tab === 'ledger' && $isAdmin): ?>
+        <section aria-labelledby="supplyLedgerTitle">
+            <div class="rt-supply-section-heading"><div><h2 id="supplyLedgerTitle">Stock movement ledger</h2><p>Recorded stock and reservation changes, with the branch and person responsible.</p></div><span class="rt-supply-result-count">Latest <?= count($movements) ?> of up to 120 events</span></div>
+            <p class="rt-supply-stock-guide"><i class="bi bi-info-circle" aria-hidden="true"></i><span>Reservations change availability. On-hand quantities stay the same until stock is received, used in a repair or adjusted.</span></p>
+            <div class="card rt-supply-records"><div class="rt-table-wrap">
+                <table class="table align-middle mb-0 rt-supply-table rt-supply-ledger-table" data-paginate="12">
+                    <caption class="visually-hidden">Latest 120 stock movement events at most, in <?= Helpers::e($scopeLabel) ?>.</caption>
+                    <thead><tr><th scope="col">Part & time</th><th scope="col">Movement</th><th scope="col">Recorded change</th><th scope="col">On hand</th><th scope="col">Reason & actor</th></tr></thead>
+                    <tbody>
                     <?php if (empty($movements)): ?>
-                        <tr><td colspan="6" class="text-center text-muted py-4">No stock movements logged yet.</td></tr>
-                    <?php else: ?>
-                        <?php foreach ($movements as $m): ?>
-                            <?php
-                            $mBadge = match ($m['movement_type']) {
-                                'IN_PURCHASE', 'ADJUST_IN', 'RELEASE_RESERVATION' => 'bg-success',
-                                'OUT_REPAIR', 'ADJUST_OUT'                        => 'bg-danger',
-                                'RESERVE'                                         => 'bg-warning text-dark',
-                                default                                           => 'bg-secondary',
-                            };
-                            $chg = (int) $m['qty_change'];
-                            ?>
-                            <tr>
-                                <td class="small text-muted"><?= Helpers::e(Helpers::formatDateTime($m['created_at'])) ?></td>
-                                <td>
-                                    <span class="font-monospace small"><?= Helpers::e($m['sku']) ?></span>
-                                    <div class="small fw-semibold text-truncate"><?= Helpers::e($m['supply_name']) ?></div>
-                                </td>
-                                <td class="text-center"><span class="badge <?= $mBadge ?>"><?= Helpers::e($m['movement_type']) ?></span></td>
-                                <td class="text-end fw-bold <?= $chg > 0 ? 'text-success' : 'text-danger' ?>"><?= $chg > 0 ? '+' . $chg : $chg ?></td>
-                                <td class="text-center d-none d-md-table-cell small font-monospace"><?= (int) $m['stock_before'] ?> → <?= (int) $m['stock_after'] ?></td>
-                                <td class="small">
-                                    <div><?= Helpers::e($m['remarks'] ?? '—') ?></div>
-                                    <div class="text-muted"><?= Helpers::e($m['branch_code']) ?> · <?= Helpers::e($m['actor_name'] ?? 'System') ?></div>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
-    </div>
-<?php endif; ?>
+                        <tr class="rt-empty-row"><td colspan="5"><div class="rt-supply-empty"><i class="bi bi-journal-text" aria-hidden="true"></i><h3>No stock movements recorded</h3><p>Stock receipts, adjustments and repair allocations will appear here for this branch scope.</p></div></td></tr>
+                    <?php else: foreach ($movements as $movement):
+                        $change = (int) $movement['qty_change'];
+                        $isReservation = in_array($movement['movement_type'], ['RESERVE', 'RELEASE_RESERVATION'], true);
+                        $movementClass = $movement['movement_type'] === 'RESERVE' ? 'warning' : ($change > 0 ? 'success' : ($change < 0 ? 'danger' : 'muted'));
+                    ?>
+                        <tr>
+                            <td class="rt-supply-identity"><div class="rt-supply-part-meta font-monospace"><?= Helpers::e($movement['sku']) ?></div><h3><?= Helpers::e($movement['supply_name']) ?></h3><p><?= Helpers::e(Helpers::formatDateTime($movement['created_at'])) ?></p></td>
+                            <td data-label="Movement"><span class="rt-supply-status rt-supply-status--<?= $movementClass ?>"><?= Helpers::e($movementLabels[$movement['movement_type']] ?? $movement['movement_type']) ?></span></td>
+                            <td data-label="Recorded change"><strong class="rt-supply-number"><?= $change > 0 ? '+' . $change : $change ?></strong><p class="rt-supply-cell-note"><?= $isReservation ? 'available units' : 'on-hand units' ?></p></td>
+                            <td data-label="On hand"><span class="rt-supply-stock-change"><span class="visually-hidden">Before </span><?= (int) $movement['stock_before'] ?><i class="bi bi-arrow-right" aria-hidden="true"></i><span class="visually-hidden">, after </span><?= (int) $movement['stock_after'] ?></span><?php if ($isReservation): ?><p class="rt-supply-cell-note">On hand unchanged</p><?php endif; ?></td>
+                            <td data-label="Reason & actor"><p class="rt-supply-reason"><?= Helpers::e(($movement['remarks'] ?? '') ?: 'No additional remarks') ?></p><p class="rt-supply-cell-note"><?= Helpers::e($movement['branch_code']) ?> · <?= Helpers::e($movement['actor_name'] ?? 'System') ?></p></td>
+                        </tr>
+                    <?php endforeach; endif; ?>
+                    </tbody>
+                </table>
+            </div></div>
+        </section>
+    <?php endif; ?>
 
-<!-- ===================================================================== -->
-<!-- MODAL: TECHNICIAN / ADMIN PART ORDER REQUEST                          -->
-<!-- ===================================================================== -->
-<?php if ($isTech || $isAdmin): ?>
-<div class="modal fade" id="partRequestModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
-        <form method="POST" action="<?= Helpers::e(Helpers::url('/supplies/requests/create')) ?>" class="modal-content">
-            <?= Csrf::field() ?>
-            <input type="hidden" name="supply_id" id="reqSupplyId" value="">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold"><i class="bi bi-cart-plus me-2 text-primary"></i>Request Part Order</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body row g-3">
-                <?php if ($isAdmin): ?>
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Branch *</label>
-                        <select name="branch_id" class="form-select form-select-sm" required>
-                            <?php foreach ($branches as $b): ?>
-                                <option value="<?= (int) $b['id'] ?>" <?= $defaultBranchId === (int) $b['id'] ? 'selected' : '' ?>>
-                                    <?= Helpers::e($b['code'] . ' — ' . $b['name']) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
+    <?php if ($isTech || $isAdmin): ?>
+        <div class="modal fade" id="partRequestModal" tabindex="-1" aria-labelledby="partRequestTitle" aria-describedby="partRequestHelp" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-scrollable">
+                <form method="POST" action="<?= Helpers::e(Helpers::url('/supplies/requests/create')) ?>" class="modal-content" id="partRequestForm">
+                    <?= Csrf::field() ?><input type="hidden" name="submission_token" value="<?= Helpers::e($submissionToken ?? '') ?>"><input type="hidden" name="return_branch" value="<?= (int) $selectedBranchId ?>"><input type="hidden" name="supply_id" id="reqSupplyId" value="">
+                    <div class="modal-header"><h2 class="modal-title" id="partRequestTitle">Request a part</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close part request"></button></div>
+                    <div class="modal-body">
+                        <p class="rt-staff-help" id="partRequestHelp">Send a missing-part or restock request for administrator review. This request is for branch stock; create a ticket-linked request from the repair workspace.</p>
+                        <p class="rt-staff-notice" id="reqLinkedSupply" hidden></p>
+                        <div class="row g-3">
+                            <?php if ($isAdmin): ?><input type="hidden" name="branch_id" id="reqBranchMirror" value="" disabled><div class="col-12"><label for="reqBranch" class="form-label">Requesting branch <span aria-hidden="true">*</span></label><select name="branch_id" id="reqBranch" class="form-select" required><?php foreach ($branches as $b): ?><option value="<?= (int) $b['id'] ?>" <?= $defaultBranchId === (int) $b['id'] ? 'selected' : '' ?>><?= Helpers::e($b['code'] . ' — ' . $b['name']) ?></option><?php endforeach; ?></select></div><?php endif; ?>
+                            <div class="col-12"><label for="reqPartName" class="form-label">Part name / description <span aria-hidden="true">*</span></label><input type="text" name="part_name" id="reqPartName" maxlength="150" class="form-control" required placeholder="e.g. iPhone 15 OLED screen assembly"></div>
+                            <div class="col-sm-6"><label for="reqCategory" class="form-label">Category</label><select name="category" id="reqCategory" class="form-select"><?php foreach ($categories as $cat): ?><option value="<?= Helpers::e($cat) ?>" <?= $cat === 'Other' ? 'selected' : '' ?>><?= Helpers::e($cat) ?></option><?php endforeach; ?></select></div>
+                            <div class="col-sm-6"><label for="reqCompat" class="form-label">Compatible device</label><input type="text" name="compatible_device" id="reqCompat" maxlength="150" class="form-control" placeholder="Brand and exact model"></div>
+                            <div class="col-sm-4"><label for="reqQty" class="form-label">Quantity <span aria-hidden="true">*</span></label><input type="number" name="qty" id="reqQty" min="1" step="1" value="1" inputmode="numeric" class="form-control" required></div>
+                            <div class="col-sm-4"><label for="reqEstimatedCost" class="form-label">Est. unit cost (₱; 0 if unknown)</label><input type="number" name="estimated_unit_cost" id="reqEstimatedCost" required step="0.01" min="0" max="99999999.99" value="0.00" inputmode="decimal" class="form-control"></div>
+                            <div class="col-sm-4"><label for="reqUrgency" class="form-label">Urgency</label><select name="urgency" id="reqUrgency" class="form-select"><option value="Normal">Normal</option><option value="Urgent">Urgent</option></select></div>
+                            <div class="col-12"><label for="reqSupplier" class="form-label">Suggested supplier / source <span class="rt-supply-optional">Optional</span></label><input type="text" name="supplier_hint" id="reqSupplier" maxlength="150" class="form-control" placeholder="Supplier name or product reference"></div>
+                            <div class="col-12"><label for="reqNotes" class="form-label">Notes <span class="rt-supply-optional">Optional</span></label><textarea name="notes" id="reqNotes" rows="3" maxlength="4980" class="form-control" placeholder="Why is this part needed? Include details the administrator should check."></textarea></div>
+                        </div>
                     </div>
-                <?php endif; ?>
-                <div class="col-12">
-                    <label class="form-label small fw-semibold">Part Name / Description *</label>
-                    <input type="text" name="part_name" id="reqPartName" class="form-control form-control-sm" required placeholder="e.g. MacBook Pro 14 M3 Liquid Retina Screen">
-                </div>
-                <div class="col-sm-6">
-                    <label class="form-label small fw-semibold">Category</label>
-                    <select name="category" id="reqCategory" class="form-select form-select-sm">
-                        <?php foreach ($categories as $cat): ?>
-                            <option value="<?= Helpers::e($cat) ?>"><?= Helpers::e($cat) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div class="col-sm-6">
-                    <label class="form-label small fw-semibold">Compatible Device</label>
-                    <input type="text" name="compatible_device" id="reqCompat" class="form-control form-control-sm" placeholder="e.g. Apple MacBook Pro 14 M3">
-                </div>
-                <div class="col-sm-4">
-                    <label class="form-label small fw-semibold">Quantity *</label>
-                    <input type="number" name="qty" min="1" value="1" class="form-control form-control-sm" required>
-                </div>
-                <div class="col-sm-4">
-                    <label class="form-label small fw-semibold">Est. Unit Cost (₱)</label>
-                    <input type="number" name="estimated_unit_cost" step="0.01" min="0" value="0.00" class="form-control form-control-sm">
-                </div>
-                <div class="col-sm-4">
-                    <label class="form-label small fw-semibold">Urgency</label>
-                    <select name="urgency" class="form-select form-select-sm">
-                        <option value="Normal">Normal</option>
-                        <option value="Urgent">Urgent</option>
-                    </select>
-                </div>
-                <div class="col-12">
-                    <label class="form-label small fw-semibold">Suggested Supplier / Source (Optional)</label>
-                    <input type="text" name="supplier_hint" class="form-control form-control-sm" placeholder="e.g. MacSource PH or Lazada/Shopee link">
-                </div>
-                <div class="col-12">
-                    <label class="form-label small fw-semibold">Notes</label>
-                    <textarea name="notes" rows="2" class="form-control form-control-sm" placeholder="Why is this part needed?"></textarea>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="submit" class="btn btn-sm btn-primary fw-semibold">Submit Request to Admin</button>
-            </div>
-        </form>
-    </div>
-</div>
-<?php endif; ?>
-
-<?php if ($isAdmin): ?>
-<!-- ===================================================================== -->
-<!-- MODAL: ADMIN ADD / EDIT SUPPLY ITEM                                   -->
-<!-- ===================================================================== -->
-<div class="modal fade" id="supplyFormModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
-        <form method="POST" action="<?= Helpers::e(Helpers::url('/supplies/save')) ?>" class="modal-content">
-            <?= Csrf::field() ?>
-            <input type="hidden" name="id" id="supId" value="0">
-            <input type="hidden" name="return_branch" value="<?= (int) $selectedBranchId ?>">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold" id="supModalTitle">Add Supply Item</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body row g-3">
-                <div class="col-sm-6">
-                    <label class="form-label small fw-semibold">Branch *</label>
-                    <select name="branch_id" id="supBranch" class="form-select form-select-sm" required>
-                        <?php foreach ($branches as $b): ?>
-                            <option value="<?= (int) $b['id'] ?>" <?= $defaultBranchId === (int) $b['id'] ? 'selected' : '' ?>>
-                                <?= Helpers::e($b['code'] . ' — ' . $b['name']) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div class="col-sm-6">
-                    <label class="form-label small fw-semibold">SKU *</label>
-                    <input type="text" name="sku" id="supSku" class="form-control form-control-sm text-uppercase font-monospace" required placeholder="e.g. SCR-IP15-OLED">
-                </div>
-                <div class="col-12">
-                    <label class="form-label small fw-semibold">Part Name *</label>
-                    <input type="text" name="name" id="supName" class="form-control form-control-sm" required placeholder="e.g. iPhone 15 OLED Screen Assembly">
-                </div>
-                <div class="col-sm-6">
-                    <label class="form-label small fw-semibold">Category</label>
-                    <select name="category" id="supCategory" class="form-select form-select-sm">
-                        <?php foreach ($categories as $cat): ?>
-                            <option value="<?= Helpers::e($cat) ?>"><?= Helpers::e($cat) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div class="col-sm-6">
-                    <label class="form-label small fw-semibold">Compatible Device</label>
-                    <input type="text" name="compatible_device" id="supCompat" class="form-control form-control-sm" placeholder="e.g. Apple iPhone 15">
-                </div>
-                <div class="col-sm-4">
-                    <label class="form-label small fw-semibold">Cost Price (₱) *</label>
-                    <input type="number" step="0.01" min="0" name="cost_price" id="supCost" class="form-control form-control-sm" value="0.00" required>
-                </div>
-                <div class="col-sm-4">
-                    <label class="form-label small fw-semibold">Selling Price (₱) *</label>
-                    <input type="number" step="0.01" min="0" name="selling_price" id="supSell" class="form-control form-control-sm" value="0.00" required>
-                </div>
-                <div class="col-sm-4">
-                    <label class="form-label small fw-semibold">Reorder Level</label>
-                    <input type="number" min="0" name="reorder_level" id="supReorder" class="form-control form-control-sm" value="3">
-                </div>
-                <div class="col-sm-6" id="supInitQtyWrap">
-                    <label class="form-label small fw-semibold">Initial Stock Qty</label>
-                    <input type="number" min="0" name="stock_qty" id="supInitQty" class="form-control form-control-sm" value="0">
-                </div>
-                <div class="col-sm-6">
-                    <label class="form-label small fw-semibold">Default Supplier</label>
-                    <input type="text" name="supplier_name" id="supSupplier" class="form-control form-control-sm" placeholder="e.g. MetroParts PH">
-                </div>
-                <div class="col-12">
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" name="is_active" id="supActive" value="1" checked>
-                        <label class="form-check-label small" for="supActive">Active in branch stock catalog</label>
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="submit" class="btn btn-sm btn-primary fw-semibold">Save Part</button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<!-- ===================================================================== -->
-<!-- MODAL: ADMIN RECEIVE STOCK & RECORD SUPPLIER INVOICE                  -->
-<!-- ===================================================================== -->
-<div class="modal fade" id="receiveInvoiceModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
-        <form method="POST" action="<?= Helpers::e(Helpers::url('/supplies/invoices/receive')) ?>" class="modal-content" id="receiveInvoiceForm">
-            <?= Csrf::field() ?>
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold"><i class="bi bi-box-arrow-in-down me-2 text-primary"></i>Receive Stock &amp; Record Supplier Invoice</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="row g-2 mb-3">
-                    <div class="col-sm-4">
-                        <label class="form-label small fw-semibold">Receiving Branch *</label>
-                        <select name="branch_id" id="invBranchId" class="form-select form-select-sm" required>
-                            <?php foreach ($branches as $b): ?>
-                                <option value="<?= (int) $b['id'] ?>" <?= $defaultBranchId === (int) $b['id'] ? 'selected' : '' ?>>
-                                    <?= Helpers::e($b['code'] . ' — ' . $b['name']) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    <div class="col-sm-4">
-                        <label class="form-label small fw-semibold">Supplier Name *</label>
-                        <input type="text" name="supplier_name" id="invSupplier" class="form-control form-control-sm" required placeholder="e.g. MetroParts PH">
-                    </div>
-                    <div class="col-sm-4">
-                        <label class="form-label small fw-semibold">Supplier Invoice / DR Ref</label>
-                        <input type="text" name="supplier_reference" id="invRef" class="form-control form-control-sm" placeholder="e.g. SI-88412">
-                    </div>
-                    <div class="col-sm-4">
-                        <label class="form-label small fw-semibold">Invoice Date</label>
-                        <input type="date" name="invoice_date" class="form-control form-control-sm" value="<?= date('Y-m-d') ?>" required>
-                    </div>
-                    <div class="col-sm-8">
-                        <label class="form-label small fw-semibold">Notes (Optional)</label>
-                        <input type="text" name="notes" class="form-control form-control-sm" placeholder="Delivery notes or warranty terms">
-                    </div>
-                </div>
-
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="small fw-semibold">Received Part Line Items</span>
-                    <button type="button" class="btn btn-sm btn-outline-primary" id="addInvLineBtn"><i class="bi bi-plus-lg me-1"></i>Add Row</button>
-                </div>
-
-                <div id="invLinesHost" class="d-flex flex-column gap-2"></div>
-
-                <div class="d-flex justify-content-end align-items-center mt-3 pt-2 border-top">
-                    <span class="small text-muted me-2">Invoice Total Cost:</span>
-                    <strong class="fs-5 text-primary" id="invTotalDisplay">₱0.00</strong>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="submit" class="btn btn-sm btn-primary fw-semibold">Confirm Stock-In &amp; Save Invoice</button>
-            </div>
-        </form>
-    </div>
-</div>
-<?php endif; ?>
-
-<script>
-const RT_SUPPLIES_CSRF = <?= json_encode(Csrf::token()) ?>;
-const RT_SUPPLIES_BASE = <?= json_encode(Helpers::url('/supplies')) ?>;
-const RT_ALL_SUPPLIES = <?= json_encode($allBranchSupplies ?? []) ?>;
-const RT_FULFILLABLE_REQS = <?= json_encode($fulfillableRequests ?? []) ?>;
-const RT_CATEGORIES = <?= json_encode($categories) ?>;
-
-function openRestockRequest(supplyId, name, category, compat) {
-    document.getElementById('reqSupplyId').value = supplyId || '';
-    document.getElementById('reqPartName').value = name || '';
-    document.getElementById('reqCategory').value = category || 'Other';
-    document.getElementById('reqCompat').value = compat || '';
-    new bootstrap.Modal(document.getElementById('partRequestModal')).show();
-}
-
-function submitHiddenPost(url, fields) {
-    const f = document.createElement('form');
-    f.method = 'POST';
-    f.action = url;
-    const all = { _csrf: RT_SUPPLIES_CSRF, ...fields };
-    Object.entries(all).forEach(([k, v]) => {
-        const inp = document.createElement('input');
-        inp.type = 'hidden';
-        inp.name = k;
-        inp.value = v ?? '';
-        f.appendChild(inp);
-    });
-    document.body.appendChild(f);
-    f.submit();
-}
-
-<?php if ($isAdmin): ?>
-function openSupplyModal(item = null) {
-    document.getElementById('supModalTitle').textContent = item ? 'Edit Supply Item' : 'Add Supply Item';
-    document.getElementById('supId').value = item ? item.id : 0;
-    document.getElementById('supBranch').value = item ? item.branch_id : <?= (int) $defaultBranchId ?>;
-    document.getElementById('supBranch').disabled = Boolean(item);
-    document.getElementById('supSku').value = item ? item.sku : '';
-    document.getElementById('supName').value = item ? item.name : '';
-    document.getElementById('supCategory').value = item ? item.category : 'Other';
-    document.getElementById('supCompat').value = item ? (item.compatible_device || '') : '';
-    document.getElementById('supCost').value = item ? Number(item.cost_price).toFixed(2) : '0.00';
-    document.getElementById('supSell').value = item ? Number(item.selling_price).toFixed(2) : '0.00';
-    document.getElementById('supReorder').value = item ? item.reorder_level : 3;
-    document.getElementById('supSupplier').value = item ? (item.supplier_name || '') : '';
-    document.getElementById('supActive').checked = item ? Boolean(Number(item.is_active)) : true;
-    document.getElementById('supInitQtyWrap').style.display = item ? 'none' : '';
-    if (!item) document.getElementById('supInitQty').value = 0;
-    new bootstrap.Modal(document.getElementById('supplyFormModal')).show();
-}
-
-async function openAdjustModal(supplyId, label, currentStock, reserved) {
-    const val = await RTAlerts.promptStockAdjust({ label, currentStock, reserved });
-    if (val) {
-        submitHiddenPost(`${RT_SUPPLIES_BASE}/${supplyId}/adjust`, val);
-    }
-}
-
-async function rejectRequestPrompt(reqId, partName) {
-    const remarks = await RTAlerts.promptText({
-        title: 'Reject Part Request?',
-        text: partName,
-        placeholder: 'Reason for rejection (shown to technician)',
-        confirmText: 'Reject Request',
-        required: true,
-        destructive: true,
-        icon: 'warning',
-    });
-    if (remarks !== null) {
-        submitHiddenPost(`${RT_SUPPLIES_BASE}/requests/${reqId}/transition`, { target_status: 'Rejected', remarks });
-    }
-}
-
-async function markOrderedPrompt(reqId, partName) {
-    const po = await RTAlerts.promptText({
-        title: 'Mark Part as Ordered',
-        text: partName,
-        placeholder: 'Purchase Order / Tracking Ref (optional)',
-        confirmText: 'Mark Ordered',
-        required: false,
-        destructive: false,
-        icon: 'info',
-    });
-    if (po !== null) {
-        submitHiddenPost(`${RT_SUPPLIES_BASE}/requests/${reqId}/transition`, { target_status: 'Ordered', po_reference: po });
-    }
-}
-
-function addInvoiceLine(preset = null) {
-    const escHtml = (v) => {
-        const d = document.createElement('div');
-        d.textContent = v == null ? '' : String(v);
-        return d.innerHTML;
-    };
-    const host = document.getElementById('invLinesHost');
-    const branchId = parseInt(document.getElementById('invBranchId').value, 10);
-    const branchSupplies = RT_ALL_SUPPLIES.filter(s => Number(s.branch_id) === branchId);
-    const branchReqs = RT_FULFILLABLE_REQS.filter(r => Number(r.branch_id) === branchId);
-
-    const row = document.createElement('div');
-    row.className = 'p-2 rounded-3 border bg-light inv-line-row';
-    row.innerHTML = `
-        <div class="row g-2 align-items-end">
-            <div class="col-md-4">
-                <label class="form-label small mb-1">Existing Stock or New Part</label>
-                <select name="line_supply_id[]" class="form-select form-select-sm inv-sup-sel">
-                    <option value="">+ New Part (Auto-create in branch)</option>
-                    ${branchSupplies.map(s => `<option value="${Number(s.id)}" data-cost="${Number(s.cost_price)}" data-sell="${Number(s.selling_price)}" ${preset && Number(preset.supply_id) === Number(s.id) ? 'selected' : ''}>${escHtml(s.sku)} — ${escHtml(s.name)}</option>`).join('')}
-                </select>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label small mb-1">Fulfill Approved Request</label>
-                <select name="line_request_id[]" class="form-select form-select-sm inv-req-sel">
-                    <option value="">None (Regular Restock)</option>
-                    ${branchReqs.map(r => `<option value="${Number(r.id)}" ${preset && Number(preset.id) === Number(r.id) ? 'selected' : ''}>#${Number(r.id)} ${escHtml(r.part_name)} (×${Number(r.qty)})</option>`).join('')}
-                </select>
-            </div>
-            <div class="col-4 col-md-1">
-                <label class="form-label small mb-1">Qty</label>
-                <input type="number" name="line_qty[]" min="1" value="${preset ? Number(preset.qty) : 1}" class="form-control form-control-sm inv-qty" required>
-            </div>
-            <div class="col-4 col-md-2">
-                <label class="form-label small mb-1">Unit Cost (₱)</label>
-                <input type="number" step="0.01" min="0" name="line_unit_cost[]" value="${preset ? Number(preset.estimated_unit_cost || 0).toFixed(2) : '0.00'}" class="form-control form-control-sm inv-cost" required>
-            </div>
-            <div class="col-4 col-md-2 d-flex gap-1 align-items-end">
-                <div class="flex-grow-1">
-                    <label class="form-label small mb-1">Sell Price (₱)</label>
-                    <input type="number" step="0.01" min="0" name="line_selling_price[]" value="" class="form-control form-control-sm inv-sell" placeholder="Auto">
-                </div>
-                <button type="button" class="btn btn-sm btn-outline-danger inv-rm-btn" title="Remove row">&times;</button>
+                    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Submit request</button></div>
+                </form>
             </div>
         </div>
-        <div class="row g-2 mt-1 inv-new-fields" style="${preset && preset.supply_id ? 'display:none;' : ''}">
-            <div class="col-md-5">
-                <input type="text" name="line_part_name[]" class="form-control form-control-sm" value="${preset ? escHtml(preset.part_name || '') : ''}" placeholder="New part name (if creating new stock)">
-            </div>
-            <div class="col-md-3">
-                <input type="text" name="line_sku[]" class="form-control form-control-sm text-uppercase font-monospace" placeholder="SKU (auto if blank)">
-            </div>
-            <div class="col-md-2">
-                <select name="line_category[]" class="form-select form-select-sm">
-                    ${RT_CATEGORIES.map(c => `<option value="${escHtml(c)}" ${preset && preset.category === c ? 'selected' : ''}>${escHtml(c)}</option>`).join('')}
-                </select>
-            </div>
-            <div class="col-md-2">
-                <input type="text" name="line_compat[]" class="form-control form-control-sm" value="${preset ? escHtml(preset.compatible_device || '') : ''}" placeholder="Device">
+    <?php endif; ?>
+
+    <?php if ($isAdmin): ?>
+        <div class="modal fade" id="supplyFormModal" tabindex="-1" aria-labelledby="supModalTitle" aria-describedby="supModalHelp" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-scrollable">
+                <form method="POST" action="<?= Helpers::e(Helpers::url('/supplies/save')) ?>" class="modal-content" id="supplyForm">
+                    <?= Csrf::field() ?><input type="hidden" name="submission_token" value="<?= Helpers::e($submissionToken ?? '') ?>"><input type="hidden" name="return_branch" value="<?= (int) $selectedBranchId ?>"><input type="hidden" name="id" id="supId" value="0"><input type="hidden" name="branch_id" id="supBranchMirror" value="" disabled>
+                    <div class="modal-header"><h2 class="modal-title" id="supModalTitle">Add part</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close part editor"></button></div>
+                    <div class="modal-body">
+                        <p class="rt-staff-help" id="supModalHelp">Create the part record for one branch. Record supplier deliveries with Receive stock to retain their invoice.</p>
+                        <div class="row g-3">
+                            <div class="col-sm-6"><label for="supBranch" class="form-label">Branch <span aria-hidden="true">*</span></label><select name="branch_id" id="supBranch" class="form-select" required><?php foreach ($branches as $b): ?><option value="<?= (int) $b['id'] ?>" <?= $defaultBranchId === (int) $b['id'] ? 'selected' : '' ?>><?= Helpers::e($b['code'] . ' — ' . $b['name']) ?></option><?php endforeach; ?></select><p class="rt-staff-help mt-2 mb-0" id="supBranchLocked" hidden>A catalog part stays in its original branch.</p></div>
+                            <div class="col-sm-6"><label for="supSku" class="form-label">SKU <span aria-hidden="true">*</span></label><input type="text" name="sku" id="supSku" maxlength="40" class="form-control text-uppercase font-monospace" required placeholder="e.g. SCR-IP15-OLED"></div>
+                            <div class="col-12"><label for="supName" class="form-label">Part name <span aria-hidden="true">*</span></label><input type="text" name="name" id="supName" maxlength="150" class="form-control" required placeholder="e.g. iPhone 15 OLED screen assembly"></div>
+                            <div class="col-sm-6"><label for="supCategory" class="form-label">Category</label><select name="category" id="supCategory" class="form-select"><?php foreach ($categories as $cat): ?><option value="<?= Helpers::e($cat) ?>" <?= $cat === 'Other' ? 'selected' : '' ?>><?= Helpers::e($cat) ?></option><?php endforeach; ?></select></div>
+                            <div class="col-sm-6"><label for="supCompat" class="form-label">Compatible device</label><input type="text" name="compatible_device" id="supCompat" maxlength="150" class="form-control" placeholder="Brand and exact model"></div>
+                            <div class="col-sm-4"><label for="supCost" class="form-label">Unit cost (₱) <span aria-hidden="true">*</span></label><input type="number" step="0.01" min="0" max="99999999.99" name="cost_price" id="supCost" inputmode="decimal" class="form-control" value="0.00" required></div>
+                            <div class="col-sm-4"><label for="supSell" class="form-label">Selling price (₱) <span aria-hidden="true">*</span></label><input type="number" step="0.01" min="0" max="99999999.99" name="selling_price" id="supSell" inputmode="decimal" class="form-control" value="0.00" required></div>
+                            <div class="col-sm-4"><label for="supReorder" class="form-label">Reorder level</label><input type="number" min="0" step="1" name="reorder_level" id="supReorder" required inputmode="numeric" class="form-control" value="3"></div>
+                            <div class="col-sm-6" id="supInitQtyWrap"><label for="supInitQty" class="form-label">Opening on-hand quantity</label><input type="number" min="0" step="1" name="stock_qty" id="supInitQty" required inputmode="numeric" class="form-control" value="0"></div>
+                            <div class="col-sm-6"><label for="supSupplier" class="form-label">Default supplier</label><input type="text" name="supplier_name" id="supSupplier" maxlength="120" class="form-control" placeholder="Supplier name"></div>
+                            <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="is_active" id="supActive" value="1" checked><label class="form-check-label" for="supActive">Active in branch stock catalog</label></div><p class="rt-staff-help mb-0">Inactive parts remain visible to administrators and are excluded from staff stock choices.</p></div>
+                        </div>
+                    </div>
+                    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Save part</button></div>
+                </form>
             </div>
         </div>
-    `;
 
-    const supSel = row.querySelector('.inv-sup-sel');
-    const newFields = row.querySelector('.inv-new-fields');
-    supSel.addEventListener('change', () => {
-        const opt = supSel.options[supSel.selectedIndex];
-        newFields.style.display = supSel.value ? 'none' : '';
-        if (supSel.value && opt.dataset.cost) {
-            row.querySelector('.inv-cost').value = Number(opt.dataset.cost).toFixed(2);
-            row.querySelector('.inv-sell').value = Number(opt.dataset.sell).toFixed(2);
-            recalcInvTotal();
-        }
-    });
-    row.querySelectorAll('.inv-qty, .inv-cost').forEach(el => el.addEventListener('input', recalcInvTotal));
-    row.querySelector('.inv-rm-btn').addEventListener('click', () => {
-        if (host.querySelectorAll('.inv-line-row').length > 1) { row.remove(); recalcInvTotal(); }
-    });
-    host.appendChild(row);
-    recalcInvTotal();
-}
+        <div class="modal fade" id="receiveInvoiceModal" tabindex="-1" aria-labelledby="receiveInvoiceTitle" aria-describedby="receiveInvoiceHelp" aria-hidden="true">
+            <div class="modal-dialog modal-xl modal-dialog-scrollable">
+                <form method="POST" action="<?= Helpers::e(Helpers::url('/supplies/invoices/receive')) ?>" class="modal-content" id="receiveInvoiceForm">
+                    <?= Csrf::field() ?><input type="hidden" name="submission_token" value="<?= Helpers::e($submissionToken ?? '') ?>"><input type="hidden" name="return_branch" value="<?= (int) $selectedBranchId ?>">
+                    <div class="modal-header"><h2 class="modal-title" id="receiveInvoiceTitle">Receive stock & record invoice</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close stock receiving"></button></div>
+                    <div class="modal-body">
+                        <p class="rt-staff-help" id="receiveInvoiceHelp">Record the delivery that has arrived. Saving adds every received quantity to the selected branch and completes any linked requests.</p>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-4"><label for="invBranchId" class="form-label">Receiving branch <span aria-hidden="true">*</span></label><select name="branch_id" id="invBranchId" class="form-select" required><?php foreach ($branches as $b): ?><option value="<?= (int) $b['id'] ?>" <?= $defaultBranchId === (int) $b['id'] ? 'selected' : '' ?>><?= Helpers::e($b['code'] . ' — ' . $b['name']) ?></option><?php endforeach; ?></select></div>
+                            <div class="col-md-4"><label for="invSupplier" class="form-label">Supplier name <span aria-hidden="true">*</span></label><input type="text" name="supplier_name" id="invSupplier" maxlength="120" class="form-control" required placeholder="Supplier on this delivery"></div>
+                            <div class="col-md-4"><label for="invRef" class="form-label">Supplier invoice / DR reference</label><input type="text" name="supplier_reference" id="invRef" maxlength="100" class="form-control" placeholder="e.g. SI-88412"></div>
+                            <div class="col-md-4"><label for="invDate" class="form-label">Invoice date <span aria-hidden="true">*</span></label><input type="date" name="invoice_date" id="invDate" min="1000-01-01" class="form-control" value="<?= date('Y-m-d') ?>" required></div>
+                            <div class="col-md-8"><label for="invNotes" class="form-label">Delivery notes <span class="rt-supply-optional">Optional</span></label><input type="text" name="notes" id="invNotes" maxlength="5000" class="form-control" placeholder="Delivery details or warranty terms"></div>
+                        </div>
+                        <p class="rt-staff-notice" id="invBranchHelp"></p>
+                        <div class="rt-supply-invoice-line-heading"><h3>Received parts</h3><button type="button" class="btn btn-outline-primary" id="addInvLineBtn"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add line</button></div>
+                        <p class="rt-staff-help">Link a request only when its full requested quantity is in this delivery. Leave partial deliveries unlinked so the request stays open for follow-up.</p>
+                        <div id="invLinesHost" class="rt-supply-invoice-lines"></div>
+                        <p id="invLineAnnouncement" class="visually-hidden" role="status" aria-live="polite"></p>
+                        <div class="rt-supply-invoice-total"><div><span>Draft invoice total</span><small id="invSummaryDisplay">No line items</small></div><output id="invTotalDisplay" aria-live="polite">₱0.00</output></div>
+                        <p class="rt-staff-help mt-2 mb-0">Review the branch, quantities and actual unit costs before confirming. A blank selling price keeps an existing price or uses the stated default for a new part.</p>
+                    </div>
+                    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary" id="confirmStockInBtn">Confirm stock-in & save invoice</button></div>
+                </form>
+            </div>
+        </div>
 
-function recalcInvTotal() {
-    let total = 0;
-    document.querySelectorAll('#invLinesHost .inv-line-row').forEach(r => {
-        const q = parseFloat(r.querySelector('.inv-qty')?.value || 0);
-        const c = parseFloat(r.querySelector('.inv-cost')?.value || 0);
-        total += q * c;
-    });
-    document.getElementById('invTotalDisplay').textContent = '₱' + total.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
+        <div class="modal fade" id="adjustStockModal" tabindex="-1" aria-labelledby="adjustStockTitle" aria-describedby="adjustStockHelp" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-scrollable">
+                <form method="POST" action="<?= Helpers::e(Helpers::url('/supplies')) ?>" class="modal-content" id="adjustStockForm">
+                    <?= Csrf::field() ?><input type="hidden" name="submission_token" value="<?= Helpers::e($submissionToken ?? '') ?>"><input type="hidden" name="return_branch" value="<?= (int) $selectedBranchId ?>">
+                    <div class="modal-header"><h2 class="modal-title" id="adjustStockTitle">Adjust stock count</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close stock adjustment"></button></div>
+                    <div class="modal-body">
+                        <p class="rt-supply-adjust-part" id="adjustPartLabel"></p>
+                        <p class="rt-staff-help" id="adjustStockHelp">Record a physical-count correction, damage or another stock adjustment. Add units with a positive number; remove units with a negative number. Supplier deliveries belong in Receive stock.</p>
+                        <dl class="rt-supply-adjust-quantities"><div><dt>On hand now</dt><dd id="adjustOnHand">0</dd></div><div><dt>Reserved</dt><dd id="adjustReserved">0</dd></div><div><dt>On hand after</dt><dd><output id="adjustAfter">—</output></dd></div></dl>
+                        <div class="mb-3"><label for="adjustDelta" class="form-label">Quantity change <span aria-hidden="true">*</span></label><input type="number" name="delta" id="adjustDelta" step="1" class="form-control" placeholder="e.g. 5 or -2" aria-describedby="adjustQuantityHelp" required><p class="rt-staff-help mt-2" id="adjustQuantityHelp">Enter a non-zero whole number. On-hand stock must cover the reserved units.</p></div>
+                        <div><label for="adjustReason" class="form-label">Reason <span aria-hidden="true">*</span></label><textarea name="reason" id="adjustReason" rows="3" maxlength="250" class="form-control" placeholder="Explain the physical count or stock correction." required></textarea></div>
+                    </div>
+                    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Apply adjustment</button></div>
+                </form>
+            </div>
+        </div>
 
-function openReceiveForRequest(req) {
-    document.getElementById('invBranchId').value = req.branch_id;
-    document.getElementById('invSupplier').value = req.supplier_hint || '';
-    document.getElementById('invRef').value = req.po_reference || '';
-    const host = document.getElementById('invLinesHost');
-    host.innerHTML = '';
-    addInvoiceLine(req);
-    new bootstrap.Modal(document.getElementById('receiveInvoiceModal')).show();
-}
+        <div class="modal fade" id="requestTransitionModal" tabindex="-1" aria-labelledby="requestTransitionTitle" aria-describedby="requestTransitionPart" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-scrollable">
+                <form method="POST" action="<?= Helpers::e(Helpers::url('/supplies')) ?>" class="modal-content" id="requestTransitionForm">
+                    <?= Csrf::field() ?><input type="hidden" name="submission_token" value="<?= Helpers::e($submissionToken ?? '') ?>"><input type="hidden" name="return_branch" value="<?= (int) $selectedBranchId ?>"><input type="hidden" name="target_status" id="requestTransitionStatus" value="">
+                    <div class="modal-header"><h2 class="modal-title" id="requestTransitionTitle">Update part request</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close request update"></button></div>
+                    <div class="modal-body">
+                        <p class="rt-supply-adjust-part" id="requestTransitionPart"></p>
+                        <div id="requestRejectionFields"><label for="requestRejectionReason" class="form-label">Reason for rejection <span aria-hidden="true">*</span></label><textarea name="remarks" id="requestRejectionReason" rows="3" maxlength="5000" class="form-control" placeholder="Explain why this request cannot be approved."></textarea><p class="rt-staff-help mt-2 mb-0">The requester can read this reason in the request history.</p></div>
+                        <div id="requestOrderFields"><label for="requestOrderReference" class="form-label">Purchase order / tracking reference <span class="rt-supply-optional">Optional</span></label><input type="text" name="po_reference" id="requestOrderReference" maxlength="80" class="form-control" placeholder="Reference for the order placed"><p class="rt-staff-help mt-2 mb-0">Mark this request Ordered after placing the order with the supplier. Receive the stock when the delivery arrives.</p></div>
+                    </div>
+                    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary" id="requestTransitionSubmit">Save request status</button></div>
+                </form>
+            </div>
+        </div>
 
-document.getElementById('addInvLineBtn')?.addEventListener('click', () => addInvoiceLine());
-document.getElementById('invBranchId')?.addEventListener('change', () => {
-    const host = document.getElementById('invLinesHost');
-    host.innerHTML = '';
-    addInvoiceLine();
-});
-document.getElementById('receiveInvoiceModal')?.addEventListener('show.bs.modal', () => {
-    const host = document.getElementById('invLinesHost');
-    if (host && host.children.length === 0) addInvoiceLine();
-});
-<?php endif; ?>
-</script>
+        <template id="invoiceLineTemplate">
+            <fieldset class="inv-line-row">
+                <legend class="rt-supply-invoice-line-title">Received part</legend>
+                <div class="rt-supply-invoice-line-tools"><span class="inv-line-number">Line 1</span><button type="button" class="btn btn-outline-danger inv-rm-btn"><i class="bi bi-trash" aria-hidden="true"></i> Remove line</button></div>
+                <div class="rt-supply-invoice-line-grid">
+                    <div class="rt-supply-line-stock"><label class="form-label" data-invoice-label="line_supply_id[]">Stock to receive</label><select name="line_supply_id[]" class="form-select inv-sup-sel"></select></div>
+                    <div class="rt-supply-line-request"><label class="form-label" data-invoice-label="line_request_id[]">Complete a request <span class="rt-supply-optional">Optional</span></label><select name="line_request_id[]" class="form-select inv-req-sel"></select></div>
+                    <div class="rt-supply-line-qty"><label class="form-label" data-invoice-label="line_qty[]">Received quantity <span aria-hidden="true">*</span></label><input type="number" name="line_qty[]" min="1" step="1" value="1" inputmode="numeric" class="form-control inv-qty" required></div>
+                    <div class="rt-supply-line-cost"><label class="form-label" data-invoice-label="line_unit_cost[]">Unit cost (₱) <span aria-hidden="true">*</span></label><input type="number" name="line_unit_cost[]" step="0.01" min="0" max="99999999.99" value="0.00" inputmode="decimal" class="form-control inv-cost" required></div>
+                    <div class="rt-supply-line-sell"><label class="form-label" data-invoice-label="line_selling_price[]">Selling price (₱)</label><input type="number" name="line_selling_price[]" step="0.01" min="0" max="99999999.99" value="" inputmode="decimal" class="form-control inv-sell" placeholder="Use default"></div>
+                </div>
+                <p class="inv-request-help rt-staff-help" hidden></p>
+                <div class="inv-new-fields rt-supply-new-part-grid">
+                    <div class="rt-supply-new-name"><label class="form-label" data-invoice-label="line_part_name[]">New part name <span aria-hidden="true">*</span></label><input type="text" name="line_part_name[]" maxlength="150" class="form-control" placeholder="Name to add to this branch" required></div>
+                    <div><label class="form-label" data-invoice-label="line_sku[]">SKU <span class="rt-supply-optional">Optional</span></label><input type="text" name="line_sku[]" maxlength="40" class="form-control text-uppercase font-monospace" placeholder="Generate automatically"></div>
+                    <div><label class="form-label" data-invoice-label="line_category[]">Category</label><select name="line_category[]" class="form-select"><?php foreach ($categories as $cat): ?><option value="<?= Helpers::e($cat) ?>" <?= $cat === 'Other' ? 'selected' : '' ?>><?= Helpers::e($cat) ?></option><?php endforeach; ?></select></div>
+                    <div><label class="form-label" data-invoice-label="line_compat[]">Compatible device</label><input type="text" name="line_compat[]" maxlength="150" class="form-control" placeholder="Brand and exact model"></div>
+                </div>
+                <div class="rt-supply-line-footer"><p class="inv-selling-help rt-staff-help"></p><span>Line cost <output class="inv-line-total">₱0.00</output></span></div>
+            </fieldset>
+        </template>
+    <?php endif; ?>
+</div>
+<script type="application/json" id="rtSupplyWorkspaceData"><?= json_encode([
+    'csrf' => Csrf::token(),
+    'submissionToken' => $submissionToken ?? '',
+    'baseUrl' => Helpers::url('/supplies'),
+    'role' => $role,
+    'defaultBranchId' => $defaultBranchId,
+    'catalog' => array_values(array_map(static fn(array $s): array => array_intersect_key($s, $catalogClientFields), $supplies)),
+    'supplies' => $isAdmin ? array_values($allBranchSupplies ?? []) : [],
+    'requests' => $isAdmin ? array_values($fulfillableRequests ?? []) : [],
+], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
+<script src="<?= Helpers::e(Helpers::url('/assets/js/supplies-workspace.js')) ?>" defer></script>

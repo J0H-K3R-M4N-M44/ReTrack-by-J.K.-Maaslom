@@ -1,516 +1,169 @@
 <?php
+use App\Core\Auth;
 use App\Core\Csrf;
 use App\Core\Helpers;
+
+$intakeDraft = is_array($intakeDraft ?? null) ? $intakeDraft : [];
+$intakeErrors = is_array($intakeErrors ?? null) ? $intakeErrors : [];
+$value = static fn(string $key, string $fallback = ''): string => is_string($intakeDraft[$key] ?? null) ? $intakeDraft[$key] : $fallback;
+$selectedIssues = is_array($intakeDraft['selected_issues'] ?? null) ? array_filter($intakeDraft['selected_issues'], 'is_string') : [];
+$fieldIds = [
+    'customer_name' => 'inpCustomerName', 'contact_number' => 'inpCustomerPhone', 'email' => 'inpCustomerEmail',
+    'existing_customer_id' => 'inpCustomerLookup', 'device_type' => 'selDeviceType', 'device_type_other' => 'inpDeviceTypeOther',
+    'brand' => 'selBrand', 'brand_other' => 'inpBrandOther', 'model' => 'selModel', 'model_other' => 'inpModelOther',
+    'serial_imei' => 'inpSerial', 'accessories' => 'inpAccessories', 'technician_id' => 'selTechnician',
+    'selected_issues' => 'inpIssueOther', 'reported_issue' => 'inpIssueOther', 'reported_issue_other' => 'inpIssueOther',
+    'intake_type' => 'intakeTypeSelect', 'courier_name' => 'inpCourier', 'courier_tracking_no' => 'inpTracking',
+    'arrival_condition_notes' => 'inpArrivalNotes', 'intake_photo' => 'inpIntakePhoto',
+    'customer_acknowledged' => 'chkAck',
+];
+$errorMarkup = static function (string $field) use ($intakeErrors): string {
+    return isset($intakeErrors[$field])
+        ? '<p class="rt-intake__field-error" id="error-' . Helpers::e($field) . '">' . Helpers::e($intakeErrors[$field]) . '</p>' : '';
+};
+$errorAttributes = static function (string $field) use ($intakeErrors): string {
+    return isset($intakeErrors[$field]) ? ' aria-invalid="true" aria-describedby="error-' . Helpers::e($field) . '"' : '';
+};
+$staff = Auth::user();
+$issueOptions = $catalog['issues'] ?? [];
+$knownIssues = array_column($issueOptions, 'title');
+foreach ($selectedIssues as $previousIssue) {
+    if (!in_array($previousIssue, $knownIssues, true)) {
+        $issueOptions[] = ['title' => $previousIssue, 'category' => 'Previously selected', 'device_type_id' => null];
+    }
+}
+$stepLabels = ['Customer', 'Device & issues', 'Arrival', 'Review & create'];
+$jsonFlags = JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE;
 ?>
-<div class="card">
-    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <span><i class="bi bi-plus-circle me-2 text-primary"></i>New Device Intake</span>
-        <div class="d-flex gap-2">
-            <a href="<?= Helpers::e(Helpers::url('/catalog')) ?>" class="btn btn-outline-primary btn-sm">
-                <i class="bi bi-collection"></i>Manage Catalog
-            </a>
-            <a href="<?= Helpers::e(Helpers::url('/cashier')) ?>" class="btn btn-outline-secondary btn-sm">
-                <i class="bi bi-arrow-left"></i>Cash Desk
-            </a>
+<link rel="stylesheet" href="<?= Helpers::e(Helpers::url('/assets/css/intake-workflow.css')) ?>">
+<div class="rt-intake" id="intakeWorkspace">
+    <header class="rt-intake__header">
+        <div>
+            <p class="rt-intake__eyebrow">Cash desk · <?= Helpers::e($staff['branch_name'] ?? 'Your branch') ?></p>
+            <h1>New device intake</h1>
+            <p>Record the customer, check the device, and review the details before creating a ticket.</p>
         </div>
-    </div>
-    <div class="card-body p-3 p-lg-4">
-        <form method="POST" action="<?= Helpers::e(Helpers::url('/cashier/intake')) ?>" enctype="multipart/form-data" id="intakeForm">
-            <?= Csrf::field() ?>
+        <a class="btn btn-outline-secondary" href="<?= Helpers::e(Helpers::url('/cashier')) ?>"><i class="bi bi-arrow-left" aria-hidden="true"></i> Cash desk</a>
+    </header>
 
-            <!-- 1. Customer Information (with Returning Customer Lookup to prevent duplicates) -->
-            <div class="mb-3">
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                    <h6 class="text-uppercase text-muted small fw-bold mb-0" style="letter-spacing:0.05em;">1. Customer Information</h6>
-                    <div class="position-relative" style="min-width:250px;max-width:340px;flex:1;">
-                        <div class="input-group input-group-sm">
-                            <span class="input-group-text"><i class="bi bi-person-search"></i></span>
-                            <input type="text" id="inpCustomerLookup" class="form-control" placeholder="Search returning customer (name/phone/email)…" autocomplete="off">
-                        </div>
-                        <div id="customerLookupMenu" class="list-group position-absolute w-100 shadow-sm d-none" style="z-index:1020;top:100%;max-height:200px;overflow-y:auto;"></div>
-                    </div>
+    <?php if ($intakeErrors): ?>
+        <section id="intakeErrors" class="rt-intake__errors" aria-labelledby="intakeErrorTitle" tabindex="-1" role="alert">
+            <h2 id="intakeErrorTitle">Please check these details</h2>
+            <p>Your entered details have been kept. If you attached a photo, select it again.</p>
+            <ul>
+                <?php foreach ($intakeErrors as $field => $message): ?>
+                    <li><?php if (isset($fieldIds[$field])): ?><a href="#<?= Helpers::e($fieldIds[$field]) ?>" data-intake-error-link><?= Helpers::e($message) ?></a><?php else: ?><?= Helpers::e($message) ?><?php endif; ?></li>
+                <?php endforeach; ?>
+            </ul>
+        </section>
+    <?php endif; ?>
+
+    <nav id="intakeStepNav" class="rt-intake__steps" aria-label="Intake steps" hidden>
+        <ol><?php foreach ($stepLabels as $index => $label): ?>
+            <li><button type="button" data-intake-go="<?= $index ?>" aria-controls="intake-step-<?= $index ?>"><span aria-hidden="true"><?= $index + 1 ?></span><?= Helpers::e($label) ?></button></li>
+        <?php endforeach; ?></ol>
+    </nav>
+    <p id="intakeStepStatus" class="rt-intake__step-status" role="status" aria-live="polite" hidden></p>
+    <noscript><p class="rt-intake__notice">All intake sections are shown below. Select catalog values or choose Other and fill in the matching text field, then create the ticket once.</p></noscript>
+
+    <form method="POST" action="<?= Helpers::e(Helpers::url('/cashier/intake')) ?>" enctype="multipart/form-data" id="intakeForm" autocomplete="off">
+        <?= Csrf::field() ?>
+        <input type="hidden" name="intake_submission_token" value="<?= Helpers::e($intakeSubmissionToken ?? '') ?>">
+        <input type="hidden" name="existing_customer_id" id="inpExistingCustomerId" value="<?= Helpers::e($value('existing_customer_id')) ?>">
+
+        <section id="intake-step-0" class="rt-intake__section" data-intake-step="0" aria-labelledby="intakeCustomerHeading">
+            <div class="rt-intake__section-heading"><span class="rt-intake__step-number" aria-hidden="true">01</span><div><h2 id="intakeCustomerHeading" tabindex="-1">Customer details</h2><p>Find a returning customer or enter their contact details.</p></div></div>
+            <div class="rt-intake__lookup" id="intakeLookupBlock" hidden>
+                <label for="inpCustomerLookup" class="form-label">Find a returning customer</label>
+                <input type="search" id="inpCustomerLookup" class="form-control" placeholder="Search by name, phone, or email" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="customerLookupMenu" autocomplete="off"<?= $errorAttributes('existing_customer_id') ?>>
+                <div id="customerLookupMenu" class="rt-intake__lookup-menu" role="listbox" aria-label="Matching customers" hidden></div>
+                <p id="intakeLookupStatus" class="rt-intake__help" role="status" aria-live="polite"></p>
+                <?= $errorMarkup('existing_customer_id') ?>
+            </div>
+            <div id="intakeCustomerMatch" class="rt-intake__notice" hidden><span id="intakeCustomerMatchText"></span><button type="button" id="intakeClearCustomer" class="btn btn-link">Use entered details as a new customer</button></div>
+            <div class="rt-intake__fields">
+                <div class="rt-intake__field rt-intake__field--full">
+                    <label class="form-label" for="inpCustomerName">Customer full name <span aria-hidden="true">*</span></label>
+                    <input type="text" name="customer_name" id="inpCustomerName" class="form-control" required maxlength="120" value="<?= Helpers::e($value('customer_name')) ?>" autocomplete="name"<?= $errorAttributes('customer_name') ?>>
+                    <?= $errorMarkup('customer_name') ?>
                 </div>
-                <input type="hidden" name="existing_customer_id" id="inpExistingCustomerId" value="">
-                <div class="row g-2">
-                    <div class="col-md-4">
-                        <label class="form-label" for="inpCustomerName">Customer Full Name *</label>
-                        <input type="text" name="customer_name" id="inpCustomerName" class="form-control form-control-sm" required placeholder="e.g. Juan Dela Cruz">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label" for="inpCustomerPhone">Contact Number * <span class="text-muted fw-normal">(Last 4 digits = PIN)</span></label>
-                        <div class="input-group input-group-sm">
-                            <input type="tel" name="contact_number" id="inpCustomerPhone" class="form-control" required placeholder="09171234567">
-                            <button type="button" class="btn btn-outline-primary text-nowrap" data-verify-channel="phone" data-verify-input="#inpCustomerPhone">Verify</button>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label" for="inpCustomerEmail">Email Address *</label>
-                        <div class="input-group input-group-sm">
-                            <input type="email" name="email" id="inpCustomerEmail" class="form-control" required placeholder="customer@example.com">
-                            <button type="button" class="btn btn-outline-primary text-nowrap" data-verify-channel="email" data-verify-input="#inpCustomerEmail">Verify</button>
-                        </div>
-                    </div>
+                <div class="rt-intake__field">
+                    <label class="form-label" for="inpCustomerPhone">Contact number <span aria-hidden="true">*</span></label>
+                    <div class="input-group"><input type="tel" name="contact_number" id="inpCustomerPhone" class="form-control" required maxlength="30" value="<?= Helpers::e($value('contact_number')) ?>" placeholder="09171234567 or +639171234567" autocomplete="tel"<?= $errorAttributes('contact_number') ?>><button type="button" class="btn btn-outline-secondary" data-verify-channel="phone" data-verify-input="#inpCustomerPhone">Verify</button></div>
+                    <p class="rt-intake__help">The last four digits become the ticket's portal PIN.</p>
+                    <?= $errorMarkup('contact_number') ?>
+                </div>
+                <div class="rt-intake__field">
+                    <label class="form-label" for="inpCustomerEmail">Email address <span aria-hidden="true">*</span></label>
+                    <div class="input-group"><input type="email" name="email" id="inpCustomerEmail" class="form-control" required maxlength="150" value="<?= Helpers::e($value('email')) ?>" autocomplete="email"<?= $errorAttributes('email') ?>><button type="button" class="btn btn-outline-secondary" data-verify-channel="email" data-verify-input="#inpCustomerEmail">Verify</button></div>
+                    <?= $errorMarkup('email') ?>
                 </div>
             </div>
+        </section>
 
-            <!-- 2. Cascading Device Comboboxes (Type -> Brand -> Model, Type only on "Other") -->
-            <div class="border-top pt-3 mb-3">
-                <h6 class="text-uppercase text-muted small fw-bold mb-2" style="letter-spacing:0.05em;">2. Device Details <span class="text-muted fw-normal text-lowercase">(pick from catalog; type only when choosing "Other")</span></h6>
-                <div class="row g-2">
-                    <!-- Device Type -->
-                    <div class="col-md-3">
-                        <label class="form-label" for="selDeviceType">Device Type *</label>
-                        <select name="device_type" id="selDeviceType" class="form-select form-select-sm" required>
-                            <option value="">Select type…</option>
-                            <?php foreach ($catalog['types'] as $t): ?>
-                                <option value="<?= Helpers::e($t['name']) ?>" data-type-id="<?= (int) $t['id'] ?>"><?= Helpers::e($t['name']) ?></option>
+        <section id="intake-step-1" class="rt-intake__section" data-intake-step="1" aria-labelledby="intakeDeviceHeading">
+            <div class="rt-intake__section-heading"><span class="rt-intake__step-number" aria-hidden="true">02</span><div><h2 id="intakeDeviceHeading" tabindex="-1">Device & reported issues</h2><p>Select catalog details or describe an unlisted device.</p></div></div>
+            <div class="rt-intake__fields">
+                <?php foreach ([['device_type', 'Device type', 'selDeviceType', 'inpDeviceTypeOther', 'types', 60], ['brand', 'Brand', 'selBrand', 'inpBrandOther', 'brands', 80], ['model', 'Model', 'selModel', 'inpModelOther', 'models', 100]] as [$field, $label, $selectId, $otherId, $catalogKey, $maxLength]): ?>
+                    <div class="rt-intake__field">
+                        <label for="<?= $selectId ?>" class="form-label"><?= $label ?> <span aria-hidden="true">*</span></label>
+                        <select name="<?= $field ?>" id="<?= $selectId ?>" class="form-select" required<?= $errorAttributes($field) ?>>
+                            <option value="">Select <?= strtolower($label) ?>…</option>
+                            <?php $present = false; foreach ($catalog[$catalogKey] as $row): $chosen = $value($field) === $row['name']; $present = $present || $chosen; ?>
+                                <option value="<?= Helpers::e($row['name']) ?>" data-type-id="<?= (int) ($row['device_type_id'] ?? ($field === 'device_type' ? $row['id'] : 0)) ?>" data-brand-id="<?= (int) ($row['brand_id'] ?? ($field === 'brand' ? $row['id'] : 0)) ?>" <?= $chosen ? 'selected' : '' ?>><?= Helpers::e($row['name'] . ($field === 'brand' ? ' — ' . $row['type_name'] : ($field === 'model' ? ' — ' . $row['brand_name'] : ''))) ?></option>
                             <?php endforeach; ?>
-                            <option value="__other__">Other (specify…)</option>
+                            <?php if (!$present && $value($field) !== '' && $value($field) !== '__other__'): ?><option value="<?= Helpers::e($value($field)) ?>" selected><?= Helpers::e($value($field)) ?> (previous entry)</option><?php endif; ?>
+                            <option value="__other__" <?= $value($field) === '__other__' ? 'selected' : '' ?>>Other — enter below</option>
                         </select>
-                        <input type="text" name="device_type_other" id="inpDeviceTypeOther" class="form-control form-control-sm mt-2 d-none" placeholder="Enter custom device type">
-                    </div>
-
-                    <!-- Device Brand -->
-                    <div class="col-md-3">
-                        <label class="form-label" for="selBrand">Brand *</label>
-                        <select name="brand" id="selBrand" class="form-select form-select-sm" required>
-                            <option value="">Select brand…</option>
-                        </select>
-                        <input type="text" name="brand_other" id="inpBrandOther" class="form-control form-control-sm mt-2 d-none" placeholder="Enter custom brand">
-                    </div>
-
-                    <!-- Device Model -->
-                    <div class="col-md-3">
-                        <label class="form-label" for="selModel">Model *</label>
-                        <select name="model" id="selModel" class="form-select form-select-sm" required>
-                            <option value="">Select model…</option>
-                        </select>
-                        <input type="text" name="model_other" id="inpModelOther" class="form-control form-control-sm mt-2 d-none" placeholder="Enter custom model">
-                    </div>
-
-                    <!-- Serial / IMEI -->
-                    <div class="col-md-3">
-                        <label class="form-label">Serial / IMEI *</label>
-                        <input type="text" name="serial_imei" class="form-control form-control-sm font-monospace" required placeholder="Serial or IMEI">
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label">Included Accessories</label>
-                        <input type="text" name="accessories" class="form-control form-control-sm" placeholder="Charger, protective case, bag...">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Assign Technician (Same Branch)</label>
-                        <select name="technician_id" class="form-select form-select-sm">
-                            <option value="">Assign later</option>
-                            <?php foreach ($technicians as $tech): ?>
-                                <option value="<?= (int) $tech['id'] ?>"><?= Helpers::e($tech['full_name']) ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    <div class="col-12 d-none" id="saveToCatalogWrap">
-                        <div class="form-check">
-                            <input type="checkbox" class="form-check-input" id="chkSaveCatalog" name="save_to_catalog" value="1" checked>
-                            <label class="form-check-label small text-muted" for="chkSaveCatalog">
-                                Save custom Type / Brand / Model into the Shop Catalog for future intakes
-                            </label>
+                        <?= $errorMarkup($field) ?>
+                        <div class="rt-intake__other" data-other-for="<?= $field ?>">
+                            <label for="<?= $otherId ?>" class="form-label">If Other, specify <?= strtolower($label) ?></label>
+                            <input type="text" name="<?= $field ?>_other" id="<?= $otherId ?>" class="form-control" maxlength="<?= $maxLength ?>" value="<?= Helpers::e($value($field . '_other')) ?>"<?= $errorAttributes($field . '_other') ?>>
+                            <?= $errorMarkup($field . '_other') ?>
                         </div>
                     </div>
-                </div>
+                <?php endforeach; ?>
+                <div class="rt-intake__field"><label for="inpSerial" class="form-label">Serial / IMEI <span aria-hidden="true">*</span></label><input type="text" name="serial_imei" id="inpSerial" class="form-control font-monospace" required maxlength="100" value="<?= Helpers::e($value('serial_imei')) ?>"<?= $errorAttributes('serial_imei') ?>><?= $errorMarkup('serial_imei') ?></div>
+                <div class="rt-intake__field"><label for="inpAccessories" class="form-label">Included accessories</label><input type="text" name="accessories" id="inpAccessories" class="form-control" maxlength="255" value="<?= Helpers::e($value('accessories')) ?>" placeholder="Charger, case, bag…"<?= $errorAttributes('accessories') ?>><?= $errorMarkup('accessories') ?></div>
+                <div class="rt-intake__field"><label for="selTechnician" class="form-label">Assign technician</label><select name="technician_id" id="selTechnician" class="form-select"<?= $errorAttributes('technician_id') ?>><option value="">Assign later</option><?php foreach ($technicians as $tech): ?><option value="<?= (int) $tech['id'] ?>" <?= $value('technician_id') === (string) $tech['id'] ? 'selected' : '' ?>><?= Helpers::e($tech['full_name']) ?></option><?php endforeach; ?></select><p class="rt-intake__help">Only active technicians from this branch are listed.</p><?= $errorMarkup('technician_id') ?></div>
+                <div class="rt-intake__field--full" id="saveToCatalogWrap"><label class="rt-intake__check"><input type="checkbox" class="form-check-input" name="save_to_catalog" value="1" id="chkSaveCatalog" <?= $value('save_to_catalog', '1') === '1' ? 'checked' : '' ?>><span>Save custom device details to the catalog for future intakes</span></label></div>
             </div>
+            <fieldset class="rt-intake__issue-group" id="intakeIssues"><legend>Reported issues <span aria-hidden="true">*</span></legend><p class="rt-intake__help">Select the issues that apply, describe another issue, or do both.</p>
+                <div class="rt-intake__issues"><?php foreach ($issueOptions as $index => $issue): ?>
+                    <label class="rt-intake__check rt-intake__issue" data-issue-type="<?= (int) ($issue['device_type_id'] ?? 0) ?>"><input type="checkbox" class="form-check-input" name="selected_issues[]" value="<?= Helpers::e($issue['title']) ?>" <?= in_array($issue['title'], $selectedIssues, true) ? 'checked' : '' ?>><span><?= Helpers::e($issue['title']) ?><small><?= Helpers::e($issue['category'] ?? '') ?></small></span></label>
+                <?php endforeach; ?></div>
+                <label class="form-label mt-3" for="inpIssueOther">Other issue or additional details</label><textarea name="reported_issue_other" id="inpIssueOther" class="form-control" rows="3" maxlength="4000" placeholder="Describe what the customer reported…"<?= $errorAttributes('reported_issue') ?>><?= Helpers::e($value('reported_issue_other', $value('reported_issue'))) ?></textarea>
+                <?= $errorMarkup('reported_issue') ?><?= $errorMarkup('reported_issue_other') ?><?= $errorMarkup('selected_issues') ?>
+            </fieldset>
+            <a class="rt-intake__catalog-link" href="<?= Helpers::e(Helpers::url('/catalog')) ?>" target="_blank" rel="noopener">Open catalog in a new tab <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
+        </section>
 
-            <!-- 3. Damages / Issues Picker (Combobox + Multi-Select Chips + "Other" Textarea) -->
-            <div class="border-top pt-3 mb-3">
-                <h6 class="text-uppercase text-muted small fw-bold mb-2" style="letter-spacing:0.05em;">3. Reported Damages / Issues *</h6>
-                <div class="row g-2 align-items-start">
-                    <div class="col-md-6">
-                        <select id="selIssuePicker" class="form-select form-select-sm" aria-label="Pick a common damage or issue">
-                            <option value="">Pick a common damage / issue…</option>
-                        </select>
-                    </div>
-                    <div class="col-md-6">
-                        <div id="selectedIssuesChips" class="d-flex flex-wrap gap-1 align-items-center" style="min-height:31px;">
-                            <span class="small text-muted" id="noIssuesHint">No issues selected yet.</span>
-                        </div>
-                        <div id="selectedIssuesInputs"></div>
-                    </div>
-                    <div class="col-12 d-none" id="issueOtherWrap">
-                        <label class="form-label" for="inpIssueOther">Specify Other Damage / Issue *</label>
-                        <textarea name="reported_issue_other" id="inpIssueOther" class="form-control form-control-sm" rows="2" placeholder="Describe the custom damage or issue in detail…"></textarea>
-                    </div>
-                </div>
-            </div>
+        <section id="intake-step-2" class="rt-intake__section" data-intake-step="2" aria-labelledby="intakeArrivalHeading">
+            <div class="rt-intake__section-heading"><span class="rt-intake__step-number" aria-hidden="true">03</span><div><h2 id="intakeArrivalHeading" tabindex="-1">Arrival details</h2><p>Record how the device reached the branch.</p></div></div>
+            <div class="rt-intake__fields"><div class="rt-intake__field"><label class="form-label" for="intakeTypeSelect">Intake type <span aria-hidden="true">*</span></label><select name="intake_type" id="intakeTypeSelect" class="form-select"<?= $errorAttributes('intake_type') ?>><option value="Walk-in" <?= $value('intake_type', 'Walk-in') === 'Walk-in' ? 'selected' : '' ?>>Walk-in</option><option value="Mail-in" <?= $value('intake_type') === 'Mail-in' ? 'selected' : '' ?>>Mail-in</option></select><?= $errorMarkup('intake_type') ?></div></div>
+            <div id="mailInFields" class="rt-intake__mail"><h3>Mail-in shipment</h3><p class="rt-intake__help">For mail-in devices, enter the courier and tracking or booking number. Condition notes and a photo are optional.</p><div class="rt-intake__fields">
+                <div class="rt-intake__field"><label for="inpCourier" class="form-label">Courier name <span aria-hidden="true">*</span></label><input type="text" name="courier_name" id="inpCourier" class="form-control" maxlength="100" value="<?= Helpers::e($value('courier_name')) ?>" data-mail-required <?= $value('intake_type') === 'Mail-in' ? 'required' : '' ?><?= $errorAttributes('courier_name') ?>><?= $errorMarkup('courier_name') ?></div>
+                <div class="rt-intake__field"><label for="inpTracking" class="form-label">Tracking / booking number <span aria-hidden="true">*</span></label><input type="text" name="courier_tracking_no" id="inpTracking" class="form-control font-monospace" maxlength="100" value="<?= Helpers::e($value('courier_tracking_no')) ?>" data-mail-required <?= $value('intake_type') === 'Mail-in' ? 'required' : '' ?><?= $errorAttributes('courier_tracking_no') ?>><?= $errorMarkup('courier_tracking_no') ?></div>
+                <div class="rt-intake__field--full"><label for="inpArrivalNotes" class="form-label">Arrival condition notes</label><textarea name="arrival_condition_notes" id="inpArrivalNotes" class="form-control" rows="3" maxlength="4000"<?= $errorAttributes('arrival_condition_notes') ?>><?= Helpers::e($value('arrival_condition_notes')) ?></textarea><?= $errorMarkup('arrival_condition_notes') ?></div>
+                <div class="rt-intake__field--full"><label for="inpIntakePhoto" class="form-label">Arrival photo</label><input type="file" name="intake_photo" id="inpIntakePhoto" class="form-control" accept="image/jpeg,image/png,image/webp"<?= $errorAttributes('intake_photo') ?>><p class="rt-intake__help">Optional JPG, PNG, or WebP, up to 2 MB. Photos must be selected again after a server validation error.</p><?= $errorMarkup('intake_photo') ?></div>
+            </div></div>
+        </section>
 
-            <!-- 4. Intake Method & Customer Acknowledgment -->
-            <div class="border-top pt-3 mb-3">
-                <div class="form-check mb-3">
-                    <input type="checkbox" class="form-check-input" id="chkAck" required>
-                    <label class="form-check-label small" for="chkAck">
-                        <strong>Customer Acknowledgment:</strong> Device condition, included accessories, and 30-day unclaimed storage policy were reviewed with the customer.
-                    </label>
-                </div>
-                <div class="row g-2 align-items-end">
-                    <div class="col-md-4">
-                        <label class="form-label">Intake Type *</label>
-                        <select name="intake_type" id="intakeTypeSelect" class="form-select form-select-sm">
-                            <option value="Walk-in">Walk-in</option>
-                            <option value="Mail-in">Mail-in</option>
-                        </select>
-                    </div>
-                    <div class="col-md-8 text-md-end">
-                        <a href="<?= Helpers::e(Helpers::url('/cashier')) ?>" class="btn btn-outline-secondary btn-sm me-1">Cancel</a>
-                        <button type="submit" class="btn btn-primary btn-sm px-4 fw-semibold">
-                            <i class="bi bi-check-lg"></i>Create Ticket & Print Slip
-                        </button>
-                    </div>
-                </div>
-
-                <div id="mailInFields" class="rounded-3 border bg-light p-3 mt-3 d-none">
-                    <div class="fw-semibold small mb-2"><i class="bi bi-truck me-1 text-primary"></i>Mail-in Courier Information</div>
-                    <div class="row g-2">
-                        <div class="col-md-4">
-                            <label class="form-label">Courier Name</label>
-                            <input type="text" name="courier_name" class="form-control form-control-sm" placeholder="LBC, J&T, Lalamove...">
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label">Courier Tracking No.</label>
-                            <input type="text" name="courier_tracking_no" class="form-control form-control-sm font-monospace" placeholder="Tracking number">
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label">Arrival Photo (Optional, Max 2MB)</label>
-                            <input type="file" name="intake_photo" class="form-control form-control-sm" accept="image/jpeg,image/png,image/webp">
-                        </div>
-                        <div class="col-12">
-                            <label class="form-label">Arrival Condition Notes</label>
-                            <textarea name="arrival_condition_notes" class="form-control form-control-sm" rows="2" placeholder="Package condition, visible scratches or dents upon arrival..."></textarea>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </form>
-    </div>
+        <section id="intake-step-3" class="rt-intake__section" data-intake-step="3" aria-labelledby="intakeReviewHeading">
+            <div class="rt-intake__section-heading"><span class="rt-intake__step-number" aria-hidden="true">04</span><div><h2 id="intakeReviewHeading" tabindex="-1">Review & create</h2><p>Confirm the details with the customer. Creating the ticket opens its printable intake slip.</p></div></div>
+            <div id="intakeReviewCard" class="rt-intake__review" hidden><dl id="intakeReviewSummary"></dl></div>
+            <label class="rt-intake__check rt-intake__ack"><input type="checkbox" class="form-check-input" id="chkAck" name="customer_acknowledged" value="1" required <?= $value('customer_acknowledged') === '1' ? 'checked' : '' ?><?= $errorAttributes('customer_acknowledged') ?>><span>I reviewed the device condition, included accessories, and 30-day unclaimed storage policy with the customer.</span></label>
+            <?= $errorMarkup('customer_acknowledged') ?>
+            <p class="rt-intake__help">Only the final Create ticket button submits the intake. Going back keeps the details you entered.</p>
+        </section>
+        <div class="rt-intake__actions">
+            <button type="button" class="btn btn-outline-secondary" id="intakeBack" hidden><i class="bi bi-arrow-left" aria-hidden="true"></i> Back</button>
+            <span id="intakeActionHint" class="rt-intake__help">Fields marked * are required.</span>
+            <button type="button" class="btn btn-primary" id="intakeNext" hidden>Continue <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+            <button type="submit" class="btn btn-primary" id="intakeSubmit"><i class="bi bi-check2" aria-hidden="true"></i> Create ticket & print slip</button>
+        </div>
+        <p id="intakeSubmitStatus" class="rt-intake__submit-status" role="status" aria-live="polite"></p>
+    </form>
 </div>
-
-<script>
-(function() {
-    const CATALOG = <?= json_encode($catalog, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
-
-    const selType = document.getElementById('selDeviceType');
-    const inpTypeOther = document.getElementById('inpDeviceTypeOther');
-    const selBrand = document.getElementById('selBrand');
-    const inpBrandOther = document.getElementById('inpBrandOther');
-    const selModel = document.getElementById('selModel');
-    const inpModelOther = document.getElementById('inpModelOther');
-
-    const selIssue = document.getElementById('selIssuePicker');
-    const chipsHost = document.getElementById('selectedIssuesChips');
-    const inputsHost = document.getElementById('selectedIssuesInputs');
-    const issueOtherWrap = document.getElementById('issueOtherWrap');
-    const inpIssueOther = document.getElementById('inpIssueOther');
-
-    const pickedIssues = new Set();
-    let otherIssueEnabled = false;
-
-    function toggleOtherInput(inputEl, show) {
-        inputEl.classList.toggle('d-none', !show);
-        inputEl.required = show;
-        if (show) inputEl.focus();
-        else inputEl.value = '';
-    }
-
-    function populateIssues(typeId) {
-        const list = CATALOG.issues.filter(i => !i.device_type_id || Number(i.device_type_id) === Number(typeId));
-        selIssue.innerHTML = '<option value="">Pick a common damage / issue…</option>';
-        list.forEach(i => {
-            const opt = document.createElement('option');
-            opt.value = i.title;
-            opt.textContent = `[${i.category}] ${i.title}`;
-            selIssue.appendChild(opt);
-        });
-        const otherOpt = document.createElement('option');
-        otherOpt.value = '__other__';
-        otherOpt.textContent = 'Other (specify custom damage…)';
-        selIssue.appendChild(otherOpt);
-    }
-
-    function renderIssueChips() {
-        chipsHost.innerHTML = '';
-        inputsHost.innerHTML = '';
-
-        if (pickedIssues.size === 0 && !otherIssueEnabled) {
-            chipsHost.innerHTML = '<span class="small text-muted">No issues selected yet.</span>';
-            return;
-        }
-
-        pickedIssues.forEach(title => {
-            const chip = document.createElement('span');
-            chip.className = 'badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle d-inline-flex align-items-center gap-1 px-2 py-1';
-            chip.innerHTML = `<span>${title.replace(/</g, '&lt;')}</span><button type="button" class="btn-close" style="font-size:0.55rem;" aria-label="Remove"></button>`;
-            chip.querySelector('button').addEventListener('click', () => {
-                pickedIssues.delete(title);
-                renderIssueChips();
-            });
-            chipsHost.appendChild(chip);
-
-            const hidden = document.createElement('input');
-            hidden.type = 'hidden';
-            hidden.name = 'selected_issues[]';
-            hidden.value = title;
-            inputsHost.appendChild(hidden);
-        });
-
-        if (otherIssueEnabled) {
-            const chip = document.createElement('span');
-            chip.className = 'badge rounded-pill bg-warning-subtle text-warning border border-warning-subtle d-inline-flex align-items-center gap-1 px-2 py-1';
-            chip.innerHTML = '<span>Other (custom)</span><button type="button" class="btn-close" style="font-size:0.55rem;" aria-label="Remove other"></button>';
-            chip.querySelector('button').addEventListener('click', () => {
-                otherIssueEnabled = false;
-                issueOtherWrap.classList.add('d-none');
-                inpIssueOther.required = false;
-                inpIssueOther.value = '';
-                renderIssueChips();
-            });
-            chipsHost.appendChild(chip);
-        }
-    }
-
-    const saveCatWrap = document.getElementById('saveToCatalogWrap');
-    function syncSaveCatVisibility() {
-        const anyOther = selType.value === '__other__' || selBrand.value === '__other__' || selModel.value === '__other__';
-        if (saveCatWrap) saveCatWrap.classList.toggle('d-none', !anyOther);
-    }
-
-    function populateBrands(typeId, selectedBrandId = null) {
-        const brands = typeId
-            ? CATALOG.brands.filter(b => Number(b.device_type_id) === Number(typeId))
-            : CATALOG.brands;
-
-        selBrand.innerHTML = '<option value="">Select brand…</option>';
-        brands.forEach(b => {
-            const opt = document.createElement('option');
-            opt.value = b.name;
-            opt.dataset.brandId = b.id;
-            opt.dataset.typeId = b.device_type_id;
-            opt.textContent = typeId ? b.name : `${b.name} (${b.type_name})`;
-            if (selectedBrandId && Number(b.id) === Number(selectedBrandId)) {
-                opt.selected = true;
-            }
-            selBrand.appendChild(opt);
-        });
-        selBrand.insertAdjacentHTML('beforeend', '<option value="__other__">Other (specify…)</option>');
-        selBrand.disabled = false;
-        return brands;
-    }
-
-    function populateModels(brandId, typeId = null, selectedModelName = null) {
-        let models = CATALOG.models;
-        if (brandId) {
-            models = CATALOG.models.filter(m => Number(m.brand_id) === Number(brandId));
-        } else if (typeId) {
-            models = CATALOG.models.filter(m => Number(m.device_type_id) === Number(typeId));
-        }
-
-        selModel.innerHTML = '<option value="">Select model…</option>';
-        models.forEach(m => {
-            const opt = document.createElement('option');
-            opt.value = m.name;
-            opt.dataset.brandId = m.brand_id;
-            opt.dataset.typeId = m.device_type_id;
-            opt.textContent = brandId ? m.name : `${m.name} (${m.brand_name})`;
-            if (selectedModelName && m.name === selectedModelName) {
-                opt.selected = true;
-            }
-            selModel.appendChild(opt);
-        });
-        selModel.insertAdjacentHTML('beforeend', '<option value="__other__">Other (specify…)</option>');
-        selModel.disabled = false;
-    }
-
-    function selectTypeById(typeId) {
-        for (const opt of selType.options) {
-            if (Number(opt.dataset.typeId) === Number(typeId)) {
-                selType.value = opt.value;
-                return;
-            }
-        }
-    }
-
-    // Type -> Brand -> Model cascade (auto-selects single brand like Apple for iOS/MacBook)
-    selType.addEventListener('change', () => {
-        const val = selType.value;
-        const typeId = selType.options[selType.selectedIndex]?.dataset.typeId || null;
-
-        populateIssues(typeId);
-
-        if (val === '__other__') {
-            toggleOtherInput(inpTypeOther, true);
-            selBrand.innerHTML = '<option value="__other__" selected>Other (specify…)</option>';
-            toggleOtherInput(inpBrandOther, true);
-            selModel.innerHTML = '<option value="__other__" selected>Other (specify…)</option>';
-            toggleOtherInput(inpModelOther, true);
-            syncSaveCatVisibility();
-            return;
-        }
-
-        toggleOtherInput(inpTypeOther, false);
-        toggleOtherInput(inpBrandOther, false);
-        toggleOtherInput(inpModelOther, false);
-
-        const brands = populateBrands(typeId);
-        if (typeId && brands.length === 1) {
-            // Auto-select sole brand (e.g. Apple under iOS or MacBook) so Models unlock in 1 click
-            populateBrands(typeId, brands[0].id);
-            populateModels(brands[0].id, typeId);
-        } else {
-            populateModels(null, typeId);
-        }
-        syncSaveCatVisibility();
-    });
-
-    // Brand -> Model cascade (also auto-selects Type if user picked Brand first)
-    selBrand.addEventListener('change', () => {
-        const val = selBrand.value;
-        const selOpt = selBrand.options[selBrand.selectedIndex];
-        const brandId = selOpt?.dataset.brandId || null;
-        const brandTypeId = selOpt?.dataset.typeId || null;
-
-        if (val === '__other__') {
-            toggleOtherInput(inpBrandOther, true);
-            selModel.innerHTML = '<option value="__other__" selected>Other (specify…)</option>';
-            toggleOtherInput(inpModelOther, true);
-            syncSaveCatVisibility();
-            return;
-        }
-
-        toggleOtherInput(inpBrandOther, false);
-        toggleOtherInput(inpModelOther, false);
-
-        if (brandTypeId && !selType.value) {
-            selectTypeById(brandTypeId);
-            populateIssues(brandTypeId);
-            populateBrands(brandTypeId, brandId);
-        }
-        populateModels(brandId, brandTypeId);
-        syncSaveCatVisibility();
-    });
-
-    // Model change (also auto-selects Type & Brand if user picked Model directly!)
-    selModel.addEventListener('change', () => {
-        const val = selModel.value;
-        const selOpt = selModel.options[selModel.selectedIndex];
-        const modelBrandId = selOpt?.dataset.brandId || null;
-        const modelTypeId = selOpt?.dataset.typeId || null;
-
-        if (val === '__other__') {
-            toggleOtherInput(inpModelOther, true);
-            syncSaveCatVisibility();
-            return;
-        }
-
-        toggleOtherInput(inpModelOther, false);
-        if (modelTypeId && modelBrandId && (!selType.value || !selBrand.value)) {
-            selectTypeById(modelTypeId);
-            populateIssues(modelTypeId);
-            populateBrands(modelTypeId, modelBrandId);
-            populateModels(modelBrandId, modelTypeId, val);
-        }
-        syncSaveCatVisibility();
-    });
-
-    // Initialize all dropdowns immediately so Brand & Model are ALWAYS responsive on load
-    populateBrands(null);
-    populateModels(null, null);
-
-    // Returning Customer Lookup Autocomplete
-    const lookupInp = document.getElementById('inpCustomerLookup');
-    const lookupMenu = document.getElementById('customerLookupMenu');
-    const existingIdInp = document.getElementById('inpExistingCustomerId');
-    const nameInp = document.getElementById('inpCustomerName');
-    const phoneInp = document.getElementById('inpCustomerPhone');
-    const emailInp = document.getElementById('inpCustomerEmail');
-    let lookupTimer = null;
-
-    if (lookupInp && lookupMenu) {
-        lookupInp.addEventListener('input', () => {
-            clearTimeout(lookupTimer);
-            const q = lookupInp.value.trim();
-            if (q.length < 2) {
-                lookupMenu.classList.add('d-none');
-                lookupMenu.innerHTML = '';
-                return;
-            }
-            lookupTimer = setTimeout(async () => {
-                try {
-                    const res = await fetch(<?= json_encode(Helpers::url('/api/v1/customers/lookup')) ?> + '?q=' + encodeURIComponent(q), {
-                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
-                    });
-                    const json = await res.json();
-                    const items = json.data?.items || [];
-                    if (!items.length) {
-                        lookupMenu.innerHTML = '<div class="list-group-item small text-muted">No returning customer found</div>';
-                        lookupMenu.classList.remove('d-none');
-                        return;
-                    }
-                    lookupMenu.innerHTML = '';
-                    items.forEach(c => {
-                        const btn = document.createElement('button');
-                        btn.type = 'button';
-                        btn.className = 'list-group-item list-group-item-action py-1 px-2 small';
-                        btn.innerHTML = `<div class="fw-semibold">${c.full_name}</div><div class="text-muted" style="font-size:0.75rem;">${c.contact_number} · ${c.email}</div>`;
-                        btn.addEventListener('click', () => {
-                            existingIdInp.value = c.id;
-                            nameInp.value = c.full_name;
-                            phoneInp.value = c.contact_number;
-                            emailInp.value = c.email;
-                            lookupMenu.classList.add('d-none');
-                            lookupInp.value = '';
-                            if (window.RTAlerts) RTAlerts.toastInfo('Loaded returning customer: ' + c.full_name);
-                        });
-                        lookupMenu.appendChild(btn);
-                    });
-                    lookupMenu.classList.remove('d-none');
-                } catch {}
-            }, 220);
-        });
-        document.addEventListener('click', e => {
-            if (!lookupMenu.contains(e.target) && e.target !== lookupInp) lookupMenu.classList.add('d-none');
-        });
-    }
-
-    // Issue picker
-    selIssue.addEventListener('change', () => {
-        const val = selIssue.value;
-        if (!val) return;
-        if (val === '__other__') {
-            otherIssueEnabled = true;
-            issueOtherWrap.classList.remove('d-none');
-            inpIssueOther.required = true;
-            inpIssueOther.focus();
-        } else {
-            pickedIssues.add(val);
-        }
-        selIssue.value = '';
-        renderIssueChips();
-    });
-
-    // Require at least one damage/issue before submit
-    document.getElementById('intakeForm').addEventListener('submit', e => {
-        if (pickedIssues.size === 0 && !otherIssueEnabled) {
-            e.preventDefault();
-            if (window.RTAlerts) {
-                RTAlerts.error('Missing reported issue', 'Please select at least one damage/issue from the dropdown or choose "Other".');
-            }
-            selIssue.focus();
-        }
-    });
-
-    // Mail-in fields toggle
-    const intakeTypeSel = document.getElementById('intakeTypeSelect');
-    const mailBox = document.getElementById('mailInFields');
-    intakeTypeSel.addEventListener('change', () => {
-        mailBox.classList.toggle('d-none', intakeTypeSel.value !== 'Mail-in');
-    });
-
-    // Initialize universal issues immediately
-    populateIssues(null);
-})();
-</script>
+<script id="intakeWorkflowConfig" type="application/json"><?= json_encode(['catalog' => $catalog, 'errors' => array_keys($intakeErrors), 'fieldIds' => $fieldIds, 'lookupUrl' => Helpers::url('/api/v1/customers/lookup')], $jsonFlags) ?></script>
+<script src="<?= Helpers::e(Helpers::url('/assets/js/intake-workflow.js')) ?>" defer></script>

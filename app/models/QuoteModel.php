@@ -4,10 +4,14 @@ namespace App\Models;
 
 use App\Core\Database;
 use App\Core\Helpers;
+use App\Services\InvoiceAmounts;
 use PDO;
 
 class QuoteModel
 {
+    private const CUSTOMER_STATUSES = [
+        'Awaiting Customer Approval', 'Approved by Customer', 'Denied by Customer', 'Expired',
+    ];
     private PDO $pdo;
 
     public function __construct()
@@ -18,7 +22,7 @@ class QuoteModel
     public function getLatestForTicket(int $ticketId): ?array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT q.*, ut.full_name AS technician_name, ua.full_name AS admin_name
+            'SELECT q.*, (q.expires_at IS NOT NULL AND q.expires_at <= NOW()) AS is_overdue, ut.full_name AS technician_name, ua.full_name AS admin_name
              FROM quotes q
              INNER JOIN users ut ON ut.id = q.technician_id
              LEFT JOIN users ua ON ua.id = q.admin_id
@@ -73,6 +77,31 @@ class QuoteModel
         unset($r);
 
         return $rows;
+    }
+
+    public function listCustomerVersionsForTicket(int $ticketId): array
+    {
+        return $this->listVersionsForTicket($ticketId, false, self::CUSTOMER_STATUSES);
+    }
+
+    public static function isCustomerVisible(array $quote): bool
+    {
+        return in_array($quote['status'], self::CUSTOMER_STATUSES, true);
+    }
+
+    /**
+     * Select required items and the requested optional items from this quote only.
+     */
+    public static function customerSelection(array $items, array $optionalIds): array
+    {
+        $selected = array_filter($items, static fn(array $item): bool =>
+            !(int) $item['is_optional'] || in_array((int) $item['id'], $optionalIds, true)
+        );
+        $totalCents = 0;
+        foreach ($selected as $item) {
+            $totalCents += (int) round((float) $item['line_total'] * 100);
+        }
+        return ['items' => array_values($selected), 'total_cents' => $totalCents];
     }
 
     public function findById(int $quoteId): ?array
@@ -182,15 +211,58 @@ class QuoteModel
 
     public function createQuote(int $ticketId, int $technicianId, array $items, float $diagnosticFee): int
     {
-        $this->pdo->beginTransaction();
+        $owned = !$this->pdo->inTransaction();
+        if ($owned) {
+            $this->pdo->beginTransaction();
+        }
         try {
-            $verStmt = $this->pdo->prepare('SELECT COALESCE(MAX(version), 0) FROM quotes WHERE ticket_id = :tid');
-            $verStmt->execute(['tid' => $ticketId]);
-            $version = ((int) $verStmt->fetchColumn()) + 1;
+            // Serializes separate browser sessions before checking the next version.
+            $ticketLock = $this->pdo->prepare('SELECT status FROM tickets WHERE id = :id FOR UPDATE');
+            $ticketLock->execute(['id' => $ticketId]);
+            if ($ticketLock->fetchColumn() !== 'Diagnosing') {
+                throw new \RuntimeException('Diagnosis is no longer open. Refresh the ticket before submitting a quote.');
+            }
+            $latestQuery = $this->pdo->prepare('SELECT version, status FROM quotes WHERE ticket_id = :tid ORDER BY version DESC, id DESC LIMIT 1 FOR UPDATE');
+            $latestQuery->execute(['tid' => $ticketId]);
+            $latest = $latestQuery->fetch();
+            if ($latest && $latest['status'] !== 'Returned for Revision') {
+                throw new \RuntimeException('A quote is already submitted for this ticket. Refresh to view its current status.');
+            }
+            $version = $latest ? (int) $latest['version'] + 1 : 1;
 
-            $subtotal = 0.0;
-            foreach ($items as $item) {
-                $subtotal += ((int) $item['qty']) * ((float) $item['unit_price']);
+            if (!$items) {
+                throw new \RuntimeException('Include at least one quote line item.');
+            }
+            $subtotalCents = 0;
+            foreach ($items as &$item) {
+                if (!is_array($item) || !is_string($item['description'] ?? null)
+                    || trim($item['description']) === '' || mb_strlen(trim($item['description'])) > 255
+                    || !in_array($item['item_type'] ?? '', ['Service', 'Part', 'Upgrade', 'Labor'], true)) {
+                    throw new \RuntimeException('Each quote item needs a valid type and a description of up to 255 characters.');
+                }
+                $qty = filter_var($item['qty'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 4294967295]]);
+                if ($qty === false) {
+                    throw new \RuntimeException('Quote quantities must be positive whole numbers.');
+                }
+                try {
+                    $priceCents = InvoiceAmounts::cents($item['unit_price'] ?? null, 'Quote unit price');
+                } catch (\InvalidArgumentException $error) {
+                    throw new \RuntimeException($error->getMessage(), 0, $error);
+                }
+                if ($priceCents > 0 && $qty > intdiv(InvoiceAmounts::MAX_CENTS - $subtotalCents, $priceCents)) {
+                    throw new \RuntimeException('The quote total exceeds the supported amount.');
+                }
+                $subtotalCents += $qty * $priceCents;
+                $item['qty'] = $qty;
+                $item['unit_price'] = $priceCents / 100;
+                $item['line_total'] = $qty * $priceCents / 100;
+            }
+            unset($item);
+            $subtotal = $subtotalCents / 100;
+            try {
+                $diagnosticFee = InvoiceAmounts::cents($diagnosticFee, 'Diagnostic fee') / 100;
+            } catch (\InvalidArgumentException $error) {
+                throw new \RuntimeException($error->getMessage(), 0, $error);
             }
 
             $qStmt = $this->pdo->prepare(
@@ -222,15 +294,19 @@ class QuoteModel
                     'desc' => trim($item['description']),
                     'qty' => $qty,
                     'price' => $price,
-                    'total' => $qty * $price,
+                    'total' => $item['line_total'],
                     'opt' => !empty($item['is_optional']) ? 1 : 0,
                 ]);
             }
 
-            $this->pdo->commit();
+            if ($owned) {
+                $this->pdo->commit();
+            }
             return $quoteId;
         } catch (\Throwable $e) {
-            $this->pdo->rollBack();
+            if ($owned && $this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
             throw $e;
         }
     }
@@ -287,20 +363,15 @@ class QuoteModel
             return (float) $quote['diagnostic_fee'];
         }
 
-        // Approve: compute approved total based on mandatory items + accepted optional items
-        $approvedTotal = 0.0;
-        $acceptedMap = array_map('intval', $acceptedOptionalIds);
-
+        $selection = self::customerSelection($quote['items'], array_map('intval', $acceptedOptionalIds));
+        $acceptedIds = array_column($selection['items'], 'id');
+        $approvedTotal = $selection['total_cents'] / 100;
+        $updateItem = $this->pdo->prepare('UPDATE quote_items SET customer_accepted = :acc WHERE id = :id');
         foreach ($quote['items'] as $item) {
-            $isAccepted = 1;
-            if ((int) $item['is_optional'] === 1) {
-                $isAccepted = in_array((int) $item['id'], $acceptedMap, true) ? 1 : 0;
-            }
-            $this->pdo->prepare('UPDATE quote_items SET customer_accepted = :acc WHERE id = :id')
-                ->execute(['acc' => $isAccepted, 'id' => $item['id']]);
-            if ($isAccepted) {
-                $approvedTotal += (float) $item['line_total'];
-            }
+            $updateItem->execute([
+                'acc' => in_array($item['id'], $acceptedIds, true) ? 1 : 0,
+                'id' => $item['id'],
+            ]);
         }
 
         $this->pdo->prepare(
