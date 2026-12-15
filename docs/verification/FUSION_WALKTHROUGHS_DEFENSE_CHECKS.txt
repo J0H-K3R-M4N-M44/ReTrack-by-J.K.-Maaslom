@@ -1,0 +1,503 @@
+RepairTrack Fusion — Guided Walkthroughs and Defense Materials
+CURRENT MILESTONE VERIFICATION
+Prepared 15 December 2026, Asia/Manila
+
+STATUS: Implementation and listed local checks passed.
+Native MySQL integration, concurrent writes, real provider delivery and the live
+seeded demonstration rehearsal: NOT EXECUTED in this environment.
+
+BASELINE AND SCOPE
+Continues the verified Board and Supplies source package (371 baseline files).
+The application route registry, Auth, business controllers/models, database SQL,
+configuration, vendor dependencies, storage and uploads are unchanged.
+Actual PHP views were rendered with synthetic authorized fixture data. A small
+SQLite database supplied shared-shell reads only. Browser business endpoints
+were captured; tours produced zero business POST requests. These fixtures are
+not a native MySQL end-to-end deployment.
+
+PHP 8.2.36 WASM
+113 non-vendor project PHP files: syntax PASS, 0 failures.
+Seven database-free suites: 262 assertions PASS, 0 failures:
+  intake_workflow 14; payment_workflow 16; staff_workflow 20;
+  dashboard_layout 7; board_feed 29; supply_workflow 32;
+  walkthrough_catalog 144.
+
+BROWSER / CHROMIUM
+11 actual PHP page tours / 62 configured steps: complete, Back, replay, keyboard
+trap and focus restoration, Escape pause, reload/resume, restart and Skip PASS.
+Form values, selected intake step, disclosures and prior inert state retained.
+Staff progress scoped by account/role/version/tour; customer progress session-only.
+Tour progress contains no ticket code, customer contact, PIN or form values.
+
+41 focused engine checks PASS, rerun after the final focus-transfer fix.
+76 guide checks PASS: 320/390/768/1440 widths x five themes, zero horizontal
+overflow, sampled normal supporting/action text contrast at least 4.5:1,
+no-JavaScript role navigation and FAQ, public/unrelated-role launch restrictions,
+contextual ticket entry links, and subdirectory deployment.
+All steps on intake, board, tracker and customer portal fit at
+320x568, 390x844, 768x1024, and 1440x1000. Focused navigation controls remained
+within the viewport. Settings page tours also checked in all five themes.
+Explicit allowed ?tour links start the matching tour; unrelated IDs are ignored.
+Guide URLs and autostart work below /demo/public.
+
+Application dialog checks PASS: actual Bootstrap settings pauses the tour;
+board drawer pauses and receives focus; SweetAlert toast does not interrupt;
+SweetAlert modal pauses and receives focus; saved tour step resumes afterward.
+A one-frame drawer focus race was found (4/5 reproductions failed before fix).
+The fix waits for visible, non-inert candidates and verifies focus, with bounded
+animation-frame retries while the same dialog stays active. Final reproduction
+passed 5/5 iterations, with zero browser/server errors.
+
+INDEPENDENT SOURCE REVIEW
+Page/role/template allowlists match existing route/controller permissions.
+Educational role selection cannot alter the authenticated audience.
+Customer templates retain customer storage under a simultaneous staff session.
+Client does not fetch records, click application controls, submit forms, set
+application field values, or call business APIs. Hidden wizard sections are
+explained without switching their application state. No remaining concrete
+blocker was identified in the milestone review after the focus fix.
+
+MATERIALS
+Defense guide and demo runbook source references validated against project files.
+Combined printable guide: 23 pages. Editable slides: 14 slides and 14 speaker-note
+pages. Slide deck rendered and all slides inspected; two tight layouts corrected.
+Main scripted seed path: C4D8A, required quote total PHP 8,300. All live-write
+outcomes remain EXPECTED until the disposable native rehearsal is recorded.
+
+LIMITS
+Headless Chromium functional and accessibility-behavior checks do not establish
+formal WCAG conformity, screen-reader certification, all-browser/device support,
+load performance, MySQL foreign keys/isolation/locking, or production readiness.
+Historical verification reports retain their original scope and are not fresh
+passes for these unexecuted native gates.
+
+DATABASE-FREE SUITE OUTPUTS
+
+
+INTAKE_WORKFLOW
+PASS: A valid intake normalizes contacts and combines selected and written issues without duplicates
+PASS: Draft values survive navigation while walk-in ticket values exclude hidden mail-in data
+PASS: Custom catalog fields resolve without losing the selected Other values in the draft
+PASS: A selected Other option requires its matching custom field
+PASS: Mail-in requires courier and tracking details while condition notes remain optional
+PASS: The server enforces serial, acknowledgment, and a reported issue
+PASS: Malformed arrays, invalid contacts, and hostile identifiers produce field errors instead of coercions
+PASS: Schema lengths, issue count, control characters, and retained draft size are bounded
+PASS: Returning-customer reuse requires matching identity with equivalent normalized contact formatting
+PASS: Separate form tokens preserve independent tab drafts, field errors, and photo notices
+PASS: Draft tokens cannot cross staff accounts or branches and malformed tokens are rejected
+PASS: A completed token keeps the original ticket, clears contact drafts, and cannot be rewritten
+PASS: Expired forms and completed-token mappings stop being accepted
+PASS: The session retains only a bounded number of intake forms
+Intake workflow: 14/14 checks passed.
+
+
+PAYMENT_WORKFLOW
+PASS: A repaired ticket uses its validated receipt and does not add a diagnostic fee
+PASS: Missing and unvalidated receipts cannot open repaired-ticket billing
+PASS: A repaired device requires a positive final receipt total
+PASS: Denied, expired, and unrepairable returns use only their recorded diagnostic fee
+PASS: An explicitly zero-fee return stays free
+PASS: An existing invoice fixes its own charges and exact remaining balance
+PASS: A one-cent balance remains due without tolerance-based forgiveness
+PASS: Paid invoices, released devices, and unfinished repairs cannot accept another payment
+PASS: Decimal amounts use integer cents and tolerate only harmless binary float noise
+PASS: Negative, non-finite, fractional-cent, oversized, and malformed amounts are rejected
+PASS: Corrupt receipt or overpaid invoice values require review instead of enabling payment
+PASS: Independent open forms receive separate pending payment tokens
+PASS: Tokens cannot cross staff, ticket, or branch scope and reject malformed input
+PASS: A completed form returns its invoice on replay without consuming a different open form
+PASS: Expired payment forms cannot submit a new payment
+PASS: The session retains a bounded set of recent forms and rejects pruned forms
+Payment workflow: 16 checks passed. No database writes were exercised.
+
+
+STAFF_WORKFLOW
+PASS: Incoming unassigned devices lead to assignment, without premature billing or release
+PASS: Unvalidated repair receipts lead to review and cannot invite payment or handoff
+PASS: Validated repair charges lead to payment while release stays blocked
+PASS: A partial payment cannot invite dispatch or device release
+PASS: Paid pickup tickets lead to customer verification without another payment form
+PASS: Paid delivery preference leads to courier details
+PASS: An already dispatched device leads to handoff, without another dispatch form
+PASS: Another cashier cannot be invited to submit an assigned handoff
+PASS: An administrator can perform the assigned handoff
+PASS: A recorded zero-fee return leads directly to verification
+PASS: A return with a diagnostic fee leads to payment first
+PASS: Released records offer no operational handoff forms
+PASS: Administrator ticket review never advertises a technician-only mutation
+PASS: Diagnosis can begin a first quote
+PASS: A pending quote leads to review instead of a new quote submission
+PASS: Returned quotes can be revised only while diagnosing
+PASS: Repair starts only after an approved customer decision
+PASS: Final receipts are available on the bench and absent from released records
+PASS: Queue links reach the next relevant ticket section
+PASS: Return paths highlight checkout and unknown statuses do not invent a completed phase
+
+20 staff workflow checks passed.
+
+
+DASHBOARD_LAYOUT
+PASS An account without a layout receives every default widget.
+PASS Custom order, valid sizes, and hidden widgets survive a JSON roundtrip.
+PASS Old malformed preferences recover safely and missing widgets are appended.
+PASS Unreadable, oversized, and incomplete submitted layouts are rejected.
+PASS Unknown or duplicate widgets, invalid sizes, and coerced visibility values are rejected.
+PASS An empty dashboard cannot be saved and an older empty layout remains usable.
+PASS Dashboard decoding preserves the existing workspace and navigation preferences.
+Dashboard layout checks completed.
+
+
+BOARD_FEED
+PASS: Initial response sends every block and a bounded digest
+PASS: Initial blocks reconstruct every row in order
+PASS: Unchanged refresh sends no ticket rows
+PASS: Unchanged blocks retain the complete queue
+PASS: Fresh metadata is included even when every ticket block is unchanged
+PASS: Account and branch scope remain in incremental responses
+PASS: A changed ticket resends only its block and reconstructs correctly
+PASS: Changed role-aware allowed actions invalidate the ticket block
+PASS: Deleting the first row reconstructs without missing or retaining old tickets
+PASS: Deleting a middle row reconstructs without missing or retaining old tickets
+PASS: Deleting the trailing partial block reconstructs without missing or retaining old tickets
+PASS: Deleting a trailing full block and partial block reconstructs without missing or retaining old tickets
+PASS: Emptying the queue reconstructs without missing or retaining old tickets
+PASS: Reversing row order reconstructs without missing or retaining old tickets
+PASS: Reordering whole blocks reconstructs without missing or retaining old tickets
+PASS: Inserting at the beginning reconstructs without missing or retaining old tickets
+PASS: Digest shortening alone removes an unchanged trailing block
+PASS: An empty queue has an empty digest and no phantom block
+PASS: New arrivals after an empty queue are sent in full
+PASS: A malformed, partial, uppercase, or oversized digest requests all blocks (7 bytes)
+PASS: A malformed, partial, uppercase, or oversized digest requests all blocks (25 bytes)
+PASS: A malformed, partial, uppercase, or oversized digest requests all blocks (73 bytes)
+PASS: A malformed, partial, uppercase, or oversized digest requests all blocks (72 bytes)
+PASS: A malformed, partial, uppercase, or oversized digest requests all blocks (3096 bytes)
+PASS: A valid complete-block prefix resends the remaining blocks
+PASS: A digest from another scope cannot retain rows outside the new authorized payload
+PASS: The 2,560-row boundary keeps its digest within 3,072 bytes
+PASS: Larger queues fall back to full rows while preserving authoritative metadata
+PASS: Returning from a large full response rebuilds the incremental cache
+
+29 board feed checks passed.
+
+
+SUPPLY_WORKFLOW
+PASS: Malformed/out-of-range requested quantity rejected: "1.5"
+PASS: Malformed/out-of-range requested quantity rejected: "-1"
+PASS: Malformed/out-of-range requested quantity rejected: "1e2"
+PASS: Malformed/out-of-range requested quantity rejected: "2units"
+PASS: Malformed/out-of-range requested quantity rejected: []
+PASS: Malformed/out-of-range requested quantity rejected: true
+PASS: Malformed/out-of-range requested quantity rejected: 9223372036854775807
+PASS: Signed stock corrections and zero opening stock remain valid
+PASS: Malformed/negative/fractional-cent inventory cost rejected: "-0.01"
+PASS: Malformed/negative/fractional-cent inventory cost rejected: "1.001"
+PASS: Malformed/negative/fractional-cent inventory cost rejected: "NaN"
+PASS: Malformed/negative/fractional-cent inventory cost rejected: "1e2"
+PASS: Malformed/negative/fractional-cent inventory cost rejected: []
+PASS: Malformed/negative/fractional-cent inventory cost rejected: non-finite
+PASS: Dates use calendar validation without silent replacement
+PASS: Invoice row parser preserves exact input for service validation
+PASS: Malformed or misaligned invoice arrays cannot shift stock between rows
+PASS: Malformed or misaligned invoice arrays cannot shift stock between rows
+PASS: Malformed or misaligned invoice arrays cannot shift stock between rows
+PASS: Stock submission tokens reject another user and malformed token shapes
+PASS: Completed stock forms preserve their saved result and cannot authorize a different operation
+PASS: Expired stock forms cannot authorize another write
+PASS: A validated form can record its commit even if processing crosses the expiry boundary
+PASS: A board undo retains the original repair-start timestamp
+PASS: Undo authority rejects altered actor, role, ticket, branch, target, or downstream state
+PASS: Undo authority rejects altered actor, role, ticket, branch, target, or downstream state
+PASS: Undo authority rejects altered actor, role, ticket, branch, target, or downstream state
+PASS: Undo authority rejects altered actor, role, ticket, branch, target, or downstream state
+PASS: Undo authority rejects altered actor, role, ticket, branch, target, or downstream state
+PASS: Undo authority rejects altered actor, role, ticket, branch, target, or downstream state
+PASS: A board undo token can be consumed only once
+PASS: Board undo authority expires after two minutes
+Supply and board rules: 32 checks passed. No database or locking behavior was exercised.
+
+
+WALKTHROUGH_CATALOG
+PASS admin/dashboard honors access for admin.
+PASS admin/dashboard honors access for cashier.
+PASS admin/dashboard honors access for technician.
+PASS admin/dashboard honors access for customer.
+PASS admin/dashboard honors access for manager.
+PASS admin/dashboard honors access for anonymous.
+PASS cashier/dashboard honors access for admin.
+PASS cashier/dashboard honors access for cashier.
+PASS cashier/dashboard honors access for technician.
+PASS cashier/dashboard honors access for customer.
+PASS cashier/dashboard honors access for manager.
+PASS cashier/dashboard honors access for anonymous.
+PASS cashier/intake honors access for admin.
+PASS cashier/intake honors access for cashier.
+PASS cashier/intake honors access for technician.
+PASS cashier/intake honors access for customer.
+PASS cashier/intake honors access for manager.
+PASS cashier/intake honors access for anonymous.
+PASS cashier/ticket honors access for admin.
+PASS cashier/ticket honors access for cashier.
+PASS cashier/ticket honors access for technician.
+PASS cashier/ticket honors access for customer.
+PASS cashier/ticket honors access for manager.
+PASS cashier/ticket honors access for anonymous.
+PASS technician/dashboard honors access for admin.
+PASS technician/dashboard honors access for cashier.
+PASS technician/dashboard honors access for technician.
+PASS technician/dashboard honors access for customer.
+PASS technician/dashboard honors access for manager.
+PASS technician/dashboard honors access for anonymous.
+PASS technician/ticket honors access for admin.
+PASS technician/ticket honors access for cashier.
+PASS technician/ticket honors access for technician.
+PASS technician/ticket honors access for customer.
+PASS technician/ticket honors access for manager.
+PASS technician/ticket honors access for anonymous.
+PASS shared/board honors access for admin.
+PASS shared/board honors access for cashier.
+PASS shared/board honors access for technician.
+PASS shared/board honors access for customer.
+PASS shared/board honors access for manager.
+PASS shared/board honors access for anonymous.
+PASS shared/supplies honors access for admin.
+PASS shared/supplies honors access for cashier.
+PASS shared/supplies honors access for technician.
+PASS shared/supplies honors access for customer.
+PASS shared/supplies honors access for manager.
+PASS shared/supplies honors access for anonymous.
+PASS shared/settings honors access for admin.
+PASS shared/settings honors access for cashier.
+PASS shared/settings honors access for technician.
+PASS shared/settings honors access for customer.
+PASS shared/settings honors access for manager.
+PASS shared/settings honors access for anonymous.
+PASS Unsupported templates and route-looking strings cannot select a tour.
+PASS Customer pages use public tracker access and authenticated ticket access for admin.
+PASS Customer pages use public tracker access and authenticated ticket access for cashier.
+PASS Customer pages use public tracker access and authenticated ticket access for technician.
+PASS Customer pages use public tracker access and authenticated ticket access for customer.
+PASS Customer pages use public tracker access and authenticated ticket access for anonymous.
+PASS The supported page set exposes eleven distinct walkthroughs.
+PASS admin-overview has four to seven explanatory steps and no executable action metadata.
+PASS cashier-queue has four to seven explanatory steps and no executable action metadata.
+PASS cashier-intake has four to seven explanatory steps and no executable action metadata.
+PASS cashier-ticket has four to seven explanatory steps and no executable action metadata.
+PASS technician-queue has four to seven explanatory steps and no executable action metadata.
+PASS technician-ticket has four to seven explanatory steps and no executable action metadata.
+PASS status-board has four to seven explanatory steps and no executable action metadata.
+PASS supplies has four to seven explanatory steps and no executable action metadata.
+PASS settings has four to seven explanatory steps and no executable action metadata.
+PASS customer-tracker has four to seven explanatory steps and no executable action metadata.
+PASS customer-portal has four to seven explanatory steps and no executable action metadata.
+PASS Step IDs are unique across tours, so saved progress has a stable identity.
+PASS Hidden intake steps, customized dashboard widgets and conditional release controls have explanatory fallbacks.
+PASS An exact allowed tour ID can start on its rendered page.
+PASS Malformed or unrelated autostart input is ignored: null.
+PASS Malformed or unrelated autostart input is ignored: array.
+PASS Malformed or unrelated autostart input is ignored: array.
+PASS Malformed or unrelated autostart input is ignored: int.
+PASS Malformed or unrelated autostart input is ignored: bool.
+PASS Malformed or unrelated autostart input is ignored: string.
+PASS Malformed or unrelated autostart input is ignored: string.
+PASS Malformed or unrelated autostart input is ignored: string.
+PASS Malformed or unrelated autostart input is ignored: string.
+PASS Malformed or unrelated autostart input is ignored: string.
+PASS Malformed or unrelated autostart input is ignored: string.
+PASS Malformed or unrelated autostart input is ignored: string.
+PASS Role-query normalization supports educational selection and defaults safely for arrays or unknown values.
+PASS The client payload has the versioned contract, account audience and local guide URL.
+PASS A simultaneous staff session neither changes the customer audience nor authenticates a ticket.
+PASS Public, unrelated-role and malformed sessions cannot emit a staff payload.
+PASS Catalog data includes no user name or other unnecessary staff profile values.
+PASS customer guide uses a local allowlisted path for customer-tracker as public.
+PASS customer guide uses a local allowlisted path for customer-portal as public.
+PASS customer guide uses a local allowlisted path for customer-tracker as admin.
+PASS customer guide uses a local allowlisted path for customer-portal as admin.
+PASS customer guide uses a local allowlisted path for customer-tracker as cashier.
+PASS customer guide uses a local allowlisted path for customer-portal as cashier.
+PASS customer guide uses a local allowlisted path for customer-tracker as technician.
+PASS customer guide uses a local allowlisted path for customer-portal as technician.
+PASS admin guide uses a local allowlisted path for admin-overview as admin.
+PASS admin guide uses a local allowlisted path for status-board as admin.
+PASS admin guide uses a local allowlisted path for supplies as admin.
+PASS admin guide uses a local allowlisted path for settings as admin.
+PASS admin guide uses a local allowlisted path for status-board as cashier.
+PASS admin guide uses a local allowlisted path for supplies as cashier.
+PASS admin guide uses a local allowlisted path for settings as cashier.
+PASS admin guide uses a local allowlisted path for status-board as technician.
+PASS admin guide uses a local allowlisted path for supplies as technician.
+PASS admin guide uses a local allowlisted path for settings as technician.
+PASS cashier guide uses a local allowlisted path for cashier-queue as admin.
+PASS cashier guide uses a local allowlisted path for cashier-ticket as admin.
+PASS cashier guide uses a local allowlisted path for status-board as admin.
+PASS cashier guide uses a local allowlisted path for supplies as admin.
+PASS cashier guide uses a local allowlisted path for settings as admin.
+PASS cashier guide uses a local allowlisted path for cashier-queue as cashier.
+PASS cashier guide uses a local allowlisted path for cashier-intake as cashier.
+PASS cashier guide uses a local allowlisted path for cashier-ticket as cashier.
+PASS cashier guide uses a local allowlisted path for status-board as cashier.
+PASS cashier guide uses a local allowlisted path for supplies as cashier.
+PASS cashier guide uses a local allowlisted path for settings as cashier.
+PASS cashier guide uses a local allowlisted path for status-board as technician.
+PASS cashier guide uses a local allowlisted path for supplies as technician.
+PASS cashier guide uses a local allowlisted path for settings as technician.
+PASS technician guide uses a local allowlisted path for technician-ticket as admin.
+PASS technician guide uses a local allowlisted path for status-board as admin.
+PASS technician guide uses a local allowlisted path for supplies as admin.
+PASS technician guide uses a local allowlisted path for settings as admin.
+PASS technician guide uses a local allowlisted path for status-board as cashier.
+PASS technician guide uses a local allowlisted path for supplies as cashier.
+PASS technician guide uses a local allowlisted path for settings as cashier.
+PASS technician guide uses a local allowlisted path for technician-queue as technician.
+PASS technician guide uses a local allowlisted path for technician-ticket as technician.
+PASS technician guide uses a local allowlisted path for status-board as technician.
+PASS technician guide uses a local allowlisted path for supplies as technician.
+PASS technician guide uses a local allowlisted path for settings as technician.
+PASS Public readers can study the admin guide without staff launch links.
+PASS Public readers can study the cashier guide without staff launch links.
+PASS Public readers can study the technician guide without staff launch links.
+PASS Reading another role retains actual route permissions and safe ticket-entry paths.
+PASS Launch paths never invent ticket IDs, bypass customer authentication, or accept arbitrary destinations.
+PASS The component keeps its launcher hidden until JavaScript is ready and offers a written guide without JavaScript.
+PASS A forged educational role query cannot alter the component audience or page tour.
+PASS Unauthorized templates emit neither launch buttons nor tour payloads.
+Walkthrough catalog checks completed.
+
+
+FOCUSED ENGINE CHECKS
+PASS No tour opens without explicit user intent
+PASS A step gets a bounded visible highlight
+PASS Background focus and programmatic click/submit stay blocked
+PASS Tour keyboard actions never trigger page shortcuts
+PASS Closed native details opens for its step
+PASS Missing optional step is skipped and hidden wizard has explanation
+PASS Hidden application step stays hidden
+PASS Selector unions choose the visible equivalent
+PASS Replacing a highlighted target retains a current highlight
+PASS Removing a required target exposes fallback without stale highlight
+PASS Close restores disclosures and preexisting accessibility attributes
+PASS Input value is preserved and the tour remains incomplete
+PASS Named disclosure opens without leaving two peers open
+PASS Original named disclosure group is restored
+PASS An all-optional missing tour has a usable explanation
+PASS Skipping missing areas does not auto-complete
+PASS A disappearing optional target advances to an available explanation
+PASS Explicit startup waits for an already open dialog
+PASS Deferred startup begins after the dialog closes
+PASS A native modal opening yields the walkthrough and preserves modal focus
+PASS Board-style dialogs recover focus after an inert parent is released
+PASS Unsupported catalog version stays inactive
+PASS Only a supplied tour can be explicitly auto-started
+PASS Untrusted text and guide URL stay inert: javascript:window.fixtureXss=true
+PASS Untrusted text and guide URL stay inert: https://other.example/guide
+PASS Matching account and schema resume the saved step
+PASS Account/role scope gets independent progress: staff:100:admin
+PASS Other account/role starts at first step: staff:100:admin
+PASS Account/role scope gets independent progress: staff:99:cashier
+PASS Other account/role starts at first step: staff:99:cashier
+PASS Corrupt or mismatched progress starts safely: {bad
+PASS Corrupt or mismatched progress starts safely: {"version":0,"tourId":"engine-test","step":1,"completed
+PASS Corrupt or mismatched progress starts safely: {"version":1,"tourId":"different-tour","step":1,"comple
+PASS Corrupt or mismatched progress starts safely: {"version":1,"tourId":"engine-test","step":999,"complet
+PASS Unavailable storage keeps in-memory resume usable
+PASS Customer progress uses only sessionStorage
+PASS Persisted progress has only catalog/version/step/completion fields
+PASS Mobile offscreen target scrolls above the bottom panel
+PASS Mobile panel and outline stay in viewport without horizontal overflow
+PASS Pagehide removes the overlay and restores interaction state
+PASS No browser exceptions in engine edge cases
+
+
+GUIDE CHECKS
+PASS Guide renders role and theme at 320px / slate
+PASS Guide stays within the viewport at 320px / slate
+PASS Guide text remains readable at 320px / slate
+PASS Guide renders role and theme at 390px / slate
+PASS Guide stays within the viewport at 390px / slate
+PASS Guide text remains readable at 390px / slate
+PASS Guide renders role and theme at 768px / slate
+PASS Guide stays within the viewport at 768px / slate
+PASS Guide text remains readable at 768px / slate
+PASS Guide renders role and theme at 1440px / slate
+PASS Guide stays within the viewport at 1440px / slate
+PASS Guide text remains readable at 1440px / slate
+PASS Guide renders role and theme at 320px / linen
+PASS Guide stays within the viewport at 320px / linen
+PASS Guide text remains readable at 320px / linen
+PASS Guide renders role and theme at 390px / linen
+PASS Guide stays within the viewport at 390px / linen
+PASS Guide text remains readable at 390px / linen
+PASS Guide renders role and theme at 768px / linen
+PASS Guide stays within the viewport at 768px / linen
+PASS Guide text remains readable at 768px / linen
+PASS Guide renders role and theme at 1440px / linen
+PASS Guide stays within the viewport at 1440px / linen
+PASS Guide text remains readable at 1440px / linen
+PASS Guide renders role and theme at 320px / tide
+PASS Guide stays within the viewport at 320px / tide
+PASS Guide text remains readable at 320px / tide
+PASS Guide renders role and theme at 390px / tide
+PASS Guide stays within the viewport at 390px / tide
+PASS Guide text remains readable at 390px / tide
+PASS Guide renders role and theme at 768px / tide
+PASS Guide stays within the viewport at 768px / tide
+PASS Guide text remains readable at 768px / tide
+PASS Guide renders role and theme at 1440px / tide
+PASS Guide stays within the viewport at 1440px / tide
+PASS Guide text remains readable at 1440px / tide
+PASS Guide renders role and theme at 320px / ember
+PASS Guide stays within the viewport at 320px / ember
+PASS Guide text remains readable at 320px / ember
+PASS Guide renders role and theme at 390px / ember
+PASS Guide stays within the viewport at 390px / ember
+PASS Guide text remains readable at 390px / ember
+PASS Guide renders role and theme at 768px / ember
+PASS Guide stays within the viewport at 768px / ember
+PASS Guide text remains readable at 768px / ember
+PASS Guide renders role and theme at 1440px / ember
+PASS Guide stays within the viewport at 1440px / ember
+PASS Guide text remains readable at 1440px / ember
+PASS Guide renders role and theme at 320px / forest
+PASS Guide stays within the viewport at 320px / forest
+PASS Guide text remains readable at 320px / forest
+PASS Guide renders role and theme at 390px / forest
+PASS Guide stays within the viewport at 390px / forest
+PASS Guide text remains readable at 390px / forest
+PASS Guide renders role and theme at 768px / forest
+PASS Guide stays within the viewport at 768px / forest
+PASS Guide text remains readable at 768px / forest
+PASS Guide renders role and theme at 1440px / forest
+PASS Guide stays within the viewport at 1440px / forest
+PASS Guide text remains readable at 1440px / forest
+PASS Public customer guide fits a 320px screen
+PASS Public customer guide links to the tracker and requires authentication before the portal tour
+PASS Public admin guide exposes no staff launch links
+PASS Public cashier guide exposes no staff launch links
+PASS Public technician guide exposes no staff launch links
+PASS Role selection works without JavaScript: admin
+PASS Role selection works without JavaScript: customer
+PASS Role selection works without JavaScript: technician
+PASS Role selection works without JavaScript: cashier
+PASS Written FAQ expands without JavaScript
+PASS Cashier reading administrator guide gets only permitted tour links without JavaScript
+PASS Administrator receives permitted cash-desk links but no cashier-only intake link
+PASS Administrator bench guidance starts at quote review without granting technician-only queue access
+PASS Guide links preserve an application subdirectory
+PASS Guide navigation and review send no mutating requests
+PASS Guide checks produced no browser or PHP render errors
+
+
+ACTUAL PAGE TOURS
+PASS admin-overview: 6 steps, keyboard, completion/replay/resume/restart, preserved forms, no POST
+PASS cashier-queue: 6 steps, keyboard, completion/replay/resume/restart, preserved forms, no POST
+PASS cashier-intake: 5 steps, keyboard, completion/replay/resume/restart, preserved forms, no POST
+PASS cashier-ticket: 6 steps, keyboard, completion/replay/resume/restart, preserved forms, no POST
+PASS technician-queue: 5 steps, keyboard, completion/replay/resume/restart, preserved forms, no POST
+PASS technician-ticket: 6 steps, keyboard, completion/replay/resume/restart, preserved forms, no POST
+PASS status-board: 7 steps, keyboard, completion/replay/resume/restart, preserved forms, no POST
+PASS supplies: 6 steps, keyboard, completion/replay/resume/restart, preserved forms, no POST
+PASS settings: 5 steps, keyboard, completion/replay/resume/restart, preserved forms, no POST
+PASS customer-tracker: 5 steps, keyboard, completion/replay/resume/restart, preserved forms, no POST
+PASS customer-portal: 5 steps, keyboard, completion/replay/resume/restart, preserved forms, no POST

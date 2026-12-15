@@ -1,0 +1,133 @@
+.rt-guide {
+    max-width: 1260px;
+    margin-inline: auto;
+    color: var(--rt-ink, #172033);
+    line-height: 1.6;
+    --guide-muted: var(--rt-ink-secondary, #475569);
+    --guide-surface: var(--rt-surface, #fff);
+    --guide-soft: var(--rt-surface-subtle, #f4f6fa);
+    --guide-border: var(--rt-border, #dce3ec);
+    --guide-accent: var(--rt-primary, #2563eb);
+}
+.rt-guide h1, .rt-guide h2, .rt-guide h3, .rt-guide p { margin-top: 0; }
+.rt-guide h1, .rt-guide h2, .rt-guide h3 { color: var(--rt-ink, #172033); }
+.rt-guide a { text-underline-offset: 3px; }
+.rt-guide .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; white-space: normal; }
+.rt-guide .btn-primary, .rt-guide .btn-primary:is(:hover, :focus-visible, :active) { color: var(--guide-surface); background: var(--guide-accent); border-color: var(--guide-accent); }
+.rt-guide .btn-outline-primary { color: var(--guide-accent); border-color: var(--guide-accent); background: var(--guide-surface); }
+.rt-guide .btn-outline-primary:is(:hover, :focus-visible, :active) { color: var(--guide-accent); border-color: var(--guide-accent); background: var(--guide-soft); }
+.rt-guide-eyebrow { display: flex; align-items: center; gap: .5rem; margin-bottom: .65rem; color: var(--guide-accent); font-size: .74rem; font-weight: 750; letter-spacing: .1em; line-height: 1.5; text-transform: uppercase; }
+.rt-guide-hero { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(260px, .85fr); gap: clamp(24px, 4vw, 60px); align-items: center; padding: clamp(20px, 3vw, 38px) 0 30px; }
+.rt-guide-hero h1 { margin-bottom: .7rem; font-size: clamp(2rem, 3.6vw, 3.25rem); line-height: 1.12; letter-spacing: -.045em; font-weight: 800; }
+.rt-guide-lead { max-width: 620px; margin-bottom: 1.35rem; color: var(--guide-muted); font-size: clamp(1rem, 1.45vw, 1.14rem); }
+.rt-guide-hero-note { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 12px 16px; padding: 24px; border: 1px solid var(--guide-border); border-radius: 18px; background: var(--guide-surface); }
+.rt-guide-hero-icon, .rt-guide-summary-icon { display: inline-grid; place-items: center; width: 46px; height: 46px; border: 1px solid var(--guide-border); border-radius: 13px; background: var(--guide-soft); color: var(--guide-accent); font-size: 1.4rem; }
+.rt-guide-hero-note strong { display: block; margin-bottom: .35rem; font-size: .98rem; line-height: 1.45; }
+.rt-guide-hero-note p { margin-bottom: 0; color: var(--guide-muted); font-size: .9rem; }
+.rt-guide-format { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding-top: 12px; border-top: 1px solid var(--guide-border); color: var(--guide-muted); font-size: .78rem; }
+.rt-guide-role-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.rt-guide-role { position: relative; display: flex; gap: 12px; align-items: center; min-height: 86px; padding: 16px 36px 16px 16px; border: 1px solid var(--guide-border); border-radius: 13px; color: inherit; background: var(--guide-surface); text-decoration: none; transition: background-color .16s, border-color .16s; }
+.rt-guide-role:hover { color: inherit; background: var(--guide-soft); border-color: var(--guide-accent); }
+.rt-guide-role.is-active { border-color: var(--guide-accent); box-shadow: inset 0 -3px var(--guide-accent); background: var(--guide-soft); }
+.rt-guide-role-icon { flex: 0 0 auto; color: var(--guide-accent); font-size: 1.35rem; }
+.rt-guide-role strong { display: block; font-size: .92rem; line-height: 1.4; }
+.rt-guide-role small { display: block; margin-top: .18rem; color: var(--guide-muted); font-size: .76rem; line-height: 1.45; }
+.rt-guide-role-check { position: absolute; right: 12px; top: 15px; color: var(--guide-accent); font-size: .83rem; }
+.rt-guide-access-note { display: flex; align-items: baseline; gap: .5rem; margin: 12px 0 32px; color: var(--guide-muted); font-size: .82rem; }
+.rt-guide-access-note > i { flex: 0 0 auto; }
+.rt-guide-workflow-grid { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(260px, .82fr); align-items: start; gap: 28px; }
+.rt-guide-workflow { padding: clamp(20px, 2.5vw, 30px); border: 1px solid var(--guide-border); border-radius: 18px; background: var(--guide-surface); }
+.rt-guide-section-head h2 { margin-bottom: .65rem; font-size: clamp(1.3rem, 1.8vw, 1.6rem); font-weight: 750; letter-spacing: -.025em; line-height: 1.35; }
+.rt-guide-section-head > p:not(.rt-guide-eyebrow), .rt-guide-section-head > div > p:not(.rt-guide-eyebrow) { color: var(--guide-muted); font-size: .9rem; }
+.rt-guide-section-head .rt-guide-eyebrow { margin-bottom: .45rem; }
+.rt-guide-steps { margin: 22px 0 0; padding: 0; list-style: none; }
+.rt-guide-step { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 14px; padding: 21px 0; border-top: 1px solid var(--guide-border); }
+.rt-guide-step:last-child { padding-bottom: 0; }
+.rt-guide-step-number { display: grid; place-items: center; width: 36px; height: 36px; margin-top: 1px; border-radius: 11px; background: var(--guide-soft); color: var(--guide-accent); font-size: .8rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.rt-guide-step h3 { margin-bottom: .4rem; font-size: .98rem; line-height: 1.5; font-weight: 750; }
+.rt-guide-step p { margin-bottom: 0; color: var(--guide-muted); font-size: .88rem; line-height: 1.7; }
+.rt-guide-role-summary { padding: 26px; border: 1px solid var(--guide-border); border-radius: 18px; background: var(--guide-soft); }
+.rt-guide-summary-icon { margin-bottom: 16px; background: var(--guide-surface); }
+.rt-guide-role-summary h2 { margin-bottom: 1.3rem; font-size: 1.14rem; line-height: 1.4; font-weight: 750; }
+.rt-guide-role-summary dl { margin: 0 0 22px; }
+.rt-guide-role-summary dl > div + div { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--guide-border); }
+.rt-guide-role-summary dt { margin-bottom: 6px; color: var(--guide-muted); font-size: .7rem; font-weight: 750; text-transform: uppercase; letter-spacing: .09em; }
+.rt-guide-role-summary dd { margin: 0; font-size: .86rem; line-height: 1.7; }
+.rt-guide-role-summary dd strong, .rt-guide-role-summary dd span { display: block; }
+.rt-guide-role-summary dd strong { margin-bottom: 4px; font-weight: 700; }
+.rt-guide-role-summary dd span { color: var(--guide-muted); }
+.rt-guide-role-summary .btn { width: 100%; }
+.rt-guide-text-link { display: flex; justify-content: center; align-items: center; gap: .5rem; min-height: 44px; margin-top: 8px; color: var(--guide-accent); font-size: .8rem; text-align: center; }
+.rt-guide-tours { padding-top: 42px; scroll-margin-top: calc(var(--tb-height, 64px) + 20px); }
+.rt-guide-tours-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 22px; margin-bottom: 16px; }
+.rt-guide-tours-head > div { max-width: 720px; }
+.rt-guide-tour-count { flex: 0 0 auto; padding: 6px 10px; border: 1px solid var(--guide-border); border-radius: 999px; color: var(--guide-muted); font-size: .74rem; }
+.rt-guide-tour-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.rt-guide-tour-card { display: flex; flex-direction: column; padding: 23px; border: 1px solid var(--guide-border); border-radius: 16px; background: var(--guide-surface); }
+.rt-guide-tour-card-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; color: var(--guide-accent); }
+.rt-guide-tour-card-top > i { font-size: 1.3rem; }
+.rt-guide-tour-card-top > span { color: var(--guide-muted); font-size: .74rem; }
+.rt-guide-tour-card h3 { margin-bottom: .55rem; font-size: 1rem; font-weight: 750; line-height: 1.45; }
+.rt-guide-tour-description { margin-bottom: 1rem; font-size: .86rem; line-height: 1.6; }
+.rt-guide-tour-requirement { display: flex; align-items: baseline; gap: .5rem; margin: auto 0 18px; padding-top: 16px; border-top: 1px solid var(--guide-border); color: var(--guide-muted); font-size: .78rem; line-height: 1.6; }
+.rt-guide-tour-requirement > i { flex: 0 0 auto; }
+.rt-guide-tour-card .btn { justify-content: space-between; width: 100%; font-size: .82rem; font-weight: 650; }
+.rt-guide-tour-locked { display: flex; align-items: center; gap: .5rem; min-height: 44px; color: var(--guide-muted); font-size: .8rem; font-weight: 650; }
+.rt-guide-tour-help { display: flex; align-items: baseline; gap: .5rem; margin: 18px 0 0; color: var(--guide-muted); font-size: .82rem; }
+.rt-guide-tour-help > i { flex: 0 0 auto; }
+.rt-guide-help { margin-top: 40px; padding-top: 30px; border-top: 1px solid var(--guide-border); }
+.rt-guide-faq-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 12px; margin-top: 20px; }
+.rt-guide-faq { border: 1px solid var(--guide-border); border-radius: 12px; background: var(--guide-surface); }
+.rt-guide-faq summary { min-height: 52px; padding: 16px 18px; font-size: .86rem; font-weight: 650; cursor: pointer; }
+.rt-guide-faq summary::marker { color: var(--guide-accent); }
+.rt-guide-faq p { margin: 0; padding: 0 18px 18px; color: var(--guide-muted); font-size: .84rem; line-height: 1.7; }
+.rt-guide-demo-note { display: flex; align-items: flex-start; gap: 14px; margin-top: 20px; padding: 20px; border: 1px solid var(--guide-border); border-radius: 12px; background: var(--guide-soft); }
+.rt-guide-demo-note > i { color: var(--guide-accent); font-size: 1.2rem; }
+.rt-guide-demo-note strong { display: block; margin-bottom: .3rem; font-size: .86rem; }
+.rt-guide-demo-note p { margin: 0; color: var(--guide-muted); font-size: .82rem; }
+@media (max-width: 1199px) {
+    .rt-guide-role-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .rt-guide-tour-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .rt-guide-role { min-height: 76px; }
+    .rt-guide-workflow-grid { gap: 20px; }
+}
+@media (max-width: 767px) {
+    .rt-guide-hero { grid-template-columns: minmax(0, 1fr); gap: 22px; padding-top: 16px; }
+    .rt-guide-hero-note { padding: 20px; }
+    .rt-guide-workflow-grid { grid-template-columns: minmax(0, 1fr); }
+    .rt-guide-role-summary { padding: 22px; }
+    .rt-guide-tours-head { flex-direction: column; gap: 0; }
+    .rt-guide-tour-count { margin-bottom: 12px; }
+    .rt-guide-faq-grid { grid-template-columns: minmax(0, 1fr); }
+    .rt-guide-access-note { margin-bottom: 24px; }
+    .rt-guide-step { gap: 12px; }
+    .rt-guide-tour-help { display: block; }
+    .rt-guide-tour-help > i { margin-right: .35rem; }
+}
+@media (max-width: 479px) {
+    .rt-guide-role { gap: 9px; padding: 14px 26px 14px 12px; }
+    .rt-guide-role-icon { font-size: 1.1rem; }
+    .rt-guide-role strong { font-size: .82rem; }
+    .rt-guide-role small { font-size: .71rem; }
+    .rt-guide-role-check { right: 9px; top: 12px; font-size: .72rem; }
+    .rt-guide-tour-grid { grid-template-columns: minmax(0, 1fr); }
+    .rt-guide-hero-note { grid-template-columns: minmax(0, 1fr); }
+    .rt-guide-workflow { padding: 18px; }
+    .rt-guide-step { grid-template-columns: 30px minmax(0, 1fr); gap: 10px; }
+    .rt-guide-step-number { width: 30px; height: 30px; border-radius: 9px; font-size: .73rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .rt-guide-role { transition: none; }
+}
+@media print {
+    .rt-guide { max-width: none; color: #172033; --rt-ink: #172033; --guide-muted: #475569; --guide-surface: #fff; --guide-soft: #f8fafc; --guide-border: #cbd5e1; --guide-accent: #2563eb; }
+    .rt-guide-hero-note, .rt-guide-role-nav, .rt-guide-access-note, .rt-guide .btn, .rt-guide-text-link, .rt-guide-tour-help { display: none !important; }
+    .rt-guide-hero, .rt-guide-workflow-grid, .rt-guide-faq-grid { display: block; }
+    .rt-guide-hero { padding: 0 0 16px; }
+    .rt-guide-workflow, .rt-guide-role-summary, .rt-guide-tour-card, .rt-guide-faq { background: #fff; box-shadow: none; }
+    .rt-guide-role-summary { margin-top: 20px; break-inside: avoid; }
+    .rt-guide-step, .rt-guide-tour-card { break-inside: avoid; }
+    .rt-guide-tour-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .rt-guide-faq { margin-bottom: 12px; }
+    .rt-guide-demo-note { break-inside: avoid; }
+}

@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: repairtrack
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: System-Overhaul
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: online
+      - key: APP_TIMEZONE
+        value: Asia/Manila
+      - key: DB_SSL
+        value: "true"
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "4000"
+      - key: DB_NAME
+        value: repairtrack
+      - key: DB_USER
+        sync: false
+      - key: DB_PASS
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: SMTP_ENABLED
+        value: "true"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: TEXTBEE_API_KEY
+        sync: false
+      - key: TEXTBEE_DEVICE_ID
+        sync: false

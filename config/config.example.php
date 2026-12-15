@@ -1,32 +1,58 @@
 <?php
-// Copy this file to config.php and enter your local MySQL settings.
-// config.php is ignored by Git so local passwords are not committed.
+/**
+ * RepairTrack Application Configuration (Template)
+ * Copy this file to config/config.php and update database, Gmail SMTP, and TextBee SMS settings.
+ */
+
 return [
-    // Open assigned devices across all branches, excluding finished/cancelled work.
-    'technician_active_limit' => 5,
+    'app' => [
+        'name' => 'RepairTrack',
+        'url' => 'http://localhost/RepairTrack/public',
+        'timezone' => 'Asia/Manila',
+        'currency_symbol' => '₱',
+        'default_diagnostic_fee' => 300.00,
+        'quote_expiry_days' => 7,
+        'quote_reminder_days' => 5,
+        'max_upload_bytes' => 2 * 1024 * 1024, // 2 MB
+        'allowed_image_mimes' => ['image/jpeg', 'image/png', 'image/webp'],
+    ],
 
-    'host' => 'localhost',
-    'port' => 3306,
-    'database' => 'repairtrack',
-    'username' => 'root',
-    'password' => '', // Enter your local MySQL password here.
+    'db' => [
+        'host' => '127.0.0.1',
+        'port' => 3306,
+        'name' => 'repairtrack',
+        'user' => 'root',
+        'pass' => '',
+        'charset' => 'utf8mb4',
+    ],
 
-    // Use the full site URL including the project folder, with no trailing slash.
-    'app_url' => 'http://localhost/ReTrack-by-J.K.-Maaslom',
-    // Use a real sender address accepted by your configured PHP mail server.
-    'mail_from' => 'no-reply@example.com',
+    'email' => [
+        // Transport driver: 'smtp' (Gmail App Password via PHPMailer), 'api' (HTTP JSON), or 'log' (demo mode)
+        'driver' => 'log',
+        'api_endpoint' => 'https://api.resend.com/emails',
+        'api_key' => '',
+        'from_email' => 'no-reply@repairtrack.local',
+        'from_name' => 'RepairTrack Support',
+        'check_dns' => false,
+    ],
 
-    // Google Maps JavaScript API key. Restrict it to your website referrers in Google Cloud.
-    // Enable Maps JavaScript API and configure billing; leave blank to use navigation links only.
-    'google_maps_api_key' => '',
+    'smtp' => [
+        // Free Gmail SMTP: enable 2FA -> create App Password at myaccount.google.com/apppasswords
+        'enabled' => false,
+        'host' => 'smtp.gmail.com',
+        'port' => 587,
+        'encryption' => 'tls',
+        'username' => 'your-gmail@gmail.com',
+        'password' => 'your-16-char-app-password',
+        'from_email' => 'your-gmail@gmail.com',
+        'from_name' => 'RepairTrack Support',
+    ],
 
-    // Issuance only: create this private folder outside htdocs and this project.
-    // Example on Windows: C:/repairtrack-private/intake (give PHP write access).
-    'intake_storage_path' => '',
-    // Private stock investigation attachments (JPEG, PNG, PDF) - outside project/web root.
-    // Example on Windows: C:/repairtrack-private/inventory-evidence
-    'inventory_evidence_path' => '',
-    // Generate once: php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
-    // Keep the generated key unchanged and private; it protects duplicate fingerprints.
-    'intake_hmac_key' => '',
+    'sms' => [
+        // Provider: 'textbee' (Free Android SMS Gateway via textbee.dev) or 'mock' (logs to sms_logs only)
+        'provider' => 'mock',
+        'textbee_api_key' => '',
+        'textbee_device_id' => '',
+        'sender_name' => 'RepairTrack',
+    ],
 ];

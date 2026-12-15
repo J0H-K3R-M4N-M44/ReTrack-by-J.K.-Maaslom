@@ -1,0 +1,633 @@
+RepairTrack Fusion — Board and Supplies: current-run verification
+Date: 15 December 2026 (Asia/Manila)
+
+BASELINE
+Completed Staff Workflows archive; 362 member files exactly matched the recovered source.
+Recovered source ZIP SHA256: 749193d5148ae5b5aea4b63e674f0eb8712b3a95f744ecd454178567ed110165
+
+RESULTS
+PASS PHP syntax: 110 application/config/test files; vendor excluded.
+PASS JavaScript syntax: board.js and supplies-workspace.js (node --check).
+PASS Pure/regression checks: 118 total (board feed 29, supply/undo 32, intake 14,
+     payment 16, staff 20, dashboard layout 7).
+PASS Board browser: 94 core assertions plus 7 write/race checks.
+PASS Supplies browser: 91 assertions; final CSS accent/stacking check also passed.
+PASS Board controller: 44 checks across 67 actual controller requests.
+PASS Supply controller: 35 actual cases, including scoped redirects.
+PASS Inventory model/service: 26 actual-method scenarios.
+PASS Source audit: existing files retained; configuration, database SQL, vendor,
+     runtime storage/uploads, Composer manifests and route table unchanged.
+
+LIMITS
+Browser runs use actual PHP templates and assets in Chromium with deterministic
+API fixtures. Write payloads are captured; browser runs are not a live MySQL E2E test.
+Actual controller/model tests use serial in-memory SQLite. The Board controller
+adapter stripped 67 FOR UPDATE clauses; the inventory scenario adapter stripped 41.
+SQLite execution does not verify MySQL SQL dialect, foreign keys, isolation or
+concurrency. Native MySQL/MariaDB service was unavailable; the guarded inventory
+integration gate and existing database suites were not run successfully here.
+No real email/SMS was sent. Previous milestone logs remain historical evidence.
+
+Shipped native inventory gate:
+  php tests/inventory_integration.php --offline-copy
+Use native PHP/PDO MySQL, proc_open and a fully migrated disposable offline copy.
+The gate includes two receivers competing for one request and cleans up fixtures.
+
+EXACT PASS OUTPUTS
+
+
+PHP syntax
+----------
+No syntax errors detected in RepairTrack/app/controllers/AdminController.php
+No syntax errors detected in RepairTrack/app/controllers/AuthController.php
+No syntax errors detected in RepairTrack/app/controllers/BoardController.php
+No syntax errors detected in RepairTrack/app/controllers/CashierController.php
+No syntax errors detected in RepairTrack/app/controllers/CatalogController.php
+No syntax errors detected in RepairTrack/app/controllers/ChatController.php
+No syntax errors detected in RepairTrack/app/controllers/CustomerController.php
+No syntax errors detected in RepairTrack/app/controllers/GuideController.php
+No syntax errors detected in RepairTrack/app/controllers/NotificationApiController.php
+No syntax errors detected in RepairTrack/app/controllers/QrApiController.php
+No syntax errors detected in RepairTrack/app/controllers/SettingsController.php
+No syntax errors detected in RepairTrack/app/controllers/SupplyController.php
+No syntax errors detected in RepairTrack/app/controllers/TechnicianController.php
+No syntax errors detected in RepairTrack/app/core/ApiResponse.php
+No syntax errors detected in RepairTrack/app/core/Auth.php
+No syntax errors detected in RepairTrack/app/core/Csrf.php
+No syntax errors detected in RepairTrack/app/core/Database.php
+No syntax errors detected in RepairTrack/app/core/Helpers.php
+No syntax errors detected in RepairTrack/app/core/Router.php
+No syntax errors detected in RepairTrack/app/core/View.php
+No syntax errors detected in RepairTrack/app/models/BranchModel.php
+No syntax errors detected in RepairTrack/app/models/CatalogModel.php
+No syntax errors detected in RepairTrack/app/models/InvoiceModel.php
+No syntax errors detected in RepairTrack/app/models/QuoteModel.php
+No syntax errors detected in RepairTrack/app/models/ReceiptModel.php
+No syntax errors detected in RepairTrack/app/models/SupplyModel.php
+No syntax errors detected in RepairTrack/app/models/TicketModel.php
+No syntax errors detected in RepairTrack/app/models/UserModel.php
+No syntax errors detected in RepairTrack/app/services/AfterResponse.php
+No syntax errors detected in RepairTrack/app/services/AuditLogger.php
+No syntax errors detected in RepairTrack/app/services/BoardFeed.php
+No syntax errors detected in RepairTrack/app/services/BoardUndo.php
+No syntax errors detected in RepairTrack/app/services/CodeGenerator.php
+No syntax errors detected in RepairTrack/app/services/ContactValidator.php
+No syntax errors detected in RepairTrack/app/services/ContactVerificationService.php
+No syntax errors detected in RepairTrack/app/services/DashboardLayout.php
+No syntax errors detected in RepairTrack/app/services/IntakeWorkflow.php
+No syntax errors detected in RepairTrack/app/services/InvoiceAmounts.php
+No syntax errors detected in RepairTrack/app/services/NotificationService.php
+No syntax errors detected in RepairTrack/app/services/PasswordResetService.php
+No syntax errors detected in RepairTrack/app/services/PaymentSubmission.php
+No syntax errors detected in RepairTrack/app/services/QrService.php
+No syntax errors detected in RepairTrack/app/services/QuoteExpiryService.php
+No syntax errors detected in RepairTrack/app/services/StaffWorkflow.php
+No syntax errors detected in RepairTrack/app/services/SupplyInput.php
+No syntax errors detected in RepairTrack/app/services/SupplyService.php
+No syntax errors detected in RepairTrack/app/services/SupplySubmission.php
+No syntax errors detected in RepairTrack/app/views/admin/audit.php
+No syntax errors detected in RepairTrack/app/views/admin/branches.php
+No syntax errors detected in RepairTrack/app/views/admin/dashboard.php
+No syntax errors detected in RepairTrack/app/views/admin/invoices.php
+No syntax errors detected in RepairTrack/app/views/admin/quotes.php
+No syntax errors detected in RepairTrack/app/views/admin/releases.php
+No syntax errors detected in RepairTrack/app/views/admin/staff.php
+No syntax errors detected in RepairTrack/app/views/admin/supply_invoice_print.php
+No syntax errors detected in RepairTrack/app/views/auth/forgot_password.php
+No syntax errors detected in RepairTrack/app/views/auth/login.php
+No syntax errors detected in RepairTrack/app/views/auth/reset_password.php
+No syntax errors detected in RepairTrack/app/views/cashier/dashboard.php
+No syntax errors detected in RepairTrack/app/views/cashier/intake.php
+No syntax errors detected in RepairTrack/app/views/cashier/invoice_print.php
+No syntax errors detected in RepairTrack/app/views/cashier/slip.php
+No syntax errors detected in RepairTrack/app/views/cashier/ticket.php
+No syntax errors detected in RepairTrack/app/views/components/BranchSwitcher.php
+No syntax errors detected in RepairTrack/app/views/components/MobileDrawer.php
+No syntax errors detected in RepairTrack/app/views/components/NavLinks.php
+No syntax errors detected in RepairTrack/app/views/components/PageHeader.php
+No syntax errors detected in RepairTrack/app/views/components/QrScannerModal.php
+No syntax errors detected in RepairTrack/app/views/components/QuoteHistoryAccordion.php
+No syntax errors detected in RepairTrack/app/views/components/SettingsModal.php
+No syntax errors detected in RepairTrack/app/views/components/StaffWorkflow.php
+No syntax errors detected in RepairTrack/app/views/components/TicketPages.php
+No syntax errors detected in RepairTrack/app/views/components/TopBar.php
+No syntax errors detected in RepairTrack/app/views/components/UserMenu.php
+No syntax errors detected in RepairTrack/app/views/components/VideoBackdrop.php
+No syntax errors detected in RepairTrack/app/views/components/WorkspaceNavigation.php
+No syntax errors detected in RepairTrack/app/views/customer/home.php
+No syntax errors detected in RepairTrack/app/views/customer/quote.php
+No syntax errors detected in RepairTrack/app/views/customer/ticket.php
+No syntax errors detected in RepairTrack/app/views/emails/layout.php
+No syntax errors detected in RepairTrack/app/views/layouts/main.php
+No syntax errors detected in RepairTrack/app/views/shared/404.php
+No syntax errors detected in RepairTrack/app/views/shared/board.php
+No syntax errors detected in RepairTrack/app/views/shared/catalog.php
+No syntax errors detected in RepairTrack/app/views/shared/guide.php
+No syntax errors detected in RepairTrack/app/views/shared/settings.php
+No syntax errors detected in RepairTrack/app/views/shared/supplies.php
+No syntax errors detected in RepairTrack/app/views/technician/dashboard.php
+No syntax errors detected in RepairTrack/app/views/technician/ticket.php
+No syntax errors detected in RepairTrack/config/config.example.php
+No syntax errors detected in RepairTrack/config/config.offline.example.php
+No syntax errors detected in RepairTrack/config/config.online.example.php
+No syntax errors detected in RepairTrack/cron/archive_logs.php
+No syntax errors detected in RepairTrack/cron/check_quote_expiry.php
+No syntax errors detected in RepairTrack/cron/test_notifications.php
+No syntax errors detected in RepairTrack/database/migrate.php
+No syntax errors detected in RepairTrack/database/optimize.php
+No syntax errors detected in RepairTrack/public/index.php
+No syntax errors detected in RepairTrack/tests/board_feed.php
+No syntax errors detected in RepairTrack/tests/dashboard_integration.php
+No syntax errors detected in RepairTrack/tests/dashboard_layout.php
+No syntax errors detected in RepairTrack/tests/event_storage.php
+No syntax errors detected in RepairTrack/tests/intake_workflow.php
+No syntax errors detected in RepairTrack/tests/inventory_integration.php
+No syntax errors detected in RepairTrack/tests/optimization.php
+No syntax errors detected in RepairTrack/tests/payment_workflow.php
+No syntax errors detected in RepairTrack/tests/run_all.php
+No syntax errors detected in RepairTrack/tests/staff_workflow.php
+No syntax errors detected in RepairTrack/tests/supply_workflow.php
+No syntax errors detected in RepairTrack/tests/workflow_integration.php
+PHP syntax: 110 project PHP files; failures 0
+
+
+Intake regression
+-----------------
+PASS: A valid intake normalizes contacts and combines selected and written issues without duplicates
+PASS: Draft values survive navigation while walk-in ticket values exclude hidden mail-in data
+PASS: Custom catalog fields resolve without losing the selected Other values in the draft
+PASS: A selected Other option requires its matching custom field
+PASS: Mail-in requires courier and tracking details while condition notes remain optional
+PASS: The server enforces serial, acknowledgment, and a reported issue
+PASS: Malformed arrays, invalid contacts, and hostile identifiers produce field errors instead of coercions
+PASS: Schema lengths, issue count, control characters, and retained draft size are bounded
+PASS: Returning-customer reuse requires matching identity with equivalent normalized contact formatting
+PASS: Separate form tokens preserve independent tab drafts, field errors, and photo notices
+PASS: Draft tokens cannot cross staff accounts or branches and malformed tokens are rejected
+PASS: A completed token keeps the original ticket, clears contact drafts, and cannot be rewritten
+PASS: Expired forms and completed-token mappings stop being accepted
+PASS: The session retains only a bounded number of intake forms
+Intake workflow: 14/14 checks passed.
+
+
+Payment rules regression
+------------------------
+PASS: A repaired ticket uses its validated receipt and does not add a diagnostic fee
+PASS: Missing and unvalidated receipts cannot open repaired-ticket billing
+PASS: A repaired device requires a positive final receipt total
+PASS: Denied, expired, and unrepairable returns use only their recorded diagnostic fee
+PASS: An explicitly zero-fee return stays free
+PASS: An existing invoice fixes its own charges and exact remaining balance
+PASS: A one-cent balance remains due without tolerance-based forgiveness
+PASS: Paid invoices, released devices, and unfinished repairs cannot accept another payment
+PASS: Decimal amounts use integer cents and tolerate only harmless binary float noise
+PASS: Negative, non-finite, fractional-cent, oversized, and malformed amounts are rejected
+PASS: Corrupt receipt or overpaid invoice values require review instead of enabling payment
+PASS: Independent open forms receive separate pending payment tokens
+PASS: Tokens cannot cross staff, ticket, or branch scope and reject malformed input
+PASS: A completed form returns its invoice on replay without consuming a different open form
+PASS: Expired payment forms cannot submit a new payment
+PASS: The session retains a bounded set of recent forms and rejects pruned forms
+Payment workflow: 16 checks passed. No database writes were exercised.
+
+
+Staff workflow regression
+-------------------------
+PASS: Incoming unassigned devices lead to assignment, without premature billing or release
+PASS: Unvalidated repair receipts lead to review and cannot invite payment or handoff
+PASS: Validated repair charges lead to payment while release stays blocked
+PASS: A partial payment cannot invite dispatch or device release
+PASS: Paid pickup tickets lead to customer verification without another payment form
+PASS: Paid delivery preference leads to courier details
+PASS: An already dispatched device leads to handoff, without another dispatch form
+PASS: Another cashier cannot be invited to submit an assigned handoff
+PASS: An administrator can perform the assigned handoff
+PASS: A recorded zero-fee return leads directly to verification
+PASS: A return with a diagnostic fee leads to payment first
+PASS: Released records offer no operational handoff forms
+PASS: Administrator ticket review never advertises a technician-only mutation
+PASS: Diagnosis can begin a first quote
+PASS: A pending quote leads to review instead of a new quote submission
+PASS: Returned quotes can be revised only while diagnosing
+PASS: Repair starts only after an approved customer decision
+PASS: Final receipts are available on the bench and absent from released records
+PASS: Queue links reach the next relevant ticket section
+PASS: Return paths highlight checkout and unknown statuses do not invent a completed phase
+
+20 staff workflow checks passed.
+
+
+Dashboard layout regression
+---------------------------
+PASS An account without a layout receives every default widget.
+PASS Custom order, valid sizes, and hidden widgets survive a JSON roundtrip.
+PASS Old malformed preferences recover safely and missing widgets are appended.
+PASS Unreadable, oversized, and incomplete submitted layouts are rejected.
+PASS Unknown or duplicate widgets, invalid sizes, and coerced visibility values are rejected.
+PASS An empty dashboard cannot be saved and an older empty layout remains usable.
+PASS Dashboard decoding preserves the existing workspace and navigation preferences.
+Dashboard layout checks completed.
+
+
+Board feed protocol
+-------------------
+PASS: Initial response sends every block and a bounded digest
+PASS: Initial blocks reconstruct every row in order
+PASS: Unchanged refresh sends no ticket rows
+PASS: Unchanged blocks retain the complete queue
+PASS: Fresh metadata is included even when every ticket block is unchanged
+PASS: Account and branch scope remain in incremental responses
+PASS: A changed ticket resends only its block and reconstructs correctly
+PASS: Changed role-aware allowed actions invalidate the ticket block
+PASS: Deleting the first row reconstructs without missing or retaining old tickets
+PASS: Deleting a middle row reconstructs without missing or retaining old tickets
+PASS: Deleting the trailing partial block reconstructs without missing or retaining old tickets
+PASS: Deleting a trailing full block and partial block reconstructs without missing or retaining old tickets
+PASS: Emptying the queue reconstructs without missing or retaining old tickets
+PASS: Reversing row order reconstructs without missing or retaining old tickets
+PASS: Reordering whole blocks reconstructs without missing or retaining old tickets
+PASS: Inserting at the beginning reconstructs without missing or retaining old tickets
+PASS: Digest shortening alone removes an unchanged trailing block
+PASS: An empty queue has an empty digest and no phantom block
+PASS: New arrivals after an empty queue are sent in full
+PASS: A malformed, partial, uppercase, or oversized digest requests all blocks (7 bytes)
+PASS: A malformed, partial, uppercase, or oversized digest requests all blocks (25 bytes)
+PASS: A malformed, partial, uppercase, or oversized digest requests all blocks (73 bytes)
+PASS: A malformed, partial, uppercase, or oversized digest requests all blocks (72 bytes)
+PASS: A malformed, partial, uppercase, or oversized digest requests all blocks (3096 bytes)
+PASS: A valid complete-block prefix resends the remaining blocks
+PASS: A digest from another scope cannot retain rows outside the new authorized payload
+PASS: The 2,560-row boundary keeps its digest within 3,072 bytes
+PASS: Larger queues fall back to full rows while preserving authoritative metadata
+PASS: Returning from a large full response rebuilds the incremental cache
+
+29 board feed checks passed.
+
+
+Supply and board pure rules
+---------------------------
+PASS: Malformed/out-of-range requested quantity rejected: "1.5"
+PASS: Malformed/out-of-range requested quantity rejected: "-1"
+PASS: Malformed/out-of-range requested quantity rejected: "1e2"
+PASS: Malformed/out-of-range requested quantity rejected: "2units"
+PASS: Malformed/out-of-range requested quantity rejected: []
+PASS: Malformed/out-of-range requested quantity rejected: true
+PASS: Malformed/out-of-range requested quantity rejected: 9223372036854775807
+PASS: Signed stock corrections and zero opening stock remain valid
+PASS: Malformed/negative/fractional-cent inventory cost rejected: "-0.01"
+PASS: Malformed/negative/fractional-cent inventory cost rejected: "1.001"
+PASS: Malformed/negative/fractional-cent inventory cost rejected: "NaN"
+PASS: Malformed/negative/fractional-cent inventory cost rejected: "1e2"
+PASS: Malformed/negative/fractional-cent inventory cost rejected: []
+PASS: Malformed/negative/fractional-cent inventory cost rejected: non-finite
+PASS: Dates use calendar validation without silent replacement
+PASS: Invoice row parser preserves exact input for service validation
+PASS: Malformed or misaligned invoice arrays cannot shift stock between rows
+PASS: Malformed or misaligned invoice arrays cannot shift stock between rows
+PASS: Malformed or misaligned invoice arrays cannot shift stock between rows
+PASS: Stock submission tokens reject another user and malformed token shapes
+PASS: Completed stock forms preserve their saved result and cannot authorize a different operation
+PASS: Expired stock forms cannot authorize another write
+PASS: A validated form can record its commit even if processing crosses the expiry boundary
+PASS: A board undo retains the original repair-start timestamp
+PASS: Undo authority rejects altered actor, role, ticket, branch, target, or downstream state
+PASS: Undo authority rejects altered actor, role, ticket, branch, target, or downstream state
+PASS: Undo authority rejects altered actor, role, ticket, branch, target, or downstream state
+PASS: Undo authority rejects altered actor, role, ticket, branch, target, or downstream state
+PASS: Undo authority rejects altered actor, role, ticket, branch, target, or downstream state
+PASS: Undo authority rejects altered actor, role, ticket, branch, target, or downstream state
+PASS: A board undo token can be consumed only once
+PASS: Board undo authority expires after two minutes
+Supply and board rules: 32 checks passed. No database or locking behavior was exercised.
+
+
+Board browser core
+------------------
+PASS Boot renders active records and excludes released records from summary
+PASS Closed overlays are inert
+PASS Row count control hidden on kanban
+PASS Account page size initializes table at eight rows
+PASS Table page navigation works
+PASS Search resets pagination and matches customer
+PASS Filtered empty state offers filter recovery
+PASS Clear restores active ticket set
+PASS Mine filter respects shaped ownership
+PASS Combined filters intersect matches
+PASS Device filter matches catalog types
+PASS Oldest order uses ticket timestamps
+PASS Newest order uses ticket timestamps
+PASS Compact view keeps table and pagination
+PASS Refresh request completed 0
+PASS First refresh requests full snapshot
+PASS Refresh request completed 1
+PASS Next refresh sends valid block digest
+PASS Changed incremental block updates existing ticket
+PASS Refresh restores ticket keyboard focus
+PASS Refresh request completed 3
+PASS Incremental deletion removes only deleted ticket
+PASS Refresh request completed 4
+PASS Reordered blocks preserve every distinct ticket
+PASS Refresh request completed 5
+PASS Metadata updates even with unchanged row digests
+PASS Refresh request completed 6
+PASS Trailing block removal shrinks table
+PASS Refresh request completed 7
+PASS Empty feed clears stale records and explains scope
+PASS Refresh request completed 8
+PASS Feed repopulates after empty digest
+PASS Refresh request completed 9
+PASS Failed refresh keeps prior records and reports stale data
+PASS Refresh request completed 10
+PASS Retry clears stale notice and requests full snapshot
+PASS Refresh request completed 11
+PASS Malformed incremental reply preserves the last valid view
+PASS Refresh request completed 12
+PASS Refresh request completed 13
+PASS Full-payload fallback remains supported
+PASS Pause blocks automatic refresh
+PASS Refresh request completed 14
+PASS Manual refresh works while paused
+PASS Hidden tabs suppress automatic refresh
+PASS Returning to a visible tab refreshes current data
+PASS Pausing cancels an in-flight snapshot
+PASS Refresh request completed 18
+PASS Manual reconciliation applies current snapshot
+PASS Keyboard opens ticket drawer
+PASS Drawer traps reverse tab focus
+PASS Closing drawer restores originating ticket focus
+PASS Slow previous drawer cannot replace the new ticket
+PASS Palette arrow key focuses a result
+PASS Palette Enter opens selected ticket
+PASS Completed drawer remains separate from active filters
+PASS Refresh request completed 20
+PASS Untrusted ticket labels render as text
+PASS Attribute text cannot create an event handler
+PASS Native fullscreen applies monitoring layout
+PASS Fullscreen hides shared navigation
+PASS External fullscreen exit restores navigation
+PASS Denied fullscreen keeps page usable
+PASS No horizontal page overflow: kanban 1440
+PASS No horizontal page overflow: kanban 1024
+PASS No horizontal page overflow: kanban 768
+PASS No horizontal page overflow: kanban 390
+PASS No horizontal page overflow: kanban 320
+PASS No horizontal page overflow: table 1440
+PASS No horizontal page overflow: table 1024
+PASS No horizontal page overflow: table 768
+PASS No horizontal page overflow: table 390
+PASS No horizontal page overflow: table 320
+PASS No horizontal page overflow: list 1440
+PASS No horizontal page overflow: list 1024
+PASS No horizontal page overflow: list 768
+PASS No horizontal page overflow: list 390
+PASS No horizontal page overflow: list 320
+PASS Selected branch scope limits board rows
+PASS Branch selector navigates to chosen scope
+PASS Technician has no branch switching control
+PASS Saving disables repeated ticket mutation
+PASS Status mutation sends expected status and CSRF
+PASS Status mutation reconciles authoritative response
+PASS Undo sends the server-issued token
+PASS Failed status mutation leaves authoritative prior status
+PASS No-JavaScript view offers readable authorized snapshot
+PASS Theme slate renders without overflow
+PASS Theme linen renders without overflow
+PASS Theme tide renders without overflow
+PASS Theme ember renders without overflow
+PASS Theme forest renders without overflow
+PASS No browser JavaScript exceptions
+PASS No fixture server failures
+
+
+Board browser writes and drawer races
+-------------------------------------
+PASS: A failed note request reports the error, restores controls, and preserves its draft
+PASS: A delayed note response cannot insert another ticket’s note into the current drawer
+PASS: A drawer reopened during its ticket’s pending write refetches details after the write completes
+PASS: A rejected assignment preserves the selected technician and leaves the drawer retryable
+PASS: Successful assignment notification warnings remain visible after board reconciliation
+PASS: Successful status warnings remain visible while the returned server undo stays available
+PASS: No unhandled browser errors or fixture server errors occurred in write and drawer race checks
+
+Board write interactions: 7 checks passed against actual views/assets with deterministic API fixtures. This suite does not verify native MySQL or notification delivery.
+
+
+Supplies browser
+----------------
+PASS Admin catalog separates available, on-hand and reserved quantities
+PASS Admin sees unit cost and inactive entries
+PASS Replenishment KPI links to inclusive attention filter
+PASS Inventory summary explicitly describes scope and independence from filters
+PASS Part names with quotes and markup remain inert
+PASS Admin dropdown source includes active parts in both branches
+PASS All rendered stock POST forms retain CSRF, submission and return scope fields
+PASS Edit uses exact record ID and immutable original branch
+PASS Editing never offers opening stock overwrite
+PASS Modal returns keyboard focus to its opener
+PASS New part clears previous editor identity and draft
+PASS Opening quantity rejects fractional input
+PASS Whole opening quantity is valid
+PASS Stock adjustment targets exact part and shows reserved floor
+PASS Adjustment rejects fractional quantity
+PASS Adjustment rejects taking stock below reservations
+PASS Adjustment rejects zero movement
+PASS Valid adjustment previews remaining on-hand stock
+PASS Receiving picker is independent of active catalog filter
+PASS Receiving picker limits choices to receiving branch
+PASS Invoice starts with one protected line
+PASS Existing-part receiving hides new fields without dropping arrays
+PASS Invoice uses precise money total and accepts explicit zero selling price
+PASS Add line focuses a labeled stock choice
+PASS Mixed existing/new parts preserve aligned form arrays
+PASS Multi-line total avoids decimal drift
+PASS Removing line realigns form arrays and totals
+PASS Linked request fixes SKU and requested quantity
+PASS Incomplete linked request cannot submit
+PASS Other lines cannot link the same request twice
+PASS Cancelling branch change preserves prior scope and draft
+PASS Confirmed branch change clears incompatible lines and keeps supplier
+PASS New receiving branch offers only its active parts
+PASS Reopening receiving dialog preserves unsaved invoice draft
+PASS Stock receiving dialog 1440 has no page overflow
+PASS Receiving dialog fits viewport 1440
+PASS Stock receiving dialog 768 has no page overflow
+PASS Receiving dialog fits viewport 768
+PASS Stock receiving dialog 390 has no page overflow
+PASS Receiving dialog fits viewport 390
+PASS Stock receiving dialog 320 has no page overflow
+PASS Receiving dialog fits viewport 320
+PASS Stock receiving submits original route, CSRF and submission token
+PASS Stock receiving submits explicit branch and aligned received quantity
+PASS Request table escapes notes
+PASS Rejection requires explanation and correct target
+PASS Rejection explanation completes valid form
+PASS Ordered action does not inherit required rejection fields
+PASS Receive request preloads correct branch, request and supplier
+PASS Technician config excludes internal costs and admin dropdown data
+PASS Technician has no supplier invoices, ledger, cost or admin forms
+PASS Restock request binds exact branch part
+PASS Part request rejects fractional quantities
+PASS Generic request clears prior restock reference and quantity
+PASS Technician request submits existing route and CSRF
+PASS Technician can cancel only own pending request
+PASS Cashier receives read-only price and availability workspace
+PASS catalog 1440 has no page overflow
+PASS catalog 768 has no page overflow
+PASS catalog 390 has no page overflow
+PASS catalog 320 has no page overflow
+PASS Empty catalog provides visible recovery guidance
+PASS requests 1440 has no page overflow
+PASS requests 768 has no page overflow
+PASS requests 390 has no page overflow
+PASS requests 320 has no page overflow
+PASS Empty requests provides visible recovery guidance
+PASS invoices 1440 has no page overflow
+PASS invoices 768 has no page overflow
+PASS invoices 390 has no page overflow
+PASS invoices 320 has no page overflow
+PASS Empty invoices provides visible recovery guidance
+PASS ledger 1440 has no page overflow
+PASS ledger 768 has no page overflow
+PASS ledger 390 has no page overflow
+PASS ledger 320 has no page overflow
+PASS Empty ledger provides visible recovery guidance
+PASS Attention state includes fully reserved zero-available stock
+PASS Without JavaScript loaded rows and GET filters remain available
+PASS Theme slate has no page overflow
+PASS Theme slate selected in account preferences
+PASS Theme linen has no page overflow
+PASS Theme linen selected in account preferences
+PASS Theme tide has no page overflow
+PASS Theme tide selected in account preferences
+PASS Theme ember has no page overflow
+PASS Theme ember selected in account preferences
+PASS Theme forest has no page overflow
+PASS Theme forest selected in account preferences
+PASS No supplies browser JavaScript exceptions
+PASS No supplies fixture server errors
+
+
+Final CSS checks
+----------------
+PASS Final Linen outline actions use account accent; narrow filters stack and page remains within 320px.
+
+
+Actual BoardController requests (serial SQLite)
+-----------------------------------------------
+PASS: Actual forward status request atomically saves the ticket, event, audit, and a session-bound undo token
+PASS: Actual undo restores the prior status, writes its own history, and consumes its token
+PASS: A consumed undo token cannot be replayed
+PASS: Forward moves without expected_status fail before any status/event/audit write
+PASS: Stale expected_status fails with 409 and preserves all ticket state
+PASS: Undo without a valid token never falls back to an otherwise allowed forward transition
+PASS: Non-admin status requests cannot mutate a different branch
+PASS: A branchless technician cannot mutate any board ticket
+PASS: Cashiers cannot invoke technician-only status transitions
+PASS: Unknown tickets return 404 without leaking a transaction
+PASS: Unknown workflow states are rejected before a transaction
+PASS: Status, assignment, and note controller entry points all enforce CSRF
+PASS: Assignment rejects disabled staff, another branch technician, and non-technician accounts
+PASS: Assignment preserves the non-admin branch boundary
+PASS: An active technician in the ticket branch can be assigned by a cashier
+PASS: Technician sessions cannot use the cashier/admin assignment endpoint
+PASS: Repair cannot start before a customer-approved quote exists
+PASS: Undoing the first approved repair start restores the original null repair_started_at
+PASS: Undoing a resumed repair preserves its previously recorded start time
+PASS: The board cannot bypass the final receipt and part-consumption workspace
+PASS: A receipt write in the same SQL second invalidates an earlier board undo
+PASS: A quote write in the same SQL second invalidates an earlier board undo
+PASS: A invoice write in the same SQL second invalidates an earlier board undo
+PASS: A payment write in the same SQL second invalidates an earlier board undo
+PASS: A allocation write in the same SQL second invalidates an earlier board undo
+PASS: A event write in the same SQL second invalidates an earlier board undo
+PASS: A audit write in the same SQL second invalidates an earlier board undo
+PASS: A ticket write in the same SQL second invalidates an earlier board undo
+PASS: Changing an existing invoice invalidates undo even when row ID and timestamp are unchanged
+PASS: Returning to the same status does not revive an undo after newer status events
+PASS: Activity on another ticket does not invalidate this ticket’s undo
+PASS: Expired undo tokens fail without writes
+PASS: An undo token is bound to the staff member who made the move
+PASS: Changing staff role invalidates that session’s earlier undo authority
+PASS: An injected status audit failure rolls back status, repair start, event, audit, and undo issuance
+PASS: A failed undo rolls back its history and leaves the token available for a successful retry
+PASS: Notification failure after commit reports success with a warning and does not invite a duplicate status retry
+PASS: Progress notes preserve text and atomically save the customer-visible event plus audit
+PASS: A note audit failure rolls back the note and returns a generic retryable error
+PASS: Empty and oversized progress notes are rejected without writes
+PASS: Progress notes retain the non-admin branch boundary inside the transaction
+PASS: An assignment audit failure restores the prior technician and emits no notification
+PASS: Assigning the already selected technician creates no duplicate audit or notification
+PASS: Assignment notification failure remains a committed success with an explicit warning
+
+Board controller: 44 checks across 67 actual requests passed. 67 FOR UPDATE clauses were stripped by the SQLite adapter. MySQL locking, isolation, and concurrent requests were not verified.
+
+
+Actual SupplyController requests (serial SQLite)
+------------------------------------------------
+PASS adjust_success
+PASS adjust_replay
+PASS adjust_missing_token
+PASS adjust_fraction
+PASS adjust_reserved_floor
+PASS adjust_csrf
+PASS adjust_cashier
+PASS invoice_success
+PASS invoice_replay
+PASS invoice_missing_token
+PASS invoice_scalar_array
+PASS invoice_misaligned_arrays
+PASS invoice_wrong_part
+PASS invoice_wrong_branch
+PASS invoice_undersized
+PASS invoice_bad_date
+PASS invoice_negative_cost
+PASS invoice_audit_failure
+PASS request_success
+PASS request_replay
+PASS request_other_branch_supply
+PASS request_other_branch_ticket
+PASS request_fraction
+PASS request_unassigned
+PASS request_status_failure
+PASS request_notification_failure
+PASS catalog_opening
+PASS catalog_forged_branch
+PASS catalog_bad_array
+PASS catalog_audit_failure
+PASS api_unassigned
+PASS api_array_branch
+PASS api_array_filter
+PASS index_array_filter
+PASS api_technician_scoped
+35/35 real SupplyController cases passed using serial SQLite; MySQL SQL, locks, foreign keys and concurrency remain unverified.
+
+
+Actual inventory model/service scenarios (serial SQLite)
+--------------------------------------------------------
+PASS: Catalog opening stock commits one matching movement
+PASS: Catalog edits cannot trust a forged branch to bypass SKU/ownership checks
+PASS: An edit derives its immutable branch and cannot overwrite stock from the catalog form
+PASS: Fractional opening stock is rejected before catalog insertion
+PASS: Cross-branch supply or ticket IDs cannot enter a part request
+PASS: Request roles and quantities reject before any procurement write
+PASS: Part request and optional Waiting for Parts hold are created together
+PASS: A stale parts-hold form cannot create an extra request
+PASS: A technician cannot approve procurement
+PASS: A transferred requester cannot cancel an old branch request
+PASS: Replayed approvals and direct Received status cannot bypass the procurement state machine
+PASS: Wrong SKU and incomplete request receipt leave both stock and invoices unchanged
+PASS: Duplicate request lines and cross-branch receiving are rejected
+PASS: Invalid dates and negative stock-in costs do not silently change the invoice
+PASS: Valid receiving keeps exact-cent totals, cumulative stock, explicit zero price, and fulfillment coherent
+PASS: A fulfilled request cannot receive stock a second time
+PASS: Manual corrections cannot remove stock reserved for repairs
+PASS: A valid correction records stock and one movement
+PASS: A new unlinked part receives the documented default selling price when blank
+PASS: An invalid branch never expands scope and Low/out attention matches active KPI rows
+PASS: Non-admin supply rows omit wholesale prices and supplier identity
+PASS: An audit failure rolls back new SKU, invoice, lines, movements, fulfillment, and customer note together
+PASS: A correction audit failure cannot leave a committed stock change
+PASS: Opening stock, ledger, and catalog all roll back on audit failure
+PASS: A parts-hold audit failure rolls back both the new request and ticket stage
+PASS: Receiving joins the caller transaction without an early commit
+Inventory serial SQLite: 26 checks passed. 41 lock statements were stripped; MySQL SQL, foreign keys, isolation, and concurrency remain unverified.
