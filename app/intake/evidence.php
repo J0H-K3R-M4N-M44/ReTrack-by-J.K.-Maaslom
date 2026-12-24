@@ -44,21 +44,59 @@ function intakeEvidencePath(string $name): string
     return intakePrivateDirectory() . DIRECTORY_SEPARATOR . $name;
 }
 
-// Receipts can include older records with no private file, or with a demo asset path.
-function intakeEvidenceAvailable(?string $storedName): bool
-{
+// Inspect a stored private intake image and optionally verify its persisted DB checksum/size/MIME.
+function intakeEvidenceInspectStored(
+    ?string $storedName,
+    ?string $expectedHash = null,
+    ?int $expectedBytes = null,
+    ?string $expectedMime = null,
+): ?array {
     if (!$storedName) {
-        return false;
+        return null;
     }
     try {
         $path = intakeEvidencePath($storedName);
-        return !is_link($path) && is_file($path) && is_readable($path);
+        if (is_link($path) || !is_file($path) || !is_readable($path)) {
+            return null;
+        }
+        $actual = intakeInspectImage($path);
+        $checksumVerified = false;
+        if ($expectedHash !== null && $expectedHash !== '') {
+            if (!hash_equals($expectedHash, $actual['hash'])) {
+                return null;
+            }
+            $checksumVerified = true;
+        }
+        if ($expectedBytes !== null && $expectedBytes > 0 && $actual['bytes'] !== $expectedBytes) {
+            return null;
+        }
+        if ($expectedMime !== null && $expectedMime !== '' && $actual['mime'] !== $expectedMime) {
+            return null;
+        }
+        return $actual + ['path' => $path, 'checksum_verified' => $checksumVerified];
     } catch (DomainException $error) {
-        return false;
+        return null;
     } catch (RuntimeException $error) {
         error_log('RepairTrack intake evidence: ' . $error->getMessage());
-        return false;
+        return null;
     }
+}
+
+// Receipts can include older records with no private file, or with a demo asset path.
+function intakeEvidenceAvailable(?string $storedName): bool
+{
+    return intakeEvidenceInspectStored($storedName) !== null;
+}
+
+function intakeFormatBytes(int $bytes): string
+{
+    if ($bytes < 1024) {
+        return $bytes . ' B';
+    }
+    if ($bytes < 1024 * 1024) {
+        return number_format($bytes / 1024, 1) . ' KB';
+    }
+    return number_format($bytes / (1024 * 1024), 2) . ' MB';
 }
 
 // Validate actual bytes, not the supplied filename or browser content type.

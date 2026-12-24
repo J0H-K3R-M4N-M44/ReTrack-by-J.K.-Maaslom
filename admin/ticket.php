@@ -30,7 +30,13 @@ try {
         (SELECT COUNT(*) FROM ticket_device_photos p WHERE p.ticket_device_id = d.ticket_device_id
          AND p.photo_category = 'OVERALL_CONDITION') AS condition_photo_records,
         (SELECT p.stored_path FROM ticket_device_photos p WHERE p.ticket_device_id = d.ticket_device_id
-         AND p.photo_category = 'OVERALL_CONDITION' ORDER BY p.photo_id LIMIT 1) AS condition_photo
+         AND p.photo_category = 'OVERALL_CONDITION' ORDER BY p.photo_id LIMIT 1) AS condition_photo,
+        (SELECT p.mime_type FROM ticket_device_photos p WHERE p.ticket_device_id = d.ticket_device_id
+         AND p.photo_category = 'OVERALL_CONDITION' ORDER BY p.photo_id LIMIT 1) AS condition_photo_mime,
+        (SELECT p.byte_size FROM ticket_device_photos p WHERE p.ticket_device_id = d.ticket_device_id
+         AND p.photo_category = 'OVERALL_CONDITION' ORDER BY p.photo_id LIMIT 1) AS condition_photo_bytes,
+        (SELECT p.sha256_hash FROM ticket_device_photos p WHERE p.ticket_device_id = d.ticket_device_id
+         AND p.photo_category = 'OVERALL_CONDITION' ORDER BY p.photo_id LIMIT 1) AS condition_photo_sha256
         FROM repair_tickets t JOIN customers c ON c.customer_id = t.customer_id
         JOIN branches b ON b.branch_id = t.accountable_branch_id AND b.is_active = 1
         JOIN user_branch_assignments a ON a.branch_id = b.branch_id AND a.user_id = ?
@@ -175,10 +181,31 @@ try {
 <div class="issuance-actions no-print">
 <?php if ((int) $device['condition_photo_records'] === 0): ?>
 <p>No condition photo was recorded for this device.</p>
-<?php elseif (intakeEvidenceAvailable($device['condition_photo'])): ?>
-<a class="secondary-btn" href="intake_evidence.php?ticket=<?= (int) $id ?>&amp;kind=photo_<?= (int) $device['child_sequence'] ?>">View condition photo</a>
+<?php else:
+    $photoMeta = intakeEvidenceInspectStored(
+        $device['condition_photo'] ?? null,
+        is_string($device['condition_photo_sha256'] ?? null) ? $device['condition_photo_sha256'] : null,
+        isset($device['condition_photo_bytes']) ? (int) $device['condition_photo_bytes'] : null,
+        is_string($device['condition_photo_mime'] ?? null) ? $device['condition_photo_mime'] : null,
+    );
+?>
+<?php if ($photoMeta !== null):
+    $photoKind = 'photo_' . (int) $device['child_sequence'];
+?>
+<div class="rt-evidence-block">
+    <div class="rt-evidence-bar">
+        <a class="secondary-btn" href="intake_evidence.php?ticket=<?= (int) $id ?>&amp;kind=<?= h($photoKind) ?>">View condition photo</a>
+        <a class="secondary-btn" href="intake_evidence.php?ticket=<?= (int) $id ?>&amp;kind=<?= h($photoKind) ?>&amp;download=1">Download photo</a>
+        <span class="rt-evidence-meta"><?= h($photoMeta['mime'] === 'image/png' ? 'PNG' : 'JPEG') ?> · <?= h(intakeFormatBytes((int) $photoMeta['bytes'])) ?> · <?= $photoMeta['checksum_verified'] ? 'SHA-256 verified' : 'Private file verified' ?></span>
+    </div>
+    <details class="rt-evidence-preview">
+        <summary>Preview condition photo</summary>
+        <img loading="lazy" src="intake_evidence.php?ticket=<?= (int) $id ?>&amp;kind=<?= h($photoKind) ?>" alt="Condition photo for <?= h($device['item_code']) ?>">
+    </details>
+</div>
 <?php else: ?>
 <p role="status">A condition photo record exists, but its private file is unavailable. Check the evidence storage and record before relying on the intake reference.</p>
+<?php endif; ?>
 <?php endif; ?>
 </div></section><?php endforeach; ?>
 <section class="dashboard-card ticket-receipt"><h2>Accessories at intake</h2><ul><?php foreach (
@@ -196,10 +223,24 @@ try {
 ) ?></p><div class="issuance-actions no-print">
 <?php if (empty($ticket['terms_signature_path'])): ?>
 <p>No signed intake form file is recorded for this ticket.</p>
-<?php elseif (intakeEvidenceAvailable($ticket['terms_signature_path'])): ?>
-<a class="secondary-btn" href="intake_evidence.php?ticket=<?= (int) $id ?>&amp;kind=signed_form">View signed intake form</a>
+<?php else:
+    $signedMeta = intakeEvidenceInspectStored($ticket['terms_signature_path'] ?? null);
+?>
+<?php if ($signedMeta !== null): ?>
+<div class="rt-evidence-block">
+    <div class="rt-evidence-bar">
+        <a class="secondary-btn" href="intake_evidence.php?ticket=<?= (int) $id ?>&amp;kind=signed_form">View signed intake form</a>
+        <a class="secondary-btn" href="intake_evidence.php?ticket=<?= (int) $id ?>&amp;kind=signed_form&amp;download=1">Download signed form</a>
+        <span class="rt-evidence-meta"><?= h($signedMeta['mime'] === 'image/png' ? 'PNG' : 'JPEG') ?> · <?= h(intakeFormatBytes((int) $signedMeta['bytes'])) ?> · Private file verified</span>
+    </div>
+    <details class="rt-evidence-preview">
+        <summary>Preview signed intake form</summary>
+        <img loading="lazy" src="intake_evidence.php?ticket=<?= (int) $id ?>&amp;kind=signed_form" alt="Signed intake form for <?= h($ticket['ticket_code']) ?>">
+    </details>
+</div>
 <?php else: ?>
 <p role="status">A signed intake form is recorded, but its private file is unavailable. Check the evidence storage and record before relying on the intake reference.</p>
+<?php endif; ?>
 <?php endif; ?>
 </div></section>
 </main>

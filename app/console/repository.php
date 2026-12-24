@@ -425,6 +425,10 @@ function consolePageUrl(array $input, string $key, int $page, string $anchor): s
     if (consoleDisplayMode($input) === 'cards') {
         $query['mode'] = 'cards';
     }
+    $category = consoleEvidenceCategory($input);
+    if ($category !== '') {
+        $query['category'] = $category;
+    }
     $query[$key] = $page;
     return '?' . http_build_query($query) . '#' . $anchor;
 }

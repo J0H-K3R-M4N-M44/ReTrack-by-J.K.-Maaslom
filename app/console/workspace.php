@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../authorization/policy.php';
+require_once __DIR__ . '/evidence.php';
 
 function technicianActiveLimit(): int
 {
@@ -55,6 +56,9 @@ function consoleView(array $user, array $input): string
         rtRoleHasCapability($role, 'billing.payment.record') ||
         rtRoleHasCapability($role, 'billing.pickup.complete')) {
         $allowed[] = 'cash';
+    }
+    if (consoleCanViewEvidence($user)) {
+        $allowed[] = 'evidence';
     }
     $view = requestText($input, 'view');
     return in_array($view, $allowed, true) ? $view : $allowed[0];

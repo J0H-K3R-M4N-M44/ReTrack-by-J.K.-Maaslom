@@ -231,6 +231,49 @@ $multiAcks = $multiAckQuery->fetchAll();
 expect(count($multiAcks) === 2 && array_column($multiAcks, 'customer_name_at_signing') === ['Demo Customer Signer', 'Demo Customer Signer'], 'Named signer must be recorded for every device in a multi-device ticket');
 expect($multiAcks[0]['signature_path'] === $multiAcks[1]['signature_path'], 'One signed intake evidence record must be linked to every device covered by the form');
 
+// WP-9: Verify stored evidence checksum inspection, authorized registry scoping, and orphan audit.
+require_once __DIR__ . '/../app/console/workspace.php';
+$storedPhoto = intakeEvidenceInspectStored(
+    $multiEvidence['photo_2']['name'],
+    $multiEvidence['photo_2']['hash'],
+    (int) $multiEvidence['photo_2']['bytes'],
+    $multiEvidence['photo_2']['mime'],
+);
+expect(
+    $storedPhoto !== null && $storedPhoto['checksum_verified'] === true,
+    'Valid stored condition photo failed checksum verification',
+);
+expect(
+    intakeEvidenceInspectStored(
+        $multiEvidence['photo_2']['name'],
+        str_repeat('0', 64),
+        (int) $multiEvidence['photo_2']['bytes'],
+        $multiEvidence['photo_2']['mime'],
+    ) === null,
+    'Tampered SHA-256 hash was accepted by intakeEvidenceInspectStored',
+);
+$issuerUser = ['user_id' => $issuerId, 'role' => 'FRONT_DESK'];
+$frontDeskRegistry = consoleEvidenceRegistry($pdo, $issuerUser, ['q' => $multiCode]);
+expect(
+    $frontDeskRegistry['total'] === 3 &&
+        count($frontDeskRegistry['rows']) === 3 &&
+        !isset($frontDeskRegistry['allowed_categories']['STOCK_EVIDENCE']),
+    'Front Desk evidence registry should list 2 photos + 1 signed form and omit stock evidence',
+);
+foreach ($frontDeskRegistry['rows'] as $regRow) {
+    expect(
+        $regRow['file_verified'] === true &&
+            str_contains((string) $regRow['download_url'], 'download=1') &&
+            $regRow['evidence_category'] !== 'STOCK_EVIDENCE',
+        'Front Desk evidence row missing verified state or safe download URL',
+    );
+}
+$frontDeskStockFilter = consoleEvidenceRegistry($pdo, $issuerUser, ['category' => 'STOCK_EVIDENCE']);
+expect($frontDeskStockFilter['total'] === 0, 'Front Desk must not list stock evidence via category filter');
+$techUser = ['user_id' => 4, 'role' => 'TECHNICIAN'];
+expect(consoleView($techUser, ['view' => 'evidence']) !== 'evidence', 'Technician must not access evidence view');
+mustReject(fn() => consoleEvidenceRegistry($pdo, $techUser, []), 'Technician evidence registry access accepted');
+
 // Save a fresh draft with a fictional phone number for the public tracking browser test.
 $pdo->prepare('INSERT INTO customers (full_name, normalized_name) VALUES (?, ?)')->execute([
     'Browser Journey Customer', 'browser journey customer',
@@ -258,6 +301,15 @@ $otherId = (int) $pdo->lastInsertId();
 $pdo->prepare(
     'INSERT INTO user_branch_assignments (user_id, branch_id, is_default) SELECT ?, branch_id, 0 FROM branches WHERE branch_id <> ? LIMIT 1',
 )->execute([$otherId, $draft['intake_branch_id']]);
+$otherManagerRegistry = consoleEvidenceRegistry(
+    $pdo,
+    ['user_id' => $otherId, 'role' => 'BRANCH_MANAGER'],
+    ['q' => $multiCode],
+);
+expect(
+    $otherManagerRegistry['total'] === 0,
+    'Unassigned branch manager must not see foreign ticket evidence in registry',
+);
 
 // Only the disposable browser job requests this two-device receipt fixture.
 if (getenv('INTAKE_RECEIPT_FIXTURE')) {

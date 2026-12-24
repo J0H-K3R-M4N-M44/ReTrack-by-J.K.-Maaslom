@@ -320,3 +320,11 @@
 .receipt-acknowledgment { margin:12px 0 18px; padding:12px 14px; border-inline-start:4px solid #a16207; background:#fffdf5; }
 .receipt-acknowledgment p { margin:4px 0; }
 @media print { .receipt-acknowledgment { background:#fff !important; border-color:#555 !important; break-inside:avoid; } }
+
+/* WP-9: Safe inline evidence preview and integrity metadata on issued ticket receipts. */
+.rt-evidence-block { width:100%; display:grid; gap:10px; }
+.rt-evidence-bar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.rt-evidence-meta { font-size:.86rem; color:#5b3215; font-variant-numeric:tabular-nums; }
+.rt-evidence-preview { border:1px solid #b7791f; border-radius:8px; padding:10px 12px; background:#fffdf5; }
+.rt-evidence-preview summary { cursor:pointer; font-weight:600; color:#854d0e; min-height:36px; display:flex; align-items:center; }
+.rt-evidence-preview img { display:block; max-width:100%; max-height:320px; width:auto; height:auto; margin-top:10px; border-radius:6px; border:1px solid #d6b77a; background:#ffffff; object-fit:contain; }

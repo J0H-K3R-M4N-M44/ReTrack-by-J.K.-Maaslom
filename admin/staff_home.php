@@ -104,6 +104,8 @@ try {
         }
     } elseif ($view === 'cash') {
         $page = consoleCashDesk($pdo, $user, $_GET);
+    } elseif ($view === 'evidence') {
+        $page = consoleEvidenceRegistry($pdo, $user, $_GET);
     } elseif ($view === 'drafts') {
         $page = consoleDrafts($pdo, (int) $user['user_id'], $_GET);
     } elseif ($isCourier) {

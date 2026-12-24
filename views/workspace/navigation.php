@@ -49,6 +49,9 @@ if (rtRoleHasCapability($rtWorkspaceRole, 'billing.issue') ||
     rtRoleHasCapability($rtWorkspaceRole, 'billing.pickup.complete')) {
     $rtNavigation['cash'] = ['Cash desk', 'staff_home.php?view=cash', 'cash'];
 }
+if (consoleCanViewEvidence($workspaceUser)) {
+    $rtNavigation['evidence'] = ['Evidence files', 'staff_home.php?view=evidence', 'evidence'];
+}
 if (consoleCanViewReports($workspaceUser)) {
     $rtNavigation['reports'] = ['Reports', 'reports.php', 'chart'];
 }
@@ -96,6 +99,7 @@ if (rtCanonicalRole((string) $rtWorkspaceRole) === RT_ROLE_BRANCH_MANAGER) {
         'reports' => ['Analytics & reports', 'reports.php', 'chart'],
         'handovers' => ['Branch transfers', 'transfers.php', 'handovers'],
         'communications' => ['Customer inbox', 'customer-inbox.php', 'communications'],
+        'evidence' => ['Evidence files', 'staff_home.php?view=evidence', 'evidence'],
         'audit-history' => ['Audit history', 'audit-history.php', 'history'],
     ];
 }
@@ -121,6 +125,7 @@ $rtSymbols = [
     'stocktaking' => 'M5 3h14v18H5z M8 8l2 2 5-5 M8 15h8',
     'costs' => 'M3 5h18v14H3z M7 9h10 M7 13h5 M7 16h7',
     'learning' => 'M3 5h8a3 3 0 0 1 3 3v13a3 3 0 0 0-3-3H3z M21 5h-4a3 3 0 0 0-3 3v13a3 3 0 0 1 3-3h4z',
+    'evidence' => 'M14 3H6v18h12V7l-4-4z M14 3v4h4 M9 13h6 M9 17h4',
 ];
 $rtShowLink = static function ($rtKey) use ($rtNavigation, $currentSection, $rtSymbols) {
     [$rtLabel, $rtUrl, $rtIcon] = $rtNavigation[$rtKey];

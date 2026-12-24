@@ -2017,3 +2017,17 @@ body.rt-modal-open { overflow: hidden; }
     transform: none !important;
   }
 }
+
+/* WP-9: Action links inside the searchable private evidence registry table. */
+.rt-layout .rt-evidence-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+.rt-layout .rt-evidence-row-actions a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 600;
+}

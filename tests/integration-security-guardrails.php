@@ -145,6 +145,30 @@ $assert(substr_count($searchFormHtml, 'secondary-btn') === 1 && str_contains($se
 $assert(str_contains($workspaceCss, 'rt-deck-slide-next') && str_contains($workspaceCss, '.rt-layout .rt-deck-card'),
     'css/workspace-design.css must style the WP-8 card deck with reduced-motion fallback.');
 
+// 10. WP-9 private evidence integrity, download headers, registry scoping, and safe orphan cleanup.
+$intakeEvidenceRoute = $read('admin/intake_evidence.php');
+$evidenceRegistry = $read('app/console/evidence.php');
+$intakeCleanupCli = $read('tools/cleanup_intake_evidence.php');
+$assert(str_contains($intakeEvidenceRoute, 'X-Frame-Options: DENY') &&
+    str_contains($intakeEvidenceRoute, 'photo_sha256') &&
+    str_contains($intakeEvidenceRoute, 'hash_equals(') &&
+    str_contains($intakeEvidenceRoute, "Content-Disposition: ' . \$disposition"),
+    'admin/intake_evidence.php must enforce X-Frame-Options: DENY, SHA-256 verification, and safe attachment download mode.');
+$assert($evidenceRegistry !== '' &&
+    str_contains($evidenceRegistry, 'consoleCanViewEvidence(') &&
+    str_contains($evidenceRegistry, 'user_branch_assignments') &&
+    str_contains($evidenceRegistry, 'b.is_active = 1') &&
+    str_contains($evidenceRegistry, "'stock_evidence.php?id='"),
+    'app/console/evidence.php must enforce capability, active branch assignment, and download-only stock links.');
+$assert($intakeCleanupCli !== '' &&
+    str_contains($intakeCleanupCli, "PHP_SAPI !== 'cli'") &&
+    str_contains($intakeCleanupCli, '--apply') &&
+    str_contains($intakeCleanupCli, '/^[a-f0-9]{48}\.(jpg|png)$/D') &&
+    str_contains($intakeCleanupCli, 'repair_tickets') &&
+    str_contains($intakeCleanupCli, 'ticket_device_photos') &&
+    str_contains($intakeCleanupCli, 'ticket_device_acknowledgments'),
+    'tools/cleanup_intake_evidence.php must be CLI-only, dry-run by default, anchored with /D, and check all 3 DB reference tables.');
+
 if ($failures) {
     fwrite(STDERR, 'FAIL: ' . count($failures) . " of {$checks} security guardrails failed.\n");
     foreach ($failures as $failure) {

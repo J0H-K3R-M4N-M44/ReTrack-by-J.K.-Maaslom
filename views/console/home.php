@@ -48,6 +48,7 @@ require __DIR__ . '/../workspace/navigation.php';
     <section id="work-list" class="dashboard-card workspace-list rt-card">
         <?php $listTitle = match ($view) {
             'cash' => 'Cash desk bill lookup',
+            'evidence' => 'Private evidence & document files',
             'drafts' => 'Saved intake drafts',
             'board' => 'Status board',
             'history' => $isCourier ? 'Transfer history' : 'Repair history',
@@ -71,6 +72,9 @@ require __DIR__ . '/../workspace/navigation.php';
         <?php if (
             $view === 'cash'
         ): ?><p>Search a bill to record counter cash or complete a paid customer pickup. COD and online payments are not available.</p><?php endif; ?>
+        <?php if (
+            $view === 'evidence'
+        ): ?><p>Private intake photos, signed intake forms and authorized branch stock investigation files remain outside the public web root. Every view and download re-checks branch access and file integrity.</p><?php endif; ?>
         <form class="console-search" method="get">
             <input type="hidden" name="view" value="<?= h($view) ?>">
             <?php if ($supportsCardDeck): ?>
@@ -79,12 +83,17 @@ require __DIR__ . '/../workspace/navigation.php';
             <label for="queue-search"><?= h(
                 match ($view) {
                     'cash' => 'Ticket code, tracking code or bill number',
+                    'evidence' => 'Ticket code, item code, customer or file name',
                     'drafts' => 'Customer name or draft number',
                     default => $isCourier ? 'Transfer code' : 'Item code, ticket code or model',
                 },
             ) ?><input id="queue-search" type="search" name="q" value="<?= h(
     requestText($_GET, 'q'),
 ) ?>" maxlength="100"></label>
+            <?php if ($view === 'evidence' && !empty($page['allowed_categories'])): ?><label for="evidence-category">Category<select id="evidence-category" name="category"><option value="">All authorized categories</option><?php foreach (
+    $page['allowed_categories']
+    as $catKey => $catLabel
+): ?><option value="<?= h($catKey) ?>" <?= consoleEvidenceCategory($_GET) === $catKey ? 'selected' : '' ?>><?= h($catLabel) ?></option><?php endforeach; ?></select></label><?php endif; ?>
             <?php if (
                 $data
             ): ?><label for="queue-status">Repair status<select id="queue-status" name="status"><option value="">All statuses</option><?php foreach (
@@ -179,6 +188,15 @@ require __DIR__ . '/../workspace/navigation.php';
                             'Balance',
                             'Action',
                         ],
+                        $view === 'evidence' => [
+                            'Category / file',
+                            'Record reference',
+                            'Subject',
+                            'Branch',
+                            'Recorded (PH time)',
+                            'Storage status',
+                            'Action',
+                        ],
                         $view === 'drafts' => [
                             'Draft',
                             'Customer',
@@ -228,6 +246,8 @@ require __DIR__ . '/../workspace/navigation.php';
      2,
  ) ?></td><td role="cell" class="numeric" data-label="Balance"><?php $difference = (float) $row['total_amount'] - (float) $row['amount_paid']; ?>
     <?= $difference < 0 ? 'Refund due · ' : '' ?><?= h($row['currency']) ?> <?= number_format(abs($difference), 2) ?></td><td role="cell" data-label="Action"><a href="cash.php?bill_id=<?= (int) $row['bill_id'] ?>" data-rt-full-page>Open cash record</a></td>
+                    <?php elseif ($view === 'evidence'): ?>
+                        <td role="cell" data-label="Category / file"><?= h($row['category_label']) ?><small><?= h($row['file_label']) ?></small></td><td role="cell" data-label="Record reference"><?= h($row['primary_ref']) ?><small><?= h($row['secondary_ref']) ?></small></td><td role="cell" data-label="Subject"><?= h($row['subject_name'] ?: 'Not recorded') ?></td><td role="cell" data-label="Branch"><?= h($row['branch_name']) ?></td><td role="cell" data-label="Recorded (PH time)"><?= h(workspaceDate($row['recorded_at'])) ?></td><td role="cell" data-label="Storage status"><span class="workspace-status <?= $row['file_verified'] ? 'status-ready_for_pickup' : 'status-awaiting_parts' ?>"><?= h($row['file_state_label']) ?></span></td><td role="cell" data-label="Action"><div class="rt-evidence-row-actions"><a href="<?= h($row['parent_url']) ?>" data-rt-full-page><?= h($row['parent_label']) ?></a><?php if ($row['view_url'] !== ''): ?><a href="<?= h($row['view_url']) ?>" data-rt-full-page>View</a><?php endif; ?><?php if ($row['download_url'] !== ''): ?><a href="<?= h($row['download_url']) ?>" data-rt-full-page>Download</a><?php endif; ?></div></td>
                     <?php elseif ($view === 'drafts'): ?>
                         <td role="cell" data-label="Draft">#<?= (int) $row['ticket_id'] ?></td><td role="cell" data-label="Customer"><?= h(
     $row['customer_name'] ?? 'Not recorded',
