@@ -185,6 +185,15 @@ php database/optimize.php --offline-copy
 
 The command consolidates the four seeded catalog tables, validates the records and installs the indexes. Existing installations follow [Migration and rollback](docs/MIGRATION.md). The [verification notes](docs/VERIFICATION.md) cover test scope and local timings.
 
+### 4b. Optional: Whole-Dataset Deterministic Seeder (90-Day Demo Data)
+For richer multi-branch analytics, 90-day Chart.js revenue curves, low-stock/out-of-stock supply alerts, multi-version quotes, and tickets across all 13 statuses (while preserving default `password123` staff logins and flagship ticket codes):
+```bash
+composer seed
+# Or customize scale (demo | medium | large) and deterministic PRNG seed:
+php database/seed_dataset.php --fresh --scale=medium --seed=20261212 --days=90
+```
+The seeder automatically detects both the 24-table edition (`ticket_events` / `operational_logs`) and the legacy 31-table schema, and refuses `--fresh` in online mode unless `--force` is passed.
+
 ### 5. Schedule Quote Expiry Cron (Windows Task Scheduler)
 Run every hour using:
 ```text

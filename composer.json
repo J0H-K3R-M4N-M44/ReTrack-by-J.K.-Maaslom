@@ -17,6 +17,7 @@
         }
     },
     "scripts": {
-        "test": "php tests/run_all.php"
+        "test": "php tests/run_all.php",
+        "seed": "php database/seed_dataset.php --fresh --scale=medium"
     }
 }

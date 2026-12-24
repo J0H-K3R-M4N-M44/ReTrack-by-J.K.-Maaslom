@@ -145,9 +145,12 @@ $nowTs = time();
 $fmt = static fn (int $ts): string => date('Y-m-d H:i:s', $ts);
 $fmtDate = static fn (int $ts): string => date('Y-m-d', $ts);
 
-// Helper: check if optional migration tables exist
-$existingTables = array_flip($pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN));
-$hasTable = static fn (string $t): bool => isset($existingTables[$t]);
+// Helper: check if base table exists (excludes views like rt_messages)
+$baseTables = [];
+foreach ($pdo->query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'")->fetchAll(PDO::FETCH_NUM) as $row) {
+    $baseTables[(string) $row[0]] = true;
+}
+$hasTable = static fn (string $t): bool => isset($baseTables[$t]);
 
 echo "RepairTrack Dataset Seeder | scale={$opts['scale']} | seed={$opts['seed']} | days={$opts['days']}\n";
 
@@ -158,7 +161,8 @@ if ($opts['fresh']) {
     $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
     $truncateOrder = [
         'audit_logs', 'login_attempts', 'password_reset_tokens', 'contact_verifications',
-        'qr_rate_limits', 'qr_scan_logs', 'sms_logs', 'notifications_log',
+        'qr_rate_limits', 'operational_logs', 'ticket_events',
+        'qr_scan_logs', 'sms_logs', 'notifications_log',
         'progress_notes', 'messages', 'payments', 'invoices',
         'receipt_items', 'receipts', 'quote_items', 'quotes',
         'ticket_part_allocations', 'supply_movements', 'supply_invoice_items',
@@ -648,10 +652,41 @@ $ticketInsSql = $hasQrToken
        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)';
 
 $ticketIns = $pdo->prepare($ticketInsSql);
-$histIns = $pdo->prepare(
-    'INSERT INTO ticket_status_history (ticket_id, old_status, new_status, changed_by_user_id, changed_by_role, remarks, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)'
-);
+$useEventTable = $hasTable('ticket_events');
+$useOpLogs = $hasTable('operational_logs');
+
+$eventStatusIns = $useEventTable
+    ? $pdo->prepare("INSERT INTO ticket_events (ticket_id, kind, actor_user_id, actor_role, body, old_status, new_status, created_at) VALUES (?, 'status', ?, ?, ?, ?, ?, ?)")
+    : $pdo->prepare('INSERT INTO ticket_status_history (ticket_id, old_status, new_status, changed_by_user_id, changed_by_role, remarks, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
+
+$eventMsgIns = $useEventTable
+    ? $pdo->prepare("INSERT INTO ticket_events (ticket_id, kind, actor_user_id, actor_role, sender_name, body, created_at) VALUES (?, 'message', ?, ?, ?, ?, ?)")
+    : $pdo->prepare('INSERT INTO messages (ticket_id, sender_type, sender_user_id, sender_name, message, created_at) VALUES (?,?,?,?,?,?)');
+
+$eventNoteIns = $useEventTable
+    ? $pdo->prepare("INSERT INTO ticket_events (ticket_id, kind, note_user_id, body, is_visible_to_customer, created_at) VALUES (?, 'note', ?, ?, ?, ?)")
+    : $pdo->prepare('INSERT INTO progress_notes (ticket_id, user_id, note, is_visible_to_customer, created_at) VALUES (?,?,?,?,?)');
+
+$logStatus = static function (int $tid, ?string $old, string $new, ?int $uid, string $role, ?string $remarks, string $ts) use ($useEventTable, $eventStatusIns): void {
+    if ($useEventTable) {
+        $eventStatusIns->execute([$tid, $uid, $role, $remarks, $old, $new, $ts]);
+    } else {
+        $eventStatusIns->execute([$tid, $old, $new, $uid, $role, $remarks, $ts]);
+    }
+};
+
+$logMessage = static function (int $tid, string $senderType, ?int $uid, string $senderName, string $body, string $ts) use ($useEventTable, $eventMsgIns): void {
+    if ($useEventTable) {
+        $eventMsgIns->execute([$tid, $uid, $senderType, $senderName, $body, $ts]);
+    } else {
+        $eventMsgIns->execute([$tid, $senderType, $uid, $senderName, $body, $ts]);
+    }
+};
+
+$logNote = static function (int $tid, int $uid, string $body, int $visible, string $ts) use ($useEventTable, $eventNoteIns): void {
+    $eventNoteIns->execute([$tid, $uid, $body, $visible, $ts]);
+};
+
 $quoteIns = $pdo->prepare(
     'INSERT INTO quotes (ticket_id, technician_id, version, status, admin_id, admin_remarks, subtotal, approved_total, diagnostic_fee, expires_at, reminder_sent_at, customer_responded_at, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
@@ -682,24 +717,47 @@ $payIns = $pdo->prepare(
     'INSERT INTO payments (invoice_id, ticket_id, recorded_by_user_id, payment_method, amount, reference_no, paid_at, created_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
 );
-$msgIns = $pdo->prepare(
-    'INSERT INTO messages (ticket_id, sender_type, sender_user_id, sender_name, message, created_at) VALUES (?,?,?,?,?,?)'
-);
-$noteIns = $pdo->prepare(
-    'INSERT INTO progress_notes (ticket_id, user_id, note, is_visible_to_customer, created_at) VALUES (?,?,?,?,?)'
-);
-$notifIns = $pdo->prepare(
-    'INSERT INTO notifications_log (ticket_id, recipient_email, subject, event_type, status, error_message, created_at) VALUES (?,?,?,?,?,NULL,?)'
-);
-$smsIns = $pdo->prepare(
-    'INSERT INTO sms_logs (ticket_id, recipient_number, message, event_type, provider, status, created_at) VALUES (?,?,?,?,?,?,?)'
-);
+
+$opLogIns = $useOpLogs
+    ? $pdo->prepare('INSERT INTO operational_logs (channel, ticket_id, actor_user_id, event_type, status, details, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    : null;
+$legacyNotifIns = (!$useOpLogs && $hasTable('notifications_log'))
+    ? $pdo->prepare('INSERT INTO notifications_log (ticket_id, recipient_email, subject, event_type, status, error_message, created_at) VALUES (?,?,?,?,?,NULL,?)')
+    : null;
+$legacySmsIns = (!$useOpLogs && $hasTable('sms_logs'))
+    ? $pdo->prepare('INSERT INTO sms_logs (ticket_id, recipient_number, message, event_type, provider, status, created_at) VALUES (?,?,?,?,?,?,?)')
+    : null;
+$legacyQrIns = (!$useOpLogs && $hasTable('qr_scan_logs'))
+    ? $pdo->prepare('INSERT INTO qr_scan_logs (ticket_id, actor_user_id, actor_type, ip_address, action, result, created_at) VALUES (?,?,?,?,?,?,?)')
+    : null;
+
+$logEmail = static function (int $tid, string $email, string $subject, string $eventType, string $status, string $ts) use ($useOpLogs, $opLogIns, $legacyNotifIns): void {
+    if ($useOpLogs && $opLogIns) {
+        $opLogIns->execute(['email', $tid, null, $eventType, $status, json_encode(['recipient_email' => $email, 'subject' => $subject, 'error_message' => null]), $ts]);
+    } elseif ($legacyNotifIns) {
+        $legacyNotifIns->execute([$tid, $email, $subject, $eventType, $status, $ts]);
+    }
+};
+
+$logSms = static function (int $tid, string $phone, string $msg, string $eventType, string $provider, string $status, string $ts) use ($useOpLogs, $opLogIns, $legacySmsIns): void {
+    if ($useOpLogs && $opLogIns) {
+        $opLogIns->execute(['sms', $tid, null, $eventType, $status, json_encode(['recipient_number' => $phone, 'message' => $msg, 'provider' => $provider]), $ts]);
+    } elseif ($legacySmsIns) {
+        $legacySmsIns->execute([$tid, $phone, $msg, $eventType, $provider, $status, $ts]);
+    }
+};
+
+$logQr = static function (int $tid, ?int $uid, string $actorType, string $ip, string $action, string $result, string $ts) use ($useOpLogs, $opLogIns, $legacyQrIns): void {
+    if ($useOpLogs && $opLogIns) {
+        $opLogIns->execute(['qr', $tid, $uid, $action, $result, json_encode(['actor_type' => $actorType, 'ip_address' => $ip]), $ts]);
+    } elseif ($legacyQrIns) {
+        $legacyQrIns->execute([$tid, $uid, $actorType, $ip, $action, $result, $ts]);
+    }
+};
+
 $auditIns = $pdo->prepare(
     'INSERT INTO audit_logs (user_id, actor_role, actor_name, action, entity_type, entity_id, ticket_id, details, ip_address, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)'
 );
-$qrLogIns = $hasTable('qr_scan_logs') ? $pdo->prepare(
-    'INSERT INTO qr_scan_logs (ticket_id, actor_user_id, actor_type, ip_address, action, result, created_at) VALUES (?,?,?,?,?,?,?)'
-) : null;
 $tpaIns = $hasTable('ticket_part_allocations') ? $pdo->prepare(
     'INSERT INTO ticket_part_allocations (ticket_id, supply_id, qty_reserved, qty_consumed, status, updated_at) VALUES (?,?,?,?,?,?)'
 ) : null;
@@ -870,19 +928,17 @@ try {
                 'Released' => $releaseNote,
                 default => 'Status updated.',
             };
-            $histIns->execute([$ticketId, $prevStatus, $stName, $actorId, $actorRole, $remark, $fmt($stTime)]);
+            $logStatus($ticketId, $prevStatus, $stName, $actorId, $actorRole, $remark, $fmt($stTime));
             $prevStatus = $stName;
         }
 
         // Intake notifications + QR scan logs
-        $notifIns->execute([$ticketId, $cust['email'], "RepairTrack Intake Slip - Ticket {$spec['code']}", 'ticket_intake', 'sent', $fmt($createdTs + 30)]);
-        $smsIns->execute([$ticketId, $cust['contact_number'], "RepairTrack: Ticket {$spec['code']} (PIN {$cust['pin']}) received for {$prof['brand']} {$prof['model']}.", 'ticket_intake', 'mock', 'logged', $fmt($createdTs + 35)]);
+        $logEmail($ticketId, $cust['email'], "RepairTrack Intake Slip - Ticket {$spec['code']}", 'ticket_intake', 'sent', $fmt($createdTs + 30));
+        $logSms($ticketId, $cust['contact_number'], "RepairTrack: Ticket {$spec['code']} (PIN {$cust['pin']}) received for {$prof['brand']} {$prof['model']}.", 'ticket_intake', 'mock', 'logged', $fmt($createdTs + 35));
         $auditIns->execute([$cashierId, 'cashier', $staffById[$cashierId]['full_name'], 'TICKET_CREATED', 'ticket', $ticketId, $ticketId, "Created ticket {$spec['code']} ({$prof['brand']} {$prof['model']})", '127.0.0.1', $fmt($createdTs)]);
-        if ($qrLogIns) {
-            $qrLogIns->execute([$ticketId, $cashierId, 'staff', '127.0.0.1', 'generate', 'ok', $fmt($createdTs + 10)]);
-            if ($rng->chance(65)) {
-                $qrLogIns->execute([$ticketId, null, 'customer', '127.0.0.1', 'public_redirect', 'ok', $fmt(min($nowTs, $createdTs + 3600))]);
-            }
+        $logQr($ticketId, $cashierId, 'staff', '127.0.0.1', 'generate', 'ok', $fmt($createdTs + 10));
+        if ($rng->chance(65)) {
+            $logQr($ticketId, null, 'customer', '127.0.0.1', 'public_redirect', 'ok', $fmt(min($nowTs, $createdTs + 3600)));
         }
 
         // -------------------------------------------------------------------
@@ -990,18 +1046,18 @@ try {
         // -------------------------------------------------------------------
         if (in_array($status, ['In Repair', 'Waiting for Parts', 'Repaired - For Validation', 'Ready for Pickup', 'Out for Delivery', 'Released'], true)) {
             $noteTs = ($repairStartedTs ?? $createdTs) + 3600;
-            $noteIns->execute([$ticketId, $techId, "Disassembled {$prof['brand']} {$prof['model']} and verified component alignment.", 1, $fmt(min($nowTs, $noteTs))]);
+            $logNote($ticketId, $techId, "Disassembled {$prof['brand']} {$prof['model']} and verified component alignment.", 1, $fmt(min($nowTs, $noteTs)));
             if ($status === 'Waiting for Parts') {
-                $noteIns->execute([$ticketId, $techId, 'Replacement part requested from supplier; will resume assembly upon arrival.', 1, $fmt(min($nowTs, $noteTs + 7200))]);
+                $logNote($ticketId, $techId, 'Replacement part requested from supplier; will resume assembly upon arrival.', 1, $fmt(min($nowTs, $noteTs + 7200)));
             } elseif ($repairCompletedTs) {
-                $noteIns->execute([$ticketId, $techId, 'Passed 30-minute burn-in, charging, audio, and display calibration checks.', 1, $fmt($repairCompletedTs)]);
+                $logNote($ticketId, $techId, 'Passed 30-minute burn-in, charging, audio, and display calibration checks.', 1, $fmt($repairCompletedTs));
             }
         }
 
         if ($rng->chance(55) || in_array($spec['code'], ['D9A1F', 'E2B6C'], true)) {
             $mTs = min($nowTs - 120, $createdTs + 5400);
-            $msgIns->execute([$ticketId, 'customer', null, $cust['full_name'], "Hi! Just checking the status of my {$prof['model']}. Will my files remain intact?", $fmt($mTs)]);
-            $msgIns->execute([$ticketId, 'technician', $techId, $staffById[$techId]['full_name'], "Hello {$cust['full_name']}! Yes, this is a hardware-level service so your data will not be wiped. We'll post updates here as we progress.", $fmt(min($nowTs - 60, $mTs + 900))]);
+            $logMessage($ticketId, 'customer', null, $cust['full_name'], "Hi! Just checking the status of my {$prof['model']}. Will my files remain intact?", $fmt($mTs));
+            $logMessage($ticketId, 'technician', $techId, $staffById[$techId]['full_name'], "Hello {$cust['full_name']}! Yes, this is a hardware-level service so your data will not be wiped. We'll post updates here as we progress.", $fmt(min($nowTs - 60, $mTs + 900)));
         }
 
         // -------------------------------------------------------------------
@@ -1053,7 +1109,7 @@ try {
                 $payIns->execute([$invId, $ticketId, $cashierId, $method, $recTotal, $ref, $fmt($payTs), $fmt($payTs)]);
 
                 if ($status === 'Released') {
-                    $notifIns->execute([$ticketId, $cust['email'], "E-Receipt {$invNo} - Ticket {$spec['code']} Released", 'ticket_released', 'sent', $fmt($releasedTs)]);
+                    $logEmail($ticketId, $cust['email'], "E-Receipt {$invNo} - Ticket {$spec['code']} Released", 'ticket_released', 'sent', $fmt($releasedTs));
                 }
             } elseif ($repairedForValIdx === 3) {
                 // 1 Partial payment example on validated Repaired ticket
@@ -1151,10 +1207,10 @@ try {
 // 11. SUMMARY REPORT
 // ---------------------------------------------------------------------------
 $summaryTables = [
-    'branches', 'users', 'customers', 'tickets', 'ticket_status_history',
+    'branches', 'users', 'customers', 'tickets', 'ticket_events', 'ticket_status_history',
     'quotes', 'quote_items', 'receipts', 'receipt_items', 'invoices', 'payments',
     'supplies', 'supply_invoices', 'supply_invoice_items', 'supply_requests',
-    'supply_movements', 'ticket_part_allocations', 'messages', 'progress_notes',
+    'supply_movements', 'ticket_part_allocations', 'operational_logs', 'messages', 'progress_notes',
     'notifications_log', 'sms_logs', 'qr_scan_logs', 'audit_logs',
 ];
 echo "\nSeed complete! Row counts:\n";
