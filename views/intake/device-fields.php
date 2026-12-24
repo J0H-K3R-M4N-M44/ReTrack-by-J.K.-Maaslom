@@ -22,10 +22,12 @@ $customType = $deviceType !== '' && !in_array($deviceType, intakeDeviceTypes(), 
         <input name="<?= h($fieldName('device_other')) ?>" data-device-other maxlength="80"
             value="<?= h($customType ? $deviceType : '') ?>" placeholder="Only needed for Other">
     </label>
+    <p class="form-help form-wide">Start typing to see suggestions from previously issued devices in your assigned branches. You can still enter any make or model.</p>
     <?php foreach (['make' => ['Brand / make', 100], 'model' => ['Model', 160], 'serial_number' => ['Serial number (optional)', 190]] as $key => [$label, $length]): ?>
         <label><?= h($label) ?>
             <input name="<?= h($fieldName($key)) ?>" maxlength="<?= $length ?>" value="<?= h($device[$key]) ?>"
-                data-device-field="<?= h($key) ?>">
+                data-device-field="<?= h($key) ?>" <?php if ($key === 'make'): ?>data-intake-suggest="make" list="intake-make-suggestions-<?= $index ?>"<?php elseif ($key === 'model'): ?>data-intake-suggest="model" list="intake-model-suggestions-<?= $index ?>"<?php endif; ?>>
+            <?php if ($key === 'make'): ?><datalist id="intake-make-suggestions-<?= $index ?>"></datalist><?php elseif ($key === 'model'): ?><datalist id="intake-model-suggestions-<?= $index ?>"></datalist><?php endif; ?>
         </label>
     <?php endforeach; ?>
     <?php foreach ([

@@ -20,7 +20,7 @@ html,
 body {
   margin: 0;
   min-height: 100%;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 body {
@@ -72,7 +72,7 @@ body.page-fade.page-fade-in {
   --rt-success: #16a34a;
   --rt-warning: #d97706;
   --rt-danger: #dc2626;
-  --rt-font: Georgia, 'Times New Roman', serif;
+  --rt-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --rt-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --rt-space-1: 4px;
   --rt-space-2: 8px;

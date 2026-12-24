@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/mailer.php';
 
 /**
  * Send a generic recovery email when an active staff email is found.
@@ -33,38 +34,42 @@ function requestAdminPasswordReset(string $email): void
     }
 
     $pdo = getPDO();
-    $findUser = $pdo->prepare(
-        "SELECT user_id FROM users
-         WHERE email = ? AND is_active = 1
-         LIMIT 1",
-    );
-    $findUser->execute([$email]);
-    $user = $findUser->fetch();
-
-    if (!$user) {
-        return;
-    }
-
-    $userId = (int) $user['user_id'];
-    $recentRequest = $pdo->prepare(
-        'SELECT reset_token_id
-         FROM password_reset_tokens
-         WHERE user_id = ? AND created_at > UTC_TIMESTAMP() - INTERVAL 1 MINUTE
-         LIMIT 1',
-    );
-    $recentRequest->execute([$userId]);
-
-    if ($recentRequest->fetch()) {
-        return;
-    }
-
-    $token = bin2hex(random_bytes(32));
-    $tokenHash = hash('sha256', $token);
-    $now = gmdate('Y-m-d H:i:s');
-    $expiresAt = gmdate('Y-m-d H:i:s', time() + 1800);
-
     $pdo->beginTransaction();
     try {
+        // Serialize requests for one account so concurrent requests cannot invalidate
+        // the link that was just emailed by another request.
+        $findUser = $pdo->prepare(
+            "SELECT user_id FROM users
+             WHERE email = ? AND is_active = 1
+             LIMIT 1 FOR UPDATE",
+        );
+        $findUser->execute([$email]);
+        $user = $findUser->fetch();
+
+        if (!$user) {
+            $pdo->commit();
+            return;
+        }
+
+        $userId = (int) $user['user_id'];
+        $recentRequest = $pdo->prepare(
+            'SELECT reset_token_id
+             FROM password_reset_tokens
+             WHERE user_id = ? AND created_at > UTC_TIMESTAMP() - INTERVAL 1 MINUTE
+             LIMIT 1',
+        );
+        $recentRequest->execute([$userId]);
+
+        if ($recentRequest->fetch()) {
+            $pdo->commit();
+            return;
+        }
+
+        $token = bin2hex(random_bytes(32));
+        $tokenHash = hash('sha256', $token);
+        $now = gmdate('Y-m-d H:i:s');
+        $expiresAt = gmdate('Y-m-d H:i:s', time() + 1800);
+
         $deleteOldTokens = $pdo->prepare(
             'DELETE FROM password_reset_tokens WHERE user_id = ? AND used_at IS NULL',
         );
@@ -83,24 +88,37 @@ function requestAdminPasswordReset(string $email): void
         throw $error;
     }
 
-    $resetUrl = $appUrl . '/admin/reset_password.php?token=' . rawurlencode($token);
+    $resetUrl = $appUrl . '/admin/reset_password.php#token=' . rawurlencode($token);
     $subject = 'RepairTrack account password reset';
     $message =
         "A password reset was requested for your RepairTrack staff account.\n\n" .
         "Use this one-time link within 30 minutes:\n{$resetUrl}\n\n" .
         'If you did not request this, you can ignore this email.';
-    $headers = [
-        'From' => $mailFrom,
-        'Content-Type' => 'text/plain; charset=UTF-8',
-        'X-Mailer' => 'RepairTrack',
-    ];
+    $htmlContent =
+        '<p>A password reset was requested for your RepairTrack staff account.</p>' .
+        '<p><a href="' . h($resetUrl) . '" style="display:inline-block;padding:11px 16px;background:#285fce;color:#fff;text-decoration:none;border-radius:8px;font-weight:700;">Reset password</a></p>' .
+        '<p>If the button does not work, use the one-time link supplied in this email.</p>';
+    $htmlMessage = repairTrackEmailTemplate(
+        'Reset your RepairTrack password',
+        $htmlContent,
+        'This one-time link expires in 30 minutes. If you did not request this, you can ignore this email.',
+    );
 
-    if (!mail($email, $subject, $message, $headers)) {
-        $deleteToken = $pdo->prepare(
-            'DELETE FROM password_reset_tokens WHERE user_id = ? AND token_hash = ?',
+    $providerAccepted = false;
+    try {
+        $delivery = sendRepairTrackMail($email, 'RepairTrack Staff', $subject, $htmlMessage, $message, true);
+        $providerAccepted = !empty($delivery['provider_accepted']);
+    } catch (Throwable $error) {
+        error_log('RepairTrack recovery email dispatch failed: ' . get_class($error));
+    }
+
+    // A local archive is not a delivery channel for recovery credentials. If no
+    // provider accepted the message, revoke the token and require a fresh request.
+    if (!$providerAccepted) {
+        $revoke = $pdo->prepare(
+            'DELETE FROM password_reset_tokens WHERE user_id = ? AND token_hash = ? AND used_at IS NULL',
         );
-        $deleteToken->execute([$userId, $tokenHash]);
-        error_log('RepairTrack password recovery email could not be sent.');
+        $revoke->execute([$userId, $tokenHash]);
     }
 }
 

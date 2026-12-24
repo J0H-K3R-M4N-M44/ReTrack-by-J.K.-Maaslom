@@ -8,7 +8,7 @@ SET @seed_start = DATE_SUB(@seed_now, INTERVAL 14 DAY);
 -- One transaction: either all sample rows are inserted, or none are.
 -- A rerun is deliberately rejected instead of silently overwriting test changes.
 DROP PROCEDURE IF EXISTS seed_repairtrack_demo;
-DELIMITER $$
+DELIMITER //
 CREATE PROCEDURE seed_repairtrack_demo()
 BEGIN
   DECLARE EXIT HANDLER FOR SQLEXCEPTION
@@ -5002,10 +5002,198 @@ BEGIN
     2, '5195465d99b87d3cbb7a8fcd31d4292b7b29972865fe83cfe8d8d66840b1d5cc', DATE_ADD(@seed_start, INTERVAL 1 HOUR), NULL, DATE_ADD(@seed_start, INTERVAL 0 HOUR)
   );
 
+
+  -- Current-schema extension: every newer operational module receives synthetic records.
+  SET @demo_branch = (SELECT branch_id FROM branches ORDER BY branch_id LIMIT 1);
+  SET @demo_manager = (SELECT user_id FROM users WHERE role IN ('MANAGER','ADMIN','SUPER_ADMIN') ORDER BY user_id LIMIT 1);
+  SET @demo_tech = (SELECT user_id FROM users WHERE role='TECHNICIAN' ORDER BY user_id LIMIT 1);
+  SET @demo_courier = (SELECT user_id FROM users WHERE role='COURIER' ORDER BY user_id LIMIT 1);
+  SET @demo_cashier = COALESCE((SELECT user_id FROM users WHERE role='CASHIER' ORDER BY user_id LIMIT 1), @demo_manager);
+  SET @demo_device = (SELECT ticket_device_id FROM ticket_devices WHERE repair_status <> 'DRAFT' ORDER BY ticket_device_id LIMIT 1);
+  SET @demo_ticket = (SELECT ticket_id FROM ticket_devices WHERE ticket_device_id=@demo_device);
+  SET @demo_bill = (SELECT bill_id FROM repair_bills WHERE bill_status='ISSUED' ORDER BY bill_id DESC LIMIT 1);
+  SET @demo_bill_ticket = (SELECT ticket_id FROM repair_bills WHERE bill_id=@demo_bill);
+  SET @demo_quote_item = (SELECT quote_item_id FROM repair_quote_items ORDER BY quote_item_id LIMIT 1);
+  SET @demo_branch_part = (SELECT branch_id FROM branch_inventory ORDER BY branch_id,part_id LIMIT 1);
+  SET @demo_part = (SELECT part_id FROM branch_inventory WHERE branch_id=@demo_branch_part ORDER BY part_id LIMIT 1);
+  SET @demo_movement = (SELECT inventory_transaction_id FROM inventory_transactions ORDER BY inventory_transaction_id LIMIT 1);
+  SET @demo_transfer_item = (SELECT inventory_transfer_item_id FROM inventory_transfer_items ORDER BY inventory_transfer_item_id LIMIT 1);
+  SET @demo_audit = (SELECT audit_event_id FROM audit_events ORDER BY audit_event_id LIMIT 1);
+
+  INSERT INTO repair_qa_reviews (ticket_device_id,reviewer_user_id,result,review_note,created_at)
+  VALUES (@demo_device,@demo_manager,'FAIL','Synthetic QA failure: repeat thermal test.',DATE_ADD(@seed_start,INTERVAL 6 DAY)),
+         (@demo_device,@demo_manager,'PASS','Synthetic QA retest passed.',DATE_ADD(@seed_start,INTERVAL 7 DAY));
+
+  INSERT INTO repair_part_requests
+    (ticket_device_id,branch_id,part_description,quantity,reason,status,requested_by_user_id)
+  VALUES
+    (@demo_device,@demo_branch,'Replacement cooling fan',1,'Synthetic parts request scenario.','OPEN',@demo_tech);
+
+  INSERT INTO repair_bill_changes (bill_id,change_type,amount,reason,actor_user_id,created_at)
+  VALUES (@demo_bill,'CORRECTION',0,'Synthetic correction history record; no customer balance change.',@demo_manager,DATE_ADD(@seed_start,INTERVAL 8 DAY));
+
+  INSERT INTO staff_activity_reads (user_id,event_group,event_id)
+  VALUES (@demo_manager,'repairs',@demo_ticket),
+         (@demo_cashier,'payments',@demo_bill);
+
+  INSERT INTO stock_reservations (quote_item_id,branch_id,part_id,quantity,reserved_by)
+  VALUES (@demo_quote_item,@demo_branch_part,@demo_part,1,@demo_manager);
+
+  INSERT INTO stock_quarantines
+    (branch_id,part_id,quantity,source_type,adjustment_movement_id,reason,recorded_by_user_id,created_at)
+  VALUES
+    (@demo_branch_part,@demo_part,1,'SHELF',@demo_movement,'Synthetic damaged-shelf stock quarantine.',@demo_manager,DATE_ADD(@seed_start,INTERVAL 8 DAY));
+
+  INSERT INTO stock_quarantine_dispositions
+    (quarantine_id,decision,approved_by_user_id,reason,approved_at)
+  VALUES
+    (LAST_INSERT_ID(),'SCRAP',@demo_manager,'Synthetic approved scrap disposition.',DATE_ADD(@seed_start,INTERVAL 9 DAY));
+
+  INSERT INTO stock_count_reviews
+    (branch_id,part_id,expected_on_hand,expected_reserved,expected_movement_id,target_on_hand,reason,requested_by_user_id,status,created_at)
+  VALUES
+    (@demo_branch_part,@demo_part,10,0,@demo_movement,9,'Synthetic stock-count variance pending review.',@demo_tech,'PENDING',DATE_ADD(@seed_start,INTERVAL 9 DAY));
+
+  INSERT INTO stock_transfer_loss_cases
+    (inventory_transfer_item_id,missing_audit_event_id,received_at_report,missing_quantity,evidence_reference,report_reason,reported_by_user_id,reported_at,status)
+  VALUES
+    (@demo_transfer_item,@demo_audit,2,1,'DEMO-LOSS-EVIDENCE-01','Synthetic transfer shortage under review.',@demo_manager,DATE_ADD(@seed_start,INTERVAL 9 DAY),'PENDING');
+
+  INSERT INTO stock_transfer_recoveries
+    (loss_case_id,quantity,expected_received_quantity,evidence_reference,report_reason,reported_by_user_id,reported_at,status)
+  VALUES
+    (LAST_INSERT_ID(),1,0,'DEMO-RECOVERY-01','Synthetic recovery report awaiting approval.',@demo_manager,DATE_ADD(@seed_start,INTERVAL 10 DAY),'PENDING');
+
+  INSERT INTO stock_transfer_evidence
+    (loss_case_id,stored_name,original_filename,mime_type,file_bytes,sha256,uploaded_by_user_id,uploaded_at)
+  VALUES
+    ((SELECT loss_case_id FROM stock_transfer_loss_cases ORDER BY loss_case_id DESC LIMIT 1),
+     'demo-loss-evidence-01.pdf','demo-loss-evidence-01.pdf','application/pdf',1024,
+     REPEAT('a',64),@demo_manager,DATE_ADD(@seed_start,INTERVAL 9 DAY));
+
+  INSERT INTO part_acquisition_cost_records
+    (branch_id,part_id,unit_cost_php,source_type,supplier_name,document_reference,document_date,explanation,prepared_by_user_id,prepared_at,status)
+  VALUES
+    (@demo_branch_part,@demo_part,150,'SUPPLIER_INVOICE','Demo Parts Supply','DEMO-PO-0001',
+     DATE_ADD(CURDATE(),INTERVAL -10 DAY),'Synthetic verified-cost review scenario.',@demo_manager,
+     DATE_ADD(@seed_start,INTERVAL 10 DAY),'PENDING');
+
+  INSERT INTO stock_transfer_loss_valuations
+    (loss_case_id,revision_no,remaining_quantity,unit_cost_php,exposure_php,cost_basis,cost_reference,
+     part_acquisition_cost_id,report_reason,prepared_by_user_id,prepared_at,status)
+  VALUES
+    ((SELECT loss_case_id FROM stock_transfer_loss_cases ORDER BY loss_case_id DESC LIMIT 1),
+     1,1,150,150,'VERIFIED_COST_RECORD','DEMO-COST-RECORD-01',
+     (SELECT cost_record_id FROM part_acquisition_cost_records ORDER BY cost_record_id DESC LIMIT 1),
+     'Synthetic loss valuation pending review.',@demo_manager,DATE_ADD(@seed_start,INTERVAL 10 DAY),'PENDING');
+
+  INSERT INTO inventory_stocktakes (branch_id,period_ym,status,opened_by_user_id,opened_at)
+  VALUES (@demo_branch,'2026-12','OPEN',@demo_manager,DATE_ADD(@seed_start,INTERVAL 10 DAY));
+
+  INSERT INTO inventory_stocktake_lines
+    (stocktake_id,part_id,opening_on_hand,opening_reserved,opening_movement_id)
+  VALUES
+    ((SELECT stocktake_id FROM inventory_stocktakes ORDER BY stocktake_id DESC LIMIT 1),
+     @demo_part,10,0,@demo_movement);
+
+  INSERT INTO customer_interaction_threads
+    (ticket_device_id,thread_type,subject,request_category,status,opened_by)
+  VALUES (@demo_device,'UPGRADE','Storage upgrade inquiry','STORAGE','OPEN','CUSTOMER');
+
+  INSERT INTO customer_interaction_messages
+    (thread_id,sender_type,sender_user_id,message_body,created_at)
+  VALUES
+    ((SELECT thread_id FROM customer_interaction_threads ORDER BY thread_id DESC LIMIT 1),
+     'CUSTOMER',NULL,'Could you provide an option for a larger SSD?',DATE_ADD(@seed_start,INTERVAL 10 DAY)),
+    ((SELECT thread_id FROM customer_interaction_threads ORDER BY thread_id DESC LIMIT 1),
+     'STAFF',@demo_manager,'We are checking compatible storage options.',DATE_ADD(@seed_start,INTERVAL 10 DAY));
+
+  INSERT INTO delivery_runs
+    (run_code,branch_id,courier_user_id,ticket_id,bill_id,destination_address,recipient_name,recipient_phone,
+     delivery_note,run_status,assigned_by_user_id,assigned_at)
+  VALUES
+    ('SIMRUN0000000001',@demo_branch,@demo_courier,@demo_bill_ticket,@demo_bill,
+     '100 Demo Street, Demo District','Demo Recipient','09000000001','Synthetic delivery simulation.',
+     'DISPATCHED',@demo_manager,DATE_ADD(@seed_start,INTERVAL 11 DAY));
+  UPDATE delivery_runs SET dispatched_at=DATE_ADD(@seed_start,INTERVAL 11 DAY)
+    WHERE run_code='SIMRUN0000000001';
+
+  INSERT INTO delivery_run_items (delivery_run_id,ticket_device_id,item_status)
+  VALUES ((SELECT delivery_run_id FROM delivery_runs ORDER BY delivery_run_id DESC LIMIT 1),
+          (SELECT ticket_device_id FROM ticket_devices WHERE ticket_id=@demo_bill_ticket ORDER BY ticket_device_id LIMIT 1),
+          'OPEN');
+
+  INSERT INTO delivery_attempts
+    (delivery_run_id,attempt_no,outcome,note,public_summary,condition_confirmed,cash_received,recorded_by_user_id,attempted_at)
+  VALUES
+    ((SELECT delivery_run_id FROM delivery_runs ORDER BY delivery_run_id DESC LIMIT 1),
+     1,'CUSTOMER_UNAVAILABLE','Synthetic first attempt: recipient unavailable.',
+     'Delivery attempt recorded; another attempt will be arranged.',0,NULL,@demo_courier,
+     DATE_ADD(@seed_start,INTERVAL 11 DAY));
+
+  INSERT INTO delivery_attempts
+    (delivery_run_id,attempt_no,outcome,note,public_summary,recipient_name,recipient_relationship,
+     condition_confirmed,cash_received,recorded_by_user_id,attempted_at)
+  VALUES
+    ((SELECT delivery_run_id FROM delivery_runs ORDER BY delivery_run_id DESC LIMIT 1),
+     2,'DELIVERED','Synthetic second attempt: handover completed.',
+     'Device delivered to the named recipient.', 'Demo Recipient','CUSTOMER',1,1750,
+     @demo_courier,DATE_ADD(@seed_start,INTERVAL 12 DAY));
+
+  UPDATE delivery_runs SET run_status='COMPLETED' WHERE run_code='SIMRUN0000000001';
+  UPDATE delivery_run_items SET item_status='DELIVERED',
+    delivered_at=DATE_ADD(@seed_start,INTERVAL 12 DAY)
+    WHERE delivery_run_id=(SELECT delivery_run_id FROM delivery_runs ORDER BY delivery_run_id DESC LIMIT 1);
+
+  INSERT INTO repair_bill_payments
+    (bill_id,payment_method,amount,request_key,delivery_attempt_id,received_by_user_id,received_at)
+  VALUES
+    (1,'COUNTER_CASH',500,REPEAT('d',64),NULL,@demo_cashier,DATE_ADD(@seed_start,INTERVAL 8 DAY)),
+    (2,'COUNTER_CASH',500,REPEAT('e',64),NULL,@demo_cashier,DATE_ADD(@seed_start,INTERVAL 9 DAY)),
+    (@demo_bill,'CASH_ON_DELIVERY',1750,REPEAT('f',64),
+     (SELECT delivery_attempt_id FROM delivery_attempts WHERE attempt_no=2
+       AND delivery_run_id=(SELECT delivery_run_id FROM delivery_runs ORDER BY delivery_run_id DESC LIMIT 1)),
+     @demo_courier,DATE_ADD(@seed_start,INTERVAL 12 DAY));
+
+  INSERT INTO delivery_cash_remittances
+    (delivery_run_id,courier_user_id,expected_amount,remittance_status,created_at)
+  VALUES
+    ((SELECT delivery_run_id FROM delivery_runs ORDER BY delivery_run_id DESC LIMIT 1),
+     @demo_courier,1750,'PENDING',DATE_ADD(@seed_start,INTERVAL 12 DAY));
+
+  INSERT INTO delivery_remittance_resolutions
+    (remittance_id,decision,decision_note,decided_by_user_id,decided_at)
+  VALUES
+    ((SELECT remittance_id FROM delivery_cash_remittances ORDER BY remittance_id DESC LIMIT 1),
+     'FOLLOW_UP_REQUIRED','Synthetic follow-up record for remittance reconciliation.',@demo_manager,
+     DATE_ADD(@seed_start,INTERVAL 12 DAY));
+
+  INSERT INTO courier_locations
+    (ticket_id,delivery_run_id,user_id,latitude,longitude,accuracy_meters,recorded_at)
+  VALUES
+    (@demo_bill_ticket,(SELECT delivery_run_id FROM delivery_runs ORDER BY delivery_run_id DESC LIMIT 1),
+     @demo_courier,10.0000000,123.0000000,25,DATE_ADD(@seed_start,INTERVAL 11 DAY));
+
+  INSERT INTO repair_bill_exception_requests
+    (bill_id,branch_id,action_type,requested_amount,reason,bill_version_hash,request_key,status,
+     requested_by_user_id,requested_at)
+  VALUES
+    (@demo_bill,@demo_branch,'CORRECTION',100,'Synthetic correction request awaiting manager review.',
+     REPEAT('b',64),REPEAT('c',64),'PENDING',@demo_cashier,DATE_ADD(@seed_start,INTERVAL 12 DAY));
+
   COMMIT;
-END$$
+END//
 DELIMITER ;
 CALL seed_repairtrack_demo();
 DROP PROCEDURE seed_repairtrack_demo;
 
 SELECT 'Sample records inserted. Run check_demo_integrity.sql next.' AS result;
+
+
+-- Keep the independent communication lifecycle aligned with seeded request outcomes.
+UPDATE customer_interaction_threads
+SET response_state = CASE
+  WHEN status IN ('APPROVED','DECLINED','WITHDRAWN','RESOLVED') THEN 'RESOLVED'
+  WHEN status = 'IN_REVIEW' THEN 'IN_REVIEW'
+  ELSE 'NEW'
+END;

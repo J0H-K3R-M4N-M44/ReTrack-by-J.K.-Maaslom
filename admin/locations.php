@@ -3,7 +3,10 @@ declare(strict_types=1);
 require_once __DIR__ . '/../app/auth.php';
 require_once __DIR__ . '/../app/staff/locations.php';
 startAppSession();
-$user = requireRoles(['ADMIN', 'MANAGER']);
+$user = requireAccount();
+if (!rtRoleHasCapability((string) $user['role'], 'locations.manage')) {
+    unavailablePage('Only an assigned Branch Manager can manage storage locations.', 403);
+}
 header('Cache-Control: no-store, private');
 header('Referrer-Policy: no-referrer');
 $actorId = (int) $user['user_id'];

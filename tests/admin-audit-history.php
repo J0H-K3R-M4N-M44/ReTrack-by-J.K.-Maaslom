@@ -35,6 +35,20 @@ try {
     ]);
     $pdo->prepare('INSERT INTO user_branch_assignments (user_id, branch_id) VALUES (?, ?)')
         ->execute([$adminId, $branchId]);
+    $platformId = seedRow($pdo, 'users', [
+        'full_name' => 'Unassigned Super Administrator',
+        'email' => 'audit.super@example.test',
+        'password_hash' => password_hash('AuditTest2026!', PASSWORD_DEFAULT),
+        'role' => 'SUPER_ADMIN',
+    ]);
+    $managerId = seedRow($pdo, 'users', [
+        'full_name' => 'Audit Branch Manager',
+        'email' => 'audit.manager@example.test',
+        'password_hash' => password_hash('AuditTest2026!', PASSWORD_DEFAULT),
+        'role' => 'MANAGER',
+    ]);
+    $pdo->prepare('INSERT INTO user_branch_assignments (user_id, branch_id) VALUES (?, ?)')
+        ->execute([$managerId, $branchId]);
     $ticketId = (int) $pdo->query("SELECT ticket_id FROM repair_tickets WHERE ticket_code = 'SIM-RT-001'")
         ->fetchColumn();
     $deviceId = (int) $pdo->query("SELECT ticket_device_id FROM ticket_devices WHERE ticket_id = $ticketId LIMIT 1")
@@ -160,20 +174,17 @@ try {
     if ($partId <= 0) {
         throw new RuntimeException('Simulation data must include at least one inventory part.');
     }
-    $insert->execute([$adminId, 'branch_inventory', $partId, 'STOCK_COUNT_ADJUSTED']);
-    $pdo->prepare("UPDATE audit_events SET after_data = ?
-        WHERE entity_type = 'branch_inventory' AND entity_id = ? AND action = 'STOCK_COUNT_ADJUSTED'
-        ORDER BY audit_event_id DESC LIMIT 1")->execute([
-            json_encode(['branch_id' => $branchId, 'quantity_on_hand' => 4], JSON_THROW_ON_ERROR),
-            $partId,
-        ]);
-    $insert->execute([$adminId, 'part', $partId, 'ACQUISITION_COST_PROPOSED']);
-    $pdo->prepare("UPDATE audit_events SET after_data = ?
-        WHERE entity_type = 'part' AND entity_id = ? AND action = 'ACQUISITION_COST_PROPOSED'
-        ORDER BY audit_event_id DESC LIMIT 1")->execute([
-            json_encode(['branch_id' => $branchId, 'record_id' => 1], JSON_THROW_ON_ERROR),
-            $partId,
-        ]);
+    $insertWithData = $pdo->prepare("INSERT INTO audit_events
+        (actor_type, actor_user_id, entity_type, entity_id, action, after_data, created_at)
+        VALUES ('USER', ?, ?, ?, ?, ?, UTC_TIMESTAMP())");
+    $insertWithData->execute([
+        $adminId, 'branch_inventory', $partId, 'STOCK_COUNT_ADJUSTED',
+        json_encode(['branch_id' => $branchId, 'quantity_on_hand' => 4], JSON_THROW_ON_ERROR),
+    ]);
+    $insertWithData->execute([
+        $adminId, 'part', $partId, 'ACQUISITION_COST_PROPOSED',
+        json_encode(['branch_id' => $branchId, 'record_id' => 1], JSON_THROW_ON_ERROR),
+    ]);
 
     $pdo->prepare("INSERT INTO inventory_transfers
         (transfer_code, from_branch_id, to_branch_id, status, initiated_by_user_id, dispatched_at)
@@ -205,9 +216,13 @@ try {
     $evidenceId = (int) $pdo->lastInsertId();
     $insert->execute([$adminId, 'stock_transfer_evidence', $evidenceId, 'STOCK_EVIDENCE_DOWNLOADED']);
 
-    $admin = ['role' => 'ADMIN', 'user_id' => $adminId];
+    $admin = ['role' => 'MANAGER', 'user_id' => $managerId];
     $all = auditHistoryPage($pdo, $admin, []);
-    auditExpect(22, $all['total'], 'only branch-resolvable supported events in assigned branches');
+    auditExpect(22, $all['total'], 'Branch Manager sees only supported events in assigned branches');
+    $platform = ['role' => 'SUPER_ADMIN', 'user_id' => $platformId];
+    $global = auditHistoryPage($pdo, $platform, []);
+    auditExpect(true, $global['total'] > $all['total'],
+        'platform Super Admin sees additional supported events across active branches without operational assignments');
     auditExpect(2, auditHistoryPage($pdo, $admin, ['category' => 'repairs'])['total'],
         'repair and device event category');
     auditExpect(1, auditHistoryPage($pdo, $admin, ['category' => 'estimates'])['total'],
@@ -219,7 +234,7 @@ try {
     auditExpect(2, auditHistoryPage($pdo, $admin, ['q' => 'RTB-AUDIT-VOID'])['total'],
         'bill search shows issuance and void events under the original bill number');
     auditExpect(1, auditHistoryPage($pdo, $admin, ['category' => 'branches'])['total'],
-        'branch event category');
+        'Branch Manager branch event category is restricted to the assigned branch');
     auditExpect(7, auditHistoryPage($pdo, $admin, ['category' => 'inventory'])['total'],
         'inventory stock, acquisition-cost, transfer, loss, evidence-access and stocktake event category');
     auditExpect(1, auditHistoryPage($pdo, $admin, ['q' => 'Stocktake #42'])['total'],
@@ -249,26 +264,32 @@ try {
     auditExpect(0, auditHistoryPage($pdo, $admin, ['q' => 'PRIVATE_AUDIT_CUSTOMER_MESSAGE_DO_NOT_DISPLAY'])['total'],
         'private customer message body is not searchable in audit history');
     auditExpect(0, auditHistoryPage($pdo, $admin, ['q' => 'UNASSIGNED_BRANCH_CHANGE'])['total'],
-        'search does not expose events owned only by an unassigned branch');
+        'Branch Manager cannot search events from an unassigned branch');
+    auditExpect(1, auditHistoryPage($pdo, $platform, ['q' => 'UNASSIGNED_BRANCH_CHANGE'])['total'],
+        'platform Super Admin can review events for branches without operational assignment');
 
-    $destinationAdminId = seedRow($pdo, 'users', [
-        'full_name' => 'Destination Administrator',
+    $destinationManagerId = seedRow($pdo, 'users', [
+        'full_name' => 'Destination Branch Manager',
         'email' => 'audit.destination@example.test',
         'password_hash' => password_hash('AuditTest2026!', PASSWORD_DEFAULT),
-        'role' => 'ADMIN',
+        'role' => 'MANAGER',
     ]);
     $pdo->prepare('INSERT INTO user_branch_assignments (user_id, branch_id) VALUES (?, ?)')
-        ->execute([$destinationAdminId, $unassignedBranch]);
+        ->execute([$destinationManagerId, $unassignedBranch]);
     auditExpect(4, auditHistoryPage($pdo,
-        ['role' => 'ADMIN', 'user_id' => $destinationAdminId], ['category' => 'inventory'])['total'],
-        'destination-branch administrator can see transfers addressed to their branch only');
+        ['role' => 'MANAGER', 'user_id' => $destinationManagerId], ['category' => 'inventory'])['total'],
+        'destination Branch Manager sees only transfers addressed to their assigned branch');
 
-    $manager = ['role' => 'MANAGER', 'user_id' => $adminId];
+    $manager = ['role' => 'MANAGER', 'user_id' => $managerId];
+    auditExpect(22, auditHistoryPage($pdo, $manager, [])['total'],
+        'Branch Manager audit history is restricted to assigned branch records');
+    auditExpect(0, auditHistoryPage($pdo, $manager, ['q' => 'UNASSIGNED_BRANCH_CHANGE'])['total'],
+        'Branch Manager cannot search events from an unassigned branch');
     try {
-        auditHistoryPage($pdo, $manager, []);
-        throw new RuntimeException('Non-admin audit access was not rejected.');
+        auditHistoryPage($pdo, ['role' => 'TECHNICIAN', 'user_id' => $technicianId], []);
+        throw new RuntimeException('Technician audit access was not rejected.');
     } catch (DomainException) {
-        echo "PASS non-admin audit access rejected\n";
+        echo "PASS unauthorized audit access rejected\\n";
     }
 } finally {
     $pdo->rollBack();

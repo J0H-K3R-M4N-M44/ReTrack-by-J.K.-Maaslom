@@ -5,6 +5,7 @@ require_once __DIR__ . '/rules.php';
 require_once __DIR__ . '/repository.php';
 require_once __DIR__ . '/drafts.php';
 require_once __DIR__ . '/evidence.php';
+require_once __DIR__ . '/../authorization/policy.php';
 
 function intakeIssueDraft(PDO $pdo, int $ticketId, int $userId, bool $lock = false): array
 {
@@ -41,6 +42,7 @@ function intakeIssueValues(array $input): array
             'location_id',
             'alternative_identifiers',
             'terms_version',
+            'signer_name',
             'other_accessories',
             'checklist_confirmed',
             'signature_confirmed',
@@ -83,6 +85,9 @@ function intakeValidateIssue(PDO $pdo, array $draft, array $values, int $userId)
     if (mb_strlen($values['alternative_identifiers']) > 1000) {
         $errors[] = 'Keep identifying details within 1000 characters.';
     }
+    if ($values['signer_name'] === '' || mb_strlen($values['signer_name']) > 160) {
+        $errors[] = 'Enter the full name of the customer or authorized signer.';
+    }
     if ($values['terms_version'] === '' || mb_strlen($values['terms_version']) > 40) {
         $errors[] = 'Enter the terms version printed on the signed form (up to 40 characters).';
     }
@@ -93,7 +98,7 @@ function intakeValidateIssue(PDO $pdo, array $draft, array $values, int $userId)
         $errors[] = 'Confirm the accessory checklist, including when nothing was received.';
     }
     if ($values['signature_confirmed'] !== '1') {
-        $errors[] = 'Confirm the customer signed the condition assessment and the stated terms.';
+        $errors[] = 'Obtain the customer\'s acknowledgement of the intake details and stated terms.';
     }
     if ($values['duplicate_confirmed'] !== '1') {
         $errors[] = 'Check that this is not another copy of an existing intake.';
@@ -108,6 +113,7 @@ function intakeIssueEntries(array $draft, array $values): array
         $details = $index === 0 ? $values : intakeIssueValues(
             [
                 'terms_version' => $values['terms_version'],
+                'signer_name' => $values['signer_name'],
                 'signature_confirmed' => $values['signature_confirmed'],
                 'duplicate_confirmed' => $values['duplicate_confirmed'],
             ] + ($values['extra_devices'][$index - 1] ?? []),
@@ -171,11 +177,12 @@ function intakeIssueTicket(
     $pdo->beginTransaction();
     try {
         $account = $pdo->prepare(
-            "SELECT user_id FROM users WHERE user_id = ? AND role IN ('ADMIN', 'MANAGER', 'INTAKE_AGENT') AND is_active = 1 FOR UPDATE",
+            'SELECT role FROM users WHERE user_id = ? AND is_active = 1 FOR UPDATE',
         );
         $account->execute([$userId]);
-        if (!$account->fetchColumn()) {
-            throw new DomainException('An active intake staff member must issue the ticket.');
+        $role = $account->fetchColumn();
+        if (!$role || !rtRoleHasCapability((string) $role, 'intake.issue')) {
+            throw new DomainException('An active, authorized intake staff member must issue the ticket.');
         }
         $draft = intakeIssueDraft($pdo, $ticketId, $userId, true);
         if (!hash_equals($version, intakeDraftVersion($draft))) {
@@ -281,7 +288,7 @@ function intakeIssueTicket(
             );
             $ack->execute([
                 $deviceId,
-                $entry['customer_name'],
+                $values['signer_name'],
                 $evidence['signed_form']['name'],
                 $details['terms_version'],
             ]);
@@ -327,11 +334,22 @@ function intakeIssueTicket(
                     'location_id' => $values['location_id'],
                     'terms_version' => $values['terms_version'],
                     'signed_form_sha256' => $evidence['signed_form']['hash'],
+                    'signer_name' => $values['signer_name'],
+                    'signature_evidence_type' => 'COUNTER_CAPTURE_OR_PAPER_UPLOAD',
                 ],
                 JSON_THROW_ON_ERROR,
             ),
         ]);
         $pdo->commit();
+        require_once __DIR__ . '/../notify.php';
+        notifyCustomer(
+            $pdo,
+            $ticketId,
+            "Repair ticket {$ticketCode} issued",
+            "Your repair ticket {$ticketCode} has been issued",
+            '<p>Your device check-in is complete. Use your private tracking code and 4-digit PIN (last 4 digits of your phone number) to follow progress online.</p>',
+            "RepairTrack: Ticket {$ticketCode} issued. Track your repair online using your private code and 4-digit phone PIN.",
+        );
         return $ticketCode;
     } catch (Throwable $error) {
         if ($pdo->inTransaction()) {

@@ -1,37 +1,15 @@
-# RepairTrack documentation index
+# RepairTrack-UAT Documentation
 
-**Recovery work starts here:** [RepairTrack recovery control plan](REPAIRTRACK_RECOVERY_CONTROL_PLAN.md). Read it before changing the integration branch. The [MVP scope and stabilization](mvp-stabilization.md) document remains the product/test baseline; this branch is a reviewable integration candidate, **not a production release**.
+Read the **[Recovery control plan](REPAIRTRACK_RECOVERY_CONTROL_PLAN.md)** before starting any usability, workflow or maintainability recovery task. It is the session handoff/source-of-truth document for the current recovery, including the flaw register, safety invariants, phased work packages, verification gates and memory-reset checklist.
 
-## Recovery workstream
+All project documentation has been consolidated by category to eliminate phase-out clutter:
 
-- [RepairTrack recovery control plan](REPAIRTRACK_RECOVERY_CONTROL_PLAN.md): adopted on `integrate-main-features`; contains the flaw register, branch-reconciliation boundary, safety invariants, work packages, verification gates and session handoff. Source-branch findings must be re-verified against this destination branch.
-- [Integration reconciliation register](INTEGRATION_RECONCILIATION_REGISTER.md): exact source/destination tree inventory, destination-only preservation list, source-only runtime inventory and safe reconciliation sequence.
-- [WP-0 destination security review](WP0_DESTINATION_SECURITY_REVIEW.md): current CI-routing corrections, security/session/database/role comparison, source evidence and remaining gates.
-
-## Current verification and handover
-
-- [Current MVP requirements traceability](requirements-traceability-current.md): source/test/status/acceptance mapping and scope boundaries
-- [Deployment security issue register](mvp-deployment-security-register.md): P0 hypotheses, host-verification gates and safe handling
-- [Hosted-pilot verification record](hosted-pilot-verification-2026-11-22.md): read-only observation, network limitation and redacted host-owner evidence checklist
-- [Storage location staff workflow](staff-storage-locations.md): assigned-branch bin/workbench setup, scope and acceptance checks
-
-- [Full end-to-end regression report](mvp-test-report.md): one actual service-layer ticket plus independent browser journeys and broad CI evidence
-- [Manual user acceptance checklist](mvp-uat-checklist.md): 34 executable staff/customer scenarios, including role overviews and icon/help interactions, **awaiting human sign-off**
-- [Windows/XAMPP acceptance and recovery handoff](mvp-windows-acceptance-handoff.md): safe, operator-led next steps; **not yet executed**
-- [Focused accessibility review](mvp-accessibility-review.md): verified public keyboard/mobile checks, with remaining screen-reader/contrast work
-- [Database and private evidence recovery rehearsal](mvp-recovery-rehearsal.md): verified isolated restore and operational stop conditions
-
-## Visual design work (separate from UAT)
-
-- [Visual reference board](visual-reference-board.md): proposed Modern Industrial SaaS direction, theme comparison and inspiration sources
-- [Reusable visual design specification](visual-design-spec.md): tokens, layouts, motion, role-specific rules and acceptance gates
-- [SVG reference board](visual-reference-board.svg): visual palette and component composition board
-
-## Functional modules and existing guides
-
-- [Staff consoles](staff-consoles.md), [staff workspace](staff-workspace.md), [ticket issuance](ticket-issuance.md)
-- [Customer tracking](customer-tracking.md), [quoting](quote-and-approval.md), [billing and handover](payment-and-handover.md)
-- [Schema demo](database-demo.md), [migration runner](migration-runner.md), [current system gaps](system-gaps.md)
-- [Workflow blueprint](workflow-blueprint.md), [interface wireframes](wireframes/index.html)
-
-These older documents describe features and intermediate milestones and may not reflect the very latest stabilized branch. Use the current CI report for tested claims. Optional partial-device repair ownership remains deferred in [draft PR #55](https://github.com/J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom/pull/55).
+| Category | Document | Scope |
+| :--- | :--- | :--- |
+| **Recovery control** | [REPAIRTRACK_RECOVERY_CONTROL_PLAN.md](REPAIRTRACK_RECOVERY_CONTROL_PLAN.md) | Current flaw register, recovery sequence, work-package gates, invariants and session handoff |
+| **1. Architecture & Workflows** | [01_ARCHITECTURE_AND_WORKFLOWS.md](01_ARCHITECTURE_AND_WORKFLOWS.md) | System workflows, ticket lifecycle, intake, quoting, parts, COD, tracking, staff consoles |
+| **2. Database & Migrations** | [02_DATABASE_AND_MIGRATIONS.md](02_DATABASE_AND_MIGRATIONS.md) | Schema, migrations, recovery, privileges, retention, reporting reconciliation |
+| **3. Security & Authorization** | [03_SECURITY_AND_AUTHORIZATION.md](03_SECURITY_AND_AUTHORIZATION.md) | Capability matrices, RBAC, audit integrity, route security, deployment security |
+| **4. UI/UX & GUI Audit** | [04_UI_UX_AND_GUI_AUDIT.md](04_UI_UX_AND_GUI_AUDIT.md) | Design system, wireframes, accessibility reviews, consolidated GUI audit phases |
+| **5. Testing & QA** | [05_TESTING_AND_QA.md](05_TESTING_AND_QA.md) | CI integrity, UAT checklists, test reports, lifecycle & pilot verification |
+| **6. Release & Operations** | [06_RELEASE_AND_OPERATIONS.md](06_RELEASE_AND_OPERATIONS.md) | System status, milestones, branching, recovery rehearsals, code style |

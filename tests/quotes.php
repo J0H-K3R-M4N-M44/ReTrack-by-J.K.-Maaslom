@@ -37,6 +37,12 @@ $id = $f['device'];
 $tech = $f['accounts']['TECHNICIAN'];
 $manager = $f['accounts']['MANAGER'];
 $intake = $f['accounts']['INTAKE_AGENT'];
+quoteCheck(quoteCanPrepare($tech), 'Technician must retain quote preparation capability.');
+quoteCheck(quoteCanPrepare($manager), 'Branch Manager must retain quote review capability.');
+quoteCheck(quoteCanRecord($manager), 'Branch Manager must retain customer quote communication.');
+quoteCheck(quoteCanRecord($intake), 'Legacy Intake Agent must map to Front Desk quote communication.');
+quoteCheck(!quoteCanPrepare($f['accounts']['ADMIN']), 'Super Admin must not inherit technician quote preparation.');
+quoteCheck(!quoteCanRecord($f['accounts']['ADMIN']), 'Super Admin must not inherit branch quote communication.');
 // Reset only disposable fixture state; normal application users cannot undo a start.
 $pdo->prepare(
     "UPDATE ticket_devices SET repair_status='DIAGNOSING', repair_started_at=NULL, custody_state='AT_LOCATION' WHERE ticket_device_id=?",

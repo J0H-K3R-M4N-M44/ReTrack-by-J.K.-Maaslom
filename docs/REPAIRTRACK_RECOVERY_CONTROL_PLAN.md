@@ -1,34 +1,11 @@
 # RepairTrack Usability and Maintainability Recovery
 **Status:** Baseline and execution plan — implementation not yet authorized by this document  
-**Working branch:** `integrate-main-features`  
-**Baseline commit:** `7da4e64861cd79b55ccdbb9c00afe4190f0fbd8c`  
-**Last reviewed:** 9 December 2026  
+**Working branch:** `integrity-review-2026-12-04`  
+**Baseline commit:** `6fcdc9f4b6e36db1382c119720cc196de3a2c4e1`  
+**Last reviewed:** 10 December 2026  
 **Document owner:** RepairTrack project / recovery workstream
 
 > **This is the recovery control document. Read it before making any RepairTrack recovery change.** After a conversation or assistant-memory reset, reopen this exact file first, then verify the branch head and inspect the relevant source and tests. This document is a guide, not evidence that listed work has been implemented or tested.
-
-
-## 0. Integration branch adoption and reconciliation boundary
-
-This recovery plan is being adopted on `integrate-main-features`, whose baseline at adoption is `7da4e64861cd79b55ccdbb9c00afe4190f0fbd8c`. The companion [Integration Reconciliation Register](INTEGRATION_RECONCILIATION_REGISTER.md) records the exact path inventory and preservation rules. Its source material was prepared on `integrity-review-2026-12-04` (source head `ff192012b94cde0354f6ec1c87f5380e6151f755`). These branches have unrelated Git histories.
-
-A recursive tree comparison at adoption found 333 source files and 291 destination files: 98 paths exist only on the source, 56 only on the destination, 167 shared paths differ, and 68 shared paths are byte-identical. (The raw recursive Git tree responses contained 375 and 330 entries respectively, including directory entries; those are not file counts.) Therefore, this is a controlled reconciliation—not a normal fast-forward pull or wholesale branch replacement. The source's current exact-head required CI passed; the destination head had no push workflow run returned at the time of baseline inspection. Source CI does not verify the destination.
-
-The flaw register below records owner-reported issues and source-branch findings. Any `[SOURCE CONFIRMED]` item must be rechecked against `integrate-main-features` before it is treated as a confirmed destination defect. Preserve destination-only behavior and docs. Port source-only files only after dependency and purpose review. For shared files, compare behavior and tests before deciding whether to keep, merge or replace content.
-
-Draft PR #66 remains open and unmerged from `integrity-review-2026-12-04` to `main`; it is not the integration PR for this branch. Do not retarget or merge it as part of this reconciliation.
-
-
-
-
-
-
-
-**WP-0 role-policy foundation (9 December 2026):** The canonical capability matrix, legacy role aliases, additive role enum migration, migration discovery, and account/branch-assignment preservation tests are now present. The older workspace migration was fixed to retain canonical roles. This does not yet enforce the policy across login, route gates and every domain service; service adoption and direct-route negative tests remain a separate security implementation gate.
-**WP-0 database-account slice (9 December 2026):** Runtime, migration and setup PDO connections are now separated; the CLI migration/setup tools use their dedicated connections; the example config defaults to `repairtrack_app`; migration docs and CI fixture credentials have been updated. The new static database-connection contract test is wired into the integration security workflow. Initial workflow runs exposed missing environment values in CI fixture setup; the fixtures were corrected and the subsequent integration-security, staff-activity/migration, payment, MVP and demand-analytics runs passed on their respective exact commits. No real database grants or local config were changed.
-**WP-0 session-security slice (9 December 2026):** The destination now has portable session response headers, an explicit trusted-TLS Secure-cookie override, and session invalidation when assigned branches/default assignment/branch-active state changes. New contract tests were added and the integration security workflow passed. Branch-management and staff-activity regression runs for the scope-invalidation addition are still pending at the latest review checkpoint. The database-account split is deliberately not imported yet; the required config, CLI tools, seed paths and CI fixtures must be reconciled as one change set.
-**WP-0 progress (9 December 2026):** The source/destination file inventory is recorded in the companion register. The destination security workflow's pull-request target was corrected, and the integration branch was added to the relevant security, MVP, payment, staff-activity, demand-analytics and webroot workflow triggers. The detailed [WP-0 destination security review](WP0_DESTINATION_SECURITY_REVIEW.md) records source-vs-destination findings and current CI evidence. Application reconciliation remains unstarted; do not treat the source authorization implementation as adopted. The selected integration CI runs must finish and the remaining route/session/database review must close before WP-0 is complete.
-
 
 ## 1. Purpose and recovery objective
 
@@ -65,16 +42,16 @@ Do not silently upgrade a reported issue or hypothesis into a confirmed defect. 
 
 | ID | Finding | Evidence | Required investigation / outcome |
 |---|---|---|---|
-| INT-01 | Intake asks users to choose between an existing customer with an ongoing device, a returning customer, or a new customer; the current flow is confusing. | [REPORTED] | Build three explicit paths with customer search and clear next steps. Define duplicate/active-ticket handling before implementation. |
-| INT-02 | A redundant customer-record dropdown causes confusion. | [REPORTED] | Trace all customer selectors and remove only the duplicate control; retain one authoritative customer identity selection. |
+| INT-01 | Intake asks users to choose between an existing customer with an ongoing device, a returning customer, or a new customer; the current flow is confusing. | [REPORTED; PARTIAL IMPLEMENTATION IN BRANCH] After selecting an existing customer, intake can now show their active repairs within the staff member's assigned active branches. | Continue refining the three-path experience. The active-repair panel is advisory: staff must open an existing repair for the same device; a different device may proceed as a new intake. Explicit path selection and local browser/role verification remain pending. |
+| INT-02 | A redundant customer-record dropdown causes confusion. | [REPORTED; SOURCE INSPECTED] Current intake view contains one `customer_id` select plus a search input; the search input is not a second customer-record selector. | Keep one authoritative customer selector. The new explicit “Check selected customer” action refreshes branch-scoped active-repair context without creating a draft. Confirm whether the reported duplicate control occurs in another route/modal. |
 | INT-03 | Optional input boxes remain visible when their checkbox/option is not selected. | [REPORTED] | Audit conditional fields; hidden fields must not validate or submit stale values. Server-side validation remains authoritative. |
 | INT-04 | Adding a device feels manual and insufficiently automated. | [REPORTED] | Inventory current device catalog, make/model fields, duplicate checks and device lookup. Add useful defaults without silently inventing device data. |
 | INT-05 | Brand/make and model controls lack useful predictive suggestions. | [REPORTED] | Prefer an internal, database-backed suggestion endpoint using existing normalized catalog values. Model suggestions must be scoped to the selected make. Rate-limit, validate and escape input; do not depend on a third-party API without a demonstrated need. |
 | INT-06 | The intake modal is cluttered and requires excessive nested scrolling. | [REPORTED] | Separate customer identity/contact, device details, problem/condition and review into short progressive steps. Preserve values on Back and validation errors. Use one intentional scroll surface on small screens. |
-| INT-07 | Review with the customer looks like a long form rather than a compact receipt. | [REPORTED] | Produce a concise, printable, non-nested-scroll review/acknowledgment. Keep all legally and operationally meaningful details readable; do not clip content to force a fixed height. |
+| INT-07 | Review with the customer looks like a long form rather than a compact receipt. | [PARTIAL / IMPLEMENTED IN BRANCH; CI PENDING] The issued ticket reference is already a paginated A4 print view with per-device condition details, accessories and private evidence links. It now also displays the named customer/authorized signer, acknowledged terms version, consent state and recorded signing timestamp for each device. | Verify the drawn-signature submission and multi-device receipt in browser CI. Keep the document readable across page breaks; do not clip content to force a fixed height. It is an intake acknowledgment, not a payment receipt or legal certification. |
 | INT-08 | The intake review language and current one-ticket/one-device goal may conflict. | [SOURCE CONFIRMED] Current intake presentation includes multi-device wording and the architecture blueprint describes adding up to five devices to one draft/ticket. | Decide the target domain model before changing UI. Determine whether one ticket per device requires a migration, ticket splitting, compatibility handling for historical multi-device tickets, and updates to billing, quote, tracking, audit and reports. Never merely hide extra-device controls while leaving ambiguous backend semantics. |
-| INT-09 | A customer-signed intake form is missing as an integrated customer signing experience. | [REPORTED / PARTIAL] The current issuance flow requests an uploaded signed-form image. The schema stores ticket-level terms/signature evidence and has device acknowledgment records. | Trace whether a customer-facing signing surface exists anywhere, whether it captures informed consent and the actual signer, and how evidence is linked to each device/ticket. Do not claim a signature exists merely because a path or database column is populated. |
-| INT-10 | Customer identity and ongoing-device selection can result in duplicate or mis-associated records if poorly guided. | [HYPOTHESIS] | Define matching rules, ambiguous-match handling, multiple active devices, repeat repairs, and authorized creation of a new ticket. Never auto-merge customer records based on a weak match. |
+| INT-09 | A customer-signed intake form is missing as an integrated customer signing experience. | [PARTIAL / IMPLEMENTED IN BRANCH; CI PENDING] Intake issuance now provides a touch/mouse signature pad, named signer field, explicit customer acknowledgement, private evidence storage and per-device acknowledgment attribution; paper-form upload remains as a fallback. | Verify signature capture and paper fallback in browser CI, confirm the named signer and evidence hash/path are recorded for every device, and determine whether the actual terms text/version needs an immutable snapshot before treating the workflow as complete. A signature image alone does not establish legal validity. |
+| INT-10 | Customer identity and ongoing-device selection can result in duplicate or mis-associated records if poorly guided. | [SOURCE CONFIRMED / PARTIAL MITIGATION IN BRANCH] Intake now queries active issued repairs for the selected customer, scoped to the user's active branch assignments; completed/cancelled and closed tickets are excluded. `customer_devices` association remains unused by intake. | Preserve branch scope and test active, closed, unrelated-customer and unassigned-branch cases. Decide whether the active-repair lookup is enough for the requested workflow or whether customer-device identity requires a separate migration. Never auto-merge records based on weak matches. |
 
 ### 3.3 Ticket and staff workflow
 
@@ -152,7 +129,7 @@ These invariants take precedence over convenience or visual simplification:
 ### Step 0 — Establish the baseline (mandatory before every work session)
 
 1. Read this document in full.
-2. Confirm repository, branch and exact HEAD SHA. Expected destination branch is `integrate-main-features`; never assume the SHA from memory. The source branch `integrity-review-2026-12-04` is reviewed separately and is not a substitute for the destination baseline.
+2. Confirm repository, branch and exact HEAD SHA. Expected branch is `integrity-review-2026-12-04`; never assume the SHA from memory.
 3. Inspect `git status --short` when working locally. Preserve untracked files, backups and user data.
 4. Read the relevant sections of:
    - `docs/01_ARCHITECTURE_AND_WORKFLOWS.md`
@@ -161,10 +138,10 @@ These invariants take precedence over convenience or visual simplification:
    - `docs/04_UI_UX_AND_GUI_AUDIT.md`
    - `docs/05_TESTING_AND_QA.md`
    - `docs/06_RELEASE_AND_OPERATIONS.md`
-5. Check CI for the exact destination HEAD and any destination-specific PR. PR #66 is the separate source-branch proposal to `main`; do not treat it as an integration-branch PR. Prior passing runs do not validate later commits.
+5. Check PR #66 and exact-head CI state. Prior passing runs do not validate later commits.
 6. Write a short session note: baseline SHA, issue IDs in scope, files inspected, tests available and unresolved questions.
 
-**Stop if:** branch/head is unexpected, working tree contains changes not understood, a required source file cannot be inspected, or a proposed change could alter customer data without a verified recovery path. During branch reconciliation, also stop before replacing any destination file that differs from the source until its destination-specific behavior and dependencies have been reviewed.
+**Stop if:** branch/head is unexpected, working tree contains changes not understood, a required source file cannot be inspected, or a proposed change could alter customer data without a verified recovery path.
 
 ### Step 1 — Build the current-state maps (no implementation)
 
@@ -275,7 +252,7 @@ Update the flaw register status only when evidence supports it. Suggested states
 
 ### Step 7 — Release and data safety
 
-- Keep this recovery/integration work on `integrate-main-features`. The source branch `integrity-review-2026-12-04` and draft PR #66 (currently targeting `main`) remain separate; do not retarget, merge or close that PR as part of this work.
+- Keep all recovery work on the existing review branch and PR #66 unless an explicit branch strategy change is approved.
 - Do not merge, publish, deploy, migrate a real database, change live grants or operate on customer data without separate explicit approval.
 - Before any schema/evidence migration, verify a recoverable SQL backup and matching private-evidence backup in an isolated restore rehearsal.
 - Preserve local untracked files and backups. Never use destructive cleanup/reset commands as a shortcut.
@@ -299,9 +276,11 @@ Update the flaw register status only when evidence supports it. Suggested states
 ### WP-3 — Device catalog and problem capture
 **Deliverables:** make/model autocomplete API, normalized catalog suggestions, brand-scoped models, explicit unknown/new entry, problem/condition steps.  
 **Exit:** suggestions are fast, scoped, escaped, rate-limited and do not create duplicate catalog rows on every keystroke.
+**Current status (10 Dec 2026): PARTIAL.** A read-only suggestion endpoint now derives make/model options from previously issued devices in the signed-in user's active assigned branches. Models are filtered by the entered make; requests require two characters, are limited to ten results, and have a per-session request ceiling. Typed values remain free-form. This is not yet a normalized or curated catalog; data-quality review, query-performance verification on representative data and explicit unknown/new UX review remain open. The JSON endpoint now returns an explicit JSON `401` for missing/expired sessions (rather than redirecting AJAX callers to HTML), a JSON `403` for authenticated users without the intake capability, and a JSON `503` if account-state verification itself fails. Browser and route-contract regressions cover the unauthenticated response. The required integrity gate passed all six jobs on `7162b383d0255fd15d96a017b85961274dde1bce`. Service regressions now explicitly verify that new/unlisted make and model values, make-only values and model-only values remain valid free text. The intake browser regression also enters an unlisted manufacturer/model and verifies both survive navigation and customer lookup without being replaced by suggestion values. Exact-head CI for these additions is pending. Schema review found branch/stage and ticket/device join indexes, but the suggestion predicates apply `LOWER(TRIM(...))` and group historical values, so those indexes do not prove prefix-search efficiency. No representative local database `EXPLAIN`, data-quality audit or production-volume latency measurement has been performed; do not add speculative catalog indexes or normalization migrations without those measurements.
 
 ### WP-4 — One-device ticket domain decision and compatibility
 **Deliverables:** written domain decision, historical-data treatment, schema/service impact analysis, migration and rollback plan if needed.  
+**Status (10 Dec 2026): SOURCE REVIEW COMPLETE; PRODUCT POLICY APPROVAL PENDING.** See `docs/INTAKE_TICKET_DEVICE_DOMAIN_DECISION.md`. The source trace confirms multi-device ticket bundles are embedded across intake, per-device quotes, ticket-level billing, public tracking and all-device handover. Provisional recommendation: retain multi-device bundles; create separate tickets when devices require independent billing or pickup. Do not change schema/cardinality until the product owner confirms whether all-device billing and handover are acceptable.  
 **Exit:** existing multi-device tickets remain readable and correct; new intake behavior and quote/billing/tracking/reporting relationships are unambiguous. No implementation until the decision is reviewed.
 
 ### WP-5 — Customer acknowledgment, signature and receipt
@@ -348,7 +327,7 @@ Copy this block into the next work session and update it:
 ```text
 Read first: docs/REPAIRTRACK_RECOVERY_CONTROL_PLAN.md
 Repository: J0H-K3R-M4N-M44/ReTrack-by-J.K.-Maaslom
-Expected branch: integrate-main-features
+Expected branch: integrity-review-2026-12-04
 Actual branch:
 Actual HEAD SHA:
 Working tree status:
@@ -364,18 +343,26 @@ Do not merge/deploy/migrate real data without separate approval.
 
 ## 9. Current baseline notes (9 December 2026)
 
-- Destination baseline at adoption is `7da4e64861cd79b55ccdbb9c00afe4190f0fbd8c`. Re-check before relying on it.
-- The source branch's latest application-code change before the recovery document simplified Branch Manager navigation and changed one transfer-navigation capability check. It did not verify the full transfer workflow, analytics, staff permissions or theme first-paint behavior. This source-branch finding must be rechecked against the destination.
-- The source branch's intake source still presents multi-device language and its architecture blueprint documents up to five devices in one draft/ticket. Re-verify the destination implementation before adopting this as a destination defect.
-- The source branch's issuance page asks staff to provide signed-form image evidence. Its schema/source also contain ticket-level signature fields and device acknowledgment records. A customer-facing integrated signing flow has not been established by the inspection recorded for this plan; re-verify destination code and schema.
-- The source branch's public landing page has a Track your repair entry point. Its public tracking requires private credentials; the handoff and usability need improvement, not weakened access control. Verify whether destination behavior is equivalent.
-- The source branch has a private intake evidence storage helper. File management usability and end-to-end lifecycle still need audit; verify the destination's storage implementation before porting or changing it.
+- The branch head at document creation is `6fcdc9f4b6e36db1382c119720cc196de3a2c4e1`. Re-check before relying on it.
+- The latest prior change simplified Branch Manager navigation and changed one transfer-navigation capability check. It did not verify the full transfer workflow, analytics, staff permissions or theme first-paint behavior.
+- Current intake source still presents multi-device language and the architecture blueprint documents up to five devices in one draft/ticket.
+- The issuance page asks staff to provide signed-form image evidence. Schema/source also contain ticket-level signature fields and device acknowledgment records. A customer-facing integrated signing flow has not been established by the inspection recorded for this plan.
+- The public landing page has a Track your repair entry point. Public tracking requires private credentials; the handoff and usability need improvement, not weakened access control.
+- The repository has a private intake evidence storage helper. File management usability and end-to-end lifecycle still need audit.
 - Glance-Quote visibility has been reported as defective. Its exact rendering/permission/state cause remains unverified.
-- No application code changes for the recovery work packages are made by adopting this plan. The first destination change is documentation only. The 98 source-only paths, 56 destination-only paths and 167 differing shared paths require staged review; they are not approved for bulk replacement.
+- No code changes for the recovery work packages have been made by authoring this plan. The document and its navigation links are the only intended changes in the planning commit.
 - No local XAMPP/browser/human UAT verification is claimed by this document.
 
 ## 10. Change log
 
 | Date | Change |
 |---|---|
-| 2026-12-09 | Initial consolidated flaw register, invariants, recovery protocol, work packages and session handoff created from project-owner review and source-branch inspection. Adopted for `integrate-main-features` with destination-baseline verification still required. |
+| 2026-12-10 | WP-3 browser coverage: intake browser regression now enters an unlisted manufacturer and prototype model, navigates away and back through the customer lookup flow, and asserts both free-text values remain intact rather than being overwritten by historical suggestions. Exact-head CI pending. |
+| 2026-12-10 | WP-3 free-text compatibility: added service regression coverage proving previously unseen make/model strings, make-only values and model-only values remain valid without catalog membership. Exact-head CI pending. Schema review confirms supporting branch/stage and ticket/device join indexes but does not establish efficient normalized-prefix grouping; representative local `EXPLAIN`, data quality and volume latency remain unverified. |
+| 2026-12-10 | WP-3 API contract correction: the authenticated make/model suggestion endpoint now returns JSON `401` for missing/expired sessions and `503` if fresh account verification fails, rather than redirecting AJAX requests to HTML. Added a Chrome browser regression for the unauthenticated response and a static route-contract assertion. Exact-head CI pending. |
+| 2026-12-10 | WP-4 source-level domain review completed and documented in `docs/INTAKE_TICKET_DEVICE_DOMAIN_DECISION.md`. Recommendation is to retain multi-device tickets provisionally; product owner must confirm whether ticket-level all-device billing and handover are acceptable. No cardinality or schema change made. WP-3 exact-head CI passed on `7c73fe84cb3cc764c1b7841fd47935947d523442`; representative local database performance remains unmeasured. |
+| 2026-12-10 | WP-3 partial implementation: added read-only, authenticated make/model suggestions sourced from issued devices in the actor's assigned active branches. Model suggestions are filtered by make; values are escaped, results capped at 10, requests require a two-character prefix and are capped at 30 per session per minute. Free-text entry remains available. Tests cover branch scoping, make/model matching and browser endpoint response. This is historical-data autocomplete, not a normalized/curated catalog; representative-data performance and data quality remain to be reviewed. |
+| 2026-12-10 | Latest exact-head CI exposed an intake regression fixture bug: the active-repair test referenced `$before['customer_id']` before loading the draft customer, causing a foreign-key failure and cascading password-reset fixture setup failure. Fixed fixture ordering. Browser check now accepts either valid state (ongoing repair found or none found) and reports rendered page text if neither appears. Re-run exact-head CI before continuing. |
+| 2026-12-10 | Added branch-scoped active-repair lookup to intake. Selecting an existing customer and using “Check selected customer” lists their ongoing issued devices in assigned active branches; closed/completed/cancelled repairs are excluded. Staff with repair-view capability can open the existing device record. Integration and browser regressions added; CI pending. This is a partial customer-path improvement, not a customer-device schema migration. |
+| 2026-12-10 | Source trace for INT-01/02/10: current intake uses one customer-record selector plus a search input; there is no existing-active-device selection path. `customer_devices` and `ticket_devices.customer_device_id` exist in schema, but intake creation does not link them and draft edits clear the link. Do not implement the requested three-path UI as a cosmetic change; first specify device identity, active-repair matching, historical multi-device compatibility and downstream consumers. |
+| 2026-12-09 | Initial consolidated flaw register, invariants, recovery protocol, work packages and session handoff created from the project owner's review and source inspection on the working branch. |

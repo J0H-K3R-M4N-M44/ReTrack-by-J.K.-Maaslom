@@ -31,6 +31,9 @@ if ($rtCanManageRepairs || $rtCanSeeAssignedRepairs || $rtCanSeeReadOnlyRepairs 
     $rtNavigation['queue'] = [$rtCanSeeCourierRuns ? 'Transfers' : 'Repair queue', 'staff_home.php?view=queue', $rtCanSeeCourierRuns ? 'transfers' : 'queue'];
     $rtNavigation['history'] = ['History', 'staff_home.php?view=history', 'history'];
 }
+if ($rtCanManageRepairs || $rtCanSeeAssignedRepairs) {
+    $rtNavigation['communications'] = ['Customer inbox', 'customer-inbox.php', 'communications'];
+}
 if ($rtCanManageRepairs || $rtCanSeeAssignedRepairs || $rtCanSeeReadOnlyRepairs) {
     $rtNavigation['board'] = ['Status board', 'staff_home.php?view=board', 'board'];
 }
@@ -79,6 +82,9 @@ if (rtRoleHasCapability($rtWorkspaceRole, 'locations.manage') ||
     $rtNavigation['stocktaking'] = ['Monthly stocktaking', 'stocktaking.php', 'stocktaking'];
     $rtNavigation['acquisition-costs'] = ['Supplier acquisition costs', 'acquisition_costs.php', 'costs'];
 }
+if (rtRoleHasCapability($rtWorkspaceRole, 'platform.audit.view')) {
+    $rtNavigation['mail-outbox'] = ['Email outbox', 'mail_outbox.php', 'mail'];
+}
 $rtNavigation['learning'] = ['Learning center', 'learning.php', 'learning'];
 
 // Branch Managers oversee staff, transfers and performance; operational work
@@ -89,6 +95,7 @@ if (rtCanonicalRole((string) $rtWorkspaceRole) === RT_ROLE_BRANCH_MANAGER) {
         'staff' => ['Staff & permissions', 'staff.php', 'people'],
         'reports' => ['Analytics & reports', 'reports.php', 'chart'],
         'handovers' => ['Branch transfers', 'transfers.php', 'handovers'],
+        'communications' => ['Customer inbox', 'customer-inbox.php', 'communications'],
         'audit-history' => ['Audit history', 'audit-history.php', 'history'],
     ];
 }

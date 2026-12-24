@@ -30,12 +30,8 @@ function getMigrationPDO(): PDO
     if ($username === '') {
         throw new RuntimeException('Configure migration_username and migration_password for controlled CLI schema upgrades.');
     }
-    return connectDatabase(
-        $config,
-        $config['database'] ?? 'repairtrack',
-        $username,
-        (string) ($config['migration_password'] ?? ''),
-    );
+    return connectDatabase($config, $config['database'] ?? 'repairtrack',
+        $username, (string) ($config['migration_password'] ?? ''));
 }
 
 /** One-time schema bootstrap uses a separately controlled database-creation account. */

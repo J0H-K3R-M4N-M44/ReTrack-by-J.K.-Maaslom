@@ -441,6 +441,18 @@
   min-width: 0;
 }
 .public-thread header p { margin: 5px 0; overflow-wrap: anywhere; }
+.public-thread-state {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 4px;
+  padding: 4px 9px;
+  border: 1px solid rgba(96, 165, 250, .35);
+  border-radius: 999px;
+  background: rgba(37, 99, 235, .16);
+  color: #bfdbfe;
+  font-size: .78rem;
+  font-weight: 700;
+}
 .public-thread-messages {
   display: grid;
   gap: 12px;
@@ -478,7 +490,7 @@
 
 
 /* Customer-facing cards use the same warm palette with strong readable text. */
-.public-body { background: #fffbeb; color: #1c0d02; font-family: Georgia, 'Times New Roman', serif; }
+.public-body { background: #fffbeb; color: #1c0d02; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 .public-header { background: #fef3c7; border-color: #78350f; }
 .public-header a, .public-body a { color: #854d0e; }
 .public-card { color: #1c0d02; background: #fef3c7; border-color: #b7791f; border-radius: 8px; }
@@ -541,29 +553,64 @@
   min-height: 44px;
   font-weight: 700;
 }
+.public-live-courier-section {
+  margin-top: 16px;
+}
+.rt-map-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+}
+.rt-map-mode-btn {
+  padding: 6px 12px;
+  font-size: 0.85rem;
+}
+.rt-map-status {
+  margin: 8px 0 0;
+  font-size: 0.88rem;
+  color: #5b3215;
+}
+.rt-map-pin-wrap {
+  background: transparent;
+  border: 0;
+}
+.rt-map-pin {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+.rt-qr-modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .6); }
+.rt-qr-box { width: min(440px, 100%); background: #fef3c7; color: #1c0d02; border: 1px solid #78350f; border-radius: 12px; padding: 16px; display: grid; gap: 12px; }
+.rt-qr-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.rt-qr-video { width: 100%; border-radius: 8px; background: #000; max-height: 300px; object-fit: cover; }
+.rt-qr-status { margin: 0; font-size: .9rem; color: #5b3215; }
 
-/* Customer actions: restrained feedback only; never animate the repair timeline. */
-.public-body .public-button {
-  transition:
-    color 160ms ease,
-    background-color 160ms ease,
-    border-color 160ms ease,
-    filter 160ms ease;
+
+/* Public tracking layouts: let content reflow while maps and data tables stay contained. */
+.public-page, .public-main, .public-card, .public-section, .public-location-section {
+  min-width: 0;
+  max-width: 100%;
 }
-@media (hover: hover) and (pointer: fine) {
-  .public-body .public-button:hover {
-    filter: brightness(1.06);
+.public-page :is(img, video, iframe, canvas, svg) { max-width: 100%; }
+.public-page :is(h1,h2,h3,h4,p,a,li,dt,dd,span,strong,small) { overflow-wrap: anywhere; }
+.public-location-map { width: 100%; max-width: 100%; }
+.public-page .public-table-wrap { max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; }
+@media (max-width: 600px) {
+  .public-page :is(.public-grid, .public-summary, .public-details) {
+    grid-template-columns: minmax(0, 1fr);
   }
+  .public-page .public-card { padding: 14px; }
 }
-.public-body .public-button:active {
-  filter: brightness(0.96);
-}
-@media (prefers-reduced-motion: reduce) {
-  .public-body .public-button {
-    transition: none;
-  }
-  .public-body .public-button:hover,
-  .public-body .public-button:active {
-    filter: none;
-  }
+@media (max-width: 420px) {
+  .public-page { padding-inline: 10px; }
+  .public-page :is(button, .public-button, a.button) { max-width: 100%; }
 }

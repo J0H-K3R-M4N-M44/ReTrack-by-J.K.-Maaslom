@@ -7,10 +7,6 @@ return [
         ['Tracking code', 'text', 'A3F90'],
         ['Portal PIN', 'text', '2468', 'numeric'],
     ], 'View sample repair', 'Laptop · Ready for pickup. Desktop · Testing.'],
-    'ADMIN' => [0, 'New staff request · Jamie Lee · Counter cash only · Central Branch', [
-        ['Role', ['Manager', 'Cashier', 'Technician'], 'Cashier'],
-        ['Branch', ['Central Branch', 'North Branch', 'All branches'], 'Central Branch'],
-    ], 'Check sample access', 'Jamie Lee can open Cash Desk at Central Branch.'],
     'MANAGER' => [0, 'Sample queue · RT-1042-01 · Central Branch · Unassigned', [
         ['Technician', ['Sam Cruz · North Branch', 'Mika Reyes · Central Branch · Available'], 'Mika Reyes · Central Branch · Available'],
     ], 'Check sample assignment', 'RT-1042-01 is assigned to Mika Reyes.'],
@@ -29,4 +25,12 @@ return [
     'VIEWER' => [0, 'Lookup request · RT-1042-02 · Desktop', [
         ['Item code', 'text', 'RT-1042-02'],
     ], 'Find sample device', 'RT-1042-02 · Desktop · In testing at Central Branch.'],
+
+    'BRANCH_MANAGER' => [0, 'Staff request · Central Branch · Branch staffing', [
+        ['Role', ['Front Desk', 'Technician', 'Courier', 'Viewer', 'Branch Manager', 'Super Admin'], 'Technician'],
+        ['Branch', ['Central Branch', 'North Branch'], 'Central Branch'],
+    ], 'Review staff assignment', 'A Technician account is prepared for Central Branch. Branch Manager and Super Admin roles are not available for delegation.'],
+    'FRONT_DESK' => [0, 'Customer at counter · Alex Cruz · Two similar customer records', [
+        ['Customer match', ['Alex Cruz · phone ending 9876', 'Alex Cruz · phone ending 1234'], 'Alex Cruz · phone ending 1234'],
+    ], 'Confirm customer', 'The matching customer is selected only after checking the contact number.'],
 ];

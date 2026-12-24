@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../dashboard_data.php';
+require_once __DIR__ . '/../authorization/policy.php';
 
 /**
  * Return only audit records whose owning branch can be resolved safely.
@@ -9,9 +10,19 @@ require_once __DIR__ . '/../dashboard_data.php';
  */
 function auditHistoryPage(PDO $pdo, array $user, array $input): array
 {
-    if ($user['role'] !== 'ADMIN') {
-        throw new DomainException('Audit history is available to administrators only.');
+    $actorId = (int) ($user['user_id'] ?? 0);
+    $actorQuery = $pdo->prepare('SELECT role, is_active FROM users WHERE user_id = ? LIMIT 1');
+    $actorQuery->execute([$actorId]);
+    $actor = $actorQuery->fetch();
+    if (!$actor || !(int) $actor['is_active']) {
+        throw new DomainException('Audit history is unavailable.');
     }
+    $canViewPlatform = rtRoleHasCapability((string) $actor['role'], 'platform.audit.view');
+    $canViewBranch = rtRoleHasCapability((string) $actor['role'], 'branch.audit.view');
+    if (!$canViewPlatform && !$canViewBranch) {
+        throw new DomainException('Audit history is unavailable.');
+    }
+    $platformScope = $canViewPlatform ? 1 : 0;
 
     $category = requestText($input, 'category');
     if (!in_array($category, ['', 'repairs', 'estimates', 'billing', 'requests', 'inventory', 'staff', 'branches'], true)) {
@@ -268,9 +279,10 @@ function auditHistoryPage(PDO $pdo, array $user, array $input): array
         JOIN user_branch_assignments target_assignment
             ON target_assignment.user_id = target.user_id
         JOIN branches b ON b.branch_id = target_assignment.branch_id AND b.is_active = 1
-        JOIN user_branch_assignments admin_assignment
+        LEFT JOIN user_branch_assignments admin_assignment
             ON admin_assignment.branch_id = b.branch_id AND admin_assignment.user_id = ?
         LEFT JOIN users actor ON actor.user_id = e.actor_user_id
+        WHERE ? = 1 OR admin_assignment.user_id IS NOT NULL
         GROUP BY e.audit_event_id, e.created_at, e.action, target.full_name,
             target.email, actor.full_name, e.actor_type
 
@@ -294,15 +306,15 @@ function auditHistoryPage(PDO $pdo, array $user, array $input): array
 
     $sql = "SELECT history.* FROM ($source) history
         WHERE history.branch_name IS NOT NULL
-        AND EXISTS (
+        AND (? = 1 OR EXISTS (
             SELECT 1 FROM user_branch_assignments access
             JOIN branches allowed ON allowed.branch_id = access.branch_id AND allowed.is_active = 1
             WHERE access.user_id = ? AND access.branch_id IN (history.branch_id, COALESCE(history.related_branch_id, history.branch_id))
-        )
+        ))
         AND (history.reference LIKE ? ESCAPE '!' OR history.action LIKE ? ESCAPE '!'
             OR history.actor_name LIKE ? ESCAPE '!' OR history.branch_name LIKE ? ESCAPE '!')";
 
-    $parameters = [(int) $user['user_id'], (int) $user['user_id'], $pattern, $pattern, $pattern, $pattern];
+    $parameters = [$actorId, $platformScope, $platformScope, $actorId, $pattern, $pattern, $pattern, $pattern];
     if ($category !== '') {
         $sql .= ' AND history.category = ?';
         $parameters[] = $category;

@@ -1,10 +1,25 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../web.php';
+require_once __DIR__ . '/../authorization/policy.php';
 
 // SQL lives here. Change table mappings here when the data model changes.
 function intakeBranches(PDO $pdo, int $userId): array
 {
+    $roleQuery = $pdo->prepare('SELECT role, is_active FROM users WHERE user_id = ? LIMIT 1');
+    $roleQuery->execute([$userId]);
+    $actor = $roleQuery->fetch();
+    if (!$actor || !(int) $actor['is_active']) {
+        throw new DomainException('An active account is required to access intake branches.');
+    }
+    if (rtRoleHasCapability((string) $actor['role'], 'platform.branches.manage')) {
+        return $pdo->query(
+            'SELECT branch_id, branch_code, branch_name, 1 AS is_default
+             FROM branches
+             WHERE is_active = 1
+             ORDER BY branch_code',
+        )->fetchAll();
+    }
     $branchQuery = $pdo->prepare(
         'SELECT b.branch_id, b.branch_code, b.branch_name, a.is_default
          FROM user_branch_assignments a
@@ -40,6 +55,67 @@ function intakeSearchCustomers(PDO $pdo, string $term): array
     );
     $customerQuery->execute([$searchTerm, $searchTerm, $searchTerm, $phoneTerm]);
     return $customerQuery->fetchAll();
+}
+
+// Return only currently open repairs for a selected customer within the actor's active branch scope.
+// These are existing repairs to continue, not candidates for silently creating duplicate tickets.
+function intakeActiveCustomerDevices(PDO $pdo, int $userId, int $customerId): array
+{
+    if ($customerId < 1 || $userId < 1) {
+        return [];
+    }
+    $query = $pdo->prepare("SELECT d.ticket_device_id, t.ticket_id, t.ticket_code,
+        d.item_code, d.device_type_snapshot, d.make_snapshot, d.model_snapshot,
+        d.serial_number_snapshot, d.repair_status, b.branch_name
+        FROM ticket_devices d
+        JOIN repair_tickets t ON t.ticket_id = d.ticket_id
+        JOIN branches b ON b.branch_id = t.accountable_branch_id AND b.is_active = 1
+        JOIN user_branch_assignments a ON a.branch_id = b.branch_id AND a.user_id = ?
+        WHERE t.customer_id = ? AND t.record_stage = 'ISSUED' AND t.case_state = 'OPEN'
+          AND d.repair_status NOT IN ('DRAFT', 'COMPLETED', 'CANCELLED')
+        ORDER BY d.updated_at DESC, d.ticket_device_id DESC
+        LIMIT 20");
+    $query->execute([$userId, $customerId]);
+    return $query->fetchAll();
+}
+
+// Suggestions are read-only historical values, limited to issued devices in assigned active branches.
+function intakeDeviceSuggestions(PDO $pdo, array $branchIds, string $kind, string $term, string $make = ''): array
+{
+    $branchIds = array_values(array_unique(array_filter(array_map('intval', $branchIds), static fn(int $id): bool => $id > 0)));
+    $term = trim($term);
+    if ($branchIds === [] || !in_array($kind, ['make', 'model'], true) ||
+        mb_strlen($term) < 2 || mb_strlen($term) > 80 || ($kind === 'model' && trim($make) === '')) {
+        return [];
+    }
+    $placeholders = implode(',', array_fill(0, count($branchIds), '?'));
+    $prefix = strtr(mb_strtolower($term, 'UTF-8'), ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+    if ($kind === 'make') {
+        $sql = "SELECT MIN(TRIM(d.make_snapshot)) AS suggestion
+            FROM ticket_devices d JOIN repair_tickets t ON t.ticket_id = d.ticket_id
+            WHERE t.record_stage = 'ISSUED' AND t.accountable_branch_id IN ($placeholders)
+              AND d.make_snapshot IS NOT NULL AND TRIM(d.make_snapshot) <> ''
+              AND LOWER(TRIM(d.make_snapshot)) LIKE ? ESCAPE '!'
+            GROUP BY LOWER(TRIM(d.make_snapshot))
+            ORDER BY suggestion LIMIT 10";
+        $params = [...$branchIds, $prefix];
+    } else {
+        $sql = "SELECT MIN(TRIM(d.model_snapshot)) AS suggestion
+            FROM ticket_devices d JOIN repair_tickets t ON t.ticket_id = d.ticket_id
+            WHERE t.record_stage = 'ISSUED' AND t.accountable_branch_id IN ($placeholders)
+              AND d.model_snapshot IS NOT NULL AND TRIM(d.model_snapshot) <> ''
+              AND LOWER(TRIM(d.make_snapshot)) = LOWER(TRIM(?))
+              AND LOWER(TRIM(d.model_snapshot)) LIKE ? ESCAPE '!'
+            GROUP BY LOWER(TRIM(d.model_snapshot))
+            ORDER BY suggestion LIMIT 10";
+        $params = [...$branchIds, $make, $prefix];
+    }
+    $query = $pdo->prepare($sql);
+    $query->execute($params);
+    return array_values(array_filter(array_map(
+        static fn(array $row): string => (string) $row['suggestion'],
+        $query->fetchAll(PDO::FETCH_ASSOC),
+    ), static fn(string $value): bool => $value !== ''));
 }
 
 // The controller validates first. Keep customer, ticket, device and audit atomic.
@@ -150,11 +226,12 @@ function intakeFindOrCreateCustomer(PDO $pdo, array $values): int
 function intakeLockActor(PDO $pdo, int $userId): void
 {
     $query = $pdo->prepare(
-        "SELECT user_id FROM users WHERE user_id = ? AND is_active = 1 AND role IN ('ADMIN', 'MANAGER', 'INTAKE_AGENT') FOR UPDATE",
+        'SELECT role FROM users WHERE user_id = ? AND is_active = 1 FOR UPDATE',
     );
     $query->execute([$userId]);
-    if (!$query->fetchColumn()) {
-        throw new DomainException('An active intake staff member must save this draft.');
+    $role = $query->fetchColumn();
+    if (!$role || !rtRoleHasCapability((string) $role, 'intake.register')) {
+        throw new DomainException('An active, authorized intake staff member must save this draft.');
     }
 }
 

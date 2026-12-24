@@ -7,6 +7,7 @@ startAppSession();
 header('Cache-Control: no-store, private');
 header('Referrer-Policy: no-referrer');
 header('X-Robots-Tag: noindex, nofollow');
+$modalRequest = requestText($_GET, 'modal') === '1';
 $repair = null;
 $error = '';
 $errorField = '';
@@ -20,8 +21,7 @@ try {
             $error = 'This form expired. Please enter your tracking code again.';
         } elseif (($action = requestText($_POST, 'action')) === 'close') {
             unset($_SESSION['public_tracking']);
-            header('Location: track.php', true, 303);
-            exit();
+            if (!$modalRequest) { header('Location: track.php', true, 303); exit(); }
         } elseif (in_array($action, ['approve_quote', 'decline_quote'], true)) {
             $access = $_SESSION['public_tracking'] ?? null;
             if (!is_array($access) || (int) ($access['expires'] ?? 0) <= time()) {
@@ -48,8 +48,8 @@ try {
                     $_SESSION['public_tracking_notice'] = $decision === 'APPROVED'
                         ? 'Your approval was saved for this estimate. The branch can arrange the next repair step.'
                         : 'Your decline was saved for this estimate. Contact the branch to discuss next steps.';
-                    header('Location: track.php', true, 303);
-                    exit();
+                    if ($modalRequest) { $notice = (string) ($_SESSION['public_tracking_notice'] ?? ''); unset($_SESSION['public_tracking_notice']); }
+                    else { header('Location: track.php', true, 303); exit(); }
                 } catch (DomainException $problem) {
                     $error = $problem->getMessage();
                 }
@@ -70,6 +70,19 @@ try {
                 http_response_code(403);
                 $error = 'Your tracking session expired. Re-enter your current code and PIN.';
             } else {
+                if (!reserveLoginAttempt(
+                    'portal-write:' . hash('sha256', (string) ($access['token'] ?? '')),
+                    'tracking:' . ($_SERVER['REMOTE_ADDR'] ?? 'unknown'),
+                )) {
+                    http_response_code(429);
+                    header('Retry-After: 900');
+                    $error = 'Too many messages or service requests. Please try again in 15 minutes.';
+                    $repair = publicRepair(
+                        getPDO(),
+                        (string) $access['token'],
+                        (string) ($access['pin'] ?? ''),
+                    );
+                } else {
                 try {
                     $deviceText = requestText($_POST, 'device_id');
                     if (!ctype_digit($deviceText)) {
@@ -114,8 +127,7 @@ try {
                             $_SESSION['public_tracking_notice'] = 'Your request was withdrawn. This did not cancel the repair ticket.';
                         }
                     }
-                    header('Location: track.php', true, 303);
-                    exit();
+                    if (!$modalRequest) { header('Location: track.php', true, 303); exit(); }
                 } catch (DomainException $problem) {
                     $error = $problem->getMessage();
                     $repair = publicRepair(
@@ -123,6 +135,12 @@ try {
                         (string) $access['token'],
                         (string) ($access['pin'] ?? ''),
                     );
+                }
+                if ($modalRequest && $error === '') {
+                    $notice = (string) ($_SESSION['public_tracking_notice'] ?? '');
+                    unset($_SESSION['public_tracking_notice']);
+                    $repair = publicRepair(getPDO(), (string) $access['token'], (string) ($access['pin'] ?? ''));
+                }
                 }
             }
         } else {
@@ -151,11 +169,11 @@ try {
                         'pin' => $pin,
                         'expires' => time() + 1800,
                     ];
-                    header('Location: track.php', true, 303);
-                    exit();
+                    if (!$modalRequest) { header('Location: track.php', true, 303); exit(); }
+                } else {
+                    $error =
+                        'Tracking access could not be verified. Check your code and PIN or ask the branch for a new one.';
                 }
-                $error =
-                    'Tracking access could not be verified. Check your code and PIN or ask the branch for a new one.';
             }
         }
     } elseif (isset($_SESSION['public_tracking'])) {

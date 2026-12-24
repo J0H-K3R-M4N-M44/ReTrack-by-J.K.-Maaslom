@@ -55,8 +55,16 @@ try {
   await page.getByRole('combobox', { name: 'Event area' }).waitFor();
   assert.equal(await page.locator('select[name="category"]').inputValue(), 'requests');
   const customerRequestRow = page.locator('.activity-list li').filter({ hasText: 'Customer service request' }).first();
-  const technicianRequestRow = page.locator('.activity-list li').filter({ hasText: 'Technician part request' }).first();
+  await page.getByLabel('Search', { exact: true }).fill('CUSTOMER_THREAD_CREATED');
+  await page.getByRole('button', { name: 'Apply filters' }).click();
   await customerRequestRow.waitFor();
+
+  // Search the action code explicitly so the assertion does not depend on
+  // page ordering when the seeded database contains many request events.
+  await page.getByLabel('Search', { exact: true }).fill('PART_REQUEST_CREATED');
+  await page.getByRole('button', { name: 'Apply filters' }).click();
+  const technicianRequestRow = page.locator('.activity-list li')
+    .filter({ hasText: 'Technician part request' }).first();
   await technicianRequestRow.waitFor();
   await page.screenshot({ path: screenshotDir + '/06-audit-history-requests-filter-1440.png', fullPage: true });
 

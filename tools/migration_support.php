@@ -21,6 +21,16 @@ function migrationHasColumn(PDO $pdo, string $table, string $column): bool
     $query->execute([$table, $column]);
     return (int) $query->fetchColumn() === 1;
 }
+function migrationColumnType(PDO $pdo, string $table, string $column): ?string
+{
+    $query = $pdo->prepare(
+        'SELECT COLUMN_TYPE FROM information_schema.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?',
+    );
+    $query->execute([$table, $column]);
+    $value = $query->fetchColumn();
+    return $value === false ? null : (string) $value;
+}
 function migrationPreflight(PDO $pdo): void
 {
     foreach (
@@ -86,6 +96,15 @@ function migrationPending(PDO $pdo): array
     if (!migrationHasTable($pdo, 'staff_activity_reads')) {
         $pending[] = 'staff_activity.sql';
     }
+    $auditGuards = $pdo->prepare(
+        'SELECT COUNT(*) FROM information_schema.TRIGGERS
+         WHERE TRIGGER_SCHEMA = DATABASE()
+           AND TRIGGER_NAME IN (?, ?)',
+    );
+    $auditGuards->execute(['trg_audit_events_no_update', 'trg_audit_events_no_delete']);
+    if ((int) $auditGuards->fetchColumn() !== 2) {
+        $pending[] = 'audit_events_append_only.sql';
+    }
     if (!migrationHasTable($pdo, 'repair_qa_reviews')) {
         $pending[] = 'repair_qa.sql';
     }
@@ -138,12 +157,32 @@ function migrationPending(PDO $pdo): array
         $pending[] = 'inventory_stocktaking.sql';
     }
     if (!migrationHasTable($pdo, 'customer_interaction_threads') ||
-        !migrationHasTable($pdo, 'customer_interaction_messages')) {
+        !migrationHasTable($pdo, 'customer_interaction_messages') ||
+        !migrationHasTable($pdo, 'customer_interaction_reads')) {
         $pending[] = 'customer_interactions.sql';
+    }
+    if (!migrationHasTable($pdo, 'mail_delivery_queue')) {
+        $pending[] = 'mail_delivery_queue.sql';
+    }
+    $mailTemplateType = migrationColumnType($pdo, 'mail_delivery_queue', 'template_key');
+    if ($mailTemplateType !== null && !str_contains($mailTemplateType, "'BRANCH_STAFF_MESSAGE'")) {
+        $pending[] = 'mail_delivery_queue_branch_staff_template.sql';
     }
     if (migrationHasTable($pdo, 'customer_interaction_threads') &&
         !migrationHasColumn($pdo, 'customer_interaction_threads', 'request_category')) {
         $pending[] = 'customer_request_categories.sql';
+    }
+    if (migrationHasTable($pdo, 'customer_interaction_threads') &&
+        !migrationHasColumn($pdo, 'customer_interaction_threads', 'response_state')) {
+        $pending[] = 'customer_interaction_response_state.sql';
+    }
+    if (migrationHasTable($pdo, 'customer_interaction_messages') &&
+        !migrationHasColumn($pdo, 'customer_interaction_messages', 'visibility')) {
+        $pending[] = 'customer_interaction_message_visibility.sql';
+    }
+    $responseStateType = migrationColumnType($pdo, 'customer_interaction_threads', 'response_state');
+    if ($responseStateType !== null && !str_contains($responseStateType, "'WAITING_INTERNAL'")) {
+        $pending[] = 'customer_interaction_waiting_internal_state.sql';
     }
     $paymentMethod = $pdo->query("SELECT COLUMN_TYPE FROM information_schema.COLUMNS
         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'repair_bill_payments'
@@ -160,12 +199,15 @@ function migrationPending(PDO $pdo): array
         !migrationHasColumn($pdo, 'branches', 'longitude')) {
         $pending[] = 'branch_coordinates.sql';
     }
+    if (!migrationHasTable($pdo, 'courier_locations')) {
+        $pending[] = 'courier_locations.sql';
+    }
     return $pending;
 }
 function migrationPrintStatus(array $pending): void
 {
     foreach (
-        ['password_reset.sql', 'role_model_compatibility.sql', 'staff_workspace.sql', 'payment_handover.sql', 'staff_activity.sql', 'repair_qa.sql', 'bill_corrections.sql', 'financial_exception_approvals.sql', 'stock_reservations.sql', 'stock_quarantine.sql', 'stock_approvals.sql', 'stock_transfer_losses.sql', 'stock_transfer_recoveries.sql', 'stock_transfer_evidence.sql', 'stock_transfer_loss_valuations.sql', 'part_acquisition_cost_records.sql', 'inventory_stocktaking.sql', 'repair_part_requests.sql', 'customer_interactions.sql', 'customer_request_categories.sql', 'cod_delivery.sql', 'branch_coordinates.sql']
+        ['role_model_compatibility.sql', 'password_reset.sql', 'staff_workspace.sql', 'payment_handover.sql', 'staff_activity.sql', 'audit_events_append_only.sql', 'repair_qa.sql', 'bill_corrections.sql', 'stock_reservations.sql', 'stock_quarantine.sql', 'stock_approvals.sql', 'stock_transfer_losses.sql', 'stock_transfer_recoveries.sql', 'stock_transfer_evidence.sql', 'stock_transfer_loss_valuations.sql', 'part_acquisition_cost_records.sql', 'inventory_stocktaking.sql', 'repair_part_requests.sql', 'customer_interactions.sql', 'customer_request_categories.sql', 'customer_interaction_response_state.sql', 'customer_interaction_waiting_internal_state.sql', 'customer_interaction_message_visibility.sql', 'mail_delivery_queue.sql', 'mail_delivery_queue_branch_staff_template.sql', 'cod_delivery.sql', 'branch_coordinates.sql', 'courier_locations.sql']
         as $filename
     ) {
         echo (in_array($filename, $pending, true) ? '[pending] ' : '[ready]   ') . $filename . "\n";

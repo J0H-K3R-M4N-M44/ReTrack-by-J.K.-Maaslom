@@ -24,10 +24,10 @@ try {
 
   // Continue from the ticket created by the real intake and issuance browser test.
   await page.goto(base + '/admin/login.php');
-  await page.locator('[name=email]').fill('admin@example.test');
-  await page.locator('[name=password]').fill('DemoRepair2026!');
+  await page.locator('[name=email]').fill('canonical.issuer@example.test');
+  await page.locator('[name=password]').fill('CanonicalIssuer2026!');
   await page.getByRole('button', { name: 'Login', exact: true }).click();
-  await page.waitForURL('**/dashboard.php');
+  await page.waitForURL('**/staff_home.php');
 
   await page.goto(base + '/admin/ticket.php?id=' + fixture.id);
   assert(await page.getByRole('heading', { name: /^RT-[A-F0-9]{12}$/ }).isVisible());
@@ -56,7 +56,7 @@ try {
   await page.locator('#tracking-code').fill(privateCode);
   await page.locator('#portal-pin').fill(fixture.pin);
   await page.getByRole('button', { name: 'View repair', exact: true }).click();
-  await page.getByRole('heading', { name: 'Your repair update' }).waitFor();
+  await page.getByRole('heading', { name: 'Your repair, clearly recorded.' }).waitFor();
   assert((await page.locator('body').innerText()).toUpperCase().includes('RECEIVED'),
     'Customer tracking did not show the newly issued ticket');
   assert.equal((await page.locator('.public-toolbar strong').innerText()).trim(), receiptCode,

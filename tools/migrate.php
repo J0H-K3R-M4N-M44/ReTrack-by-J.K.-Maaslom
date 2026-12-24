@@ -66,17 +66,25 @@ try {
             'Another migration runner is active. Try again after it finishes.',
         );
     }
-    // Recheck after acquiring the lock, since another runner may have completed.
-    foreach (migrationPending($pdo) as $filename) {
+    // Re-evaluate after every file. Some migrations create tables required by
+    // later migrations, so a single snapshot of the pending list is insufficient.
+    while ($pending = migrationPending($pdo)) {
+        $filename = $pending[0];
         echo "Applying $filename ... ";
         migrationRunFile($pdo, __DIR__ . '/../database/migrations/' . $filename);
         echo "done\n";
+
+        // Fail closed if the selected migration did not resolve its own condition.
+        $remaining = migrationPending($pdo);
+        if (in_array($filename, $remaining, true)) {
+            throw new RuntimeException(
+                "Migration $filename did not resolve its pending condition. Check the schema and rerun after correcting the issue.",
+            );
+        }
     }
-    $remaining = migrationPending($pdo);
-    if ($remaining) {
+    if (migrationPending($pdo)) {
         throw new RuntimeException(
-            'Some expected schema changes are still missing: ' . implode(', ', $remaining) .
-            '. Check database permissions and the migration files.',
+            'Some expected schema changes are still missing. Check database permissions and the migration files.',
         );
     }
     echo "\nUpgrade verified. Existing accounts and repair records were preserved.\n";

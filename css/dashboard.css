@@ -962,3 +962,48 @@
 .intake-success { color: #14532d; background: #dcfce7; border-color: #16a34a; }
 .dashboard-body :is(a, button, input, select, textarea, summary):focus-visible { outline: 3px solid #a16207; outline-offset: 3px; }
 @media (max-width: 720px) { .dashboard-sidebar { background: #fef3c7; } }
+
+
+/* Legacy admin shell: adapt navigation, cards and form controls to the viewport. */
+.dashboard-body,
+.dashboard-shell,
+.dashboard-content,
+.dashboard-topbar,
+.dashboard-card,
+.welcome-panel,
+.staff-page,
+.intake-page { min-width: 0; }
+.dashboard-content :is(img, video, iframe, canvas) { max-width: 100%; }
+.dashboard-content :is(h1,h2,h3,h4,p,a,button,label,small,strong,span,dd,dt) {
+  overflow-wrap: anywhere;
+}
+.dashboard-content :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.dashboard-content :is(.staff-actions, .form-actions, .dashboard-actions) { flex-wrap: wrap; }
+@media (max-width: 1024px) {
+  .dashboard-content :is(.dashboard-grid, .metrics-grid, .action-grid, .form-grid) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .dashboard-shell { display: block; }
+  .dashboard-sidebar {
+    position: static;
+    width: 100%;
+    min-height: 0;
+    height: auto;
+  }
+  .dashboard-content { width: 100%; padding: 16px 14px 28px; }
+  .dashboard-topbar { position: sticky; top: 0; z-index: 5; flex-wrap: wrap; gap: 10px; }
+  .dashboard-content :is(.dashboard-grid, .metrics-grid, .action-grid, .form-grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 420px) {
+  .dashboard-content { padding-inline: 10px; }
+  .dashboard-card, .welcome-panel { padding: 14px; }
+  .dashboard-content :is(button, .secondary-btn, .logout-btn) { max-width: 100%; }
+}

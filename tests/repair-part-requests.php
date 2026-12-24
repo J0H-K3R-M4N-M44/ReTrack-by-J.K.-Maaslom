@@ -28,6 +28,8 @@ function partDenied(callable $test, string $message): void
 $f = json_decode(file_get_contents(__DIR__ . '/console-fixture.json'), true, 512, JSON_THROW_ON_ERROR);
 $tech = $f['accounts']['TECHNICIAN'];
 $manager = $f['accounts']['MANAGER'];
+$pdo->prepare("UPDATE users SET role='BRANCH_MANAGER' WHERE user_id=?")->execute([$manager['user_id']]);
+$manager['role'] = 'BRANCH_MANAGER';
 $viewer = $f['accounts']['VIEWER'];
 $intake = $f['accounts']['INTAKE_AGENT'];
 $deviceId = (int) $f['device'];
@@ -124,4 +126,5 @@ partCheck($after->fetch() === $oldDevice,
 $ledger = $pdo->prepare('SELECT COUNT(*) FROM inventory_transactions WHERE reference_code LIKE ?');
 $ledger->execute(['PART-REQUEST-' . $id . '%']);
 partCheck((int) $ledger->fetchColumn() === 0, 'Request unexpectedly moved inventory.');
-echo "PASS: technician needs, scoped review, optimistic versioning, status gates, audit rollback, no repair/stock writes.\n";
+$pdo->prepare("UPDATE users SET role='MANAGER' WHERE user_id=?")->execute([$manager['user_id']]);
+echo "PASS: technician needs, canonical Branch Manager review, scoped access, optimistic versioning, status gates, audit rollback, no repair/stock writes.\n";

@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../db.php';
 require_once __DIR__ . '/../web.php';
 require_once __DIR__ . '/../dashboard_data.php';
+require_once __DIR__ . '/../authorization/policy.php';
 
 // Receipt numbers identify a repair; only a private random code grants access.
 function publicRepair(PDO $pdo, string $token, string $pin = '', string $historyPage = '1'): ?array
@@ -13,7 +14,7 @@ function publicRepair(PDO $pdo, string $token, string $pin = '', string $history
     }
     $lookup = $shortCode ? 't.portal_code = ?' : 't.tracking_token_hash = ?';
     $query = $pdo->prepare("SELECT t.ticket_id, t.ticket_code, t.case_state, t.portal_pin_hash, b.branch_name, b.phone
-        FROM repair_tickets t JOIN branches b ON b.branch_id = t.accountable_branch_id
+        FROM repair_tickets t JOIN branches b ON b.branch_id = t.accountable_branch_id AND b.is_active = 1
         WHERE $lookup AND t.record_stage = 'ISSUED' LIMIT 1");
     $query->execute([$shortCode ? strtoupper($token) : hash('sha256', strtolower($token))]);
     $repair = $query->fetch();
@@ -464,7 +465,7 @@ function replaceTrackingCode(
         if (
             !$user ||
             !$user['is_active'] ||
-            !in_array($user['role'], ['ADMIN', 'MANAGER', 'INTAKE_AGENT'], true)
+            !rtRoleHasCapability((string) $user['role'], 'customer.tracking.manage')
         ) {
             throw new DomainException('Your account cannot share this repair.');
         }

@@ -1,4 +1,7 @@
 <?php
+// CI trigger: exercise latest stocktake privacy and maker-checker concurrency regression.
+// Maker-checker regression mode covers concurrent requests, approvals, stale state, rollback, supplier-review separation and private stocktake denial.
+// Unauthorized inventory history and count workspaces must fail without branch-detail disclosure.
 declare(strict_types=1);
 
 // Run after loading the RepairTrack schema into a disposable repairtrack_test_* database.
@@ -10,6 +13,7 @@ if (PHP_SAPI !== 'cli') {
 
 require_once __DIR__ . '/../app/db.php';
 require_once __DIR__ . '/../app/payments/repository.php';
+require_once __DIR__ . '/../app/intake/evidence.php';
 
 $pdo = getPDO();
 if (!str_starts_with((string) $pdo->query('SELECT DATABASE()')->fetchColumn(), 'repairtrack_test_')) {
@@ -29,13 +33,20 @@ function expectResult(bool $ok, string $message): void
     }
 }
 
-// Cash capabilities are deliberately narrower than a generic staff login.
+// Service-level checks must honor the canonical capability matrix, including legacy aliases.
 expectResult(cashCanOpen(['role' => 'MANAGER']), 'Branch Manager must be able to open billing to issue bills.');
+expectResult(cashCanOpen(['role' => 'INTAKE_AGENT']), 'Legacy Intake Agent must map to Front Desk billing access.');
 expectResult(cashCanOpen(['role' => 'CASHIER']), 'Legacy Cashier must map to Front Desk billing access.');
 expectResult(!cashCanOpen(['role' => 'ADMIN']), 'Super Admin must not inherit branch cash-desk access.');
 expectResult(!cashCanOpen(['role' => 'SUPER_ADMIN']), 'Canonical Super Admin must not inherit branch cash-desk access.');
 expectResult(!cashCanCollect(['role' => 'BRANCH_MANAGER']), 'Branch Manager cannot collect counter cash or complete pickup.');
 expectResult(cashCanCollect(['role' => 'FRONT_DESK']), 'Front Desk can collect counter cash and complete pickup.');
+expectResult(rtRoleHasCapability('MANAGER', 'billing.issue'), 'Legacy manager must retain final-bill issue capability.');
+expectResult(!rtRoleHasCapability('MANAGER', 'billing.payment.record'), 'Branch Manager must not record counter payments.');
+expectResult(!rtRoleHasCapability('MANAGER', 'billing.pickup.complete'), 'Branch Manager must not complete counter pickup.');
+expectResult(rtRoleHasCapability('CASHIER', 'billing.payment.record'), 'Legacy cashier must retain Front Desk payment capability.');
+expectResult(rtRoleHasCapability('INTAKE_AGENT', 'billing.pickup.complete'), 'Legacy intake agent must retain Front Desk pickup capability.');
+expectResult(!rtRoleHasCapability('ADMIN', 'billing.issue'), 'Super Admin must not issue branch bills.');
 
 function expectRefusal(callable $action, string $reason): void
 {
@@ -70,15 +81,32 @@ if ($browserFixture) {
     $roles = array_merge($roles, ['ADMIN', 'INTAKE_AGENT', 'TECHNICIAN', 'COURIER', 'VIEWER']);
 }
 $emails = [];
+$destinationManagerMode = array_intersect($argv, [
+    '--parts-transfer', '--parts-loss', '--parts-recovery', '--stock-evidence',
+    '--stock-valuation', '--part-costs',
+]) !== [];
 foreach ($roles as $index => $role) {
     $emails[strtolower($role)] ??= "$run-$index@example.test";
     $id = insertFixture($pdo,
         'INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,?)',
         ['Test ' . $role, "$run-$index@example.test", $hash, $role]);
-    $pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)')->execute([$id,$branch]);
+    // Super Admin is platform-scoped, never a branch assignee. In transfer/exception
+    // fixtures the second Branch Manager is reserved for the receiving branch.
+    $isReceivingManager = $destinationManagerMode && $index === 3 && $role === 'MANAGER';
+    if ($role !== 'ADMIN' && !$isReceivingManager) {
+        $pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)')->execute([$id,$branch]);
+    }
     $staff[] = ['user_id' => $id, 'role' => $role];
 }
 [$manager,$first,$second] = $staff;
+$independentManagerId = 0;
+if (!$browserFixture) {
+    $independentManagerId = insertFixture($pdo,
+        "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'MANAGER')",
+        ['Independent Branch Manager', "$run-independent-manager@example.test", $hash]);
+    $pdo->prepare('INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)')
+        ->execute([$independentManagerId, $branch]);
+}
 $customer = insertFixture($pdo, 'INSERT INTO customers (full_name,normalized_name) VALUES (?,?)',
     ['Pickup Test','pickup test']);
 $ticket = insertFixture($pdo,
@@ -483,14 +511,92 @@ if ($browserFixture) {
         [$run.'-BAT','Quarantine test battery']);
     stockRun($pdo,'INSERT INTO branch_inventory (branch_id,part_id,quantity_on_hand) VALUES (?,?,3)',
         [$branch,$stockPart]);
-    // The same signed-in browser fixture exercises manager dispatch and independent
-    // administrator receipt at another branch without production accounts.
+    // A dedicated SKU is reserved for the Phase 3 browser suite so preceding
+    // payment/transfer journeys cannot consume its stock or create cost history.
+    $phase3StockPart = insertFixture($pdo,'INSERT INTO parts (sku,part_name) VALUES (?,?)',
+        [$run.'-P3','Phase Three browser audit part']);
+    stockRun($pdo,'INSERT INTO branch_inventory (branch_id,part_id,quantity_on_hand) VALUES (?,?,3)',
+        [$branch,$phase3StockPart]);
+    // A distinct Branch Manager owns the receiving branch; Super Admin remains
+    // platform-only and is never granted operational branch membership.
     $transferBranch = insertFixture($pdo,
         'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
         [$run.'-RECV','Browser receiving branch']);
-    $adminId = stockRun($pdo,'SELECT user_id FROM users WHERE email=?',[$emails['admin']])->fetchColumn();
+    $receivingManagerEmail = "$run-receiving-manager@example.test";
+    $receivingManagerId = insertFixture($pdo,
+        "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'MANAGER')",
+        ['Receiving Branch Manager', $receivingManagerEmail, $hash]);
     stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
-        [$adminId,$transferBranch]);
+        [$receivingManagerId,$transferBranch]);
+    $emails['receiving_manager'] = $receivingManagerEmail;
+
+    // A separate untouched branch provides deterministic empty-state coverage.
+    $emptyBranch = insertFixture($pdo,
+        'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
+        [$run.'-EMPTY','Browser empty-state branch']);
+    $emptyManagerEmail = "$run-empty-manager@example.test";
+    $emptyManagerId = insertFixture($pdo,
+        "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'MANAGER')",
+        ['Empty-State Branch Manager',$emptyManagerEmail,$hash]);
+    stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
+        [$emptyManagerId,$emptyBranch]);
+    $emails['empty_manager'] = $emptyManagerEmail;
+
+    // A dedicated branch isolates the monthly stocktake UI journey from the
+    // primary branch's earlier payment-browser stocktake.
+    $stocktakeBranch = insertFixture($pdo,
+        'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
+        [$run.'-P3STK','Phase Three stocktake branch']);
+    $stocktakeManagerEmail = "$run-stocktake-manager@example.test";
+    $stocktakeManagerId = insertFixture($pdo,
+        "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'MANAGER')",
+        ['Phase Three Stocktake Manager',$stocktakeManagerEmail,$hash]);
+    stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
+        [$stocktakeManagerId,$stocktakeBranch]);
+    $emails['stocktake_manager'] = $stocktakeManagerEmail;
+    $stocktakeReviewerEmail = "$run-stocktake-reviewer@example.test";
+    $stocktakeReviewerId = insertFixture($pdo,
+        "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'MANAGER')",
+        ['Phase Three Independent Stocktake Reviewer',$stocktakeReviewerEmail,$hash]);
+    stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
+        [$stocktakeReviewerId,$stocktakeBranch]);
+    $emails['stocktake_reviewer'] = $stocktakeReviewerEmail;
+    $stocktakePart = insertFixture($pdo,'INSERT INTO parts (sku,part_name) VALUES (?,?)',
+        [$run.'-P3-STK-A','Phase Three stocktake test part A']);
+    $stocktakeStockPart = insertFixture($pdo,'INSERT INTO parts (sku,part_name) VALUES (?,?)',
+        [$run.'-P3-STK-B','Phase Three stocktake test part B']);
+    stockRun($pdo,'INSERT INTO branch_inventory (branch_id,part_id,quantity_on_hand) VALUES (?,?,1)',
+        [$stocktakeBranch,$stocktakePart]);
+    stockRun($pdo,'INSERT INTO branch_inventory (branch_id,part_id,quantity_on_hand) VALUES (?,?,3)',
+        [$stocktakeBranch,$stocktakeStockPart]);
+
+    // Third branch actor is intentionally unrelated to both ends of the transfer.
+    $unrelatedBranch = insertFixture($pdo,
+        'INSERT INTO branches (branch_code,branch_name) VALUES (?,?)',
+        [$run.'-UNRELATED','Unrelated security-test branch']);
+    $unrelatedManagerEmail = "$run-unrelated-manager@example.test";
+    $unrelatedManagerId = insertFixture($pdo,
+        "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'MANAGER')",
+        ['Unrelated Branch Manager',$unrelatedManagerEmail,$hash]);
+    stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
+        [$unrelatedManagerId,$unrelatedBranch]);
+    $emails['unrelated_manager'] = $unrelatedManagerEmail;
+
+    // Supply genuine private intake evidence so HTTP tests can distinguish an
+    // authorized 200 from the uniform 404 returned to an unrelated branch.
+    $intakeEvidenceName = bin2hex(random_bytes(24)).'.png';
+    $intakeEvidenceBytes = base64_decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5FoAAAAASUVORK5CYII=',
+        true
+    );
+    if ($intakeEvidenceBytes === false ||
+        file_put_contents(intakeEvidencePath($intakeEvidenceName), $intakeEvidenceBytes) === false) {
+        throw new RuntimeException('Could not prepare private intake evidence fixture.');
+    }
+    @chmod(intakeEvidencePath($intakeEvidenceName), 0600);
+    $pdo->prepare('UPDATE repair_tickets SET terms_signature_path=? WHERE ticket_id=?')
+        ->execute([$intakeEvidenceName,$ticket]);
+
     $lossReviewerEmail = "$run-independent-origin@example.test";
     $lossReviewerId = insertFixture($pdo,
         "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'MANAGER')",
@@ -498,14 +604,23 @@ if ($browserFixture) {
     stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
         [$lossReviewerId,$branch]);
     $emails['loss_reviewer'] = $lossReviewerEmail;
-    // A distinct source-branch ADMIN reviews cost, independent of dispatcher and loss reviewer.
+    // A distinct source-branch Branch Manager reviews cost, independent of dispatcher and loss reviewer.
     $valuationReviewerEmail="$run-independent-finance@example.test";
     $valuationReviewerId=insertFixture($pdo,
-        "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'ADMIN')",
-        ['Independent financial valuation administrator',$valuationReviewerEmail,$hash]);
+        "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'MANAGER')",
+        ['Independent financial valuation manager',$valuationReviewerEmail,$hash]);
     stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
         [$valuationReviewerId,$branch]);
     $emails['valuation_reviewer']=$valuationReviewerEmail;
+    // A fourth independent manager approves the financial-loss valuation. The
+    // supplier-cost approver cannot also approve the resulting loss valuation.
+    $lossFinanceReviewerEmail="$run-independent-loss-finance@example.test";
+    $lossFinanceReviewerId=insertFixture($pdo,
+        "INSERT INTO users (full_name,email,password_hash,role) VALUES (?,?,?,'MANAGER')",
+        ['Independent loss valuation manager',$lossFinanceReviewerEmail,$hash]);
+    stockRun($pdo,'INSERT INTO user_branch_assignments (user_id,branch_id) VALUES (?,?)',
+        [$lossFinanceReviewerId,$branch]);
+    $emails['loss_finance_reviewer']=$lossFinanceReviewerEmail;
     $techId = stockRun($pdo, 'SELECT user_id FROM users WHERE email=?', [$emails['technician']])->fetchColumn();
     stockRun($pdo, "UPDATE ticket_devices SET repair_status='DIAGNOSING',assigned_technician_id=?
         WHERE ticket_device_id=?", [$techId,$device]);
@@ -539,13 +654,20 @@ if ($browserFixture) {
     echo json_encode($emails + [
         'password' => $password,
         'ticket' => $run,
+        'ticket_id' => $ticket,
         'device' => $device,
         'void_bill' => $voidBill,
         'void_ticket' => $voidTicket,
         'part' => $part,
         'stock_part' => $stockPart,
+        'phase3_stock_part' => $phase3StockPart,
+        'phase3_sku' => $run.'-P3',
         'branch' => $branch,
         'transfer_branch' => $transferBranch,
+        'empty_branch' => $emptyBranch,
+        'stocktake_branch' => $stocktakeBranch,
+        'stocktake_part' => $stocktakePart,
+        'stocktake_stock_part' => $stocktakeStockPart,
         'transfer_sku' => $run.'-BAT',
     ], JSON_THROW_ON_ERROR);
     exit();
@@ -578,7 +700,7 @@ if (in_array('--cancel', $argv, true) || in_array('--cancel-free', $argv, true))
     exit();
 }
 
-// Direct voids are disabled; the separate financial-exception suite verifies approved void/reissue.
+// Void/reissue uses a separate ticket so the normal payment/pickup fixture stays independent.
 $voidTicket = insertFixture($pdo,
     "INSERT INTO repair_tickets (ticket_code,record_stage,case_state,customer_id,intake_branch_id,
         accountable_branch_id,accepted_by_user_id,arrival_method,intake_date,issued_at,
@@ -599,14 +721,32 @@ $voidVersion = cashTicketVersion(cashPageTicket($pdo, $manager, $voidTicket));
 $voidBill = cashIssueFinalBill($pdo, $manager['user_id'], $voidTicket, $voidVersion);
 $voidRecord = cashBillDetails($pdo, $first, $voidBill);
 $originalLineCount = count($voidRecord['items']);
+expectRefusal(fn() => cashVoidUnpaidBill($pdo, $first['user_id'], $voidBill,
+    $voidRecord['version'], 'Wrong amount', true), 'disabled');
+$voidRequest = cashRequestBillException(
+    $pdo, $manager['user_id'], $voidBill, $voidRecord['version'], 'VOID', null,
+    'Incorrect approved estimate was selected; preparing corrected bill.',
+    bin2hex(random_bytes(32)), true,
+);
+expectResult(
+    cashDecideBillException($pdo, $independentManagerId, $voidRequest, true, '') === 'APPROVED',
+    'Independent Branch Manager must approve and execute the unpaid-bill void.',
+);
+$voided = cashBillDetails($pdo, $first, $voidBill);
+expectResult($voided['bill_status'] === 'VOIDED' && count($voided['items']) === $originalLineCount &&
+    trim((string) $voided['void_reason']) !== '', 'Voiding must retain the original bill and line items.');
 expectRefusal(fn() => cashVoidUnpaidBill($pdo, $manager['user_id'], $voidBill,
-    $voidRecord['version'], 'Incorrect approved estimate was selected; preparing corrected bill.', true),
-    'Direct financial mutation is disabled');
-$stillIssued = cashBillDetails($pdo, $first, $voidBill);
-expectResult($stillIssued['bill_status'] === 'ISSUED' &&
-    count($stillIssued['items']) === $originalLineCount,
-    'A refused direct void must leave the original bill and line items unchanged.');
-echo "PASS: direct bill void is blocked pending independent financial exception approval.\\n";
+    $voided['version'], 'Duplicate void', true), 'disabled');
+$replacementVersion = cashTicketVersion(cashPageTicket($pdo, $manager, $voidTicket));
+$replacementBill = cashIssueFinalBill($pdo, $manager['user_id'], $voidTicket, $replacementVersion);
+$replacement = cashBillDetails($pdo, $first, $replacementBill);
+expectResult($replacementBill !== $voidBill && $replacement['bill_status'] === 'ISSUED' &&
+    (int) $replacement['version_no'] > (int) $voided['version_no'] &&
+    count($replacement['items']) === $originalLineCount,
+    'Replacement bill must be a new version with copied line snapshots.');
+expectResult((int) $pdo->query('SELECT COUNT(*) FROM repair_bills WHERE ticket_id = ' .
+    (int) $voidTicket)->fetchColumn() === 2, 'Original and replacement bills must both remain.');
+echo "PASS: unpaid bill void, role denial, immutable original and replacement version.\\n";
 
 // Add a second device for the PHP regression while keeping the browser fixture single-device.
 $delayed = insertFixture($pdo,
@@ -637,11 +777,72 @@ $pickup = static function (string $version) use ($pdo,$bill,$second): void {
 // Both cashiers open the bill before either records money.
 $firstView = cashBillDetails($pdo,$first,$bill);
 $secondView = cashBillDetails($pdo,$second,$bill);
-$pay($first,$firstView['version'],'40.00');
+
+// A receipt and its audit event are one atomic operation. If the audit sink
+// rejects the event, neither the payment row nor the bill version may change.
+$paymentFailureKey = bin2hex(random_bytes(32));
+$paymentCountBeforeFailure = (int)$pdo->query(
+    'SELECT COUNT(*) FROM repair_bill_payments WHERE bill_id=' . (int)$bill,
+)->fetchColumn();
+$paymentAuditCountBeforeFailure = (int)$pdo->query(
+    "SELECT COUNT(*) FROM audit_events WHERE entity_type='repair_bill' AND entity_id=" .
+    (int)$bill . " AND action='COUNTER_CASH_RECEIVED'",
+)->fetchColumn();
+$billUpdatedAtBeforeFailure = (string)$pdo->query(
+    'SELECT updated_at FROM repair_bills WHERE bill_id=' . (int)$bill,
+)->fetchColumn();
+$paymentAuditTrigger = 'rt_payment_audit_fail_' . substr($run, 0, 8);
+$pdo->exec("CREATE TRIGGER $paymentAuditTrigger BEFORE INSERT ON audit_events FOR EACH ROW
+    BEGIN
+        IF NEW.action = 'COUNTER_CASH_RECEIVED' THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'injected counter payment audit failure';
+        END IF;
+    END");
+try {
+    cashRecordPayment(
+        $pdo, $first['user_id'], $bill, $firstView['version'], '40.00', $paymentFailureKey,
+    );
+    throw new RuntimeException('Expected injected audit failure during counter payment.');
+} catch (PDOException $error) {
+    expectResult(str_contains($error->getMessage(), 'injected counter payment audit failure'),
+        'Unexpected counter payment rollback failure: ' . $error->getMessage());
+} finally {
+    $pdo->exec("DROP TRIGGER IF EXISTS $paymentAuditTrigger");
+}
+expectResult((int)$pdo->query(
+    'SELECT COUNT(*) FROM repair_bill_payments WHERE bill_id=' . (int)$bill,
+)->fetchColumn() === $paymentCountBeforeFailure, 'Failed payment audit must roll back the receipt row.');
+expectResult((int)$pdo->query(
+    "SELECT COUNT(*) FROM audit_events WHERE entity_type='repair_bill' AND entity_id=" .
+    (int)$bill . " AND action='COUNTER_CASH_RECEIVED'",
+)->fetchColumn() === $paymentAuditCountBeforeFailure, 'Failed payment audit must not leave a partial audit event.');
+expectResult((string)$pdo->query(
+    'SELECT updated_at FROM repair_bills WHERE bill_id=' . (int)$bill,
+)->fetchColumn() === $billUpdatedAtBeforeFailure, 'Failed payment audit must roll back the bill version timestamp.');
+
+$firstPaymentKey = bin2hex(random_bytes(32));
+cashRecordPayment($pdo,$first['user_id'],$bill,$firstView['version'],'40.00',$firstPaymentKey);
+// Replay the exact submission with the stale form version and identical idempotency key.
+// The service must return success without creating a second receipt or audit event.
+cashRecordPayment($pdo,$first['user_id'],$bill,$firstView['version'],'40.00',$firstPaymentKey);
+expectRefusal(
+    fn() => cashRecordPayment($pdo,$first['user_id'],$bill,$firstView['version'],'41.00',$firstPaymentKey),
+    'already used for different payment data',
+);
+$replayedPaymentQuery = $pdo->prepare('SELECT COUNT(*) FROM repair_bill_payments WHERE request_key=?');
+$replayedPaymentQuery->execute([$firstPaymentKey]);
+expectResult((int)$replayedPaymentQuery->fetchColumn() === 1,
+    'A duplicate payment submission created more than one receipt.');
+$firstPaymentAudit = $pdo->prepare("SELECT COUNT(*) FROM audit_events
+    WHERE entity_type='repair_bill' AND entity_id=? AND action='COUNTER_CASH_RECEIVED'
+      AND actor_user_id=?");
+$firstPaymentAudit->execute([$bill,$first['user_id']]);
+expectResult((int)$firstPaymentAudit->fetchColumn() === 1,
+    'The accepted counter payment must have exactly one correctly attributed audit event.');
 expectRefusal(fn() => $pay($second,$secondView['version'],'100.00'), 'bill changed');
 $partPaid = cashBillDetails($pdo, $manager, $bill);
 expectRefusal(fn() => cashVoidUnpaidBill($pdo, $manager['user_id'], $bill,
-    $partPaid['version'], 'Cannot void a bill after cash collection.', true), 'Direct financial mutation is disabled');
+    $partPaid['version'], 'Cannot void a bill after cash collection.', true), 'disabled');
 $current = cashBillDetails($pdo,$second,$bill);
 expectResult($current['balance_cents'] === 16000, 'Expected a PHP 160 balance.');
 expectRefusal(fn() => $pickup($current['version']), 'full bill balance');
@@ -667,18 +868,64 @@ expectResult($returned['repair_status'] === 'COMPLETED' && $returned['custody_st
     && $returned['physical_location_id'] === null, 'Device custody mismatch.');
 echo "PASS: bill issuance, stale review, partial payment, overpayment refusal, pickup and closure.\n";
 
-// Direct bill corrections and refunds are disabled; the financial-exception suite
-// verifies the maker/checker path and preserves the paid bill without direct mutation.
-expectRefusal(fn() => cashRecordBillChange($pdo, $manager['user_id'], $bill, $closed['version'],
-    'correction', '180.00', 'Remove duplicate work charge', true),
-    'Direct financial mutation is disabled');
-$unchangedBill = cashBillDetails($pdo, $first, $bill);
-expectResult($unchangedBill['total_amount'] === $closed['total_amount'] &&
-    count($unchangedBill['payments']) === 2 && $unchangedBill['refund_due_cents'] === 0,
-    'A refused direct correction changed the bill or its receipts.');
-expectRefusal(fn() => cashRecordBillChange($pdo, $first['user_id'], $bill, $closed['version'],
-    'refund', '20.00', 'Returned at counter', true),
-    'Direct financial mutation is disabled');
-expectResult(cashBillDetails($pdo, $second, $bill)['total_amount'] === $closed['total_amount'],
-    'A refused direct refund changed the bill total.');
-echo "PASS: direct corrections and refunds are blocked pending maker/checker approval.\\n";
+// Correct a paid bill after pickup and race two refund reviews against the same version.
+$correctionRequest = cashRequestBillException(
+    $pdo, $manager['user_id'], $bill, $closed['version'], 'CORRECTION', '180.00',
+    'Remove duplicate work charge', bin2hex(random_bytes(32)), true,
+);
+expectResult(
+    cashDecideBillException($pdo, $independentManagerId, $correctionRequest, true, '') === 'APPROVED',
+    'Independent Branch Manager must approve the paid-bill correction.',
+);
+$corrected = cashBillDetails($pdo, $first, $bill);
+expectResult($corrected['refund_due_cents'] === 2000 && cashAmountCents($corrected['total_amount']) === 20000,
+    'The reduction should preserve the original total and create a PHP 20 refund due.');
+$refundRequest = cashRequestBillException(
+    $pdo, $first['user_id'], $bill, $corrected['version'], 'REFUND', '20.00',
+    'Returned at counter', bin2hex(random_bytes(32)), true,
+);
+expectRefusal(fn() => cashRequestBillException(
+    $pdo, $second['user_id'], $bill, $corrected['version'], 'REFUND', '20.00',
+    'Duplicate cashier review', bin2hex(random_bytes(32)), true,
+), 'already pending');
+expectResult(
+    cashDecideBillException($pdo, $independentManagerId, $refundRequest, true, '') === 'APPROVED',
+    'Independent Branch Manager must approve and execute the refund.',
+);
+$refunded = cashBillDetails($pdo, $first, $bill);
+expectRefusal(fn() => cashRequestBillException(
+    $pdo, $second['user_id'], $bill, $refunded['version'], 'REFUND', '0.01',
+    'Excess cash', bin2hex(random_bytes(32)), true,
+), 'exceeds the currently refundable balance');
+expectResult($refunded['refund_due_cents'] === 0 && $refunded['case_state'] === 'CLOSED'
+    && count($refunded['payments']) === 2, 'Refund changed closure or original receipts.');
+$secondCorrectionRequest = cashRequestBillException(
+    $pdo, $manager['user_id'], $bill, $refunded['version'], 'CORRECTION', '190.00',
+    'Customer approved replacement charge', bin2hex(random_bytes(32)), true,
+);
+expectResult(
+    cashDecideBillException($pdo, $independentManagerId, $secondCorrectionRequest, true, '') === 'APPROVED',
+    'Independent Branch Manager must approve the second correction.',
+);
+$increased = cashBillDetails($pdo, $second, $bill);
+expectResult($increased['balance_cents'] === 1000, 'Expected PHP 10 due after the second correction.');
+$pay($second, $increased['version'], '10.00');
+expectResult(cashBillDetails($pdo, $second, $bill)['balance_cents'] === 0, 'Corrected bill was not settled.');
+$financialAuditActions = $pdo->prepare("SELECT action,COUNT(*) AS total FROM audit_events
+    WHERE (entity_type='repair_bill' AND entity_id=?)
+       OR (entity_type='repair_bill_exception' AND entity_id IN (
+            SELECT request_id FROM repair_bill_exception_requests WHERE bill_id=?
+       ))
+    GROUP BY action");
+$financialAuditActions->execute([$bill,$bill]);
+$auditedActions = [];
+foreach ($financialAuditActions->fetchAll() as $auditRow) {
+    $auditedActions[$auditRow['action']] = (int)$auditRow['total'];
+}
+foreach (['BILL_ISSUED','COUNTER_CASH_RECEIVED','BILL_EXCEPTION_REQUESTED',
+    'BILL_EXCEPTION_APPROVED','CORRECTION_RECORDED',
+    'REFUND_RECORDED'] as $requiredAuditAction) {
+    expectResult(($auditedActions[$requiredAuditAction] ?? 0) > 0,
+        'Missing financial audit event: ' . $requiredAuditAction);
+}
+echo "PASS: paid bill correction, refund, stale duplicate refund refusal, payment replay and financial audit coverage.\n";

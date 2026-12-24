@@ -72,9 +72,25 @@ try {
     'No-JS destinations must be real 44px touch targets.');
   for (const width of [320, 390, 700]) {
     await nojs.page.setViewportSize({ width, height: 850 });
-    const overflow = await nojs.page.evaluate(() =>
-      document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    assert(overflow <= 1, 'No-JS workspace overflow at ' + width + ': ' + overflow);
+    const layout = await nojs.page.evaluate(() => ({
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      offenders: [...document.querySelectorAll('body *')]
+        .map(element => {
+          const rect = element.getBoundingClientRect();
+          return {
+            selector: element.tagName.toLowerCase() +
+              (typeof element.className === 'string' && element.className.trim()
+                ? '.' + element.className.trim().replaceAll(' ', '.') : ''),
+            left: Math.round(rect.left),
+            right: Math.round(rect.right),
+            width: Math.round(rect.width),
+          };
+        })
+        .filter(item => item.right > innerWidth + 1 || item.left < -1)
+        .slice(0, 12),
+    }));
+    assert(layout.overflow <= 1,
+      'No-JS workspace overflow at ' + width + ': ' + JSON.stringify(layout));
     assert(await fallback.isVisible());
   }
   await nojs.page.setViewportSize({ width: 390, height: 850 });

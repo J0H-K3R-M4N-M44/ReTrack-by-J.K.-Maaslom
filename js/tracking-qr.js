@@ -14,13 +14,14 @@
     const qr = window.qrcode(0, 'M');
     qr.addData(trackingUrl);
     qr.make();
-    output.innerHTML = qr.createImgTag(6, 8, 'Scan to open private RepairTrack tracking');
-    const image = output.querySelector('img');
-    if (image) {
-      image.width = 180;
-      image.height = 180;
-      image.loading = 'eager';
-    }
+
+    const image = document.createElement('img');
+    image.src = qr.createDataURL(6, 8);
+    image.alt = 'Scan to open private RepairTrack tracking';
+    image.width = 180;
+    image.height = 180;
+    image.loading = 'eager';
+    output.replaceChildren(image);
   } catch (error) {
     output.textContent = 'QR code could not be prepared. Use the tracking code and PIN printed above.';
   }

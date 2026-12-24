@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ? 'Your password has been updated. You can now sign in.'
                 : 'This reset link is invalid or has expired. Request a new one.';
         } catch (Throwable $exception) {
-            error_log('RepairTrack password reset completion failed: ' . $exception->getMessage());
+            error_log('RepairTrack password reset completion failed: ' . get_class($exception));
             $message = 'We could not update the password right now. Please try again later.';
         }
     }
@@ -77,7 +77,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <?php if (!$success): ?>
                         <form action="reset_password.php" method="POST" autocomplete="on">
                             <input type="hidden" name="csrf_token" value="<?php echo h($csrf); ?>">
-                            <input type="hidden" name="token" value="<?php echo h($token); ?>">
+                            <input type="hidden" id="reset-token" name="token" value="<?php echo h($token); ?>">
+                            <p id="reset-token-help" class="reset-copy" hidden>Open this page from your password-reset email to load its one-time link.</p>
+                            <noscript><p class="reset-copy">Enable JavaScript to load the one-time token securely from this email link.</p></noscript>
 
                             <label class="field-label" for="password">New password</label>
                             <div class="input-wrap">
@@ -98,6 +100,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
         </div>
     </main>
-    <script src="../js/trans.js"></script>
+    <script src="../js/password-reset.js"></script>    <script src="../js/trans.js"></script>
+    <script src="../js/rt-tour.js" defer></script>
 </body>
 </html>

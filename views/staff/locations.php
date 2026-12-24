@@ -23,7 +23,7 @@ require __DIR__ . '/../workspace/navigation.php';
             <h1>Storage locations</h1>
             <p>Add a physical branch bin or workbench so intake staff can issue a repair into a known location.</p>
         </div>
-        <a class="secondary-btn" href="<?= $user['role'] === 'ADMIN' ? 'dashboard.php' : 'staff_home.php' ?>">Back to workspace</a>
+        <a class="secondary-btn" href="<?= h(accountHome()) ?>">Back to workspace</a>
     </header>
     <?php if ($notice): ?><p role="status" class="staff-notice"><?= h($notice) ?></p><?php endif; ?>
     <?php if ($errors): ?><section class="dashboard-card" role="alert"><h2>Check this location</h2>
@@ -90,11 +90,11 @@ require __DIR__ . '/../workspace/navigation.php';
                 <tbody>
                 <?php foreach ($list['rows'] as $location): ?>
                 <tr>
-                    <td><?= h($location['branch_name']) ?></td>
-                    <td><?= h($location['location_code']) ?></td>
-                    <td><?= h($location['location_name']) ?></td>
-                    <td><?= h($location['location_type'] === 'WORKBENCH' ? 'Workbench' : str_replace('_', ' ', $location['location_type'])) ?></td>
-                    <td><?= $location['is_active'] ? 'Active' : 'Inactive' ?></td>
+                    <td data-label="Branch"><?= h($location['branch_name']) ?></td>
+                    <td data-label="Code"><?= h($location['location_code']) ?></td>
+                    <td data-label="Location"><?= h($location['location_name']) ?></td>
+                    <td data-label="Type"><?= h($location['location_type'] === 'WORKBENCH' ? 'Workbench' : str_replace('_', ' ', $location['location_type'])) ?></td>
+                    <td data-label="State"><?= $location['is_active'] ? 'Active' : 'Inactive' ?></td>
                 </tr>
                 <?php endforeach; ?>
                 <?php if (!$list['rows']): ?><tr><td colspan="5">No locations have been recorded for your assigned branches.</td></tr><?php endif; ?>

@@ -6,11 +6,12 @@ require_once __DIR__ . '/../console/repository.php';
 // customer quote change, receipt, payment or inventory movement.
 function partRequestCanReview(array $user): bool
 {
-    return in_array($user['role'], ['ADMIN', 'MANAGER'], true);
+    return rtRoleHasCapability((string) ($user['role'] ?? ''), 'repair.queue.manage');
 }
 function partRequestDevice(PDO $pdo, array $user, int $deviceId, bool $lock = false): array
 {
-    if (!in_array($user['role'], ['ADMIN', 'MANAGER', 'TECHNICIAN'], true)) {
+    if (!rtRoleHasCapability((string) ($user['role'] ?? ''), 'repair.parts.request') &&
+        !rtRoleHasCapability((string) ($user['role'] ?? ''), 'repair.queue.manage')) {
         throw new DomainException('Your role cannot access internal part requests.');
     }
     return consoleDevice($pdo, $user, $deviceId, $lock);
@@ -79,7 +80,7 @@ function partRequestCreate(PDO $pdo, int $actorId, int $deviceId, array $values)
         $query = $pdo->prepare('SELECT user_id, role, is_active FROM users WHERE user_id=? FOR UPDATE');
         $query->execute([$actorId]);
         $actor = $query->fetch();
-        if (!$actor || !(int) $actor['is_active'] || $actor['role'] !== 'TECHNICIAN') {
+        if (!$actor || !(int) $actor['is_active'] || !rtRoleHasCapability((string) $actor['role'], 'repair.parts.request')) {
             throw new DomainException('Only an active assigned technician can request a repair part.');
         }
         $device = partRequestDevice($pdo, $actor, $deviceId, true);
@@ -189,7 +190,8 @@ function partRequestChange(
 }
 function partRequestList(PDO $pdo, array $user, string $rawPage, ?int $deviceId = null): array
 {
-    if (!in_array($user['role'], ['ADMIN', 'MANAGER', 'TECHNICIAN'], true)) {
+    if (!rtRoleHasCapability((string) ($user['role'] ?? ''), 'repair.parts.request') &&
+        !rtRoleHasCapability((string) ($user['role'] ?? ''), 'repair.queue.manage')) {
         throw new DomainException('Your role cannot open internal part requests.');
     }
     $sql = 'FROM repair_part_requests r
@@ -201,7 +203,7 @@ function partRequestList(PDO $pdo, array $user, string $rawPage, ?int $deviceId 
             JOIN branches active ON active.branch_id=a.branch_id
             WHERE a.user_id=? AND a.branch_id=r.branch_id AND active.is_active=1)';
     $params = [(int) $user['user_id']];
-    if ($user['role'] === 'TECHNICIAN') {
+    if (rtRoleHasCapability((string) $user['role'], 'repair.parts.request')) {
         $sql .= ' AND d.assigned_technician_id=?';
         $params[] = (int) $user['user_id'];
     }

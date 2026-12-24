@@ -179,7 +179,7 @@
   .staff-page { padding: 20px 12px; }
   .staff-form, .branch-options, .staff-filters, .staff-review { grid-template-columns: 1fr; }
   .staff-heading { align-items: flex-start; }
-  .staff-directory .staff-table-wrap { overflow: visible; }
+  .staff-directory .staff-table-wrap { overflow-x: auto; overflow-y: visible; }
   .staff-directory .staff-table {
     display: block; width: 100%; min-width: 0; border-collapse: separate;
   }
@@ -187,22 +187,18 @@
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
     overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
   }
-  .staff-directory .staff-table tbody {
-    display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px;
-    width: 100%; min-width: 0;
-  }
+  .staff-directory .staff-table tbody { display: grid; gap: 12px; }
   .staff-directory .staff-table tbody tr {
-    display: grid; grid-template-columns: minmax(0, 1fr);
-    width: 100%; min-width: 0; padding: 10px 14px;
-    border: 1px solid #b7791f; border-radius: 10px; background: #fffdf5;
+    display: grid; min-width: 0; padding: 10px 14px;
+    border: 1px solid var(--rt-line, #b7791f); border-radius: 10px; background: var(--rt-panel, #fffdf5);
   }
   .staff-directory .staff-table tbody td {
     display: block; min-width: 0; padding: 9px 0;
-    border-bottom: 1px solid #d6b77a; overflow-wrap: anywhere;
+    border-bottom: 1px solid var(--rt-line, #d6b77a); overflow-wrap: anywhere;
   }
   .staff-directory .staff-table tbody td::before {
     content: attr(data-label); display: block; margin-bottom: 4px;
-    color: #854d0e; font-size: .72rem; font-weight: 700;
+    color: var(--rt-muted, #854d0e); font-size: .72rem; font-weight: 700;
     letter-spacing: .04em; text-transform: uppercase;
   }
   .staff-directory .staff-table tbody td:last-child { border-bottom: 0; }
@@ -251,4 +247,100 @@
 @media (max-width: 600px) {
   .branch-shared-map { min-height: 300px; }
   .branch-map-list li { align-items: flex-start; }
+}
+
+
+/* Keep the branch directory's card/table content inside the phone viewport. */
+@media (max-width: 600px) {
+  .staff-directory .staff-table-wrap {
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    max-width: 100%;
+  }
+}
+
+
+/* Part-request table headings use a measured, high-contrast light header surface. */
+.staff-page .staff-table thead th {
+  color: #1c0d02;
+  background: #fef3c7;
+}
+
+/* Accessible link treatment for legacy staff pages that do not mount the
+   themed .rt-layout shell (notably the part-request workflow). */
+.staff-page a {
+  color: #854d0e;
+}
+.staff-page a:not(.secondary-btn):not(.logout-btn) {
+  text-decoration-line: underline;
+  text-decoration-color: currentColor;
+  text-decoration-thickness: .08em;
+  text-underline-offset: .16em;
+}
+.staff-page .secondary-btn {
+  color: #854d0e;
+  border-color: #a16207;
+}
+
+/* WP-05 legacy staff visual foundation: semantic surfaces, consistent controls,
+   clear focus and status feedback. Workspace-theme selectors remain higher
+   priority when the shared .rt-layout shell is present. */
+.staff-page :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  min-height: 44px;
+  padding: 10px 12px;
+  color: #1c0d02;
+  background: #fffdf5;
+  border: 1px solid #78350f;
+  border-radius: 10px;
+}
+.staff-page textarea {
+  min-height: 104px;
+  resize: vertical;
+}
+.staff-page :is(button, .secondary-btn, .logout-btn) {
+  min-height: 44px;
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+.staff-page :is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 3px;
+}
+.staff-page .staff-notice {
+  color: #ffffff;
+  background: #25493e;
+  border: 1px solid #25493e;
+  border-radius: 10px;
+}
+.staff-page .field-error {
+  color: #7f1d1d;
+  background: #fee2e2;
+  border: 1px solid #dc2626;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.staff-page .staff-editor,
+.staff-page .staff-directory,
+.staff-page .invitation {
+  border-radius: 16px;
+}
+
+
+/* WP-06: expose each storage-location column name when rows stack on phones.
+   Keep the real table headers in the accessibility tree and desktop layout. */
+@media (max-width: 767px) {
+  .staff-directory .staff-table tbody td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    color: #5b3215;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+  .staff-directory .staff-table tbody td {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
 }

@@ -43,6 +43,8 @@ jobs:
       - name: Check security test syntax
         run: |
           php -l tests/integration-security-guardrails.php
+          php -l tests/tiles-security-contract.php
+          php -l tests/mail-security-contract.php
           php -l tests/session-hardening-contract.php
           php -l tests/db-connection-contract.php
           php -l app/authorization/policy.php
@@ -61,4 +63,7 @@ jobs:
           php tests/role-migration-contract.php
           php tests/financial-exception-migration-contract.php
       - name: Verify integration security boundaries
-        run: php tests/integration-security-guardrails.php
+        run: |
+          php tests/integration-security-guardrails.php
+          php tests/tiles-security-contract.php
+          php tests/mail-security-contract.php

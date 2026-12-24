@@ -1,11 +1,23 @@
 # Integration Reconciliation Register
 
-**Status:** Baseline inventory; no application-code reconciliation approved by this register  
+**Status:** Reconciled & Verified (Gate A + Gate B passed locally on disposable MariaDB 10.4 / PHP 8.2 / Node 24)  
 **Destination:** `integrate-main-features`  
-**Destination baseline:** `7da4e64861cd79b55ccdbb9c00afe4190f0fbd8c`  
-**Source:** `integrity-review-2026-12-04`  
-**Source baseline:** `ff192012b94cde0354f6ec1c87f5380e6151f755`  
-**Inventory date:** 9 December 2026
+**Destination baseline:** `cb271ce`  
+**Sources fused:** `integrity-review-2026-12-04` (`e3f7f28`) + `Legacy-Main` (`3f00c8b`)  
+**Reconciliation date:** 24 December 2026
+
+## 0. Completed Reconciliation Summary (24 Dec 2026)
+
+1. **Three-Way Fusion on `integrate-main-features`:** Imported all hardened endpoints, migrations, mail queue, customer inbox, intake suggestions, offline Leaflet map/tiles, and regression suites from `integrity-review-2026-12-04` (`e3f7f28`) plus `docs/REPAIRTRACK.docx` and multi-format MBTiles support from `Legacy-Main` (`3f00c8b`), while preserving all destination-only docs, CI workflows, motion/theme contracts, and security guardrails. Removed obsolete `docs/wireframes/*`.
+2. **Security-First Conflict Resolutions:**
+   - **`api/tiles.php`:** Combined `Legacy-Main` PNG/JPEG/WebP magic-byte MIME detection (`$detectMime`) and dual TMS/XYZ MBTiles lookup (`tile_row IN (?, ?)`) with `integrity-review-2026-12-04`'s prohibition on unauthenticated disk writes (caching remains restricted to authenticated, CSRF-protected, rate-limited `api/cache_viewport_tiles.php`), plus `X-Content-Type-Options: nosniff` and MIME verification on live OSM fallback. Covered by new `tests/tiles-security-contract.php`.
+   - **`app/sms.php`:** Fixed Semaphore PH transport from `GET` (which leaked `apikey` in query strings) to explicit `POST` with `application/x-www-form-urlencoded` body.
+   - **`css/workspace-design.css` & `tests/theme-token-static.mjs`:** Preserved P1/P2 motion tokens and reduced-motion rules (`tests/staff-motion-static.mjs`) alongside the 5-theme (`ember`, `tide`, `linen`, `slate`, `forest`) drawer/modal workspace styles.
+   - **`tests/integration-security-guardrails.php` & `.github/workflows/integration-security-guardrails.yml`:** Upgraded from pre-redesign file-exclusion placeholders to active security-contract checks across password-reset serialization/redaction, courier/tracking access control, tile MIME/no-disk-write/rate-limit bounds, `php://input` CSRF coverage, SMS POST transport, and clean webroot.
+   - **CI Workflows & Test Determinism:** Standardized `'migration_password' => getenv('MYSQL_PWD') ?: 'root'` across all CI workflows (`tests/db-connection-contract.php` passing) and randomized the portal-code limiter probe key in `tests/tracking-security.php` to eliminate repeat-run lock flakes.
+3. **Verification Results:**
+   - **Gate A (Static, Syntax & Security Contracts):** 174 PHP files linted (0 errors), 64 JS/MJS files syntax-checked (0 errors), 19/19 Node & PHP static/security/contract suites passed (`security-output-sinks`, `route-security-inventory`, `post-form-csrf-contract`, `ci-workflow-contract`, `theme-token-static`, `staff-motion-static`, `integration-security-guardrails`, `tiles-security-contract`, `session-hardening-contract`, `db-connection-contract`, `authorization-policy`, `auth-role-compatibility`, `role-migration-contract`, `financial-exception-migration-contract`, `ticket-receipt-presentation`, `demo-seeder-contract`, `mail-security-contract`, `learning-center-contract`, `database-preflight-contract`).
+   - **Gate B (Disposable MySQL / MariaDB Integration):** 38/38 suites passed across isolated disposable databases (fresh schema integrity, migrations, demo constraints, intake/concurrent reset, tracking security, payment/pickup, checkout concurrency, branch/staff governance, consoles, quotes, customer interactions, part requests, storage locations, COD delivery, all 9 inventory/stock suites, staff activity, device handovers, admin audit history, ticket issuance, notification delivery, full single-ticket lifecycle journey, and real loopback SMTP stub dialogue).
 
 ## 1. Purpose
 

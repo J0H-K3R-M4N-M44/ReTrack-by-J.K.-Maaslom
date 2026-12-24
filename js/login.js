@@ -25,8 +25,13 @@ if (passwordInput && revealPassword) {
   revealPassword.addEventListener('click', () => {
     const show = passwordInput.type === 'password';
     passwordInput.type = show ? 'text' : 'password';
-    revealPassword.textContent = show ? 'Hide password' : 'Show password';
+    revealPassword.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
     revealPassword.setAttribute('aria-pressed', String(show));
+    const icon = revealPassword.querySelector('i');
+    if (icon) {
+      icon.classList.toggle('fa-eye', !show);
+      icon.classList.toggle('fa-eye-slash', show);
+    }
   });
   passwordInput.addEventListener('keyup', (event) => {
     if (capsLock) capsLock.hidden = !event.getModifierState('CapsLock');
@@ -35,3 +40,14 @@ if (passwordInput && revealPassword) {
     if (capsLock) capsLock.hidden = true;
   });
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+  const msgEl = document.querySelector('#message-area');
+  if (msgEl && !msgEl.hidden && msgEl.textContent.trim() && window.Swal) {
+    window.Swal.fire({
+      icon: 'error',
+      title: 'Sign-in failed',
+      text: msgEl.textContent.trim(),
+    });
+  }
+});

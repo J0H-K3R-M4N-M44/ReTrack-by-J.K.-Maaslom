@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../intake/repository.php';
+require_once __DIR__ . '/../authorization/policy.php';
 
 // Only real assigned branches and ordinary storage bins/workbenches can be added.
 // This does not create branches, repair ownership, transit records or inventory.
@@ -50,8 +51,8 @@ function locationCreate(PDO $pdo, int $actorId, array $values): int
         );
         $actor->execute([$actorId]);
         $user = $actor->fetch();
-        if (!$user || !in_array($user['role'], ['ADMIN', 'MANAGER'], true)) {
-            throw new DomainException('Only active administrators and managers can set up storage locations.');
+        if (!$user || !rtRoleHasCapability((string) $user['role'], 'locations.manage')) {
+            throw new DomainException('Only an active Branch Manager can set up locations in an assigned branch.');
         }
 
         // Branch is rechecked on write, independent of the submitted form.

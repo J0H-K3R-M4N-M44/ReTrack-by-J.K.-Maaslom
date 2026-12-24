@@ -34,6 +34,8 @@ $fixture = json_decode(
     JSON_THROW_ON_ERROR,
 );
 $manager = $fixture['accounts']['MANAGER'];
+$pdo->prepare("UPDATE users SET role='BRANCH_MANAGER' WHERE user_id=?")->execute([$manager['user_id']]);
+$manager['role'] = 'BRANCH_MANAGER';
 $tech = $fixture['accounts']['TECHNICIAN'];
 $device = consoleDevice($pdo, $manager, $fixture['device']);
 $ticketId = (int) $device['ticket_id'];
@@ -717,6 +719,41 @@ $pendingDecisionQuery->execute([$decisionQuoteId]);
 checkPublic($pendingDecisionQuery->fetchColumn() === 'AWAITING_CUSTOMER',
     'Rejected portal decision changed the estimate');
 
+// Keep the approved short-code/PIN flow and prove inactive-branch denial at the service boundary.
+// An inactive accountable branch must deny both public reads and quote writes.
+// Assert the rejected decision leaves quote, decision and audit records unchanged.
+$branchStateQuery = $pdo->prepare('SELECT is_active FROM branches WHERE branch_id = ?');
+$branchStateQuery->execute([$mapBranchId]);
+$originalBranchActive = (int) $branchStateQuery->fetchColumn();
+$decisionCountQuery = $pdo->prepare('SELECT COUNT(*) FROM repair_quote_decisions WHERE quote_id = ?');
+$decisionCountQuery->execute([$decisionQuoteId]);
+$decisionCountBeforeInactive = (int) $decisionCountQuery->fetchColumn();
+$quoteAuditCountQuery = $pdo->prepare(
+    "SELECT COUNT(*) FROM audit_events WHERE entity_type = 'repair_quote'
+     AND entity_id = ? AND action IN ('QUOTE_CUSTOMER_APPROVED', 'QUOTE_CUSTOMER_DECLINED')",
+);
+$quoteAuditCountQuery->execute([$decisionQuoteId]);
+$auditCountBeforeInactive = (int) $quoteAuditCountQuery->fetchColumn();
+$pdo->prepare('UPDATE branches SET is_active = 0 WHERE branch_id = ?')->execute([$mapBranchId]);
+checkPublic(publicRepair($pdo, $shortCode, $portalPin) === null,
+    'Inactive accountable branch still exposes customer tracking');
+rejectPublic(
+    fn() => publicDecideQuote(
+        $pdo, $shortCode, $portalPin, $decisionDeviceId, 1, 'APPROVED',
+    ),
+);
+$pendingDecisionQuery->execute([$decisionQuoteId]);
+checkPublic($pendingDecisionQuery->fetchColumn() === 'AWAITING_CUSTOMER',
+    'Inactive-branch quote decision changed the estimate');
+$decisionCountQuery->execute([$decisionQuoteId]);
+checkPublic((int) $decisionCountQuery->fetchColumn() === $decisionCountBeforeInactive,
+    'Inactive-branch quote decision created a decision record');
+$quoteAuditCountQuery->execute([$decisionQuoteId]);
+checkPublic((int) $quoteAuditCountQuery->fetchColumn() === $auditCountBeforeInactive,
+    'Inactive-branch quote decision emitted an audit event');
+$pdo->prepare('UPDATE branches SET is_active = ? WHERE branch_id = ?')
+    ->execute([$originalBranchActive, $mapBranchId]);
+
 $historyView = consoleDevices($pdo, $manager, ['view' => 'history', 'q' => $historyItemCode]);
 checkPublic(
     $historyView['page']['total'] === 1 &&
@@ -738,4 +775,5 @@ file_put_contents(
         'device_count' => count($multiDeviceView['devices']) + 1, // Include the browser-only decision device seeded above.
     ]),
 );
-echo "PASS: public privacy, access revocation, estimate boundaries, multi-device grouping, long updates, role/branch boundaries and pagination.\n";
+$pdo->prepare("UPDATE users SET role='MANAGER' WHERE user_id=?")->execute([$manager['user_id']]);
+echo "PASS: public privacy, canonical Branch Manager tracking access, revocation, estimate boundaries, multi-device grouping, long updates, role/branch boundaries and pagination.\n";

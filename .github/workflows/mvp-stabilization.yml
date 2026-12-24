@@ -2,11 +2,21 @@ name: MVP dashboard usability regression
 
 on:
   push:
-    branches: [MVP-Stabilization, MVP-UX-Polish-2026-11-25, MVP-Role-Overviews-2026-11-26, MVP-Cross-Role-Browser-Evidence-2026-11-29, MVP-Visual-Implementation-2026-11-30, integrate-main-features]
+    branches: [MVP-Stabilization, MVP-UX-Polish-2026-11-25, MVP-Role-Overviews-2026-11-26, MVP-Cross-Role-Browser-Evidence-2026-11-29, integrity-review-2026-12-04]
     paths:
       - 'admin/dashboard.php'
       - 'index.php'
       - 'css/landing.css'
+      - 'css/landing-refresh.css'
+      - 'css/login.css'
+      - 'css/learning.css'
+      - 'app/learning/**'
+      - 'js/learning.js'
+      - 'js/rt-tour.js'
+      - 'tests/learning-center-contract.php'
+      - 'admin/login.php'
+      - 'views/learning/center.php'
+      - 'learn.php'
       - 'js/landing.js'
       - 'tests/home-browser.mjs'
       - 'css/dashboard.css'
@@ -19,11 +29,9 @@ on:
       - 'views/public/tracking.php'
       - 'track.php'
       - 'css/public.css'
+      - 'css/tracking-page.css'
       - 'tests/quotes-browser.mjs'
       - 'tests/public-browser.mjs'
-      - 'tests/theme-visual-browser.mjs'
-      - 'tests/staff-motion-static.mjs'
-      - 'tests/staff-motion-browser.mjs'
       - 'tests/quotes.php'
       - 'tests/public-tracking.php'
       - 'app/staff/locations.php'
@@ -35,6 +43,7 @@ on:
       - 'tests/branch-management.php'
       - 'tests/branch-management-browser.mjs'
       - 'docs/branch-management.md'
+      - 'docs/communications-email-recovery.md'
       - 'docs/requirements-traceability.md'
       - 'views/staff/locations.php'
       - 'tests/storage-locations.php'
@@ -47,41 +56,114 @@ on:
       - 'views/console/device.php'
       - 'views/workspace/navigation.php'
       - 'views/intake/issue.php'
+      - 'admin/ticket.php'
+      - 'css/issuance.css'
+      - 'js/intake-signature.js'
+      - 'tests/intake-receipt-browser.mjs'
+      - 'tests/ticket-issuance-browser.mjs'
       - 'views/staff/manage.php'
       - 'app/console/repository.php'
       - 'app/public/tracking.php'
       - 'app/customer/interactions.php'
+      - 'app/customer/inbox.php'
+      - 'app/mailer.php'
+      - 'app/notify.php'
+      - 'app/password_reset.php'
+      - 'admin/mail_outbox.php'
+      - 'admin/reset_password.php'
+      - 'js/password-reset.js'
+      - 'js/customer-conversation-refresh.js'
+      - 'tools/redact_mail_outbox.php'
+      - 'tests/mail-security-contract.php'
+      - 'admin/customer-inbox.php'
+      - 'views/console/customer-inbox.php'
       - 'admin/customer-interactions.php'
       - 'views/console/customer-interactions.php'
       - 'tests/customer-interactions.php'
       - 'tests/customer-interactions-browser.mjs'
       - 'database/migrations/customer_interactions.sql'
+      - 'database/migrations/customer_interaction_response_state.sql'
+      - 'database/migrations/customer_interaction_waiting_internal_state.sql'
+      - 'database/migrations/customer_interaction_message_visibility.sql'
+      - 'database/migrations/mail_delivery_queue.sql'
+      - 'database/migrations/mail_delivery_queue_branch_staff_template.sql'
+      - 'database/schema.sql'
+      - 'tools/migration_support.php'
+      - 'tools/process_mail_queue.php'
+      - 'tests/migrations.php'
+      - 'tools/local_test_runner.php'
+      - 'docs/local-xampp-test-runner.md'
+      - 'tests/fixtures/demo/**'
+      - 'docs/seed-counts.json'
       - 'views/console/home.php'
       - 'views/console/overview.php'
       - 'views/console/device.php'
       - 'admin/staff_home.php'
       - 'app/console/workspace.php'
       - 'js/workspace.js'
+      - 'js/workspace-drawer.js'
       - 'js/workspace-design.js'
       - 'tests/workspace-browser.mjs'
+      - 'tests/phase3-interaction-audit-browser.mjs'
+      - 'tests/phase3-screen-audit-browser.mjs'
+      - 'tests/phase3-resource-screen-audit-browser.mjs'
+      - 'tests/phase3-keyboard-semantics-browser.mjs'
+      - 'tests/stock-evidence.php'
+      - 'tests/payment-pickup.php'
       - 'tests/consoles-browser.mjs'
       - 'tests/staff-workspace.php'
       - 'tests/staff-consoles.php'
       - '.github/workflows/mvp-stabilization.yml'
+      - 'app/authorization/**'
+      - 'app/auth.php'
+      - 'tests/auth-role-compatibility.php'
+      - 'database/migrations/role_model_compatibility.sql'
+      - 'tests/authorization-policy.php'
+      - 'tests/route-security-inventory.mjs'
+      - 'docs/security-route-inventory.md'
+      - 'tests/role-migration-contract.php'
       - 'app/dashboard_data.php'
       - 'database/schema.sql'
-      - 'database/migrations/**'
       - 'database/migrations/repair_qa.sql'
       - 'tools/migration_support.php'
+      - 'tools/migrate.php'
       - 'tests/migrations.php'
   pull_request:
-    branches: [main, integrate-main-features]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  role-policy-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify canonical role policy and additive migration contracts
+        run: |
+          set -euo pipefail
+          php -l app/authorization/policy.php
+          php -l tests/authorization-policy.php
+          php tests/authorization-policy.php
+          node --check tests/route-security-inventory.mjs
+          node tests/route-security-inventory.mjs
+          php -l app/auth.php
+          php -l tests/auth-role-compatibility.php
+          php tests/auth-role-compatibility.php
+          php -l tests/role-migration-contract.php
+          php tests/role-migration-contract.php
+          php -l app/learning/guides.php
+          php -l app/learning/simulations.php
+          php -l tests/learning-center-contract.php
+          php tests/learning-center-contract.php
+          node --check js/learning.js
+          node --check js/rt-tour.js
+          php -l tools/local_test_runner.php
+          php tools/local_test_runner.php --list
+          php tools/local_test_runner.php --suite static
+
   dashboard:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
@@ -105,9 +187,8 @@ jobs:
           return [
               'host' => '127.0.0.1',
               'database' => 'repairtrack_test_pickup',
-              'username' => 'root',
-              'migration_username' => 'root',
-              'migration_password' => getenv('MYSQL_PWD'),
+              'username' => 'root', 'migration_username' => 'root',
+            'migration_password' => getenv('MYSQL_PWD') ?: 'root',
               'password' => getenv('MYSQL_PWD'),
               'intake_storage_path' => getenv('RUNNER_TEMP') . '/repairtrack-evidence',
               'inventory_evidence_path' => getenv('RUNNER_TEMP') . '/repairtrack-inventory-evidence',
@@ -156,9 +237,8 @@ jobs:
           return [
               'host' => '127.0.0.1',
               'database' => 'repairtrack_test_journey',
-              'username' => 'root',
-              'migration_username' => 'root',
-              'migration_password' => getenv('MYSQL_PWD'),
+              'username' => 'root', 'migration_username' => 'root',
+            'migration_password' => getenv('MYSQL_PWD') ?: 'root',
               'password' => getenv('MYSQL_PWD'),
               'intake_storage_path' => getenv('RUNNER_TEMP') . '/journey-evidence',
               'inventory_evidence_path' => getenv('RUNNER_TEMP') . '/journey-stock',
@@ -183,6 +263,7 @@ jobs:
     env:
       MYSQL_PWD: root
       REPAIRTRACK_TEST_URL: http://127.0.0.1:8742
+      REPAIRTRACK_DISABLE_NOTIFICATIONS: '1'
     steps:
       - uses: actions/checkout@v4
       - name: Prepare isolated branch-management database
@@ -200,9 +281,8 @@ jobs:
           return [
               'host' => '127.0.0.1',
               'database' => 'repairtrack_test_branches',
-              'username' => 'root',
-              'migration_username' => 'root',
-              'migration_password' => getenv('MYSQL_PWD'),
+              'username' => 'root', 'migration_username' => 'root',
+            'migration_password' => getenv('MYSQL_PWD') ?: 'root',
               'password' => getenv('MYSQL_PWD'),
               'intake_storage_path' => getenv('RUNNER_TEMP') . '/branch-evidence',
               'inventory_evidence_path' => getenv('RUNNER_TEMP') . '/branch-stock',
@@ -214,7 +294,7 @@ jobs:
         run: |
           set -euo pipefail
           mysql -h 127.0.0.1 -u root repairtrack_test_branches \
-            -e "DROP TABLE customer_interaction_messages; DROP TABLE customer_interaction_threads;"
+            -e "DROP TABLE mail_delivery_queue; DROP TABLE customer_interaction_reads; DROP TABLE customer_interaction_messages; DROP TABLE customer_interaction_threads;"
           php tools/migrate.php --apply --yes
           php -l app/staff/branches.php
           php -l admin/branches.php
@@ -265,7 +345,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [public]
+        suite: [quotes, public]
     env:
       MYSQL_PWD: root
       REPAIRTRACK_TEST_URL: http://127.0.0.1:8742
@@ -286,9 +366,8 @@ jobs:
           return [
               'host' => '127.0.0.1',
               'database' => 'repairtrack_test_portal',
-              'username' => 'root',
-              'migration_username' => 'root',
-              'migration_password' => getenv('MYSQL_PWD'),
+              'username' => 'root', 'migration_username' => 'root',
+            'migration_password' => getenv('MYSQL_PWD') ?: 'root',
               'password' => getenv('MYSQL_PWD'),
               'intake_storage_path' => getenv('RUNNER_TEMP') . '/portal-evidence',
               'inventory_evidence_path' => getenv('RUNNER_TEMP') . '/portal-stock',
@@ -299,9 +378,22 @@ jobs:
         run: |
           set -euo pipefail
           mysql -h 127.0.0.1 -u root repairtrack_test_portal \
-            -e "DROP TABLE customer_interaction_messages; DROP TABLE customer_interaction_threads;"
+            -e "DROP TABLE mail_delivery_queue; DROP TABLE customer_interaction_reads; DROP TABLE customer_interaction_messages; DROP TABLE customer_interaction_threads;"
           php -l tools/migrate.php
           php -l app/customer/interactions.php
+          php -l app/customer/inbox.php
+          php -l app/mailer.php
+          php -l app/notify.php
+          php -l tools/migration_support.php
+          php -l tools/process_mail_queue.php
+          php -l app/password_reset.php
+          php -l admin/mail_outbox.php
+          php -l admin/reset_password.php
+          php -l tools/redact_mail_outbox.php
+          php -l tests/mail-security-contract.php
+          php tests/mail-security-contract.php
+          php -l admin/customer-inbox.php
+          php -l views/console/customer-inbox.php
           php -l admin/customer-interactions.php
           php -l views/console/customer-interactions.php
           php -l tests/customer-interactions.php
@@ -327,7 +419,12 @@ jobs:
           php -l tests/repair-part-requests.php
           case "${{ matrix.suite }}" in
             quotes) php tests/quotes.php ;;
-            public) : ;; # Public tracking mutates its fixture; run it after the workspace overview check.
+            public)
+              export PHASE3_STOCK_EVIDENCE_FIXTURE_PATH="$RUNNER_TEMP/stock-evidence-fixture.json"
+              php tests/payment-pickup.php --stock-evidence --browser-fixture
+              test -s "$PHASE3_STOCK_EVIDENCE_FIXTURE_PATH"
+              ;;
+            # Public tracking mutates its fixture; run it after the workspace overview check.
             *) exit 2 ;;
           esac
       - name: Exercise real quote or tracking HTTP views in Chrome
@@ -341,10 +438,15 @@ jobs:
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           curl --retry 8 --retry-connrefused --retry-delay 1 -fsS -o /dev/null http://127.0.0.1:8742/admin/login.php
+          reset_login_throttle() {
+            local throttle_dir
+            throttle_dir="$(php -r 'echo sys_get_temp_dir() . "/repairtrack-login-" . hash("sha256", realpath("app"));')"
+            rm -rf "$throttle_dir"
+          }
           node tests/workspace-browser.mjs
           case "${{ matrix.suite }}" in
             quotes) node tests/quotes-browser.mjs && node tests/storage-locations-browser.mjs && node tests/consoles-browser.mjs ;;
-            public) php tests/public-tracking.php && php tests/customer-interactions.php && node tests/theme-token-static.mjs && node tests/staff-motion-static.mjs && node tests/mvp-accessibility-browser.mjs && node tests/public-browser.mjs && node tests/theme-visual-browser.mjs && node tests/staff-motion-browser.mjs && node tests/customer-interactions-browser.mjs && node tests/home-browser.mjs ;;
+            public) php tests/public-tracking.php && php tests/customer-interactions.php && php tools/process_mail_queue.php --dry-run && reset_login_throttle && node tests/mvp-accessibility-browser.mjs && reset_login_throttle && node tests/public-browser.mjs && reset_login_throttle && node tests/customer-interactions-browser.mjs && reset_login_throttle && node tests/home-browser.mjs && reset_login_throttle && node tests/phase3-interaction-audit-browser.mjs && reset_login_throttle && node tests/phase3-screen-audit-browser.mjs && reset_login_throttle && node tests/phase3-resource-screen-audit-browser.mjs && reset_login_throttle && node tests/phase3-keyboard-semantics-browser.mjs ;;
             *) exit 2 ;;
           esac
       - name: Upload fictional quote/customer tracking screenshots
@@ -354,11 +456,14 @@ jobs:
           name: mvp-${{ matrix.suite }}-browser-screens
           path: |
             quote-*.png
+            phase3-populated-location-screens/*.png
             branch-*.png
             public-tracking-mobile.png
             public-estimate-decision-mobile.png
             public-estimate-approved-mobile.png
             home-mobile.png
+            tracking-mobile.png
+            learn-public-mobile.png
             home-desktop.png
             public-tracking-timeline-mobile.png
             customer-interactions-mobile.png
@@ -371,8 +476,6 @@ jobs:
             mvp-queue-mobile.png
             mvp-board-mobile.png
             mvp-history-mobile.png
-            theme-*.png
-            staff-motion-*.png
             workspace-overview-*.png
             workspace-board-desktop.png
             workspace-board-mobile-*.png
@@ -386,5 +489,7 @@ jobs:
             technician-mobile.png
             courier-console.png
             quick-intake-mobile.png
+            ${{ runner.temp }}/repairtrack-phase3-screen-audit/*.png
+            ${{ runner.temp }}/repairtrack-phase3-resource-screens/*
           retention-days: 7
           if-no-files-found: ignore

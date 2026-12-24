@@ -6,7 +6,10 @@ require_once __DIR__ . '/../app/intake/repository.php';
 require_once __DIR__ . '/../app/intake/drafts.php';
 
 startAppSession();
-$admin = requireRoles(['ADMIN', 'MANAGER', 'INTAKE_AGENT']);
+$admin = requireAccount();
+if (!rtRoleHasCapability((string) $admin['role'], 'intake.register')) {
+    unavailablePage('Your role cannot register repair intake.', 403);
+}
 header('Cache-Control: no-store, private');
 $userId = (int) $admin['user_id'];
 $errors = [];
@@ -58,7 +61,7 @@ try {
         $intent = requestText($_POST, 'intent');
         $showDeviceStep = true;
         $digest = hash('sha256', json_encode($values, JSON_THROW_ON_ERROR));
-        if ($intent === 'search-customer') {
+        if (in_array($intent, ['search-customer', 'select-customer'], true)) {
             // Redisplay the posted intake without validating or saving an unfinished device.
             $showDeviceStep = false;
             unset($_SESSION['intake_forms'][$formKey]['review_hash']);
@@ -138,6 +141,9 @@ try {
     }
     $customerResults = intakeSearchCustomers($pdo, $values['customer_search']);
     $matchCount = count($customerResults);
+$activeCustomerDevices = ctype_digit($values['customer_id'])
+    ? intakeActiveCustomerDevices($pdo, $userId, (int) $values['customer_id'])
+    : [];
     if (
         ctype_digit($values['customer_id']) &&
         !in_array(

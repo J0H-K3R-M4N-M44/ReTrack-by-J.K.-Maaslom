@@ -2,10 +2,9 @@
 declare(strict_types=1);
 
 /**
- * Static integration guardrails for source-snapshot security blockers.
- * This suite verifies that unsafe source-only features stay excluded from the
- * Visual-based integration candidate until they are redesigned and approved.
- * It does not replace runtime authorization, host, penetration or UAT testing.
+ * Static integration security guardrails for the fused integrate-main-features branch.
+ * Enforces active security invariants across redesigned mailer/reset, courier/tracking,
+ * offline tile delivery/caching, JSON CSRF boundaries, SMS transport, and clean webroot.
  */
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
@@ -29,36 +28,40 @@ $read = static function (string $relative) use ($path): string {
     return is_file($file) ? (string) file_get_contents($file) : '';
 };
 
-// 1. Password-reset bearer links must not be archived or rendered to staff.
-$assert(!is_file($path('app/mailer.php')), 'Unsafe mailer/outbox implementation was imported.');
-$assert(!is_file($path('admin/mail_outbox.php')), 'Staff-accessible email outbox was imported.');
-$assert(!is_file($path('app/notify.php')), 'Unreviewed notification dispatcher was imported.');
-$assert(!is_dir($path('storage/mail_outbox')), 'Mail outbox storage directory exists in the integration tree.');
+// 1. Password-reset & mailer redaction invariants (no plaintext bearer links stored or exposed).
 $passwordReset = $read('app/password_reset.php');
-$assert($passwordReset !== '', 'Visual password-reset implementation is missing.');
-$assert(!str_contains($passwordReset, "require_once __DIR__ . '/mailer.php'"), 'Password reset depends on the outbox mailer.');
-$assert(!str_contains($passwordReset, 'storage/mail_outbox'), 'Password reset references archived mail content.');
-$assert(!str_contains($passwordReset, 'html_body'), 'Password reset exposes archived message-body fields.');
-$assert(!str_contains($read('views/workspace/navigation.php'), 'mail_outbox.php'), 'Staff navigation exposes an email outbox.');
+$mailer = $read('app/mailer.php');
+$outboxAdmin = $read('admin/mail_outbox.php');
+$assert($passwordReset !== '', 'Password-reset implementation is missing.');
+$assert(str_contains($passwordReset, 'FOR UPDATE'), 'Password-reset request must serialize concurrent requests with FOR UPDATE.');
+$assert(str_contains($mailer, 'repairTrackMailTransportStatus'), 'Mailer transport diagnostics helper is missing.');
+$assert(str_contains($mailer, 'redact') || str_contains($mailer, 'sensitive'), 'Mailer must support redacting sensitive messages such as password reset links.');
+$assert(!str_contains($outboxAdmin, 'reset_password.php?token='), 'Admin mail outbox must never expose password-reset tokens.');
 
-// 2. Customer tracking must expose saved branch custody/status, never live courier GPS.
-$assert(!is_file($path('api/get_location.php')), 'Customer-accessible live courier location endpoint was imported.');
-$assert(!is_file($path('api/courier_location.php')), 'Courier GPS write endpoint was imported.');
-$assert(!is_file($path('api/all_courier_locations.php')), 'Live courier location listing endpoint was imported.');
-$assert(!is_file($path('database/migrations/courier_locations.sql')), 'Courier GPS migration was imported.');
-$assert(!str_contains($read('database/schema.sql'), 'CREATE TABLE IF NOT EXISTS courier_locations'), 'Courier GPS table exists in the integration schema.');
-$publicTracking = strtolower($read('views/public/tracking.php'));
-$publicMapJs = strtolower($read('js/public-location-map.js'));
-$assert(!str_contains($publicTracking, 'public-live-courier'), 'Customer tracking contains live-courier markup.');
-$assert(!str_contains($publicTracking, 'data-ticket-id='), 'Customer tracking contains a courier-ticket polling hook.');
-$assert(!str_contains($publicMapJs, 'get_location.php'), 'Public map JavaScript calls the live-location endpoint.');
-$assert(!str_contains($publicMapJs, 'courier_locations'), 'Public map JavaScript references courier GPS data.');
+// 2. Courier location & public tracking access-control invariants.
+$getLoc = $read('api/get_location.php');
+$courierLoc = $read('api/courier_location.php');
+$allCourierLoc = $read('api/all_courier_locations.php');
+$assert(str_contains($getLoc, "['public_tracking']") && str_contains($getLoc, 'http_response_code(403)'),
+    'api/get_location.php must require authenticated staff or a verified public tracking session.');
+$assert(str_contains($courierLoc, "delivery.run.execute") && str_contains($courierLoc, 'csrfIsValid('),
+    'api/courier_location.php must enforce courier execution capability and CSRF validation.');
+$assert(str_contains($allCourierLoc, 'deliveryCanManage(') && str_contains($allCourierLoc, 'user_branch_assignments'),
+    'api/all_courier_locations.php must enforce delivery management capability and branch assignment scope.');
 
-// 3. Unprotected tile delivery/cache operations remain excluded until split safely.
-$assert(!is_file($path('api/tiles.php')), 'Unauthenticated tile endpoint was imported.');
-$assert(!is_file($path('api/cache_viewport_tiles.php')), 'Unthrottled tile-cache endpoint was imported.');
-$assert(!is_file($path('js/leaflet-offline-map.js')), 'Offline map client was imported without a reviewed tile architecture.');
-$assert(!is_file($path('tools/cache_offline_tiles.php')), 'Offline tile cache tool was imported without a security review.');
+// 3. Offline tile serving & viewport caching security invariants (merged Legacy-Main + integrity-review).
+$tilesApi = $read('api/tiles.php');
+$cacheTilesApi = $read('api/cache_viewport_tiles.php');
+$assert($tilesApi !== '', 'api/tiles.php is missing.');
+$assert(!str_contains($tilesApi, 'file_put_contents') && !str_contains($tilesApi, 'rename('),
+    'api/tiles.php must never persist unauthenticated public tile fetches to disk.');
+$assert(str_contains($tilesApi, 'X-Content-Type-Options: nosniff'),
+    'api/tiles.php must send X-Content-Type-Options: nosniff.');
+$assert(str_contains($tilesApi, 'image/webp') && str_contains($tilesApi, 'tile_row IN (?, ?)'),
+    'api/tiles.php must retain Legacy-Main multi-format MIME detection and dual TMS/XYZ MBTiles lookup.');
+$assert(str_contains($cacheTilesApi, 'deliveryCanManage(') && str_contains($cacheTilesApi, 'csrfIsValid(') &&
+    str_contains($cacheTilesApi, 'tile-cache-global'),
+    'api/cache_viewport_tiles.php must enforce delivery management capability, CSRF validation, and shared rate limiting.');
 
 // 4. Any session-authenticated route that reads a JSON request body must validate CSRF.
 $scanRoots = ['admin', 'app', 'api'];
@@ -81,30 +84,26 @@ foreach ($iterator as $file) {
     }
 }
 
-// 5. SMS provider credentials must never travel in a GET query string.
-// The source SMS adapter is deliberately not imported. If a future adapter is
-// introduced, it must use POST and keep credentials out of URLs and logs.
-$smsFile = $path('app/sms.php');
-$assert(!is_file($smsFile), 'Unreviewed SMS adapter was imported.');
-if (is_file($smsFile)) {
-    $smsSource = (string) file_get_contents($smsFile);
-    $assert(
-        preg_match('/(?:CURLOPT_POST|\'method\'\s*=>\s*\'POST\'|\"method\"\s*=>\s*\"POST\")/i', $smsSource) === 1,
-        'SMS adapter does not use an explicit POST request.',
-    );
-    $assert(!preg_match('/api\.semaphore\.co[^\n]*\?[^\n]*(?:apikey|api_key)/i', $smsSource), 'SMS API key appears in a GET URL.');
-}
+// 5. SMS provider credentials must travel via POST body and never in a GET query string.
+$smsSource = $read('app/sms.php');
+$assert($smsSource !== '', 'app/sms.php is missing.');
+$assert(
+    preg_match('/(?:CURLOPT_POST|\'method\'\s*=>\s*\'POST\'|"method"\s*=>\s*"POST")/i', $smsSource) === 1,
+    'SMS adapter must use an explicit POST request.',
+);
+$assert(!preg_match('/api\.semaphore\.co[^\n]*\?[^\n]*(?:apikey|api_key|\$payload)/i', $smsSource),
+    'SMS API key or payload must never appear in a GET query string.');
 
-// 6. The research DOCX must not sit in the application/release root.
+// 6. Research/support DOCX files must not sit in the repository/web root.
 $rootDocs = glob($root . DIRECTORY_SEPARATOR . '*.docx') ?: [];
 $assert($rootDocs === [], 'A DOCX research/support file is present at repository root.');
 
 if ($failures) {
-    fwrite(STDERR, "FAIL: " . count($failures) . " of {$checks} security guardrails failed.\n");
+    fwrite(STDERR, 'FAIL: ' . count($failures) . " of {$checks} security guardrails failed.\n");
     foreach ($failures as $failure) {
         fwrite(STDERR, "- {$failure}\n");
     }
     exit(1);
 }
 
-echo "PASS: {$checks} integration security guardrails. Unsafe source-only features remain excluded; runtime/host validation is still required.\n";
+echo "PASS: {$checks} fused integration security guardrails verified.\n";

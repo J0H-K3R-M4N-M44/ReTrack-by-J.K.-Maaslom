@@ -3,6 +3,7 @@ require_once __DIR__ . '/../app/auth.php';
 startAppSession();
 header('Cache-Control: no-store, private');
 
+
 if (!empty($_SESSION['user_id']) || !empty($_SESSION['admin_user_id'])) {
     header('Location: ' . accountHome());
     exit();
@@ -48,10 +49,7 @@ $csrf = csrfToken();
     <link rel="stylesheet" href="../css/alerts.css">
 </head>
 <body class="page-fade login-page">
-    <video class="bg-video" autoplay muted loop playsinline>
-        <source src="../assets/login-bg.mp4" type="video/mp4">
-    </video>
-    
+    <img class="bg-video" src="../assets/login-bg.jpg" alt="" aria-hidden="true" onerror="this.onerror=null;this.src='../assets/hero-workshop.jpg';">
     <div class="video-overlay"></div>
 
     <div class="login-scene">
@@ -80,17 +78,17 @@ $csrf = csrfToken();
                         </div>
 
                         <label class="field-label" for="password">Password</label>
-                        <div class="input-wrap">
-                            <i class="fa-solid fa-lock"></i>
+                        <div class="input-wrap password-input-wrap">
+                            <i class="fa-solid fa-lock" aria-hidden="true"></i>
                             <input type="password" id="password" name="password" placeholder="Password" autocomplete="current-password" required>
+                            <button type="button" class="password-toggle" id="show-password" aria-label="Show password" aria-controls="password" aria-pressed="false" hidden>
+                                <i class="fa-regular fa-eye" aria-hidden="true"></i>
+                            </button>
                         </div>
 
-                        <div class="password-options"><button type="button" id="show-password" aria-controls="password" aria-pressed="false" hidden>Show password</button><span id="caps-lock" role="status" hidden>Caps Lock is on</span></div>
+                        <div class="password-options"><span id="caps-lock" role="status" hidden>Caps Lock is on</span></div>
                         <div class="meta-row login-links">
-                            <!-- A fixed home link also works when login is opened directly. -->
-                            <a class="login-back-link" href="../index.php">
-                                <span aria-hidden="true">&larr;</span> Back to home
-                            </a>
+                            <a class="login-back-link" href="../index.php"><span aria-hidden="true">&larr;</span> Back to home</a>
                             <a href="forgot_password.php">Forgot Password?</a>
                         </div>
 
@@ -100,8 +98,10 @@ $csrf = csrfToken();
             </div>
         </div>
     </div>
+    <script src="../js/vendor/sweetalert2.all.min.js"></script>
     <script src="../js/trans.js"></script>
     <script src="../js/login.js"></script>
+    <script src="../js/rt-tour.js" defer></script>
 </body>
 </html>
 

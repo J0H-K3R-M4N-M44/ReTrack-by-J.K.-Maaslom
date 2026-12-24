@@ -685,53 +685,6 @@ CREATE TABLE IF NOT EXISTS repair_bill_changes (
   CONSTRAINT chk_bill_changes_amount CHECK (amount >= 0 AND (change_type = 'CORRECTION' OR amount > 0))
 ) ENGINE=InnoDB;
 
-
-CREATE TABLE IF NOT EXISTS repair_bill_exception_requests (
-  request_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  bill_id BIGINT UNSIGNED NOT NULL,
-  branch_id BIGINT UNSIGNED NOT NULL,
-  action_type ENUM('VOID','CORRECTION','REFUND') NOT NULL,
-  requested_amount DECIMAL(12,2) NULL,
-  reason VARCHAR(500) NOT NULL,
-  bill_version_hash CHAR(64) NOT NULL,
-  request_key CHAR(64) NOT NULL,
-  status ENUM('PENDING','APPROVED','REJECTED','STALE') NOT NULL DEFAULT 'PENDING',
-  requested_by_user_id BIGINT UNSIGNED NOT NULL,
-  decided_by_user_id BIGINT UNSIGNED NULL,
-  decision_reason VARCHAR(500) NULL,
-  requested_at DATETIME NOT NULL,
-  decided_at DATETIME NULL,
-  executed_at DATETIME NULL,
-  result_bill_change_id BIGINT UNSIGNED NULL,
-  PRIMARY KEY (request_id),
-  UNIQUE KEY uq_bill_exception_request_key (request_key),
-  UNIQUE KEY uq_bill_exception_result_change (result_bill_change_id),
-  KEY idx_bill_exception_pending (bill_id, status, request_id),
-  KEY idx_bill_exception_branch_status (branch_id, status, requested_at),
-  KEY idx_bill_exception_requester (requested_by_user_id, requested_at),
-  KEY idx_bill_exception_decider (decided_by_user_id, decided_at),
-  CONSTRAINT fk_bill_exception_bill FOREIGN KEY (bill_id) REFERENCES repair_bills (bill_id),
-  CONSTRAINT fk_bill_exception_branch FOREIGN KEY (branch_id) REFERENCES branches (branch_id),
-  CONSTRAINT fk_bill_exception_requester FOREIGN KEY (requested_by_user_id) REFERENCES users (user_id),
-  CONSTRAINT fk_bill_exception_decider FOREIGN KEY (decided_by_user_id) REFERENCES users (user_id),
-  CONSTRAINT fk_bill_exception_result_change FOREIGN KEY (result_bill_change_id) REFERENCES repair_bill_changes (bill_change_id),
-  CONSTRAINT chk_bill_exception_amount CHECK (
-    (action_type = 'VOID' AND requested_amount IS NULL) OR
-    (action_type IN ('CORRECTION','REFUND') AND requested_amount IS NOT NULL AND requested_amount > 0)
-  ),
-  CONSTRAINT chk_bill_exception_decision CHECK (
-    (status = 'PENDING' AND decided_by_user_id IS NULL AND decided_at IS NULL AND executed_at IS NULL
-      AND decision_reason IS NULL AND result_bill_change_id IS NULL) OR
-    (status IN ('APPROVED','REJECTED','STALE') AND decided_by_user_id IS NOT NULL AND decided_at IS NOT NULL)
-  ),
-  CONSTRAINT chk_bill_exception_execution CHECK (
-    (status = 'APPROVED' AND executed_at IS NOT NULL AND
-      ((action_type = 'VOID' AND result_bill_change_id IS NULL) OR
-       (action_type IN ('CORRECTION','REFUND') AND result_bill_change_id IS NOT NULL))) OR
-    (status <> 'APPROVED' AND executed_at IS NULL AND result_bill_change_id IS NULL)
-  )
-) ENGINE=InnoDB;
-
 CREATE TABLE IF NOT EXISTS ticket_operational_events (
   operational_event_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   ticket_device_id BIGINT UNSIGNED NOT NULL,
@@ -787,6 +740,17 @@ CREATE TABLE IF NOT EXISTS audit_events (
   KEY idx_audit_actor (actor_user_id, created_at),
   CONSTRAINT fk_audit_user FOREIGN KEY (actor_user_id) REFERENCES users(user_id)
 ) ENGINE=InnoDB;
+
+-- Audit history is append-only for ordinary application database credentials.
+DROP TRIGGER IF EXISTS trg_audit_events_no_update;
+DROP TRIGGER IF EXISTS trg_audit_events_no_delete;
+CREATE TRIGGER trg_audit_events_no_update
+BEFORE UPDATE ON audit_events FOR EACH ROW
+SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'audit_events are append-only';
+CREATE TRIGGER trg_audit_events_no_delete
+BEFORE DELETE ON audit_events FOR EACH ROW
+SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'audit_events are append-only';
+
 CREATE TABLE IF NOT EXISTS staff_activity_reads (
   user_id BIGINT UNSIGNED NOT NULL,
   event_group ENUM('repairs','payments','pickups') NOT NULL,
@@ -1167,6 +1131,7 @@ CREATE TABLE IF NOT EXISTS customer_interaction_threads (
   subject VARCHAR(160) NOT NULL,
   request_category ENUM('MEMORY','STORAGE','BATTERY','DISPLAY','COOLING','NETWORK','SOFTWARE','OTHER') NULL,
   status ENUM('OPEN','IN_REVIEW','APPROVED','DECLINED','WITHDRAWN','RESOLVED') NOT NULL DEFAULT 'OPEN',
+  response_state ENUM('NEW','IN_REVIEW','WAITING_CUSTOMER','WAITING_INTERNAL','RESOLVED') NOT NULL DEFAULT 'NEW',
   opened_by ENUM('CUSTOMER','STAFF') NOT NULL DEFAULT 'CUSTOMER',
   opened_by_user_id BIGINT UNSIGNED NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -1188,6 +1153,7 @@ CREATE TABLE IF NOT EXISTS customer_interaction_messages (
   message_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   thread_id BIGINT UNSIGNED NOT NULL,
   sender_type ENUM('CUSTOMER','STAFF','SYSTEM') NOT NULL,
+  visibility ENUM('CUSTOMER','INTERNAL') NOT NULL DEFAULT 'CUSTOMER',
   sender_user_id BIGINT UNSIGNED NULL,
   message_body TEXT NOT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -1207,6 +1173,51 @@ CREATE TABLE IF NOT EXISTS customer_interaction_messages (
   )
 ) ENGINE=InnoDB;
 
+
+
+-- Per-staff read position for unread customer-message indicators.
+CREATE TABLE IF NOT EXISTS customer_interaction_reads (
+  thread_id BIGINT UNSIGNED NOT NULL,
+  user_id BIGINT UNSIGNED NOT NULL,
+  last_read_message_id BIGINT UNSIGNED NULL,
+  last_read_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (thread_id, user_id),
+  KEY idx_customer_interaction_reads_user (user_id, last_read_at),
+  CONSTRAINT fk_customer_interaction_read_thread FOREIGN KEY (thread_id)
+    REFERENCES customer_interaction_threads(thread_id) ON DELETE CASCADE,
+  CONSTRAINT fk_customer_interaction_read_user FOREIGN KEY (user_id)
+    REFERENCES users(user_id),
+  CONSTRAINT fk_customer_interaction_read_message FOREIGN KEY (last_read_message_id)
+    REFERENCES customer_interaction_messages(message_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS mail_delivery_queue (
+  job_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  event_key VARCHAR(190) NOT NULL,
+  template_key ENUM('CUSTOMER_REPLY','TECHNICIAN_MESSAGE','BRANCH_STAFF_MESSAGE') NOT NULL,
+  recipient_user_id BIGINT UNSIGNED NULL,
+  customer_id BIGINT UNSIGNED NULL,
+  ticket_id BIGINT UNSIGNED NOT NULL,
+  thread_id BIGINT UNSIGNED NOT NULL,
+  message_id BIGINT UNSIGNED NOT NULL,
+  status ENUM('QUEUED','PROCESSING','SENT','FAILED') NOT NULL DEFAULT 'QUEUED',
+  attempt_count TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  next_attempt_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  last_error_code VARCHAR(80) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  sent_at DATETIME NULL,
+  PRIMARY KEY (job_id),
+  UNIQUE KEY uq_mail_delivery_event (event_key),
+  KEY idx_mail_delivery_due (status, next_attempt_at, job_id),
+  KEY idx_mail_delivery_recipient (recipient_user_id, status),
+  KEY idx_mail_delivery_customer (customer_id, status),
+  CONSTRAINT fk_mail_delivery_user FOREIGN KEY (recipient_user_id) REFERENCES users(user_id),
+  CONSTRAINT fk_mail_delivery_customer FOREIGN KEY (customer_id) REFERENCES customers(customer_id),
+  CONSTRAINT fk_mail_delivery_ticket FOREIGN KEY (ticket_id) REFERENCES repair_tickets(ticket_id),
+  CONSTRAINT fk_mail_delivery_thread FOREIGN KEY (thread_id) REFERENCES customer_interaction_threads(thread_id),
+  CONSTRAINT fk_mail_delivery_message FOREIGN KEY (message_id) REFERENCES customer_interaction_messages(message_id)
+) ENGINE=InnoDB;
 
 -- Customer delivery and COD collection. Addresses and contact details are staff-only snapshots.
 CREATE TABLE IF NOT EXISTS delivery_runs (
@@ -1349,4 +1360,71 @@ CREATE TABLE IF NOT EXISTS delivery_remittance_resolutions (
   CONSTRAINT fk_remittance_resolution_manager FOREIGN KEY (decided_by_user_id)
     REFERENCES users(user_id),
   CONSTRAINT chk_remittance_resolution_note CHECK (CHAR_LENGTH(TRIM(decision_note)) BETWEEN 1 AND 500)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS courier_locations (
+  location_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  ticket_id BIGINT UNSIGNED NOT NULL,
+  delivery_run_id BIGINT UNSIGNED NULL,
+  user_id BIGINT UNSIGNED NOT NULL,
+  latitude DECIMAL(10,7) NOT NULL,
+  longitude DECIMAL(10,7) NOT NULL,
+  accuracy_meters DECIMAL(8,2) NULL,
+  recorded_at DATETIME NOT NULL,
+  PRIMARY KEY (location_id),
+  UNIQUE KEY uq_courier_locations_ticket (ticket_id),
+  KEY idx_courier_locations_run (delivery_run_id),
+  KEY idx_courier_locations_user (user_id),
+  KEY idx_courier_locations_time (recorded_at),
+  CONSTRAINT fk_courier_loc_ticket FOREIGN KEY (ticket_id) REFERENCES repair_tickets(ticket_id),
+  CONSTRAINT fk_courier_loc_run FOREIGN KEY (delivery_run_id) REFERENCES delivery_runs(delivery_run_id),
+  CONSTRAINT fk_courier_loc_user FOREIGN KEY (user_id) REFERENCES users(user_id)
+) ENGINE=InnoDB;
+
+-- Persisted maker/checker requests for sensitive bill exceptions.
+-- Execution is performed atomically by the approval service, not by this schema migration.
+CREATE TABLE IF NOT EXISTS repair_bill_exception_requests (
+  request_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  bill_id BIGINT UNSIGNED NOT NULL,
+  branch_id BIGINT UNSIGNED NOT NULL,
+  action_type ENUM('VOID','CORRECTION','REFUND') NOT NULL,
+  requested_amount DECIMAL(12,2) NULL,
+  reason VARCHAR(500) NOT NULL,
+  bill_version_hash CHAR(64) NOT NULL,
+  request_key CHAR(64) NOT NULL,
+  status ENUM('PENDING','APPROVED','REJECTED','STALE') NOT NULL DEFAULT 'PENDING',
+  requested_by_user_id BIGINT UNSIGNED NOT NULL,
+  decided_by_user_id BIGINT UNSIGNED NULL,
+  decision_reason VARCHAR(500) NULL,
+  requested_at DATETIME NOT NULL,
+  decided_at DATETIME NULL,
+  executed_at DATETIME NULL,
+  result_bill_change_id BIGINT UNSIGNED NULL,
+  PRIMARY KEY (request_id),
+  UNIQUE KEY uq_bill_exception_request_key (request_key),
+  UNIQUE KEY uq_bill_exception_result_change (result_bill_change_id),
+  KEY idx_bill_exception_pending (bill_id, status, request_id),
+  KEY idx_bill_exception_branch_status (branch_id, status, requested_at),
+  KEY idx_bill_exception_requester (requested_by_user_id, requested_at),
+  KEY idx_bill_exception_decider (decided_by_user_id, decided_at),
+  CONSTRAINT fk_bill_exception_bill FOREIGN KEY (bill_id) REFERENCES repair_bills (bill_id),
+  CONSTRAINT fk_bill_exception_branch FOREIGN KEY (branch_id) REFERENCES branches (branch_id),
+  CONSTRAINT fk_bill_exception_requester FOREIGN KEY (requested_by_user_id) REFERENCES users (user_id),
+  CONSTRAINT fk_bill_exception_decider FOREIGN KEY (decided_by_user_id) REFERENCES users (user_id),
+  CONSTRAINT fk_bill_exception_result_change FOREIGN KEY (result_bill_change_id) REFERENCES repair_bill_changes (bill_change_id),
+  CONSTRAINT chk_bill_exception_amount CHECK (
+    (action_type = 'VOID' AND requested_amount IS NULL) OR
+    (action_type IN ('CORRECTION','REFUND') AND requested_amount IS NOT NULL AND requested_amount > 0)
+  ),
+  CONSTRAINT chk_bill_exception_decision CHECK (
+    (status = 'PENDING' AND decided_by_user_id IS NULL AND decided_at IS NULL AND executed_at IS NULL
+      AND decision_reason IS NULL AND result_bill_change_id IS NULL) OR
+    (status IN ('APPROVED','REJECTED','STALE') AND decided_by_user_id IS NOT NULL AND decided_at IS NOT NULL)
+  ),
+  CONSTRAINT chk_bill_exception_execution CHECK (
+    (status = 'APPROVED' AND executed_at IS NOT NULL AND
+      ((action_type = 'VOID' AND result_bill_change_id IS NULL) OR
+       (action_type IN ('CORRECTION','REFUND') AND result_bill_change_id IS NOT NULL))) OR
+    (status <> 'APPROVED' AND executed_at IS NULL AND result_bill_change_id IS NULL)
+  )
 ) ENGINE=InnoDB;

@@ -2,13 +2,11 @@ name: Release webroot guardrail (synthetic Apache)
 
 on:
   push:
-    branches: [Release-Webroot-Guardrails, integrate-main-features]
+    branches: [Release-Webroot-Guardrails, integrity-review-2026-12-04]
     paths:
       - '.htaccess'
       - 'tests/webroot-guardrail.sh'
       - '.github/workflows/webroot-guardrail.yml'
-  pull_request:
-    branches: [integrate-main-features]
   workflow_dispatch:
 
 permissions:

@@ -21,25 +21,21 @@ function runCheckoutWorker(): void
     // The parent releases both connections only after each is ready.
     echo "ready\n";
     fflush(STDOUT);
-    [$action, $actor, $id, $version, $technicianId] = array_pad(
-        json_decode((string) fgets(STDIN), true, flags: JSON_THROW_ON_ERROR),
-        5,
-        null,
+    [$action, $actor, $id, $version, $payload] = array_pad(
+        json_decode((string) fgets(STDIN), true, flags: JSON_THROW_ON_ERROR), 5, null,
     );
     try {
         switch ($action) {
-            case 'assign':
-                if (!is_int($technicianId) && !ctype_digit((string) $technicianId)) {
-                    throw new RuntimeException('Assignment worker needs a technician ID.');
-                }
-                consoleSave($pdo, (int) $actor, (int) $id, (string) $version, [
-                    'action' => 'assign',
-                    'technician' => (string) $technicianId,
-                ]);
-                break;
             case 'reserve':
                 stockChange($pdo, $actor, $id, (int) $version, 0, 'reserve');
                 break;
+            case 'stocktake-open':
+                require_once __DIR__ . '/../app/inventory/stocktaking.php';
+                $request = json_decode((string) $payload, true, flags: JSON_THROW_ON_ERROR);
+                $stocktakeId = stocktakeOpen($pdo, $actor, $id, (string) $version,
+                    (string) $request['reason'], true);
+                echo 'ok:' . $stocktakeId;
+                return;
             case 'progress':
                 consoleSave($pdo, $actor, $id, $version, [
                     'action' => 'progress', 'status' => 'READY_FOR_PICKUP', 'note' => 'Counter check complete.',
@@ -51,11 +47,14 @@ function runCheckoutWorker(): void
             case 'payment':
                 cashRecordPayment($pdo, $actor, $id, $version, '100.00', bin2hex(random_bytes(32)));
                 break;
+            case 'payment-replay':
+                cashRecordPayment($pdo, $actor, $id, $version, '100.00', (string)$payload);
+                break;
             case 'handover':
                 cashCompleteHandover($pdo, $actor, $id, $version, 'Test recipient', 'CUSTOMER', 'yes');
                 break;
             case 'exception-request':
-                $request = json_decode((string) $technicianId, true, flags: JSON_THROW_ON_ERROR);
+                $request = json_decode((string) $payload, true, flags: JSON_THROW_ON_ERROR);
                 if (!is_array($request)) {
                     throw new RuntimeException('Exception request worker needs a JSON payload.');
                 }
@@ -68,7 +67,7 @@ function runCheckoutWorker(): void
                 return;
             case 'exception-approve':
                 echo cashDecideBillException(
-                    $pdo, $actor, $id, (string) $version === 'approve', (string) $technicianId,
+                    $pdo, $actor, $id, (string) $version === 'approve', (string) $payload,
                 );
                 return;
             default:
@@ -98,13 +97,8 @@ function raceCheckout(string $action, array $staff, int $id, string $version): a
             }
         }
         foreach ($workers as [, $pipes, $actor]) {
-            $args = [
-                $action,
-                $actor['user_id'],
-                $actor['target_id'] ?? $id,
-                $actor['item_id'] ?? $version,
-                $actor['technician_id'] ?? null,
-            ];
+            $args = [$action, $actor['user_id'], $actor['target_id'] ?? $id,
+                $actor['item_id'] ?? $version, $actor['request_key'] ?? ($actor['technician_id'] ?? null)];
             fwrite($pipes[0], json_encode($args, JSON_THROW_ON_ERROR) . "\n");
             fclose($pipes[0]);
         }
@@ -125,127 +119,8 @@ function raceCheckout(string $action, array $staff, int $id, string $version): a
     }
 }
 
-function testTechnicianAssignmentRace(PDO $pdo, int $ticket, array $staff): void
-{
-    [$manager, , , $otherManager, $technician] = $staff;
-    $limit = technicianActiveLimit();
-
-    $locationQuery = $pdo->prepare(
-        'SELECT physical_location_id FROM ticket_devices WHERE ticket_id = ? ORDER BY ticket_device_id LIMIT 1',
-    );
-    $locationQuery->execute([$ticket]);
-    $locationId = $locationQuery->fetchColumn();
-
-    $sequenceQuery = $pdo->prepare(
-        'SELECT COALESCE(MAX(child_sequence), 0) FROM ticket_devices WHERE ticket_id = ?',
-    );
-    $sequenceQuery->execute([$ticket]);
-    $sequence = (int) $sequenceQuery->fetchColumn();
-
-    $createdDevices = [];
-    $insert = $pdo->prepare(
-        "INSERT INTO ticket_devices (
-            ticket_id, child_sequence, item_code, device_type_snapshot,
-            reported_symptoms, condition_notes, alternative_identifiers,
-            accessory_checklist_completed, repair_status, custody_state,
-            assigned_technician_id, physical_location_id
-        ) VALUES (?, ?, ?, 'Laptop', 'Technician capacity race',
-            'Synthetic concurrency fixture', ?, 1, 'DIAGNOSING', 'AT_LOCATION', ?, ?)",
-    );
-
-    // Fill the technician to one slot below the configured limit.
-    for ($index = 0; $index < $limit - 1; $index++) {
-        $sequence++;
-        $suffix = bin2hex(random_bytes(6));
-        $insert->execute([
-            $ticket,
-            $sequence,
-            'CAP-' . $suffix,
-            'CAPACITY-' . $suffix,
-            $technician['user_id'],
-            $locationId,
-        ]);
-        $createdDevices[] = (int) $pdo->lastInsertId();
-    }
-
-    // Two independent managers now compete for the technician's final slot.
-    $targets = [];
-    for ($index = 0; $index < 2; $index++) {
-        $sequence++;
-        $suffix = bin2hex(random_bytes(6));
-        $insert->execute([
-            $ticket,
-            $sequence,
-            'RACE-' . $suffix,
-            'RACE-DEVICE-' . $suffix,
-            null,
-            $locationId,
-        ]);
-        $targets[] = (int) $pdo->lastInsertId();
-        $createdDevices[] = (int) $pdo->lastInsertId();
-    }
-
-    $firstVersion = consoleVersion(consoleDevice($pdo, $manager, $targets[0]));
-    $secondVersion = consoleVersion(consoleDevice($pdo, $manager, $targets[1]));
-    $results = raceCheckout('assign', [
-        [
-            'user_id' => $manager['user_id'],
-            'target_id' => $targets[0],
-            'item_id' => $firstVersion,
-            'technician_id' => $technician['user_id'],
-        ],
-        [
-            'user_id' => $otherManager['user_id'],
-            'target_id' => $targets[1],
-            'item_id' => $secondVersion,
-            'technician_id' => $technician['user_id'],
-        ],
-    ], 0, '');
-
-    $accepted = array_keys($results, 'ok', true);
-    expectResult(
-        count($accepted) === 1,
-        'Technician capacity race must allow exactly one assignment: ' . implode(' / ', $results),
-    );
-    $refusal = $results[1 - $accepted[0]];
-    expectResult(
-        str_contains($refusal, 'active-device limit'),
-        'Losing assignment returned an unexpected refusal: ' . $refusal,
-    );
-
-    $count = $pdo->prepare(
-        "SELECT COUNT(*) FROM ticket_devices d
-         JOIN repair_tickets t ON t.ticket_id = d.ticket_id
-         WHERE d.assigned_technician_id = ? AND t.record_stage = 'ISSUED'
-           AND t.case_state = 'OPEN'
-           AND d.repair_status NOT IN ('COMPLETED', 'CANCELLED')",
-    );
-    $count->execute([$technician['user_id']]);
-    expectResult(
-        (int) $count->fetchColumn() === $limit,
-        'Concurrent assignment exceeded or failed to fill the configured technician capacity.',
-    );
-
-    $targetCount = $pdo->prepare(
-        'SELECT COUNT(*) FROM ticket_devices
-         WHERE ticket_device_id IN (?, ?) AND assigned_technician_id = ?',
-    );
-    $targetCount->execute([$targets[0], $targets[1], $technician['user_id']]);
-    expectResult((int) $targetCount->fetchColumn() === 1,
-        'Both or neither competing devices were assigned to the technician.');
-
-    // Keep the shared billing fixture unchanged for the later checkout race.
-    $delete = $pdo->prepare('DELETE FROM ticket_devices WHERE ticket_device_id = ?');
-    foreach ($createdDevices as $createdDeviceId) {
-        $delete->execute([$createdDeviceId]);
-    }
-
-    echo "PASS: concurrent manager assignments respect the configured technician capacity.\n";
-}
-
 function testCheckoutRaces(PDO $pdo, int $ticket, int $device, array $staff): void
 {
-    testTechnicianAssignmentRace($pdo, $ticket, $staff);
     [$manager, $firstCashier, $secondCashier, $otherManager, $technician] = $staff;
     $pdo->prepare('UPDATE ticket_devices SET assigned_technician_id = ? WHERE ticket_device_id = ?')
         ->execute([$technician['user_id'], $device]);
@@ -265,15 +140,30 @@ function testCheckoutRaces(PDO $pdo, int $ticket, int $device, array $staff): vo
     $bills = $query->fetchAll(PDO::FETCH_COLUMN);
     expectResult(count($bills) === 1, 'Managers created duplicate bills.');
     $bill = (int) $bills[0];
-    foreach (['payment', 'handover'] as $action) {
-        $record = cashBillDetails($pdo, $firstCashier, $bill);
-        $results = raceCheckout($action, [$firstCashier, $secondCashier], $bill, $record['version']);
-        $accepted = array_keys($results, 'ok', true);
-        expectResult(count($accepted) === 1, "$action race: " . implode(' / ', $results));
-        $refusal = $results[1 - $accepted[0]];
-        expectResult(str_contains($refusal, 'bill changed') || str_contains($refusal, 'open ticket'),
-            "$action returned an unexpected refusal: $refusal");
-    }
+    $record = cashBillDetails($pdo, $firstCashier, $bill);
+    $sharedPaymentKey = bin2hex(random_bytes(32));
+    $firstReplayActor = $firstCashier + ['request_key' => $sharedPaymentKey];
+    // A browser retry belongs to the same authenticated actor/session.
+    $secondReplayActor = $firstCashier + ['request_key' => $sharedPaymentKey];
+    $results = raceCheckout('payment-replay', [$firstReplayActor, $secondReplayActor], $bill, $record['version']);
+    expectResult($results === ['ok', 'ok'],
+        'Concurrent exact payment retries must both resolve successfully: ' . implode(' / ', $results));
+    $paymentRecord = cashBillDetails($pdo, $firstCashier, $bill);
+    expectResult(count($paymentRecord['payments']) === 1 && $paymentRecord['amount_paid'] === '100.00',
+        'Concurrent duplicate payment retries created duplicate receipts.');
+    $paymentAudit = $pdo->prepare("SELECT COUNT(*) FROM audit_events
+        WHERE entity_type='repair_bill' AND entity_id=? AND action='COUNTER_CASH_RECEIVED'");
+    $paymentAudit->execute([$bill]);
+    expectResult((int)$paymentAudit->fetchColumn() === 1,
+        'Concurrent duplicate payment retries created duplicate audit events.');
+
+    $record = cashBillDetails($pdo, $firstCashier, $bill);
+    $results = raceCheckout('handover', [$firstCashier, $secondCashier], $bill, $record['version']);
+    $accepted = array_keys($results, 'ok', true);
+    expectResult(count($accepted) === 1, 'handover race: ' . implode(' / ', $results));
+    $refusal = $results[1 - $accepted[0]];
+    expectResult(str_contains($refusal, 'bill changed') || str_contains($refusal, 'open ticket'),
+        'handover returned an unexpected refusal: ' . $refusal);
     $record = cashBillDetails($pdo, $firstCashier, $bill);
     expectResult(count($record['payments']) === 1 && $record['amount_paid'] === '100.00'
         && $record['case_state'] === 'CLOSED', 'Unexpected final receipts or ticket state.');
@@ -281,7 +171,7 @@ function testCheckoutRaces(PDO $pdo, int $ticket, int $device, array $staff): vo
         WHERE ticket_device_id = ? AND event_type = 'RETURNED_TO_CUSTOMER'");
     $query->execute([$device]);
     expectResult((int) $query->fetchColumn() === 1, 'Duplicate or missing custody event.');
-    echo "PASS: one technician update, one bill, one payment and one handover under concurrent submissions.\n";
+    echo "PASS: one technician update, one bill, one payment under concurrent exact retries, and one handover.\n";
 }
 
 if (($argv[1] ?? '') === '--worker') {

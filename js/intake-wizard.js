@@ -1,9 +1,10 @@
-(() => {
-  const form = document.querySelector('[data-intake-wizard]');
-  if (!form) return;
+window.initIntakeWizard = (root = document) => {
+  const form = root.querySelector('[data-intake-wizard]');
+  if (!form || form.dataset.intakeInitialized === 'true') return;
+  form.dataset.intakeInitialized = 'true';
 
   const steps = [...form.querySelectorAll('[data-intake-step]')];
-  const markers = [...document.querySelectorAll('[data-step-marker]')];
+  const markers = [...root.querySelectorAll('[data-step-marker]')];
   const nextButtons = [...form.querySelectorAll('[data-step-next]')];
   const backButtons = [...form.querySelectorAll('[data-step-back]')];
   const customerSelect = form.querySelector('[name="customer_id"]');
@@ -25,10 +26,10 @@
       if (markerIndex === currentStep) marker.setAttribute('aria-current', 'step');
       else marker.removeAttribute('aria-current');
     });
-    const count = document.querySelector('[data-step-count]');
+    const count = root.querySelector('[data-step-count]');
     if (count) count.textContent = 'Step ' + (currentStep + 1) + ' of 3';
     if (focusHeading) steps[currentStep].querySelector('h2')?.focus();
-    const searchPanel = document.querySelector('.intake-search-panel');
+    const searchPanel = root.querySelector('.intake-search-panel');
     if (searchPanel) searchPanel.hidden = currentStep !== 0;
   };
 
@@ -49,6 +50,69 @@
     contactValue.autocomplete = isEmail ? 'email' : 'tel';
     contactValue.placeholder = isEmail ? 'name@example.com' : '09xx xxx xxxx';
   };
+
+  // Read-only suggestions are sourced from issued devices in the actor's assigned branches.
+  const suggestionStates = new WeakMap();
+  const clearSuggestions = (input) => {
+    const list = document.getElementById(input.getAttribute('list'));
+    if (list) list.replaceChildren();
+  };
+  const scheduleSuggestions = (input) => {
+    const kind = input.dataset.intakeSuggest;
+    const term = input.value.trim();
+    const device = input.closest('[data-intake-device]');
+    const make = device?.querySelector('[data-intake-suggest="make"]')?.value.trim() || '';
+    let state = suggestionStates.get(input);
+    if (!state) {
+      state = { timer: null, controller: null };
+      suggestionStates.set(input, state);
+    }
+    clearTimeout(state.timer);
+    state.controller?.abort();
+    if (term.length < 2 || (kind === 'model' && !make)) {
+      clearSuggestions(input);
+      return;
+    }
+    state.timer = window.setTimeout(async () => {
+      const controller = new AbortController();
+      state.controller = controller;
+      const params = new URLSearchParams({ kind, q: term });
+      if (kind === 'model') params.set('make', make);
+      try {
+        const response = await fetch('intake_suggestions.php?' + params.toString(), {
+          credentials: 'same-origin',
+          headers: { Accept: 'application/json' },
+          signal: controller.signal,
+        });
+        if (!response.ok) return;
+        const payload = await response.json();
+        if (controller.signal.aborted || input.value.trim() !== term) return;
+        const list = document.getElementById(input.getAttribute('list'));
+        if (!list) return;
+        list.replaceChildren();
+        if (Array.isArray(payload.suggestions)) {
+          payload.suggestions.forEach((value) => {
+            if (typeof value !== 'string') return;
+            const option = document.createElement('option');
+            option.value = value;
+            list.append(option);
+          });
+        }
+      } catch (error) {
+        if (error.name !== 'AbortError') clearSuggestions(input);
+      }
+    }, 220);
+  };
+  form.querySelectorAll('[data-intake-suggest]').forEach((input) => {
+    input.addEventListener('input', () => scheduleSuggestions(input));
+  });
+  form.querySelectorAll('[data-intake-suggest="make"]').forEach((makeInput) => {
+    makeInput.addEventListener('input', () => {
+      const device = makeInput.closest('[data-intake-device]');
+      const modelInput = device?.querySelector('[data-intake-suggest="model"]');
+      if (modelInput) scheduleSuggestions(modelInput);
+    });
+  });
 
   // The server repeats all checks. This only helps staff correct mistakes sooner.
   const validateStep = (index) => {
@@ -99,7 +163,7 @@
   // Enter in the customer step advances instead of submitting hidden fields.
   form.addEventListener('submit', (event) => {
     const intent = event.submitter?.value;
-    if (intent === 'search-customer') return;
+    if (intent === 'search-customer' || intent === 'select-customer') return;
     if (currentStep === 1 && (intent === 'add-device' || intent?.startsWith('remove-device-'))) return;
     updateCustomerFields();
     if (currentStep === 0) {
@@ -128,4 +192,6 @@
   updateCustomerFields();
   updateContactType();
   showStep(form.dataset.startStep === "1" ? 1 : 0);
-})();
+};
+
+window.initIntakeWizard(document);

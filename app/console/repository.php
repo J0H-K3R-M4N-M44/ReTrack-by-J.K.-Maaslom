@@ -323,7 +323,17 @@ function consoleSave(PDO $pdo, int $actorId, int $id, string $version, array $in
             json_encode($details, JSON_THROW_ON_ERROR),
         ]);
         $pdo->commit();
-        // Customer email/SMS dispatch is integrated separately from the core QA state transition.
+        if ($action === 'qa_review' && ($details['qa_result'] ?? '') === 'PASS') {
+            require_once __DIR__ . '/../notify.php';
+            notifyCustomer(
+                $pdo,
+                (int) $device['ticket_id'],
+                "Device {$device['item_code']} is ready for pickup",
+                'Your device is ready for pickup',
+                '<p>Quality review passed for <strong>' . h((string) $device['item_code']) . '</strong>. Please contact your branch to arrange payment and collection.</p>',
+                "RepairTrack: Device {$device['item_code']} is ready for pickup. Contact your branch to arrange collection.",
+            );
+        }
     } catch (Throwable $error) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
