@@ -90,7 +90,7 @@ $ctx = stream_context_create([
     'http' => [
         'timeout' => 5,
         'follow_location' => true,
-        'user_agent' => 'RepairTrack-UAT/1.0 (+http://localhost/RepairTrack-UAT)',
+        'user_agent' => 'RepairTrack/1.0 (Map Tile Client)',
     ],
 ]);
 

@@ -185,6 +185,7 @@ function intakeIssueTicket(
             throw new DomainException('An active, authorized intake staff member must issue the ticket.');
         }
         $draft = intakeIssueDraft($pdo, $ticketId, $userId, true);
+        intakeVerifyEvidence($evidence, count($draft['devices']));
         if (!hash_equals($version, intakeDraftVersion($draft))) {
             throw new DomainException(
                 'This draft or customer changed. Reopen issuance and review it again.',

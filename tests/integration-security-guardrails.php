@@ -110,6 +110,22 @@ $assert(!str_contains($quoteEditorView, "['ADMIN', 'MANAGER']"), 'views/quotes/e
 $assert(str_contains($read('views/intake/create.php'), 'Bundle policy:') && str_contains($read('views/public/tracking.php'), 'as one bundle'),
     'WP-4 Option A multi-device bundle policy wording must remain visible in intake and public tracking.');
 
+// 8. Multi-device evidence integrity, signature capture, drawer POST resilience, and production User-Agent hygiene.
+$evidenceSource = $read('app/intake/evidence.php');
+$signatureJs = $read('js/intake-signature.js');
+$drawerJs = $read('js/workspace-drawer.js');
+$mapJs = $read('js/leaflet-offline-map.js');
+$assert(!str_contains($tilesApi, 'RepairTrack-UAT') && !str_contains($cacheTilesApi, 'RepairTrack-UAT'),
+    'Map tile clients must not send hardcoded localhost/RepairTrack-UAT User-Agent headers.');
+$assert(str_contains($evidenceSource, '/^[a-f0-9]{48}\.(jpg|png)$/D') && str_contains($evidenceSource, "'photo_' . \$seq"),
+    'app/intake/evidence.php must anchor filenames with /D and verify photo_2+ multi-device evidence.');
+$assert(str_contains($signatureJs, "fileInput.addEventListener('change'") && str_contains($signatureJs, "exportCtx.fillStyle = '#ffffff'") && str_contains($signatureJs, 'let submitting = false'),
+    'js/intake-signature.js must respect paper-form uploads, export on a solid white backdrop, and block double submits.');
+$assert(str_contains($drawerJs, 'new AbortController()') && str_contains($drawerJs, 'inFlightPost') && str_contains($drawerJs, 'rt-drawer-error'),
+    'js/workspace-drawer.js must guard concurrent POSTs, enforce timeouts, and show accessible in-drawer POST error banners.');
+$assert(str_contains($mapJs, 'new AbortController()'),
+    'js/leaflet-offline-map.js must enforce a fetch timeout in cacheArea().');
+
 if ($failures) {
     fwrite(STDERR, 'FAIL: ' . count($failures) . " of {$checks} security guardrails failed.\n");
     foreach ($failures as $failure) {

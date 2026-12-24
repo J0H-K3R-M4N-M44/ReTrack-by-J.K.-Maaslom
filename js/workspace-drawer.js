@@ -78,6 +78,27 @@
     const fullLink = document.getElementById('rt-drawer-full');
     const closeBtn = document.getElementById('rt-drawer-close');
     let lastTrigger = null;
+    let inFlightPost = false;
+
+    function showDrawerError(message, reloadHref) {
+      const existing = bodyEl.querySelector('.rt-drawer-error');
+      if (existing) existing.remove();
+      const alertBox = document.createElement('div');
+      alertBox.className = 'field-error rt-drawer-error';
+      alertBox.setAttribute('role', 'alert');
+      const text = document.createElement('p');
+      text.textContent = message;
+      alertBox.appendChild(text);
+      if (reloadHref) {
+        const link = document.createElement('a');
+        link.className = 'secondary-btn';
+        link.href = reloadHref;
+        link.setAttribute('data-rt-full-page', '1');
+        link.textContent = 'Open full page';
+        alertBox.appendChild(link);
+      }
+      bodyEl.prepend(alertBox);
+    }
 
     function showToast(message) {
       const toast = document.createElement('div');
@@ -124,30 +145,53 @@
       lastTrigger = null;
     }
 
-    async function loadIntoDrawer(rawUrl, method = 'GET', body = null) {
+    async function loadIntoDrawer(rawUrl, method = 'GET', body = null, submitter = null) {
       const targetUrl = resolveDrawerUrl(rawUrl);
       if (!targetUrl) {
         showToast('This page cannot be opened in the workspace panel.');
         return;
       }
+      if (method === 'POST') {
+        if (inFlightPost) return;
+        inFlightPost = true;
+        if (submitter) submitter.disabled = true;
+      }
       const url = targetUrl.href;
-      titleEl.textContent = 'Loading...';
-      fullLink.href = url;
-      const loading = document.createElement('p');
-      loading.className = 'rt-drawer-loading';
-      loading.textContent = 'Loading view...';
-      bodyEl.replaceChildren(loading);
-      backdrop.hidden = false;
-      document.body.classList.add('rt-drawer-open');
-      closeBtn.focus();
+      if (method !== 'POST') {
+        titleEl.textContent = 'Loading...';
+        fullLink.href = url;
+        const loading = document.createElement('p');
+        loading.className = 'rt-drawer-loading';
+        loading.textContent = 'Loading view...';
+        bodyEl.replaceChildren(loading);
+        backdrop.hidden = false;
+        document.body.classList.add('rt-drawer-open');
+        closeBtn.focus();
+      }
 
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
       try {
         const res = await fetch(url, {
           method,
           body,
           credentials: 'same-origin',
+          signal: controller.signal,
         });
-        if (!res.ok) throw new Error('Workspace view request failed: ' + res.status);
+        clearTimeout(timeoutId);
+        if (!res.ok) {
+          if (method === 'POST') {
+            const errHtml = await res.text().catch(() => '');
+            const errDoc = errHtml ? new DOMParser().parseFromString(errHtml, 'text/html') : null;
+            const errMsg = errDoc?.querySelector('[role="alert"], .field-error, main p')?.textContent?.trim();
+            showDrawerError(
+              errMsg || ('Request failed (HTTP ' + res.status + '). Your change was not saved; review and try again.'),
+              fullLink.href,
+            );
+            return;
+          }
+          throw new Error('Workspace view request failed: ' + res.status);
+        }
         const html = await res.text();
         const doc = new DOMParser().parseFromString(html, 'text/html');
         const main = doc.querySelector('main');
@@ -186,13 +230,28 @@
               refreshBackgroundList();
             }
           }
+        } else if (method === 'POST') {
+          showDrawerError('The server returned an unexpected response. Reload the full page to verify the record.', fullLink.href);
         } else {
           window.location.href = url;
         }
-      } catch {
-        // Keep the original target outside the try scope so network failures
+      } catch (err) {
+        clearTimeout(timeoutId);
+        if (method === 'POST') {
+          const msg = err && err.name === 'AbortError'
+            ? 'The request timed out. Check the record before retrying.'
+            : 'Connection failed before confirmation. Check your connection or open the full page.';
+          showDrawerError(msg, fullLink.href);
+          return;
+        }
+        // Keep the original target outside the try scope so GET network failures
         // reliably fall back to the requested full page.
         window.location.href = targetUrl.href;
+      } finally {
+        if (method === 'POST') {
+          inFlightPost = false;
+          if (submitter && submitter.isConnected) submitter.disabled = false;
+        }
       }
     }
 
@@ -226,7 +285,7 @@
         new URLSearchParams(qs).forEach((value, key) => target.searchParams.append(key, value));
         loadIntoDrawer(target.href, 'GET');
       } else {
-        loadIntoDrawer(actionUrl.href, 'POST', formData);
+        loadIntoDrawer(actionUrl.href, 'POST', formData, event.submitter || null);
       }
     });
 

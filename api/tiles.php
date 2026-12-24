@@ -90,7 +90,7 @@ if (!$offlineOnly && ini_get('allow_url_fopen')) {
         'http' => [
             'timeout' => 4,
             'follow_location' => true,
-            'user_agent' => 'RepairTrack-UAT/1.0 (+http://localhost/RepairTrack-UAT)',
+            'user_agent' => 'RepairTrack/1.0 (Map Tile Client)',
         ],
     ]);
     $bytes = @file_get_contents($remoteUrl, false, $ctx);

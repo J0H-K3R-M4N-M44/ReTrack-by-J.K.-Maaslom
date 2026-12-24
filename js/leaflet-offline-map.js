@@ -152,11 +152,19 @@
     if (typeof csrfToken !== 'string' || csrfToken.length < 32) {
       throw new Error('A valid session token is required to cache map tiles.');
     }
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ lat, lng, min_zoom: 13, max_zoom: 15, csrf_token: csrfToken }),
-    });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
+    let res;
+    try {
+      res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lat, lng, min_zoom: 13, max_zoom: 15, csrf_token: csrfToken }),
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timeoutId);
+    }
     if (!res.ok) {
       throw new Error('Map tile cache request failed with HTTP ' + res.status + '.');
     }

@@ -114,6 +114,7 @@ mustReject(
     'Missing evidence accepted',
 );
 mustReject(fn() => intakeEvidencePath('../config.php'), 'Traversal accepted');
+mustReject(fn() => intakeEvidencePath(str_repeat('a', 48) . ".png\n"), 'Trailing newline in evidence filename accepted');
 $fake = intakePrivateDirectory() . '/fake.png';
 file_put_contents($fake, '<?php echo "not an image";');
 mustReject(fn() => intakeInspectImage($fake), 'Renamed PHP accepted');
@@ -207,12 +208,17 @@ expect(count($multiDraft['devices']) === 2, 'Draft retains both devices');
 $multiVersion = intakeDraftVersion($multiDraft);
 $multiValues = $values + ['extra_devices' => [$values]];
 $multiEvidence = testEvidence();
+mustReject(fn() => intakeVerifyEvidence($multiEvidence, 2), 'Direct evidence check accepted missing photo_2');
 mustReject(fn() => intakeIssueTicket($pdo, $multiId, $issuerId, $multiVersion, $multiValues, $multiEvidence),
     'Issuance accepted without the second photo');
 expect(intakeDraftVersion(intakeIssueDraft($pdo, $multiId, $issuerId)) === $multiVersion,
     'Missing second photo must roll back the entire ticket');
 $extraEvidence = testEvidence();
 $multiEvidence['photo_2'] = $extraEvidence['photo'];
+$tamperedMulti = $multiEvidence;
+$tamperedMulti['photo_2'] = array_replace($extraEvidence['photo'], ['hash' => str_repeat('0', 64)]);
+mustReject(fn() => intakeVerifyEvidence($tamperedMulti), 'Tampered photo_2 hash accepted by default evidence check');
+mustReject(fn() => intakeVerifyEvidence($tamperedMulti, 2), 'Tampered photo_2 hash accepted by multi-device evidence check');
 intakeDiscardEvidence(['unused' => $extraEvidence['signed_form']]);
 $multiCode = intakeIssueTicket($pdo, $multiId, $issuerId, $multiVersion, $multiValues, $multiEvidence);
 $items = $pdo->prepare('SELECT item_code FROM ticket_devices WHERE ticket_id = ? ORDER BY child_sequence');

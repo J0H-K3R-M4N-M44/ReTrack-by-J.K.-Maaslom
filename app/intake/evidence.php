@@ -38,7 +38,7 @@ function intakePrivateDirectory(): string
 
 function intakeEvidencePath(string $name): string
 {
-    if (!preg_match('/^[a-f0-9]{48}\.(jpg|png)$/', $name)) {
+    if (!preg_match('/^[a-f0-9]{48}\.(jpg|png)$/D', $name)) {
         throw new DomainException('This evidence file is unavailable.');
     }
     return intakePrivateDirectory() . DIRECTORY_SEPARATOR . $name;
@@ -103,11 +103,20 @@ function intakeStoreUpload(array $file): array
     return ['name' => $name] + $image;
 }
 
-function intakeVerifyEvidence(array $evidence): void
+function intakeVerifyEvidence(array $evidence, int $expectedDevices = 1): void
 {
-    foreach (['photo', 'signed_form'] as $kind) {
+    $requiredKinds = ['photo', 'signed_form'];
+    for ($seq = 2; $seq <= max(1, $expectedDevices); $seq++) {
+        $requiredKinds[] = 'photo_' . $seq;
+    }
+    foreach (array_keys($evidence) as $key) {
+        if (is_string($key) && preg_match('/^photo_[2-9][0-9]*$/D', $key) === 1 && !in_array($key, $requiredKinds, true)) {
+            $requiredKinds[] = $key;
+        }
+    }
+    foreach ($requiredKinds as $kind) {
         $file = $evidence[$kind] ?? [];
-        $path = intakeEvidencePath($file['name'] ?? '');
+        $path = intakeEvidencePath((string) ($file['name'] ?? ''));
         if (!is_file($path) || is_link($path)) {
             throw new DomainException('An intake image is missing. Upload the images again.');
         }
