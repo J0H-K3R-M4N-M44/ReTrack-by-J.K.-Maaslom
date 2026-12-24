@@ -126,6 +126,25 @@ $assert(str_contains($drawerJs, 'new AbortController()') && str_contains($drawer
 $assert(str_contains($mapJs, 'new AbortController()'),
     'js/leaflet-offline-map.js must enforce a fetch timeout in cacheArea().');
 
+// 9. WP-8 accessible ticket card deck & staff motion search-button contract.
+$consoleHome = $read('views/console/home.php');
+$cardDeckJs = $read('js/ticket-card-deck.js');
+$workspaceCss = $read('css/workspace-design.css');
+$assert($cardDeckJs !== '' && str_contains($cardDeckJs, 'ArrowLeft') && str_contains($cardDeckJs, 'ArrowRight') &&
+    str_contains($cardDeckJs, 'prefers-reduced-motion: reduce'),
+    'js/ticket-card-deck.js must provide keyboard navigation and respect prefers-reduced-motion.');
+$assert(str_contains($consoleHome, 'data-card-deck-root') && str_contains($consoleHome, 'data-deck-prev') &&
+    str_contains($consoleHome, 'data-deck-next') && str_contains($consoleHome, 'aria-live="polite"'),
+    'views/console/home.php must render the accessible WP-8 card deck controls and live position status.');
+$assert(!str_contains($consoleHome, "setAttribute('draggable'") && !str_contains($consoleHome, 'is-drop-target'),
+    'views/console/home.php must not retain misleading fake drag-and-drop handlers on status-board cards.');
+preg_match('/<form class="console-search"[\s\S]*?<\/form>/', $consoleHome, $searchFormMatch);
+$searchFormHtml = $searchFormMatch[0] ?? '';
+$assert(substr_count($searchFormHtml, 'secondary-btn') === 1 && str_contains($searchFormHtml, 'rt-qr-scan-btn'),
+    'views/console/home.php .console-search must keep exactly one .secondary-btn (Search) and a separate .rt-qr-scan-btn.');
+$assert(str_contains($workspaceCss, 'rt-deck-slide-next') && str_contains($workspaceCss, '.rt-layout .rt-deck-card'),
+    'css/workspace-design.css must style the WP-8 card deck with reduced-motion fallback.');
+
 if ($failures) {
     fwrite(STDERR, 'FAIL: ' . count($failures) . " of {$checks} security guardrails failed.\n");
     foreach ($failures as $failure) {

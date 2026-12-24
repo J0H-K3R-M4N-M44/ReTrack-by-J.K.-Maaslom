@@ -141,14 +141,23 @@ function consoleCashDesk(PDO $pdo, array $user, array $input): array
     );
 }
 
+function consoleDisplayMode(array $input): string
+{
+    return requestText($input, 'mode') === 'cards' ? 'cards' : 'default';
+}
+
 // Keep only known list parameters. Never accept an arbitrary return URL.
 function workspaceReturnQuery(array $user, string $raw): string
 {
     parse_str($raw, $input);
-    return http_build_query([
+    $params = [
         'view' => consoleView($user, $input),
         'q' => mb_substr(requestText($input, 'q'), 0, 100),
         'status' => consoleStatusFilter($input),
         'page' => max(1, (int) requestText($input, 'page', '1')),
-    ]);
+    ];
+    if (consoleDisplayMode($input) === 'cards') {
+        $params['mode'] = 'cards';
+    }
+    return http_build_query($params);
 }

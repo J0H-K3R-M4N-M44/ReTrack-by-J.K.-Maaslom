@@ -246,8 +246,23 @@ $url = consolePageUrl(
 checkPublic(
     str_contains($url, 'q=Laptop') &&
         str_contains($url, 'page=2') &&
-        str_contains($url, 'status=DIAGNOSING'),
+        str_contains($url, 'status=DIAGNOSING') &&
+        !str_contains($url, 'mode='),
     'Pagination lost state',
+);
+$cardsUrl = consolePageUrl(
+    ['view' => 'board', 'q' => 'Laptop', 'status' => 'DIAGNOSING', 'page' => '1', 'mode' => 'cards'],
+    'page',
+    2,
+    'work-list',
+);
+checkPublic(
+    consoleDisplayMode(['mode' => 'cards']) === 'cards' &&
+        consoleDisplayMode(['mode' => 'bogus']) === 'default' &&
+        str_contains($cardsUrl, 'mode=cards') &&
+        str_contains(workspaceReturnQuery($manager, 'view=board&q=Laptop&mode=cards'), 'mode=cards') &&
+        !str_contains(workspaceReturnQuery($manager, 'view=board&q=Laptop'), 'mode='),
+    'WP-8 card-deck mode state was not preserved cleanly in pagination and return URLs',
 );
 // Customer estimates are read-only and resolve to the newest revision only.
 // Create fictional versions in the disposable fixture; never expose staff fields.

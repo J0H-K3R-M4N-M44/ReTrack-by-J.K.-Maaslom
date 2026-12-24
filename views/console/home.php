@@ -52,7 +52,18 @@ require __DIR__ . '/../workspace/navigation.php';
             'board' => 'Status board',
             'history' => $isCourier ? 'Transfer history' : 'Repair history',
             default => $isCourier ? 'Branch transfer manifest' : 'Repair queue',
-        }; ?>
+        };
+        $supportsCardDeck = !$isCourier && in_array($view, ['queue', 'board'], true);
+        $displayMode = $supportsCardDeck ? consoleDisplayMode($_GET) : 'default';
+        $modeBaseQuery = [
+            'view' => $view,
+            'q' => requestText($_GET, 'q'),
+            'status' => consoleStatusFilter($_GET),
+            'page' => max(1, (int) ($page['page'] ?? 1)),
+        ];
+        $defaultModeUrl = '?' . http_build_query($modeBaseQuery) . '#work-list';
+        $cardsModeUrl = '?' . http_build_query($modeBaseQuery + ['mode' => 'cards']) . '#work-list';
+        ?>
         <h2><?= h($listTitle) ?></h2>
         <?php if (
             $view === 'history'
@@ -62,6 +73,9 @@ require __DIR__ . '/../workspace/navigation.php';
         ): ?><p>Search a bill to record counter cash or complete a paid customer pickup. COD and online payments are not available.</p><?php endif; ?>
         <form class="console-search" method="get">
             <input type="hidden" name="view" value="<?= h($view) ?>">
+            <?php if ($supportsCardDeck): ?>
+                <input type="hidden" name="mode" value="cards" data-deck-mode-input<?= $displayMode === 'cards' ? '' : ' disabled' ?>>
+            <?php endif; ?>
             <label for="queue-search"><?= h(
                 match ($view) {
                     'cash' => 'Ticket code, tracking code or bill number',
@@ -81,8 +95,8 @@ require __DIR__ . '/../workspace/navigation.php';
     : '' ?>><?= h(
     dashboardStatusLabel($status),
 ) ?></option><?php endforeach; ?></select></label><?php endif; ?>
-            <button class="secondary-btn">Search</button>
-            <button class="secondary-btn" type="button" data-qr-scan-target="queue-search">Scan QR</button>
+            <button type="submit" class="secondary-btn">Search</button>
+            <button class="rt-qr-scan-btn" type="button" data-qr-scan-target="queue-search">Scan QR</button>
             <a href="?view=<?= h(
                 $view,
             ) ?>">Clear filters</a>
@@ -93,7 +107,18 @@ require __DIR__ . '/../workspace/navigation.php';
         <?php if ($view === 'queue' && !$isCourier): ?><p class="workspace-queue-guidance">Oldest last update appears first to help staff find repairs that may need attention. No automatic deadline or ETA is implied.</p><?php endif; ?>
         <?php if (!$page['rows']): ?>
             <div class="workspace-empty"><h3>No matching records</h3><p>Try clearing your filters or searching with a shorter term.</p></div>
-        <?php elseif ($view === 'board'): ?>
+        <?php else: ?>
+            <?php if ($supportsCardDeck): ?>
+            <div data-card-deck-root data-deck-active-mode="<?= h($displayMode) ?>">
+                <div class="rt-view-bar">
+                    <div class="rt-view-switcher" role="group" aria-label="Record display mode">
+                        <a class="rt-view-tab" href="<?= h($defaultModeUrl) ?>" data-deck-mode="default"<?= $displayMode === 'default' ? ' aria-current="true"' : '' ?>><?= $view === 'board' ? 'Status lanes' : 'Table view' ?></a>
+                        <a class="rt-view-tab" href="<?= h($cardsModeUrl) ?>" data-deck-mode="cards"<?= $displayMode === 'cards' ? ' aria-current="true"' : '' ?>>Card-by-card (<?= count($page['rows']) ?>)</a>
+                    </div>
+                </div>
+                <div data-deck-default-panel<?= $displayMode === 'cards' ? ' hidden' : '' ?>>
+            <?php endif; ?>
+            <?php if ($view === 'board'): ?>
             <p>Cards show this page of filtered results. Active queue shows the same records as a table.</p>
             <div class="status-board" role="group" aria-label="Repair devices grouped by status">
             <?php foreach (consoleStatuses() as $status):
@@ -133,7 +158,7 @@ require __DIR__ . '/../workspace/navigation.php';
             <?php
             endforeach; ?>
             </div>
-        <?php else: ?>
+            <?php else: ?>
             <?php if ($view === 'drafts'): ?><div id="drafts"><?php endif; ?>
             <p class="table-scroll-hint">On smaller screens, each record is shown as a stacked card.</p>
             <div class="staff-table-wrap" tabindex="0" aria-label="<?= h($listTitle) ?> records">
@@ -236,6 +261,55 @@ require __DIR__ . '/../workspace/navigation.php';
                 </tbody></table>
             </div>
             <?php if ($view === 'drafts'): ?></div><?php endif; ?>
+            <?php endif; ?>
+            <?php if ($supportsCardDeck):
+                $deckCount = count($page['rows']);
+            ?>
+                </div>
+                <section class="rt-card-deck" data-card-deck data-deck-page="<?= (int) $page['page'] ?>" data-deck-pages="<?= (int) $page['pages'] ?>" aria-label="One-by-one repair card deck"<?= $displayMode === 'cards' ? '' : ' hidden' ?>>
+                    <div class="rt-deck-toolbar">
+                        <button type="button" class="rt-deck-nav" data-deck-prev aria-label="Previous device card" disabled><span aria-hidden="true">←</span> Previous</button>
+                        <p class="rt-deck-position" data-deck-status aria-live="polite" aria-atomic="true">Card 1 of <?= $deckCount ?> · Page <?= (int) $page['page'] ?> of <?= (int) $page['pages'] ?></p>
+                        <button type="button" class="rt-deck-nav" data-deck-next aria-label="Next device card"<?= $deckCount <= 1 ? ' disabled' : '' ?>>Next <span aria-hidden="true">→</span></button>
+                    </div>
+                    <div class="rt-deck-stage" data-deck-stage tabindex="0" role="region" aria-roledescription="card deck" aria-label="Focused repair device card">
+                        <?php foreach ($page['rows'] as $deckIdx => $row):
+                            $deckHeadingId = 'deck-device-' . (int) $row['ticket_device_id'];
+                            $deckDeviceUrl = 'device.php?id=' . (int) $row['ticket_device_id'] . '&return=' . urlencode($returnQuery);
+                            $deckStatusText = dashboardStatusLabel($row['repair_status']);
+                        ?>
+                        <article class="rt-deck-card" data-deck-card data-deck-index="<?= $deckIdx ?>" data-deck-code="<?= h($row['item_code']) ?>" data-deck-status-label="<?= h($deckStatusText) ?>" aria-labelledby="<?= h($deckHeadingId) ?>">
+                            <div class="rt-deck-card-top">
+                                <span class="workspace-status status-<?= h(strtolower($row['repair_status'])) ?>"><?= h($deckStatusText) ?></span>
+                                <span class="rt-deck-card-meta-tag"><?= h($row['branch_name']) ?> · Card <?= $deckIdx + 1 ?> of <?= $deckCount ?></span>
+                            </div>
+                            <h3 id="<?= h($deckHeadingId) ?>" class="rt-deck-card-title"><a href="<?= h($deckDeviceUrl) ?>"><?= h($row['item_code']) ?></a></h3>
+                            <p class="rt-deck-card-device"><?= h(dashboardDeviceLabel($row)) ?></p>
+                            <dl class="rt-deck-meta">
+                                <div><dt>Ticket</dt><dd><?= h($row['ticket_code']) ?></dd></div>
+                                <div><dt>Technician</dt><dd><?= h($row['technician'] ?: 'Needs assignment') ?></dd></div>
+                                <div><dt>Custody</dt><dd><?= h(ucfirst(strtolower(str_replace('_', ' ', $row['custody_state'])))) ?></dd></div>
+                                <div><dt>Repair started (PH time)</dt><dd><?= h(workspaceDate($row['repair_started_at'])) ?></dd></div>
+                                <div><dt>Last updated (PH time)</dt><dd><?= h(workspaceDate($row['updated_at'])) ?></dd></div>
+                            </dl>
+                            <div class="rt-deck-actions">
+                                <a class="primary-btn" href="<?= h($deckDeviceUrl) ?>">Open device</a>
+                                <a class="rt-deck-full-link" href="<?= h($deckDeviceUrl) ?>" data-rt-full-page>Open full page</a>
+                            </div>
+                        </article>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php if ($deckCount > 1): ?>
+                    <div class="rt-deck-dots" role="group" aria-label="Jump to device card on this page">
+                        <?php foreach ($page['rows'] as $deckIdx => $row): ?>
+                        <button type="button" class="rt-deck-dot" data-deck-jump="<?= $deckIdx ?>"<?= $deckIdx === 0 ? ' aria-current="true"' : '' ?> aria-label="Card <?= $deckIdx + 1 ?> of <?= $deckCount ?>: <?= h($row['item_code']) ?> — <?= h(dashboardStatusLabel($row['repair_status'])) ?>"><?= $deckIdx + 1 ?> · <?= h($row['item_code']) ?></button>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php endif; ?>
+                    <p class="rt-deck-hint">Use Previous/Next, Left/Right arrow keys, Home/End, or swipe horizontally. Use Search, Status filter, or Page links to find any record.</p>
+                </section>
+            </div>
+            <?php endif; ?>
         <?php endif; ?>
         <nav class="workspace-pagination" aria-label="Work pages"><span>Page <?= $page[
             'page'
@@ -276,35 +350,5 @@ require __DIR__ . '/../workspace/navigation.php';
     </section>
     <?php endif; ?>
     <?php endif; ?>
-</main><script src="../assets/js/jsqr.min.js" defer></script><script src="../js/qr-scanner.js" defer></script><script src="../js/intake-wizard.js"></script><script src="../js/workspace.js"></script>
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-  const board = document.querySelector('.status-board');
-  if (!board) return;
-  let draggedLink = null;
-  board.querySelectorAll('.board-card').forEach((card) => {
-    card.setAttribute('draggable', 'true');
-    card.addEventListener('dragstart', () => {
-      draggedLink = card.querySelector('h4 a');
-      card.classList.add('is-dragging');
-    });
-    card.addEventListener('dragend', () => {
-      card.classList.remove('is-dragging');
-      board.querySelectorAll('.board-lane').forEach((l) => l.classList.remove('is-drop-target'));
-    });
-  });
-  board.querySelectorAll('.board-lane').forEach((lane) => {
-    lane.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      lane.classList.add('is-drop-target');
-    });
-    lane.addEventListener('dragleave', () => lane.classList.remove('is-drop-target'));
-    lane.addEventListener('drop', (e) => {
-      e.preventDefault();
-      lane.classList.remove('is-drop-target');
-      if (draggedLink) draggedLink.click();
-    });
-  });
-});
-</script>
+</main><script src="../assets/js/jsqr.min.js" defer></script><script src="../js/qr-scanner.js" defer></script><script src="../js/intake-wizard.js"></script><script src="../js/workspace.js"></script><script src="../js/ticket-card-deck.js" defer></script>
 </body></html>

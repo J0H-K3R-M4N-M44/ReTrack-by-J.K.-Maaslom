@@ -298,7 +298,7 @@ $rtSymbols = [
                     </div>
                     <?php if ($canonicalRole === RT_ROLE_FRONT_DESK): ?>
                         <a href="staff_home.php?view=drafts">All drafts</a>
-                    <?php elseif ($role === 'COURIER'): ?>
+                    <?php elseif ($canonicalRole === RT_ROLE_COURIER): ?>
                         <a href="staff_home.php?view=queue">Open manifest</a>
                     <?php else: ?>
                         <a href="staff_home.php?view=queue">Open queue</a>

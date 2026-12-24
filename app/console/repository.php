@@ -422,6 +422,9 @@ function consolePageUrl(array $input, string $key, int $page, string $anchor): s
         'page' => max(1, (int) requestText($input, 'page', '1')),
         'draft_page' => max(1, (int) requestText($input, 'draft_page', '1')),
     ];
+    if (consoleDisplayMode($input) === 'cards') {
+        $query['mode'] = 'cards';
+    }
     $query[$key] = $page;
     return '?' . http_build_query($query) . '#' . $anchor;
 }
