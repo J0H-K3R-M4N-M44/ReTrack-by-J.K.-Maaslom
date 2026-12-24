@@ -327,6 +327,19 @@ try {
   await page.locator('#rt-menu summary').click();
   await page.locator('#rt-menu [data-rt-setting="theme"]').selectOption('linen');
   await page.locator('#rt-menu summary').click();
+  // Wait for the P1 160ms theme color transitions on form controls to settle before reading computed styles.
+  await page.waitForFunction(() => {
+    const search = document.querySelector('#queue-search');
+    const filter = document.querySelector('#queue-status');
+    if (!search || !filter) return false;
+    const s = getComputedStyle(search);
+    const f = getComputedStyle(filter);
+    return s.backgroundColor === 'rgb(255, 251, 235)' &&
+      s.color === 'rgb(28, 13, 2)' &&
+      s.borderTopColor === 'rgb(183, 121, 31)' &&
+      f.backgroundColor === 'rgb(255, 251, 235)' &&
+      f.color === 'rgb(28, 13, 2)';
+  });
   const themedSearch = await page.locator('#queue-search').evaluate(element => ({
     background: getComputedStyle(element).backgroundColor,
     color: getComputedStyle(element).color,
