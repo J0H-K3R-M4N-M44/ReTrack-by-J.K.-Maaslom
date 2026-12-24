@@ -17,6 +17,7 @@
 - [ ] Open the four primary pages listed below. Refresh each workspace when taking over from the previous role so its state and forms are current.
 - [ ] Rehearse the relevant walkthroughs using the keyboard and reduced motion. During the timed talk, show only one or two steps, then close the tour before performing a business action.
 - [ ] Check the projector viewport and browser zoom. Keep the important total, status, and next action visible. Have a saved copy of the defense slides available if the application cannot connect.
+- [ ] Check whether the selected build includes Leaflet. Complete the [map review](#g-leaflet-map-review--separate-xampp-rehearsal) and record the outcome for this revision.
 - [ ] Record the actual rehearsal outcome, errors, and database/runtime versions at the end. Screenshots from fixture browser tests must be labeled as fixture previews; they are not proof of native writes.
 
 All paths in this runbook are relative to the configured application base. For the default local installation, prefix them with **http://localhost/RepairTrack/public**. The route registry is [public/index.php](../public/index.php).
@@ -247,6 +248,20 @@ For a seeded delivery checkpoint without new dispatch, use **Carlo → /cashier/
 
 Use Carlo with **ticket 8**, unrepairable with a recorded corrosion reason, or **ticket 10**, expired quote. Both begin with a **₱300 diagnostic fee and no invoice**. Review the reason/expiry, record only the diagnostic fee if demonstrating payment, then verify the corresponding code/PIN for release. Do not present seed expiry as a cron job just executed. A live expiry check changes eligible records and belongs in a separate rehearsal. Sources: [seed.sql](../database/seed.sql), [QuoteExpiryService.php](../app/services/QuoteExpiryService.php), [CashierController.php](../app/controllers/CashierController.php).
 
+### G. Leaflet map review — separate XAMPP rehearsal
+
+Record the application revision and base URL before opening the map. In the Fusion revision merged into `main` by PR #78 (`33aae58`), the Leaflet assets and location/tile endpoints were removed. The seeded **6F3D7** delivery checkpoint still shows the courier and tracking number. On that build, verify those details in Carlo's ticket and in the customer portal and record **Unavailable in this build** for the map checks. On a revision that includes Leaflet, use the map screens, staff roles, and active delivery fixture provided by that revision.
+
+| Check | XAMPP procedure | Expected result |
+|---|---|---|
+| Branch markers | With internet access, open the branch map and compare each demo branch marker with its configured latitude and longitude. Open each marker popup. | Each configured branch in scope has one marker at the expected position with the correct branch name. |
+| Courier location update | Open an active demo delivery with the authorized tracking view. In a separate profile, use the assigned demo courier's location-sharing control. Use browser geolocation overrides to send two distinct fictional positions. Keep the tracking view open and record when each update appears. | The first position produces a courier marker. The second moves that marker to the new position on the same delivery. The location timestamp advances where shown. Record the observed refresh time. |
+| No location yet | Open an active demo delivery that has never received a location update. | The view indicates that the location is unavailable, or leaves the courier marker absent while keeping ticket and courier details readable. |
+| Offline with cached tiles | While online, open the map at the planned zoom and load the demo viewport. Note the extent and zoom. Disconnect internet access while keeping Apache, MySQL, and `localhost` available. Reload the same viewport with the browser cache disabled so the server-side tile cache can be tested. | The map renders the prepared tiles if the build has a local tile cache or offline tile pack. Record which tiles loaded and confirm that configured branch markers and the last saved courier location can still be displayed. |
+| Offline outside cached coverage | While still disconnected, pan to an area or zoom level outside the prepared coverage. Reopen the local ticket page, then restore internet access and retry the map. | Record how missing tiles appear. Ticket status, courier name, and tracking number remain readable, and the map can retrieve tiles again after connectivity returns. |
+
+Keep both profiles on the XAMPP machine so disconnecting internet access leaves the local app reachable. If the courier view offers browser geolocation, use `localhost` or an HTTPS origin and allow location access. Use only fictional coordinates and a disposable demo database. Capture the before and after marker positions and the offline result during rehearsal. For a live defense on a map-enabled build, show one branch popup and one courier update. Keep the offline result available as recorded evidence.
+
 ## 6. Recover cleanly during a demonstration
 
 | Observation | Presenter response |
@@ -258,6 +273,7 @@ Use Carlo with **ticket 8**, unrepairable with a recorded corrosion reason, or *
 | Connection drops after payment/receiving | Inspect invoice, payment, request, and ledger state before entering a new form. Session tokens do not provide durable cross-session deduplication. |
 | Board appears stale | Use Refresh now and check the visible stale-data notice. Hidden or paused pages do not follow the ordinary polling cadence. |
 | Notification success wording appears offline | Explain log/mock mode and inspect the operational result. Do not claim a delivered email/SMS from a toast. |
+| Map tiles are blank or partial | Verify that the local ticket still loads. Return to the prepared viewport and zoom, or show the recorded offline map result. |
 | Native database is unavailable | Stop business submissions, use the fallback/slides, and state that native execution remains unverified. |
 
 Sources: [staff workflow replay limits](FUSION_STAFF_WORKFLOWS.md), [Board and Supplies boundaries](FUSION_BOARD_SUPPLIES.md), [PaymentSubmission.php](../app/services/PaymentSubmission.php), [SupplySubmission.php](../app/services/SupplySubmission.php).
@@ -277,6 +293,9 @@ Sources: [staff workflow replay limits](FUSION_STAFF_WORKFLOWS.md), [Board and S
 | Resulting receipt/invoice identifiers | ____________________ |
 | Role and branch guard observation | ____________________ |
 | Optional stock path: before / reserved / consumed | ____________________ |
+| Leaflet branch markers: branches checked, coordinates and popup results | ____________________ |
+| Courier location: delivery fixture, before/after positions and observed refresh time | ____________________ |
+| Offline tiles: prepared viewport/zoom, cached and uncached results, ticket details | ____________________ |
 | Failures, corrective action, rerun outcome | ____________________ |
 | Evidence filenames or recording location | ____________________ |
 
