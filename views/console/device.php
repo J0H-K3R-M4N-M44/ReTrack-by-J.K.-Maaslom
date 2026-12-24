@@ -31,7 +31,7 @@ require __DIR__ . '/../workspace/navigation.php';
 ) ?>">Reload device</a></p><?php endif; ?>
     <section class="dashboard-card">
         <h2>Repair details</h2>
-        <?php if (in_array($user['role'], ['ADMIN', 'MANAGER', 'INTAKE_AGENT'], true)): ?>
+        <?php if (rtRoleHasCapability((string) $user['role'], 'customer.tracking.manage')): ?>
             <p><a class="secondary-btn" href="ticket.php?id=<?= (int) $device[
                 'ticket_id'
             ] ?>">Receipt and customer tracking access</a></p>
@@ -54,10 +54,18 @@ require __DIR__ . '/../workspace/navigation.php';
             <?php endif; ?>
         </dl>
     </section>
-    <?php if (in_array($user['role'], ['ADMIN', 'MANAGER', 'TECHNICIAN'], true)): ?>
+    <?php if (
+        rtRoleHasCapability((string) $user['role'], 'repair.queue.manage') ||
+        rtRoleHasCapability((string) $user['role'], 'repair.assigned.view')
+    ): ?>
     <section class="dashboard-card next-action"><h2>Customer conversations and requests</h2>
     <p>Read customer messages, reply, and review upgrade, customization or cancellation requests. Approvals here do not bypass the repair, billing or cancellation workflow.</p>
     <a class="secondary-btn" href="customer-interactions.php?id=<?= (int) $id ?>">Open customer interactions</a></section>
+    <?php endif; ?>
+    <?php if (
+        rtRoleHasCapability((string) $user['role'], 'repair.parts.request') ||
+        rtRoleHasCapability((string) $user['role'], 'repair.queue.manage')
+    ): ?>
     <section class="dashboard-card next-action"><h2>Parts needed for this repair</h2>
     <p>Submit or review internal part requests without changing the customer quote or branch stock.</p>
     <a class="secondary-btn" href="part_requests.php?device_id=<?= (int) $id ?>">Open part requests</a></section>
@@ -66,6 +74,15 @@ require __DIR__ . '/../workspace/navigation.php';
     <section class="dashboard-card next-action"><div class="section-heading"><h2>Estimate and approval</h2><span class="workspace-status"><?= h(
         str_replace('_', ' ', $quote['quote_status'] ?? 'NOT PREPARED'),
     ) ?></span></div>
+    <?php if ($quote): ?>
+    <dl class="staff-review" aria-label="Estimate summary">
+        <div><dt>Revision</dt><dd>v<?= (int) $quote['version_no'] ?></dd></div>
+        <div><dt>Estimated total</dt><dd><?= h($quote['currency']) ?> <?= h(number_format((float) $quote['total_amount'], 2)) ?> (Labor <?= h(number_format((float) $quote['labor_amount'], 2)) ?> · Parts <?= h(number_format((float) $quote['parts_amount'], 2)) ?>)</dd></div>
+        <?php if (!empty($quote['expires_at'])): ?>
+        <div><dt>Valid until (Philippine time)</dt><dd><?= h(workspaceDate($quote['expires_at'])) ?></dd></div>
+        <?php endif; ?>
+    </dl>
+    <?php endif; ?>
     <p><?= $quote && $quote['quote_status'] === 'APPROVED'
         ? 'The current estimate is approved. The technician can continue with the permitted repair steps.'
         : 'Review the proposed work and charges before repair starts. A new revision requires fresh customer approval.' ?></p>
@@ -74,7 +91,7 @@ require __DIR__ . '/../workspace/navigation.php';
 ) ?>">Open estimate</a></section>
     <?php endif; ?>
     <?php if (
-        in_array($user['role'], ['ADMIN', 'MANAGER'], true) &&
+        rtRoleHasCapability((string) $user['role'], 'billing.issue') &&
         $device['case_state'] === 'OPEN'
     ): ?>
     <section class="dashboard-card next-action">
@@ -84,8 +101,8 @@ require __DIR__ . '/../workspace/navigation.php';
     </section>
     <?php endif; ?>
     <?php
-    $canAssign = in_array($user['role'], ['ADMIN', 'MANAGER'], true);
-    $canProgress = $user['role'] === 'TECHNICIAN';
+    $canAssign = consoleCanAssignTechnicians($user);
+    $canProgress = rtCanonicalRole((string) $user['role']) === RT_ROLE_TECHNICIAN;
     $canQA = $canAssign && $device['repair_status'] === 'TESTING';
     $open =
         $device['case_state'] === 'OPEN' &&
@@ -204,14 +221,14 @@ require __DIR__ . '/../workspace/navigation.php';
             <article class="console-event">
                 <strong><?= $qa['result'] === 'PASS' ? 'Passed' : 'Failed' ?></strong>
                 · <?= h($qa['reviewer']) ?> · <time><?= h(workspaceDate($qa['created_at'])) ?> PH time</time>
-                <?php if ($qa['review_note'] && in_array($user['role'], ['ADMIN', 'MANAGER', 'TECHNICIAN'], true)): ?><p><?= h($qa['review_note']) ?></p><?php endif; ?>
+                <?php if ($qa['review_note'] && (rtRoleHasCapability((string) $user['role'], 'repair.queue.manage') || rtRoleHasCapability((string) $user['role'], 'repair.assigned.view'))): ?><p><?= h($qa['review_note']) ?></p><?php endif; ?>
             </article>
         <?php endforeach; ?>
     </section>
     <?php endif; ?>
-    <?php if (in_array($user['role'], ['ADMIN', 'TECHNICIAN'], true)): ?>
+    <?php if (rtRoleHasCapability((string) $user['role'], 'repair.own_reports.view')): ?>
     <section class="dashboard-card">
-        <h2><?= $user['role'] === 'ADMIN' ? 'Internal repair history' : 'Your repair notes' ?></h2>
+        <h2><?= rtCanonicalRole((string) $user['role']) === RT_ROLE_TECHNICIAN ? 'Your repair notes' : 'Internal repair history' ?></h2>
         <p>Showing <?= $eventPage['from'] ?>–<?= $eventPage['to'] ?> of <?= $eventPage[
      'total'
  ] ?> entries. Private notes stay internal. Customer updates are published separately; no SMS or email is sent.</p>

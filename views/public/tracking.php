@@ -78,7 +78,7 @@
     <section class="public-devices" aria-labelledby="public-devices-heading">
         <div class="public-section-heading">
             <h2 id="public-devices-heading">Devices on this ticket</h2>
-            <p>Each device has its own repair stage, estimate and next step.</p>
+            <p>Each device has its own repair stage, estimate and next step.<?php if (count($repair['devices']) > 1): ?> Final billing and counter handover cover all <?= count($repair['devices']) ?> devices on this ticket together as one bundle.<?php endif; ?></p>
         </div>
         <div class="public-grid">
         <?php foreach ($repair['devices'] as $deviceIndex => $device): ?>

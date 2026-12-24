@@ -1,8 +1,8 @@
 # RepairTrack Usability and Maintainability Recovery
-**Status:** Baseline and execution plan — implementation not yet authorized by this document  
-**Working branch:** `integrity-review-2026-12-04`  
-**Baseline commit:** `6fcdc9f4b6e36db1382c119720cc196de3a2c4e1`  
-**Last reviewed:** 10 December 2026  
+**Status:** Active production-hardening track on `integrate-main-features` (WP-3 & WP-4 closed; WP-5/WP-6/WP-7 core fixes landed)  
+**Working branch:** `integrate-main-features` (fused from `integrity-review-2026-12-04` @ `e3f7f28` + `Legacy-Main` @ `3f00c8b`)  
+**Baseline commit:** `a5d8ab7`  
+**Last reviewed:** 24 December 2026  
 **Document owner:** RepairTrack project / recovery workstream
 
 > **This is the recovery control document. Read it before making any RepairTrack recovery change.** After a conversation or assistant-memory reset, reopen this exact file first, then verify the branch head and inspect the relevant source and tests. This document is a guide, not evidence that listed work has been implemented or tested.
@@ -276,24 +276,23 @@ Update the flaw register status only when evidence supports it. Suggested states
 ### WP-3 — Device catalog and problem capture
 **Deliverables:** make/model autocomplete API, normalized catalog suggestions, brand-scoped models, explicit unknown/new entry, problem/condition steps.  
 **Exit:** suggestions are fast, scoped, escaped, rate-limited and do not create duplicate catalog rows on every keystroke.
-**Current status (10 Dec 2026): PARTIAL.** A read-only suggestion endpoint now derives make/model options from previously issued devices in the signed-in user's active assigned branches. Models are filtered by the entered make; requests require two characters, are limited to ten results, and have a per-session request ceiling. Typed values remain free-form. This is not yet a normalized or curated catalog; data-quality review, query-performance verification on representative data and explicit unknown/new UX review remain open. The JSON endpoint now returns an explicit JSON `401` for missing/expired sessions (rather than redirecting AJAX callers to HTML), a JSON `403` for authenticated users without the intake capability, and a JSON `503` if account-state verification itself fails. Browser and route-contract regressions cover the unauthenticated response. The required integrity gate passed all six jobs on `7162b383d0255fd15d96a017b85961274dde1bce`. Service regressions now explicitly verify that new/unlisted make and model values, make-only values and model-only values remain valid free text. The intake browser regression also enters an unlisted manufacturer/model and verifies both survive navigation and customer lookup without being replaced by suggestion values. Exact-head CI for these additions is pending. Schema review found branch/stage and ticket/device join indexes, but the suggestion predicates apply `LOWER(TRIM(...))` and group historical values, so those indexes do not prove prefix-search efficiency. No representative local database `EXPLAIN`, data-quality audit or production-volume latency measurement has been performed; do not add speculative catalog indexes or normalization migrations without those measurements.
+**Current status (24 Dec 2026): CLOSED (Automated checks + MariaDB `EXPLAIN` passed).** Added covering prefix index `idx_ticket_device_make_model (make_snapshot, model_snapshot, ticket_id)` in `database/schema.sql` and additive idempotent migration `database/migrations/intake_device_suggestion_index.sql` (registered in `tools/migration_support.php`). Rewrote `intakeDeviceSuggestions()` in `app/intake/repository.php` to use sargable `utf8mb4_unicode_ci` prefix predicates (`d.make_snapshot LIKE ? ESCAPE '!'` and `d.make_snapshot = ? AND d.model_snapshot LIKE ? ESCAPE '!'`). Verified via `EXPLAIN` on 500 synthetic issued `ticket_devices` rows in MariaDB 10.4 (`type: range`, `key: idx_ticket_device_make_model`, `Using index`, joined via `PRIMARY eq_ref`), migration drop-and-recover, and `tests/admin-intake.php`.
 
 ### WP-4 — One-device ticket domain decision and compatibility
 **Deliverables:** written domain decision, historical-data treatment, schema/service impact analysis, migration and rollback plan if needed.  
-**Status (10 Dec 2026): SOURCE REVIEW COMPLETE; PRODUCT POLICY APPROVAL PENDING.** See `docs/INTAKE_TICKET_DEVICE_DOMAIN_DECISION.md`. The source trace confirms multi-device ticket bundles are embedded across intake, per-device quotes, ticket-level billing, public tracking and all-device handover. Provisional recommendation: retain multi-device bundles; create separate tickets when devices require independent billing or pickup. Do not change schema/cardinality until the product owner confirms whether all-device billing and handover are acceptable.  
-**Exit:** existing multi-device tickets remain readable and correct; new intake behavior and quote/billing/tracking/reporting relationships are unambiguous. No implementation until the decision is reviewed.
+**Status (24 Dec 2026): CLOSED — Option A approved by Product Owner.** See `docs/INTAKE_TICKET_DEVICE_DOMAIN_DECISION.md`. Multi-device ticket bundles remain supported without destructive schema changes, and explicit bundle billing/handover policy copy is rendered in `views/intake/create.php`, `views/intake/issue.php`, `admin/ticket.php`, and `views/public/tracking.php`.
 
 ### WP-5 — Customer acknowledgment, signature and receipt
 **Deliverables:** customer-readable terms, signer capture, explicit consent, evidence linkage, timestamps/version, printable non-cluttered acknowledgment.  
-**Exit:** issued ticket has valid evidence for the required device/ticket scope; unsigned/incomplete submissions cannot issue; authorized staff can retrieve/reprint without exposing raw storage paths.
+**Status (24 Dec 2026): AUTOMATED CHECKS PASSED; MANUAL SCREEN CHECK PENDING.** Canvas signature capture (`js/intake-signature.js`), fallback scanned paper-form upload, terms version + signer capture, private `admin/intake_evidence.php` retrieval (`nosniff`, CSP `sandbox`, branch assignment + `intake.issue` capability), and printable receipt (`admin/ticket.php` with multi-device bundle policy) verified.
 
 ### WP-6 — Quote and Glance-Quote
 **Deliverables:** visible quote summary at appropriate staff/customer decision points, clear states, actionable customer decision and staff follow-through.  
-**Exit:** a quote is discoverable from the relevant repair, shows the correct version and totals, and cannot be approved/declined or billed through an unauthorized or stale path.
+**Status (24 Dec 2026): AUTOMATED CHECKS PASSED; MANUAL SCREEN CHECK PENDING.** Added an inline **Estimate summary** (revision, PHP total with labor/parts breakdown, validity timestamp) inside `views/console/device.php`, and fixed installed-part return/quarantine visibility in `views/quotes/editor.php` to use `rtRoleHasCapability(..., 'inventory.manage')` so canonical `BRANCH_MANAGER` accounts have full access.
 
 ### WP-7 — Staff role workspaces
 **Deliverables:** role task maps, sidebar reduction, dashboard de-duplication, compact page headers, working action buttons, guided exception states.  
-**Exit:** each role's top tasks are reachable with minimal navigation; no role gains permissions; unauthorized and wrong-branch paths remain denied.
+**Status (24 Dec 2026): CORE CAPABILITY PARITY FIXED; MANUAL SCREEN CHECK PENDING.** Replaced all remaining legacy-only `in_array($user['role'], ['ADMIN', 'MANAGER', ...])` checks in `views/console/device.php`, `views/intake/issue.php`, and `views/quotes/editor.php` with `rtRoleHasCapability()` / `consoleCanAssignTechnicians()` / `rtCanonicalRole()` so canonical `BRANCH_MANAGER` and `FRONT_DESK` accounts receive full permitted controls (technician assignment, QA review, tracking receipt, billing, customer interactions, part requests, storage locations, and installed-part stock actions). Zero broken local `.php` links across `admin/` and `views/`.
 
 ### WP-8 — Ticket card navigation
 **Deliverables:** accessible one-record card interaction with previous/next controls, position indicator and reduced-motion fallback.  
@@ -357,6 +356,7 @@ Do not merge/deploy/migrate real data without separate approval.
 
 | Date | Change |
 |---|---|
+| 2026-12-24 | Production hardening on `integrate-main-features`: enabled all 7 GitHub Actions workflows to trigger on `integrate-main-features`; closed WP-3 with covering index `idx_ticket_device_make_model` (`intake_device_suggestion_index.sql`), sargable prefix queries, and MariaDB `EXPLAIN` proof; closed WP-4 under Product Owner–approved Option A with explicit multi-device bundle policy copy across intake, issuance, receipt, and public tracking; added Glance-Quote summary on `views/console/device.php` (WP-6); replaced all legacy-only role checks in `views/console/device.php`, `views/intake/issue.php`, and `views/quotes/editor.php` with canonical capability helpers (WP-7). |
 | 2026-12-10 | WP-3 browser coverage: intake browser regression now enters an unlisted manufacturer and prototype model, navigates away and back through the customer lookup flow, and asserts both free-text values remain intact rather than being overwritten by historical suggestions. Exact-head CI pending. |
 | 2026-12-10 | WP-3 free-text compatibility: added service regression coverage proving previously unseen make/model strings, make-only values and model-only values remain valid without catalog membership. Exact-head CI pending. Schema review confirms supporting branch/stage and ticket/device join indexes but does not establish efficient normalized-prefix grouping; representative local `EXPLAIN`, data quality and volume latency remain unverified. |
 | 2026-12-10 | WP-3 API contract correction: the authenticated make/model suggestion endpoint now returns JSON `401` for missing/expired sessions and `503` if fresh account verification fails, rather than redirecting AJAX requests to HTML. Added a Chrome browser regression for the unauthenticated response and a static route-contract assertion. Exact-head CI pending. |

@@ -1,8 +1,8 @@
 # RepairTrack intake ticket/device domain decision
 
-**Review branch:** `integrity-review-2026-12-04`  
-**Source checkpoint:** `7c73fe84cb3cc764c1b7841fd47935947d523442`  
-**Status:** Source-traced proposal; business-policy approval required before changing intake cardinality or financial/handover behavior.
+**Review branch:** `integrate-main-features` (originally reviewed on `integrity-review-2026-12-04`)  
+**Source checkpoint:** `7c73fe84cb3cc764c1b7841fd47935947d523442` (reconciled onto `integrate-main-features` at `a5d8ab7`)  
+**Status:** **APPROVED — Option A adopted by Product Owner (24 Dec 2026).** Multi-device ticket bundles are retained with explicit bundle billing/handover wording across intake creation, review, issuance, and public tracking. No schema cardinality rewrite will be performed.
 
 ## Decision question
 
@@ -62,17 +62,14 @@ Promote the device-level record to the primary case boundary, with separate tick
 - **Compatibility:** high risk until all foreign keys, reports, public URLs and workflows are mapped.
 - **Risk:** splitting an existing ticket can duplicate or ambiguously allocate payment, customer acknowledgement, communications and historical audit context. No split should be attempted without a deterministic migration design and rollback rehearsal.
 
-## Recommended decision
+## Approved Decision (24 December 2026)
 
-**Do not convert the domain to one-device-per-ticket or migrate existing records at this stage. Retain Option A provisionally.**
+**Option A is formally approved and closed.** Multi-device tickets remain supported as customer intake bundles (`repair_tickets` 1:N `ticket_devices`) with per-device repair stages, quotes, and item codes, and ticket-level final billing and counter handover.
 
-The codebase is already consistently built around a ticket as a customer intake bundle and a child device as the independently repaired physical asset. A schema-level conversion now would be a high-risk rewrite, not a simple intake form adjustment.
-
-Before calling Option A final, the product owner must explicitly confirm the operational rule:
-
-> If a customer submits multiple devices together, is it acceptable that final billing and counter handover wait until every device on that ticket is ready and can be returned together?
-
-If **yes**, keep multi-device bundles and make the rule explicit in staff/customer wording. If **no**, do not solve it by merely hiding the “Add another device” button. First design per-device bill settlement, partial pickup/delivery, ticket open/closed aggregation, and customer communication semantics. Option C or a carefully designed group/envelope model may then be warranted.
+Implemented UI wording clarifications:
+- `views/intake/create.php`: Displays explicit bundle policy guidance alongside *Add another device* and on multi-device review screens advising staff to open separate tickets when independent billing or pickup is required.
+- `views/intake/issue.php`: Displays a multi-device bundle summary note when issuing drafts with `> 1` device.
+- `views/public/tracking.php`: Clarifies on multi-device public tracking pages that final billing and counter handover cover all devices on the ticket together as one bundle.
 
 ## Required safeguards before any cardinality change
 

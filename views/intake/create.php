@@ -103,6 +103,9 @@ require __DIR__ . '/../workspace/navigation.php';
                                 <?php endforeach; ?>
                             </dl>
                             <h3><?= 1 + count($values['extra_devices']) ?> devices on this ticket</h3>
+                            <?php if ($values['extra_devices'] !== []): ?>
+                                <p class="form-help" role="note"><strong>Bundle policy:</strong> All devices on this ticket share one final bill and are handed over together. Create separate tickets if the customer wants independent billing or pickup.</p>
+                            <?php endif; ?>
                             <?php foreach ($values['extra_devices'] as $index => $device): ?>
                                 <h4>Device <?= $index + 2 ?></h4>
                                 <dl class="intake-review">
@@ -333,6 +336,7 @@ require __DIR__ . '/../workspace/navigation.php';
                                         Add another device
                                     </button>
                                 </div>
+                                <p class="form-help form-wide">Bundle policy: devices placed on the same ticket are billed and handed over together. Open a separate ticket for any device that needs independent billing or pickup.</p>
                                 <div class="intake-step-actions form-wide">
                                     <button class="secondary-btn" type="button" data-step-back hidden><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back</button>
                                     <button class="logout-btn" type="submit" name="intent" value="review">Review details <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>

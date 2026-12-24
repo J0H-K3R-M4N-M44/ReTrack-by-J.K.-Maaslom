@@ -198,6 +198,7 @@ CREATE TABLE IF NOT EXISTS ticket_devices (
   KEY idx_ticket_device_location (physical_location_id, custody_state),
   KEY idx_ticket_device_assignee (assigned_technician_id, repair_status),
   KEY idx_ticket_device_customer_device (customer_device_id),
+  KEY idx_ticket_device_make_model (make_snapshot, model_snapshot, ticket_id),
   CONSTRAINT fk_td_ticket FOREIGN KEY (ticket_id) REFERENCES repair_tickets(ticket_id),
   CONSTRAINT fk_td_customer_device FOREIGN KEY (customer_device_id) REFERENCES customer_devices(customer_device_id),
   CONSTRAINT fk_td_technician FOREIGN KEY (assigned_technician_id) REFERENCES users(user_id),

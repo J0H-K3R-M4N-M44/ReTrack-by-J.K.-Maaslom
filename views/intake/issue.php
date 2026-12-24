@@ -45,6 +45,9 @@ require __DIR__ . '/../workspace/navigation.php';
                 <div><dt>Visible condition</dt><dd><?= h($draft['condition_notes']) ?></dd></div>
             </dl>
             <p>Issuing changes this draft to <strong>Received</strong> and creates its ticket reference. These intake details and evidence cannot be edited through the draft screen afterward.</p>
+            <?php if (count($draft['devices']) > 1): ?>
+                <p class="form-help" role="note"><strong>Multi-device bundle (<?= count($draft['devices']) ?> devices):</strong> Final billing and counter handover apply to the complete bundle once all devices are ready. Use separate tickets if devices need independent pickup.</p>
+            <?php endif; ?>
         </section>
         <section class="dashboard-card">
             <?php if ($review): ?>
@@ -117,7 +120,7 @@ require __DIR__ . '/../workspace/navigation.php';
                 <?php if (
                     !$locations
                 ): ?><p role="alert">No active storage location is available at this branch. Configure a branch bin or workbench before issuing.
-<?php if (in_array($admin['role'], ['ADMIN','MANAGER'], true)): ?>
+<?php if (rtRoleHasCapability((string) $admin['role'], 'locations.manage')): ?>
 <a href="locations.php">Set up a branch location</a>
 <?php else: ?>Ask your branch manager to create an active storage location.<?php endif; ?>
 </p><?php else: ?>

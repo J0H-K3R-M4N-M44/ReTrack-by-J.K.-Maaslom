@@ -2,7 +2,7 @@ name: MVP dashboard usability regression
 
 on:
   push:
-    branches: [MVP-Stabilization, MVP-UX-Polish-2026-11-25, MVP-Role-Overviews-2026-11-26, MVP-Cross-Role-Browser-Evidence-2026-11-29, integrity-review-2026-12-04]
+    branches: [integrate-main-features]
     paths:
       - 'admin/dashboard.php'
       - 'index.php'
@@ -129,7 +129,7 @@ on:
       - 'tools/migrate.php'
       - 'tests/migrations.php'
   pull_request:
-    branches: [main]
+    branches: [integrate-main-features]
   workflow_dispatch:
 
 permissions:

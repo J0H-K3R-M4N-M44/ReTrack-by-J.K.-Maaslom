@@ -98,6 +98,18 @@ $assert(!preg_match('/api\.semaphore\.co[^\n]*\?[^\n]*(?:apikey|api_key|\$payloa
 $rootDocs = glob($root . DIRECTORY_SEPARATOR . '*.docx') ?: [];
 $assert($rootDocs === [], 'A DOCX research/support file is present at repository root.');
 
+// 7. Canonical role capability parity & WP-4/WP-6 presentation contracts.
+$deviceView = $read('views/console/device.php');
+$issueView = $read('views/intake/issue.php');
+$quoteEditorView = $read('views/quotes/editor.php');
+$assert(!str_contains($deviceView, "['ADMIN', 'MANAGER']"), 'views/console/device.php must not hardcode legacy-only ADMIN/MANAGER role arrays.');
+$assert(str_contains($deviceView, 'consoleCanAssignTechnicians(') && str_contains($deviceView, 'Estimate summary'),
+    'views/console/device.php must use canonical capability checks and render the Glance-Quote summary.');
+$assert(!str_contains($issueView, "['ADMIN','MANAGER']"), 'views/intake/issue.php must use locations.manage capability instead of legacy role array.');
+$assert(!str_contains($quoteEditorView, "['ADMIN', 'MANAGER']"), 'views/quotes/editor.php must use inventory.manage capability instead of legacy role array.');
+$assert(str_contains($read('views/intake/create.php'), 'Bundle policy:') && str_contains($read('views/public/tracking.php'), 'as one bundle'),
+    'WP-4 Option A multi-device bundle policy wording must remain visible in intake and public tracking.');
+
 if ($failures) {
     fwrite(STDERR, 'FAIL: ' . count($failures) . " of {$checks} security guardrails failed.\n");
     foreach ($failures as $failure) {

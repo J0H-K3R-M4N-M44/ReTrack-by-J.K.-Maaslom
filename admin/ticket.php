@@ -108,7 +108,7 @@ try {
  ) ?></p></div><a class="secondary-btn no-print" href="<?= h(
     workbenchHome(),
 ) ?>">Back to workbench</a></header>
-<p>This reference identifies the repair intake. It is not a payment receipt. Use your browser's Print command for a copy. Share a private tracking code below so the customer can view repair updates.</p>
+<p>This reference identifies the repair intake. It is not a payment receipt. Use your browser's Print command for a copy. Share a private tracking code below so the customer can view repair updates.<?php if (count($devices) > 1): ?> All <?= count($devices) ?> devices on this ticket share one final bill and are handed over together as one bundle.<?php endif; ?></p>
 <section class="dashboard-card ticket-receipt">
     <h2>Customer tracking access</h2>
     <p>Only give this code to the customer or an authorized representative. It shows repair status and customer updates, never private work notes.</p>
