@@ -313,7 +313,7 @@ require __DIR__ . '/../workspace/navigation.php';
                                 <div><dt>Last updated (PH time)</dt><dd><?= h(workspaceDate($row['updated_at'])) ?></dd></div>
                             </dl>
                             <div class="rt-deck-actions">
-                                <a class="primary-btn" href="<?= h($deckDeviceUrl) ?>">Open device</a>
+                                <a class="primary-btn" href="<?= h($deckDeviceUrl) ?>">Open repair</a>
                                 <a class="rt-deck-full-link" href="<?= h($deckDeviceUrl) ?>" data-rt-full-page>Open full page</a>
                             </div>
                         </article>

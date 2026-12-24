@@ -52,7 +52,10 @@ async function openReports(page, key) {
 async function apply(page, days, branch) {
   await page.getByLabel('Reporting period').selectOption(String(days));
   await page.locator('select[name="branch"]').selectOption(String(branch));
-  await page.getByRole('button', { name: 'Apply filters' }).click();
+  await Promise.all([
+    page.waitForURL((url) => url.searchParams.get('days') === String(days) && url.searchParams.get('branch') === String(branch), { waitUntil: 'load' }),
+    page.getByRole('button', { name: 'Apply filters' }).click(),
+  ]);
 }
 
 async function totals(page) {
@@ -97,12 +100,18 @@ try {
   assert.equal(await manager.locator('#daily tbody tr').count(), 10);
   assert.equal(await manager.locator('.report-point').count(), 6);
   const firstDate = await manager.locator('#daily time').first().getAttribute('datetime');
-  await manager.getByRole('link', { name: 'Next', exact: true }).click();
+  await Promise.all([
+    manager.waitForURL((url) => url.searchParams.get('page') === '2', { waitUntil: 'load' }),
+    manager.getByRole('link', { name: 'Next', exact: true }).click(),
+  ]);
   const pageTwo = new URL(manager.url());
   assert.deepEqual([pageTwo.searchParams.get('days'), pageTwo.searchParams.get('branch'),
     pageTwo.searchParams.get('page'), pageTwo.hash], ['30', String(market), '2', '#daily']);
   assert((await manager.locator('#daily time').first().getAttribute('datetime')) < firstDate);
-  await manager.getByRole('link', { name: 'Previous', exact: true }).click();
+  await Promise.all([
+    manager.waitForURL((url) => (url.searchParams.get('page') || '1') === '1', { waitUntil: 'load' }),
+    manager.getByRole('link', { name: 'Previous', exact: true }).click(),
+  ]);
   assert.equal(await manager.locator('#daily time').first().getAttribute('datetime'), firstDate);
 
   await apply(manager, 7, market);
@@ -236,7 +245,10 @@ try {
   const plain = await session({ javaScriptEnabled: false, storageState: await manager.context().storageState() });
   await plain.goto(base + '/admin/reports.php');
   await apply(plain, 90, station);
-  await plain.getByRole('link', { name: 'Next', exact: true }).click();
+  await Promise.all([
+    plain.waitForURL((url) => url.searchParams.get('page') === '2', { waitUntil: 'load' }),
+    plain.getByRole('link', { name: 'Next', exact: true }).click(),
+  ]);
   assert(await plain.getByText('Page 2 of 9').isVisible());
   assert.equal(await plain.locator('select[name="branch"]').inputValue(), String(station));
   await plain.context().close();

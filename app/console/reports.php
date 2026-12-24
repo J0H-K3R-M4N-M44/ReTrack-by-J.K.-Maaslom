@@ -188,7 +188,8 @@ function staffReportDemandBreakdown(PDO $pdo, string $scope, array $parameters, 
          WHERE $scope AND th.thread_type IN ('UPGRADE', 'CUSTOMIZATION')
            AND th.request_category IS NOT NULL
            AND th.created_at >= ? AND th.created_at < ?
-         GROUP BY th.request_category",
+         GROUP BY th.request_category
+         ORDER BY total DESC, MIN(th.thread_id) ASC",
     );
     $categoryQuery->execute([...$parameters, $period['fromUtc'], $period['untilUtc']]);
     $requestCategories = [];

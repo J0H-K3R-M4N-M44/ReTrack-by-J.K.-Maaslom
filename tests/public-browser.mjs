@@ -259,6 +259,10 @@ try {
   await repairQueueLink.click();
   await page.locator('#queue-status').selectOption('DIAGNOSING');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await page.waitForURL(
+    currentUrl => new URL(currentUrl).searchParams.get('status') === 'DIAGNOSING',
+    { waitUntil: 'load' }
+  );
   assert.equal(new URL(page.url()).searchParams.get('status'), 'DIAGNOSING');
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
@@ -293,7 +297,10 @@ try {
   }
   await page.locator('#queue-status').selectOption('');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
-  await page.waitForURL(currentUrl => new URL(currentUrl).searchParams.get('status') !== 'DIAGNOSING');
+  await page.waitForURL(
+    currentUrl => new URL(currentUrl).searchParams.get('status') !== 'DIAGNOSING',
+    { waitUntil: 'load' }
+  );
   await page.setViewportSize({ width: 390, height: 900 });
   const mobileQueue = await page.locator('.workspace-table').evaluate(table => ({
     rowDisplay: getComputedStyle(table.tBodies[0].rows[0]).display,

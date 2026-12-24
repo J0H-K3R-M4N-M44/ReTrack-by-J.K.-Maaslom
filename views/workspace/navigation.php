@@ -96,7 +96,7 @@ if (rtCanonicalRole((string) $rtWorkspaceRole) === RT_ROLE_BRANCH_MANAGER) {
     $rtNavigation = [
         'overview' => ['Branch overview', 'staff_home.php?view=overview', 'overview'],
         'staff' => ['Staff & permissions', 'staff.php', 'people'],
-        'reports' => ['Analytics & reports', 'reports.php', 'chart'],
+        'reports' => ['Reports', 'reports.php', 'chart'],
         'handovers' => ['Branch transfers', 'transfers.php', 'handovers'],
         'communications' => ['Customer inbox', 'customer-inbox.php', 'communications'],
         'evidence' => ['Evidence files', 'staff_home.php?view=evidence', 'evidence'],

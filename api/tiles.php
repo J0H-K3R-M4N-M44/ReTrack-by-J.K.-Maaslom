@@ -84,11 +84,15 @@ if (is_file($mbtilesPath) && extension_loaded('pdo_sqlite')) {
     }
 }
 
-if (!$offlineOnly && ini_get('allow_url_fopen')) {
+$allowLiveUpstream = !$offlineOnly &&
+    ini_get('allow_url_fopen') &&
+    (PHP_SAPI !== 'cli-server' || getenv('REPAIRTRACK_ALLOW_CLI_LIVE_TILES') === '1');
+
+if ($allowLiveUpstream) {
     $remoteUrl = "https://tile.openstreetmap.org/{$z}/{$x}/{$y}.png";
     $ctx = stream_context_create([
         'http' => [
-            'timeout' => 4,
+            'timeout' => 1.5,
             'follow_location' => true,
             'user_agent' => 'RepairTrack/1.0 (Map Tile Client)',
         ],

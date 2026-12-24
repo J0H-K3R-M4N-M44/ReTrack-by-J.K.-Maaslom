@@ -49,7 +49,7 @@ $csrf = csrfToken();
     <link rel="stylesheet" href="../css/alerts.css">
 </head>
 <body class="page-fade login-page">
-    <img class="bg-video" src="../assets/login-bg.jpg" alt="" aria-hidden="true" onerror="this.onerror=null;this.src='../assets/hero-workshop.jpg';">
+    <img class="bg-video" src="../assets/hero-workshop.jpg" alt="" aria-hidden="true">
     <div class="video-overlay"></div>
 
     <div class="login-scene">

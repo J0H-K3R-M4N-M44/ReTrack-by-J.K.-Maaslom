@@ -301,7 +301,7 @@
     btn.addEventListener('click', () => window.RTTour.start(steps, storageKey));
     document.body.appendChild(btn);
 
-    if (routeKey === 'learn.php' || routeKey === 'admin/learning.php') {
+    if (routeKey === 'learn.php') {
       try {
         if (!localStorage.getItem(storageKey)) {
           window.RTTour.start(steps, storageKey);

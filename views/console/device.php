@@ -75,7 +75,7 @@ require __DIR__ . '/../workspace/navigation.php';
         str_replace('_', ' ', $quote['quote_status'] ?? 'NOT PREPARED'),
     ) ?></span></div>
     <?php if ($quote): ?>
-    <dl class="staff-review" aria-label="Estimate summary">
+    <dl class="rt-estimate-summary" aria-label="Estimate summary">
         <div><dt>Revision</dt><dd>v<?= (int) $quote['version_no'] ?></dd></div>
         <div><dt>Estimated total</dt><dd><?= h($quote['currency']) ?> <?= h(number_format((float) $quote['total_amount'], 2)) ?> (Labor <?= h(number_format((float) $quote['labor_amount'], 2)) ?> · Parts <?= h(number_format((float) $quote['parts_amount'], 2)) ?>)</dd></div>
         <?php if (!empty($quote['expires_at'])): ?>

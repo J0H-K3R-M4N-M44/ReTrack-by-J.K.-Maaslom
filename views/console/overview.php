@@ -355,95 +355,114 @@ $rtSymbols = [
         <p class="rt-map-status" id="overview-deliveries-status">Loading live deliveries...</p>
     </section>
     <script>
-    document.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('load', () => {
       const el = document.getElementById('overview-deliveries-map');
       const statusEl = document.getElementById('overview-deliveries-status');
       const modeBtn = document.getElementById('ov-map-mode-btn');
       if (!el || !window.RepairTrackMap || !window.L) return;
 
-      const inst = window.RepairTrackMap.createMap(el, {
-        center: [10.3869, 124.9830],
-        zoom: 13,
-        tilesEndpoint: '../api/tiles.php',
-      });
-      if (!inst) return;
+      let started = false;
+      function bootMap() {
+        if (started) return;
+        started = true;
+        const inst = window.RepairTrackMap.createMap(el, {
+          center: [10.3869, 124.9830],
+          zoom: 13,
+          tilesEndpoint: '../api/tiles.php',
+        });
+        if (!inst) return;
 
-      const syncMode = () => {
-        modeBtn.textContent = inst.getMode() === 'offline' ? 'Offline mode: On' : 'Offline mode: Off';
-      };
-      syncMode();
-      modeBtn.addEventListener('click', () => {
-        inst.setMode(inst.getMode() === 'offline' ? 'auto' : 'offline');
+        const syncMode = () => {
+          modeBtn.textContent = inst.getMode() === 'offline' ? 'Offline mode: On' : 'Offline mode: Off';
+        };
         syncMode();
-      });
+        modeBtn.addEventListener('click', () => {
+          inst.setMode(inst.getMode() === 'offline' ? 'auto' : 'offline');
+          syncMode();
+        });
 
-      const markers = new Map();
-      const branchMarkers = new Map();
-      let fitted = false;
+        const markers = new Map();
+        const branchMarkers = new Map();
+        let fitted = false;
 
-      async function refresh() {
-        try {
-          const res = await fetch('../api/all_courier_locations.php', { cache: 'no-store' });
-          if (!res.ok) return;
-          const data = await res.json();
-          const bounds = L.latLngBounds();
+        async function refresh() {
+          try {
+            const res = await fetch('../api/all_courier_locations.php', { cache: 'no-store' });
+            if (!res.ok) return;
+            const data = await res.json();
+            const bounds = L.latLngBounds();
 
-          (data.branches || []).forEach((b) => {
-            const key = `b-${b.branch_id}`;
-            const pos = [Number(b.latitude), Number(b.longitude)];
-            bounds.extend(pos);
-            if (!branchMarkers.has(key)) {
-              const m = L.marker(pos, { icon: window.RepairTrackMap.createPin('branch', 'B') })
-                .addTo(inst.map)
-                .bindPopup(window.RepairTrackMap.createPopup(b.branch_name, [b.branch_code]));
-              branchMarkers.set(key, m);
+            (data.branches || []).forEach((b) => {
+              const key = `b-${b.branch_id}`;
+              const pos = [Number(b.latitude), Number(b.longitude)];
+              bounds.extend(pos);
+              if (!branchMarkers.has(key)) {
+                const m = L.marker(pos, { icon: window.RepairTrackMap.createPin('branch', 'B') })
+                  .addTo(inst.map)
+                  .bindPopup(window.RepairTrackMap.createPopup(b.branch_name, [b.branch_code]));
+                branchMarkers.set(key, m);
+              }
+            });
+
+            const activeKeys = new Set();
+            let liveCount = 0;
+            (data.deliveries || []).forEach((d) => {
+              if (!d.has_location) return;
+              liveCount++;
+              const key = `d-${d.ticket_id}`;
+              activeKeys.add(key);
+              const pos = [Number(d.latitude), Number(d.longitude)];
+              bounds.extend(pos);
+              const popupContent = window.RepairTrackMap.createPopup(`${d.ticket_code} (${d.run_code})`, [
+                `Courier: ${d.courier_name}`,
+                `Updated: ${d.recorded_at_ph || d.recorded_at}`,
+              ]);
+              if (markers.has(key)) {
+                markers.get(key).setLatLng(pos).setPopupContent(popupContent);
+              } else {
+                const m = L.marker(pos, { icon: window.RepairTrackMap.createPin('courier', 'C') })
+                  .addTo(inst.map)
+                  .bindPopup(popupContent);
+                markers.set(key, m);
+              }
+            });
+
+            for (const [key, m] of markers.entries()) {
+              if (!activeKeys.has(key)) {
+                inst.map.removeLayer(m);
+                markers.delete(key);
+              }
             }
-          });
 
-          const activeKeys = new Set();
-          let liveCount = 0;
-          (data.deliveries || []).forEach((d) => {
-            if (!d.has_location) return;
-            liveCount++;
-            const key = `d-${d.ticket_id}`;
-            activeKeys.add(key);
-            const pos = [Number(d.latitude), Number(d.longitude)];
-            bounds.extend(pos);
-            const popupContent = window.RepairTrackMap.createPopup(`${d.ticket_code} (${d.run_code})`, [
-              `Courier: ${d.courier_name}`,
-              `Updated: ${d.recorded_at_ph || d.recorded_at}`,
-            ]);
-            if (markers.has(key)) {
-              markers.get(key).setLatLng(pos).setPopupContent(popupContent);
-            } else {
-              const m = L.marker(pos, { icon: window.RepairTrackMap.createPin('courier', 'C') })
-                .addTo(inst.map)
-                .bindPopup(popupContent);
-              markers.set(key, m);
+            if (!fitted && bounds.isValid()) {
+              inst.map.fitBounds(bounds, { padding: [36, 36], maxZoom: 15 });
+              fitted = true;
             }
-          });
 
-          for (const [key, m] of markers.entries()) {
-            if (!activeKeys.has(key)) {
-              inst.map.removeLayer(m);
-              markers.delete(key);
-            }
-          }
+            const totalRuns = (data.deliveries || []).length;
+            statusEl.textContent = totalRuns === 0
+              ? 'No active deliveries.'
+              : `${liveCount} of ${totalRuns} active delivery run(s) sharing live GPS.`;
+          } catch {}
+        }
 
-          if (!fitted && bounds.isValid()) {
-            inst.map.fitBounds(bounds, { padding: [36, 36], maxZoom: 15 });
-            fitted = true;
-          }
-
-          const totalRuns = (data.deliveries || []).length;
-          statusEl.textContent = totalRuns === 0
-            ? 'No active deliveries.'
-            : `${liveCount} of ${totalRuns} active delivery run(s) sharing live GPS.`;
-        } catch {}
+        refresh();
+        setInterval(() => {
+          if (!document.hidden) refresh();
+        }, 10000);
       }
 
-      refresh();
-      setInterval(refresh, 10000);
+      if (typeof IntersectionObserver === 'function') {
+        const observer = new IntersectionObserver((entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            observer.disconnect();
+            bootMap();
+          }
+        }, { rootMargin: '120px' });
+        observer.observe(el);
+      } else {
+        bootMap();
+      }
     });
     </script>
     <?php endif; ?>
