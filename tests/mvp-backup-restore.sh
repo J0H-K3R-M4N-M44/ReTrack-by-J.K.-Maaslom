@@ -85,7 +85,7 @@ done
 
 {
   query "$restore_db" "SELECT terms_signature_path FROM repair_tickets WHERE record_stage='ISSUED' AND terms_signature_path IS NOT NULL"
-  query "$restore_db" "SELECT stored_path FROM ticket_device_photos"
+  query "$restore_db" "SELECT stored_name FROM evidence_files WHERE ticket_device_id IS NOT NULL"
   query "$restore_db" "SELECT signature_path FROM ticket_device_acknowledgments"
 } | sort -u > "$work_dir/refs"
 test -s "$work_dir/refs" || { echo "No DB-linked evidence." >&2; exit 1; }

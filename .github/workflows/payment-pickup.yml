@@ -50,6 +50,7 @@ on:
       - 'database/migrations/stock_approvals.sql'
       - 'app/inventory/**'
       - 'database/migrations/stock_reservations.sql'
+      - 'database/migrations/*_v2.sql'
       - 'docs/requirements-traceability.md'
   pull_request:
     branches: [integrate-main-features]
@@ -125,16 +126,15 @@ jobs:
           php -l tests/stock-quarantine.php
           php -l views/quotes/editor.php
           # Emulate upgrading an existing RepairTrack database on disposable test data.
-          MYSQL_PWD=root mysql -h 127.0.0.1 -u root repairtrack_test_pickup -e 'DROP TABLE stock_count_reviews; DROP TABLE stock_quarantine_dispositions; DROP TABLE stock_quarantines;'
-          # Simulate an existing installation with pre-loss enum values and no loss-case table.
+          MYSQL_PWD=root mysql -h 127.0.0.1 -u root repairtrack_test_pickup -e 'DROP TABLE stock_count_reviews; DROP TABLE stock_quarantines;'
+          # Simulate an existing installation with pre-loss enum values and no transfer-incident / evidence tables.
           MYSQL_PWD=root mysql -h 127.0.0.1 -u root repairtrack_test_pickup -e "
             DROP TABLE inventory_stocktake_lines;
             DROP TABLE inventory_stocktakes;
             DROP TABLE stock_transfer_loss_valuations;
             DROP TABLE part_acquisition_cost_records;
-            DROP TABLE stock_transfer_evidence;
-            DROP TABLE stock_transfer_recoveries;
-            DROP TABLE stock_transfer_loss_cases;
+            DROP TABLE evidence_files;
+            DROP TABLE stock_transfer_incidents;
             ALTER TABLE inventory_transfer_items
               MODIFY item_status ENUM('IN_TRANSIT','RECEIVED','EXCEPTION','CANCELLED')
               NOT NULL DEFAULT 'IN_TRANSIT';
