@@ -10,7 +10,6 @@ UNION ALL SELECT 'repair_bill_changes', COUNT(*), 1 FROM repair_bill_changes
 UNION ALL SELECT 'staff_activity_reads', COUNT(*), 2 FROM staff_activity_reads
 UNION ALL SELECT 'stock_reservations', COUNT(*), 1 FROM stock_reservations
 UNION ALL SELECT 'stock_quarantines', COUNT(*), 1 FROM stock_quarantines
-UNION ALL SELECT 'stock_quarantine_dispositions', COUNT(*), 1 FROM stock_quarantine_dispositions
 UNION ALL SELECT 'stock_count_reviews', COUNT(*), 1 FROM stock_count_reviews
 UNION ALL SELECT 'stock_transfer_loss_cases', COUNT(*), 1 FROM stock_transfer_loss_cases
 UNION ALL SELECT 'stock_transfer_recoveries', COUNT(*), 1 FROM stock_transfer_recoveries
@@ -29,7 +28,6 @@ UNION ALL SELECT 'delivery_runs', COUNT(*), 1 FROM delivery_runs
 UNION ALL SELECT 'delivery_run_items', COUNT(*), 1 FROM delivery_run_items
 UNION ALL SELECT 'delivery_attempts', COUNT(*), 2 FROM delivery_attempts
 UNION ALL SELECT 'delivery_cash_remittances', COUNT(*), 1 FROM delivery_cash_remittances
-UNION ALL SELECT 'delivery_remittance_resolutions', COUNT(*), 1 FROM delivery_remittance_resolutions
 UNION ALL SELECT 'courier_locations', COUNT(*), 1 FROM courier_locations
 UNION ALL SELECT 'repair_bill_exception_requests', COUNT(*), 1 FROM repair_bill_exception_requests
 UNION ALL SELECT 'shop_settings', COUNT(*), 4 FROM shop_settings
@@ -50,8 +48,9 @@ SELECT check_name, violations FROM (
       WHERE q.quote_item_id IS NULL OR i.part_id IS NULL OR r.quantity<=0)
   UNION ALL SELECT 'quarantine disposition is valid',
     (SELECT COUNT(*) FROM stock_quarantines q
-      LEFT JOIN stock_quarantine_dispositions d ON d.quarantine_id=q.quarantine_id
-      WHERE d.disposition_id IS NULL OR (d.decision='SCRAP' AND d.release_movement_id IS NOT NULL))
+      WHERE q.disposition_decision IS NULL
+         OR (q.disposition_decision='SCRAP' AND q.release_movement_id IS NOT NULL)
+         OR (q.disposition_decision='RELEASE' AND q.release_movement_id IS NULL))
   UNION ALL SELECT 'stock count review remains pending without approval',
     (SELECT COUNT(*) FROM stock_count_reviews WHERE status='PENDING'
       AND (reviewed_by_user_id IS NOT NULL OR reviewed_at IS NOT NULL OR adjustment_movement_id IS NOT NULL))
@@ -83,10 +82,9 @@ SELECT check_name, violations FROM (
   UNION ALL SELECT 'failed delivery attempt contains no handover or cash',
     (SELECT COUNT(*) FROM delivery_attempts WHERE outcome<>'DELIVERED'
       AND (recipient_name IS NOT NULL OR recipient_relationship IS NOT NULL OR condition_confirmed<>0 OR cash_received IS NOT NULL))
-  UNION ALL SELECT 'remittance resolution references its delivery remittance',
-    (SELECT COUNT(*) FROM delivery_remittance_resolutions x
-      LEFT JOIN delivery_cash_remittances r ON r.remittance_id=x.remittance_id
-      WHERE r.remittance_id IS NULL OR CHAR_LENGTH(TRIM(x.decision_note))=0)
+  UNION ALL SELECT 'remittance resolution is valid on delivery remittance',
+    (SELECT COUNT(*) FROM delivery_cash_remittances r
+      WHERE r.resolution_decision IS NULL OR CHAR_LENGTH(TRIM(r.resolution_note))=0)
   UNION ALL SELECT 'courier location matches delivery run and ticket',
     (SELECT COUNT(*) FROM courier_locations c
       JOIN delivery_runs r ON r.delivery_run_id=c.delivery_run_id

@@ -142,8 +142,8 @@ expectRefusal(fn()=>stockDecideQuarantine($pdo,$otherManager['user_id'],$release
 stockDecideQuarantine($pdo,$otherManager['user_id'],$scrapId,'SCRAP',
     'Independently verified damage and consigned unit for permanent scrap.',true);
 checkShelf($pdo,$branch,$part,'4.000');
-expectResult((int)stockRun($pdo,'SELECT COUNT(*) FROM stock_quarantine_dispositions
-    WHERE quarantine_id IN (?,?)',[$releaseId,$scrapId])->fetchColumn()===2,
+expectResult((int)stockRun($pdo,'SELECT COUNT(*) FROM stock_quarantines
+    WHERE quarantine_id IN (?,?) AND disposition_decision IS NOT NULL',[$releaseId,$scrapId])->fetchColumn()===2,
     'Both quarantine decisions must remain on the ledger.');
 expectResult((int)stockRun($pdo,"SELECT COUNT(*) FROM inventory_transactions
     WHERE branch_id=? AND part_id=? AND reference_code=?",[$branch,$part,'QREL-'.$releaseId])

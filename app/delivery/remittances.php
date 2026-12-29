@@ -144,13 +144,12 @@ function deliveryRemittanceQueue(PDO $pdo, array $user): array
         "SELECT r.remittance_id, r.delivery_run_id, r.expected_amount, r.counted_amount,
             r.variance_reason, r.remittance_status, r.created_at, d.run_code, t.ticket_code,
             courier.full_name AS courier_name, receiver.full_name AS receiver_name,
-            resolution.decision AS resolution_decision, resolution.decision_note AS resolution_note
+            r.resolution_decision, r.resolution_note
         FROM delivery_cash_remittances r
         JOIN delivery_runs d ON d.delivery_run_id = r.delivery_run_id
         JOIN repair_tickets t ON t.ticket_id = d.ticket_id
         JOIN users courier ON courier.user_id = r.courier_user_id
         LEFT JOIN users receiver ON receiver.user_id = r.received_by_user_id
-        LEFT JOIN delivery_remittance_resolutions resolution ON resolution.remittance_id = r.remittance_id
         JOIN user_branch_assignments a ON a.branch_id = d.branch_id AND a.user_id = ?
         JOIN branches b ON b.branch_id = a.branch_id AND b.is_active = 1
         ORDER BY r.created_at DESC, r.remittance_id DESC LIMIT 100"
@@ -181,7 +180,7 @@ function deliveryResolveRemittance(
         }
         $query = $pdo->prepare(
             "SELECT r.remittance_id, r.courier_user_id, r.received_by_user_id,
-                r.expected_amount, r.counted_amount, r.remittance_status
+                r.expected_amount, r.counted_amount, r.remittance_status, r.resolution_decision
              FROM delivery_cash_remittances r
              JOIN delivery_runs d ON d.delivery_run_id = r.delivery_run_id
              JOIN user_branch_assignments a ON a.branch_id = d.branch_id AND a.user_id = ?
@@ -200,11 +199,7 @@ function deliveryResolveRemittance(
         if ($expected === $counted) {
             throw new DomainException('This remittance has no cash discrepancy to resolve.');
         }
-        $existing = $pdo->prepare(
-            'SELECT resolution_id FROM delivery_remittance_resolutions WHERE remittance_id = ? FOR UPDATE'
-        );
-        $existing->execute([(int) $remittance['remittance_id']]);
-        if ($existing->fetchColumn()) {
+        if ($remittance['resolution_decision'] !== null) {
             throw new DomainException('A discrepancy decision has already been recorded for this remittance.');
         }
         if ($decision === 'REPAYMENT_CONFIRMED' && $counted >= $expected) {
@@ -213,12 +208,12 @@ function deliveryResolveRemittance(
         if ($decision === 'VARIANCE_ACCEPTED' && $counted < $expected) {
             throw new DomainException('A shortage stays unresolved until the returned cash is physically verified.');
         }
-        $insert = $pdo->prepare(
-            "INSERT INTO delivery_remittance_resolutions
-                (remittance_id, decision, decision_note, decided_by_user_id, decided_at)
-             VALUES (?, ?, ?, ?, UTC_TIMESTAMP())"
+        $update = $pdo->prepare(
+            "UPDATE delivery_cash_remittances
+             SET resolution_decision = ?, resolution_note = ?, resolved_by_user_id = ?, resolved_at = UTC_TIMESTAMP()
+             WHERE remittance_id = ? AND resolution_decision IS NULL"
         );
-        $insert->execute([(int) $remittance['remittance_id'], $decision, $note, $actorId]);
+        $update->execute([$decision, $note, $actorId, (int) $remittance['remittance_id']]);
         cashAudit($pdo, $actorId, 'delivery_remittance', (int) $remittance['remittance_id'],
             'COURIER_CASH_DISCREPANCY_DECIDED', [
                 'decision' => $decision,

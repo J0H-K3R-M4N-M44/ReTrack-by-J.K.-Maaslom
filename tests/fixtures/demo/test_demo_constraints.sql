@@ -211,7 +211,13 @@ BEGIN
   BEGIN
     DECLARE CONTINUE HANDLER FOR SQLEXCEPTION, SQLWARNING
       GET DIAGNOSTICS CONDITION 1 error_number = MYSQL_ERRNO;
-    INSERT INTO stock_quarantine_dispositions (quarantine_id,decision,release_movement_id,approved_by_user_id,reason,approved_at) VALUES (1,'RELEASE',NULL,2,'Invalid release',UTC_TIMESTAMP());
+    UPDATE stock_quarantines
+       SET disposition_decision='RELEASE',
+           release_movement_id=NULL,
+           disposition_approved_by_user_id=2,
+           disposition_reason='Invalid release',
+           disposition_approved_at=UTC_TIMESTAMP()
+     WHERE quarantine_id=1;
   END;
   ROLLBACK TO SAVEPOINT invalid_write;
   IF error_number NOT IN (3819, 4025) THEN

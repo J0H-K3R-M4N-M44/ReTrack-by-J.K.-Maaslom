@@ -57,8 +57,8 @@ BEGIN
   IF EXISTS (SELECT 1 FROM ticket_device_acknowledgments LIMIT 1) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Seed refused: ticket_device_acknowledgments is not empty.';
   END IF;
-  IF EXISTS (SELECT 1 FROM ticket_intake_gate_events LIMIT 1) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Seed refused: ticket_intake_gate_events is not empty.';
+  IF EXISTS (SELECT 1 FROM ticket_events LIMIT 1) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Seed refused: ticket_events is not empty.';
   END IF;
   IF EXISTS (SELECT 1 FROM ticket_status_events LIMIT 1) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Seed refused: ticket_status_events is not empty.';
@@ -104,9 +104,6 @@ BEGIN
   END IF;
   IF EXISTS (SELECT 1 FROM repair_bill_items LIMIT 1) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Seed refused: repair_bill_items is not empty.';
-  END IF;
-  IF EXISTS (SELECT 1 FROM ticket_operational_events LIMIT 1) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Seed refused: ticket_operational_events is not empty.';
   END IF;
   IF EXISTS (SELECT 1 FROM audit_events LIMIT 1) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Seed refused: audit_events is not empty.';
@@ -1574,1256 +1571,1256 @@ BEGIN
     31, 'Demo Customer 02', 'assets/demo/acknowledgment.svg', 'DEMO-v1', 1, 'SIMULATED_DEMO', DATE_ADD(@seed_start, INTERVAL 73 HOUR), DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
 
-  -- ticket_intake_gate_events: 250 sample rows.
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  -- ticket_events (INTAKE_GATE): 250 sample rows.
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    2, 2, 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    2, 2, 'INTAKE_GATE', 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    2, 2, 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    2, 2, 'INTAKE_GATE', 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    2, 2, 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    2, 2, 'INTAKE_GATE', 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    2, 2, 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    2, 2, 'INTAKE_GATE', 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    2, 2, 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    2, 2, 'INTAKE_GATE', 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    2, 2, 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    2, 2, 'INTAKE_GATE', 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    2, 2, 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    2, 2, 'INTAKE_GATE', 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    2, 2, 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    2, 2, 'INTAKE_GATE', 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    2, 2, 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    2, 2, 'INTAKE_GATE', 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    3, 3, 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
+    3, 3, 'INTAKE_GATE', 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    3, 3, 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
+    3, 3, 'INTAKE_GATE', 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    3, 3, 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
+    3, 3, 'INTAKE_GATE', 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    3, 3, 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
+    3, 3, 'INTAKE_GATE', 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    3, 3, 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
+    3, 3, 'INTAKE_GATE', 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    3, 3, 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
+    3, 3, 'INTAKE_GATE', 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    3, 3, 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
+    3, 3, 'INTAKE_GATE', 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    3, 3, 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
+    3, 3, 'INTAKE_GATE', 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    3, 3, 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
+    3, 3, 'INTAKE_GATE', 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    4, 4, 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
+    4, 4, 'INTAKE_GATE', 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    4, 4, 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
+    4, 4, 'INTAKE_GATE', 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    4, 4, 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
+    4, 4, 'INTAKE_GATE', 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    4, 4, 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
+    4, 4, 'INTAKE_GATE', 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    4, 4, 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
+    4, 4, 'INTAKE_GATE', 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    4, 4, 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
+    4, 4, 'INTAKE_GATE', 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    4, 4, 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
+    4, 4, 'INTAKE_GATE', 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    4, 4, 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
+    4, 4, 'INTAKE_GATE', 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    4, 4, 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
+    4, 4, 'INTAKE_GATE', 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    5, 5, 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
+    5, 5, 'INTAKE_GATE', 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    5, 5, 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
+    5, 5, 'INTAKE_GATE', 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    5, 5, 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
+    5, 5, 'INTAKE_GATE', 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    5, 5, 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
+    5, 5, 'INTAKE_GATE', 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    5, 5, 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
+    5, 5, 'INTAKE_GATE', 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    5, 5, 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
+    5, 5, 'INTAKE_GATE', 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    5, 5, 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
+    5, 5, 'INTAKE_GATE', 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    5, 5, 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
+    5, 5, 'INTAKE_GATE', 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    5, 5, 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
+    5, 5, 'INTAKE_GATE', 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    6, 6, 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
+    6, 6, 'INTAKE_GATE', 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    6, 6, 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
+    6, 6, 'INTAKE_GATE', 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    6, 6, 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
+    6, 6, 'INTAKE_GATE', 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    6, 6, 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
+    6, 6, 'INTAKE_GATE', 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    6, 6, 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
+    6, 6, 'INTAKE_GATE', 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    6, 6, 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
+    6, 6, 'INTAKE_GATE', 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    6, 6, 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
+    6, 6, 'INTAKE_GATE', 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    6, 6, 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
+    6, 6, 'INTAKE_GATE', 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    6, 6, 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
+    6, 6, 'INTAKE_GATE', 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    7, 7, 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
+    7, 7, 'INTAKE_GATE', 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    7, 7, 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
+    7, 7, 'INTAKE_GATE', 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    7, 7, 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
+    7, 7, 'INTAKE_GATE', 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    7, 7, 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
+    7, 7, 'INTAKE_GATE', 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    7, 7, 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
+    7, 7, 'INTAKE_GATE', 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    7, 7, 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
+    7, 7, 'INTAKE_GATE', 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    7, 7, 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
+    7, 7, 'INTAKE_GATE', 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    7, 7, 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
+    7, 7, 'INTAKE_GATE', 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    7, 7, 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
+    7, 7, 'INTAKE_GATE', 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    8, 8, 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
+    8, 8, 'INTAKE_GATE', 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    8, 8, 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
+    8, 8, 'INTAKE_GATE', 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    8, 8, 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
+    8, 8, 'INTAKE_GATE', 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    8, 8, 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
+    8, 8, 'INTAKE_GATE', 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    8, 8, 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
+    8, 8, 'INTAKE_GATE', 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    8, 8, 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
+    8, 8, 'INTAKE_GATE', 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    8, 8, 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
+    8, 8, 'INTAKE_GATE', 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    8, 8, 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
+    8, 8, 'INTAKE_GATE', 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    8, 8, 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
+    8, 8, 'INTAKE_GATE', 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    9, 9, 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 241 HOUR)
+    9, 9, 'INTAKE_GATE', 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 241 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    9, 9, 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 241 HOUR)
+    9, 9, 'INTAKE_GATE', 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 241 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    9, 9, 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 241 HOUR)
+    9, 9, 'INTAKE_GATE', 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 241 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    9, 9, 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 241 HOUR)
+    9, 9, 'INTAKE_GATE', 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 241 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    9, 9, 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 241 HOUR)
+    9, 9, 'INTAKE_GATE', 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 241 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    9, 9, 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 241 HOUR)
+    9, 9, 'INTAKE_GATE', 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 241 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    9, 9, 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 241 HOUR)
+    9, 9, 'INTAKE_GATE', 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 241 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    9, 9, 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 241 HOUR)
+    9, 9, 'INTAKE_GATE', 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 241 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    9, 9, 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 241 HOUR)
+    9, 9, 'INTAKE_GATE', 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 241 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    10, 10, 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
+    10, 10, 'INTAKE_GATE', 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    10, 10, 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
+    10, 10, 'INTAKE_GATE', 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    10, 10, 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
+    10, 10, 'INTAKE_GATE', 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    10, 10, 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
+    10, 10, 'INTAKE_GATE', 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    10, 10, 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
+    10, 10, 'INTAKE_GATE', 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    10, 10, 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
+    10, 10, 'INTAKE_GATE', 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    10, 10, 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
+    10, 10, 'INTAKE_GATE', 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    10, 10, 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
+    10, 10, 'INTAKE_GATE', 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    10, 10, 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
+    10, 10, 'INTAKE_GATE', 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    12, 12, 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
+    12, 12, 'INTAKE_GATE', 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    12, 12, 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
+    12, 12, 'INTAKE_GATE', 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    12, 12, 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
+    12, 12, 'INTAKE_GATE', 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    12, 12, 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
+    12, 12, 'INTAKE_GATE', 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    12, 12, 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
+    12, 12, 'INTAKE_GATE', 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    12, 12, 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
+    12, 12, 'INTAKE_GATE', 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    12, 12, 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
+    12, 12, 'INTAKE_GATE', 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    12, 12, 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
+    12, 12, 'INTAKE_GATE', 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    12, 12, 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
+    12, 12, 'INTAKE_GATE', 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    13, 13, 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
+    13, 13, 'INTAKE_GATE', 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    13, 13, 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
+    13, 13, 'INTAKE_GATE', 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    13, 13, 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
+    13, 13, 'INTAKE_GATE', 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    13, 13, 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
+    13, 13, 'INTAKE_GATE', 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    13, 13, 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
+    13, 13, 'INTAKE_GATE', 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    13, 13, 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
+    13, 13, 'INTAKE_GATE', 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    13, 13, 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
+    13, 13, 'INTAKE_GATE', 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    13, 13, 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
+    13, 13, 'INTAKE_GATE', 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    13, 13, 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
+    13, 13, 'INTAKE_GATE', 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    14, 14, 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    14, 14, 'INTAKE_GATE', 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    14, 14, 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    14, 14, 'INTAKE_GATE', 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    14, 14, 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    14, 14, 'INTAKE_GATE', 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    14, 14, 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    14, 14, 'INTAKE_GATE', 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    14, 14, 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    14, 14, 'INTAKE_GATE', 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    14, 14, 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    14, 14, 'INTAKE_GATE', 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    14, 14, 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    14, 14, 'INTAKE_GATE', 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    14, 14, 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    14, 14, 'INTAKE_GATE', 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    14, 14, 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    14, 14, 'INTAKE_GATE', 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    15, 15, 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
+    15, 15, 'INTAKE_GATE', 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    15, 15, 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
+    15, 15, 'INTAKE_GATE', 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    15, 15, 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
+    15, 15, 'INTAKE_GATE', 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    15, 15, 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
+    15, 15, 'INTAKE_GATE', 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    15, 15, 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
+    15, 15, 'INTAKE_GATE', 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    15, 15, 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
+    15, 15, 'INTAKE_GATE', 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    15, 15, 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
+    15, 15, 'INTAKE_GATE', 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    15, 15, 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
+    15, 15, 'INTAKE_GATE', 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    15, 15, 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
+    15, 15, 'INTAKE_GATE', 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    16, 16, 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
+    16, 16, 'INTAKE_GATE', 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    16, 16, 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
+    16, 16, 'INTAKE_GATE', 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    16, 16, 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
+    16, 16, 'INTAKE_GATE', 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    16, 16, 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
+    16, 16, 'INTAKE_GATE', 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    16, 16, 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
+    16, 16, 'INTAKE_GATE', 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    16, 16, 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
+    16, 16, 'INTAKE_GATE', 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    16, 16, 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
+    16, 16, 'INTAKE_GATE', 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    16, 16, 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
+    16, 16, 'INTAKE_GATE', 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    16, 16, 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
+    16, 16, 'INTAKE_GATE', 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    17, 17, 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
+    17, 17, 'INTAKE_GATE', 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    17, 17, 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
+    17, 17, 'INTAKE_GATE', 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    17, 17, 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
+    17, 17, 'INTAKE_GATE', 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    17, 17, 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
+    17, 17, 'INTAKE_GATE', 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    17, 17, 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
+    17, 17, 'INTAKE_GATE', 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    17, 17, 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
+    17, 17, 'INTAKE_GATE', 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    17, 17, 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
+    17, 17, 'INTAKE_GATE', 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    17, 17, 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
+    17, 17, 'INTAKE_GATE', 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    17, 17, 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
+    17, 17, 'INTAKE_GATE', 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    18, 18, 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
+    18, 18, 'INTAKE_GATE', 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    18, 18, 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
+    18, 18, 'INTAKE_GATE', 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    18, 18, 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
+    18, 18, 'INTAKE_GATE', 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    18, 18, 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
+    18, 18, 'INTAKE_GATE', 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    18, 18, 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
+    18, 18, 'INTAKE_GATE', 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    18, 18, 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
+    18, 18, 'INTAKE_GATE', 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    18, 18, 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
+    18, 18, 'INTAKE_GATE', 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    18, 18, 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
+    18, 18, 'INTAKE_GATE', 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    18, 18, 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
+    18, 18, 'INTAKE_GATE', 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    19, 19, 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
+    19, 19, 'INTAKE_GATE', 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    19, 19, 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
+    19, 19, 'INTAKE_GATE', 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    19, 19, 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
+    19, 19, 'INTAKE_GATE', 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    19, 19, 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
+    19, 19, 'INTAKE_GATE', 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    19, 19, 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
+    19, 19, 'INTAKE_GATE', 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    19, 19, 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
+    19, 19, 'INTAKE_GATE', 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    19, 19, 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
+    19, 19, 'INTAKE_GATE', 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    19, 19, 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
+    19, 19, 'INTAKE_GATE', 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    19, 19, 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
+    19, 19, 'INTAKE_GATE', 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 193 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    20, 20, 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
+    20, 20, 'INTAKE_GATE', 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    20, 20, 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
+    20, 20, 'INTAKE_GATE', 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    20, 20, 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
+    20, 20, 'INTAKE_GATE', 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    20, 20, 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
+    20, 20, 'INTAKE_GATE', 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    20, 20, 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
+    20, 20, 'INTAKE_GATE', 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    20, 20, 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
+    20, 20, 'INTAKE_GATE', 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    20, 20, 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
+    20, 20, 'INTAKE_GATE', 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    20, 20, 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
+    20, 20, 'INTAKE_GATE', 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    20, 20, 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
+    20, 20, 'INTAKE_GATE', 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 217 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    22, 22, 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
+    22, 22, 'INTAKE_GATE', 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    22, 22, 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
+    22, 22, 'INTAKE_GATE', 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    22, 22, 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
+    22, 22, 'INTAKE_GATE', 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    22, 22, 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
+    22, 22, 'INTAKE_GATE', 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    22, 22, 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
+    22, 22, 'INTAKE_GATE', 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    22, 22, 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
+    22, 22, 'INTAKE_GATE', 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    22, 22, 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
+    22, 22, 'INTAKE_GATE', 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    22, 22, 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
+    22, 22, 'INTAKE_GATE', 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    22, 22, 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
+    22, 22, 'INTAKE_GATE', 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 265 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    23, 23, 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 289 HOUR)
+    23, 23, 'INTAKE_GATE', 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 289 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    23, 23, 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 289 HOUR)
+    23, 23, 'INTAKE_GATE', 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 289 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    23, 23, 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 289 HOUR)
+    23, 23, 'INTAKE_GATE', 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 289 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    23, 23, 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 289 HOUR)
+    23, 23, 'INTAKE_GATE', 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 289 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    23, 23, 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 289 HOUR)
+    23, 23, 'INTAKE_GATE', 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 289 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    23, 23, 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 289 HOUR)
+    23, 23, 'INTAKE_GATE', 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 289 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    23, 23, 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 289 HOUR)
+    23, 23, 'INTAKE_GATE', 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 289 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    23, 23, 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 289 HOUR)
+    23, 23, 'INTAKE_GATE', 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 289 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    23, 23, 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 289 HOUR)
+    23, 23, 'INTAKE_GATE', 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 289 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    24, 24, 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
+    24, 24, 'INTAKE_GATE', 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    24, 24, 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
+    24, 24, 'INTAKE_GATE', 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    24, 24, 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
+    24, 24, 'INTAKE_GATE', 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    24, 24, 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
+    24, 24, 'INTAKE_GATE', 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    24, 24, 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
+    24, 24, 'INTAKE_GATE', 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    24, 24, 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
+    24, 24, 'INTAKE_GATE', 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    24, 24, 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
+    24, 24, 'INTAKE_GATE', 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    24, 24, 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
+    24, 24, 'INTAKE_GATE', 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    24, 24, 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
+    24, 24, 'INTAKE_GATE', 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 25 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    25, 25, 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
+    25, 25, 'INTAKE_GATE', 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    25, 25, 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
+    25, 25, 'INTAKE_GATE', 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    25, 25, 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
+    25, 25, 'INTAKE_GATE', 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    25, 25, 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
+    25, 25, 'INTAKE_GATE', 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    25, 25, 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
+    25, 25, 'INTAKE_GATE', 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    25, 25, 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
+    25, 25, 'INTAKE_GATE', 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    25, 25, 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
+    25, 25, 'INTAKE_GATE', 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    25, 25, 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
+    25, 25, 'INTAKE_GATE', 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    25, 25, 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
+    25, 25, 'INTAKE_GATE', 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 49 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    26, 26, 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    26, 26, 'INTAKE_GATE', 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    26, 26, 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    26, 26, 'INTAKE_GATE', 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    26, 26, 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    26, 26, 'INTAKE_GATE', 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    26, 26, 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    26, 26, 'INTAKE_GATE', 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    26, 26, 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    26, 26, 'INTAKE_GATE', 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    26, 26, 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    26, 26, 'INTAKE_GATE', 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    26, 26, 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    26, 26, 'INTAKE_GATE', 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    26, 26, 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    26, 26, 'INTAKE_GATE', 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    26, 26, 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    26, 26, 'INTAKE_GATE', 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    27, 27, 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
+    27, 27, 'INTAKE_GATE', 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    27, 27, 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
+    27, 27, 'INTAKE_GATE', 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    27, 27, 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
+    27, 27, 'INTAKE_GATE', 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    27, 27, 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
+    27, 27, 'INTAKE_GATE', 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    27, 27, 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
+    27, 27, 'INTAKE_GATE', 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    27, 27, 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
+    27, 27, 'INTAKE_GATE', 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    27, 27, 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
+    27, 27, 'INTAKE_GATE', 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    27, 27, 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
+    27, 27, 'INTAKE_GATE', 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    27, 27, 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
+    27, 27, 'INTAKE_GATE', 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 97 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    28, 28, 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
+    28, 28, 'INTAKE_GATE', 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    28, 28, 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
+    28, 28, 'INTAKE_GATE', 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    28, 28, 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
+    28, 28, 'INTAKE_GATE', 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    28, 28, 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
+    28, 28, 'INTAKE_GATE', 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    28, 28, 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
+    28, 28, 'INTAKE_GATE', 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    28, 28, 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
+    28, 28, 'INTAKE_GATE', 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    28, 28, 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
+    28, 28, 'INTAKE_GATE', 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    28, 28, 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
+    28, 28, 'INTAKE_GATE', 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    28, 28, 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
+    28, 28, 'INTAKE_GATE', 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 121 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    29, 29, 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
+    29, 29, 'INTAKE_GATE', 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    29, 29, 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
+    29, 29, 'INTAKE_GATE', 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    29, 29, 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
+    29, 29, 'INTAKE_GATE', 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    29, 29, 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
+    29, 29, 'INTAKE_GATE', 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    29, 29, 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
+    29, 29, 'INTAKE_GATE', 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    29, 29, 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
+    29, 29, 'INTAKE_GATE', 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    29, 29, 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
+    29, 29, 'INTAKE_GATE', 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    29, 29, 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
+    29, 29, 'INTAKE_GATE', 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    29, 29, 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
+    29, 29, 'INTAKE_GATE', 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 145 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    30, 30, 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
+    30, 30, 'INTAKE_GATE', 'CUSTOMER_MATCH', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    30, 30, 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
+    30, 30, 'INTAKE_GATE', 'DEVICE_IDENTITY', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    30, 30, 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
+    30, 30, 'INTAKE_GATE', 'SYMPTOMS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    30, 30, 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
+    30, 30, 'INTAKE_GATE', 'CONDITION_NOTES', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    30, 30, 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
+    30, 30, 'INTAKE_GATE', 'ACCESSORY_CHECKLIST', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    30, 30, 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
+    30, 30, 'INTAKE_GATE', 'REQUIRED_PHOTOS', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    30, 30, 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
+    30, 30, 'INTAKE_GATE', 'CONDITION_SIGNOFF', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    30, 30, 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
+    30, 30, 'INTAKE_GATE', 'TERMS_ACCEPTANCE', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    30, 30, 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
+    30, 30, 'INTAKE_GATE', 'DUPLICATE_CHECK', 1, 'Simulated intake evidence; not a real customer approval.', 0, 3, DATE_ADD(@seed_start, INTERVAL 169 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    2, 31, 'DEVICE_IDENTITY', 1, 'Second-device simulated evidence.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    2, 31, 'INTAKE_GATE', 'DEVICE_IDENTITY', 1, 'Second-device simulated evidence.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    2, 31, 'SYMPTOMS', 1, 'Second-device simulated evidence.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    2, 31, 'INTAKE_GATE', 'SYMPTOMS', 1, 'Second-device simulated evidence.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    2, 31, 'CONDITION_NOTES', 1, 'Second-device simulated evidence.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    2, 31, 'INTAKE_GATE', 'CONDITION_NOTES', 1, 'Second-device simulated evidence.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    2, 31, 'ACCESSORY_CHECKLIST', 1, 'Second-device simulated evidence.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    2, 31, 'INTAKE_GATE', 'ACCESSORY_CHECKLIST', 1, 'Second-device simulated evidence.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    2, 31, 'REQUIRED_PHOTOS', 1, 'Second-device simulated evidence.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    2, 31, 'INTAKE_GATE', 'REQUIRED_PHOTOS', 1, 'Second-device simulated evidence.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    2, 31, 'CONDITION_SIGNOFF', 1, 'Second-device simulated evidence.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    2, 31, 'INTAKE_GATE', 'CONDITION_SIGNOFF', 1, 'Second-device simulated evidence.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
-  INSERT INTO ticket_intake_gate_events (
-    ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    2, 31, 'DUPLICATE_CHECK', 1, 'Second-device simulated evidence.', 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
+    2, 31, 'INTAKE_GATE', 'DUPLICATE_CHECK', 1, 'Second-device simulated evidence.', 0, 3, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
 
   -- ticket_status_events: 124 sample rows.
@@ -4671,21 +4668,21 @@ BEGIN
     6, 29, 42, 12, 'PART', 'Replacement part', 1, 1100, 1100
   );
 
-  -- ticket_operational_events: 3 sample rows.
-  INSERT INTO ticket_operational_events (
-    ticket_device_id, event_type, note, customer_visible, recorded_by_user_id, occurred_at
+  -- ticket_events (OPERATIONAL): 3 sample rows.
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    5, 'ON_HOLD_STARTED', 'Sample part is on order.', 1, 4, DATE_ADD(@seed_start, INTERVAL 149 HOUR)
+    (SELECT ticket_id FROM ticket_devices WHERE ticket_device_id = 5), 5, 'OPERATIONAL', 'ON_HOLD_STARTED', NULL, 'Sample part is on order.', 1, 4, DATE_ADD(@seed_start, INTERVAL 149 HOUR)
   );
-  INSERT INTO ticket_operational_events (
-    ticket_device_id, event_type, note, customer_visible, recorded_by_user_id, occurred_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    15, 'ON_HOLD_STARTED', 'Sample part is on order.', 1, 4, DATE_ADD(@seed_start, INTERVAL 101 HOUR)
+    (SELECT ticket_id FROM ticket_devices WHERE ticket_device_id = 15), 15, 'OPERATIONAL', 'ON_HOLD_STARTED', NULL, 'Sample part is on order.', 1, 4, DATE_ADD(@seed_start, INTERVAL 101 HOUR)
   );
-  INSERT INTO ticket_operational_events (
-    ticket_device_id, event_type, note, customer_visible, recorded_by_user_id, occurred_at
+  INSERT INTO ticket_events (
+    ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at
   ) VALUES (
-    25, 'ON_HOLD_STARTED', 'Sample part is on order.', 1, 4, DATE_ADD(@seed_start, INTERVAL 53 HOUR)
+    (SELECT ticket_id FROM ticket_devices WHERE ticket_device_id = 25), 25, 'OPERATIONAL', 'ON_HOLD_STARTED', NULL, 'Sample part is on order.', 1, 4, DATE_ADD(@seed_start, INTERVAL 53 HOUR)
   );
 
   -- audit_events: 30 sample rows.
@@ -4890,14 +4887,11 @@ BEGIN
   VALUES (@demo_quote_item,@demo_branch_part,@demo_part,1,@demo_manager);
 
   INSERT INTO stock_quarantines
-    (branch_id,part_id,quantity,source_type,adjustment_movement_id,reason,recorded_by_user_id,created_at)
+    (branch_id,part_id,quantity,source_type,adjustment_movement_id,reason,recorded_by_user_id,created_at,
+     disposition_decision,release_movement_id,disposition_approved_by_user_id,disposition_reason,disposition_approved_at)
   VALUES
-    (@demo_branch_part,@demo_part,1,'SHELF',@demo_movement,'Synthetic damaged-shelf stock quarantine.',@demo_manager,DATE_ADD(@seed_start,INTERVAL 8 DAY));
-
-  INSERT INTO stock_quarantine_dispositions
-    (quarantine_id,decision,approved_by_user_id,reason,approved_at)
-  VALUES
-    (LAST_INSERT_ID(),'SCRAP',@demo_manager,'Synthetic approved scrap disposition.',DATE_ADD(@seed_start,INTERVAL 9 DAY));
+    (@demo_branch_part,@demo_part,1,'SHELF',@demo_movement,'Synthetic damaged-shelf stock quarantine.',@demo_manager,DATE_ADD(@seed_start,INTERVAL 8 DAY),
+     'SCRAP',NULL,@demo_manager,'Synthetic approved scrap disposition.',DATE_ADD(@seed_start,INTERVAL 9 DAY));
 
   INSERT INTO stock_count_reviews
     (branch_id,part_id,expected_on_hand,expected_reserved,expected_movement_id,target_on_hand,reason,requested_by_user_id,status,created_at)
@@ -5006,17 +5000,13 @@ BEGIN
      @demo_courier,DATE_ADD(@seed_start,INTERVAL 12 DAY));
 
   INSERT INTO delivery_cash_remittances
-    (delivery_run_id,courier_user_id,expected_amount,remittance_status,created_at)
+    (delivery_run_id,courier_user_id,expected_amount,remittance_status,
+     resolution_decision,resolution_note,resolved_by_user_id,resolved_at,created_at)
   VALUES
     ((SELECT delivery_run_id FROM delivery_runs ORDER BY delivery_run_id DESC LIMIT 1),
-     @demo_courier,1750,'PENDING',DATE_ADD(@seed_start,INTERVAL 12 DAY));
-
-  INSERT INTO delivery_remittance_resolutions
-    (remittance_id,decision,decision_note,decided_by_user_id,decided_at)
-  VALUES
-    ((SELECT remittance_id FROM delivery_cash_remittances ORDER BY remittance_id DESC LIMIT 1),
+     @demo_courier,1750,'PENDING',
      'FOLLOW_UP_REQUIRED','Synthetic follow-up record for remittance reconciliation.',@demo_manager,
-     DATE_ADD(@seed_start,INTERVAL 12 DAY));
+     DATE_ADD(@seed_start,INTERVAL 12 DAY),DATE_ADD(@seed_start,INTERVAL 12 DAY));
 
   INSERT INTO courier_locations
     (ticket_id,delivery_run_id,user_id,latitude,longitude,accuracy_meters,recorded_at)

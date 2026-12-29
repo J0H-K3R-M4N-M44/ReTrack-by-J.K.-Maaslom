@@ -372,7 +372,7 @@ function intakeIssueTicket(
                 $details['terms_version'],
             ]);
             $gate = $pdo->prepare(
-                'INSERT INTO ticket_intake_gate_events (ticket_id, ticket_device_id, gate_code, passed, details, checked_by_user_id, checked_at) VALUES (?, ?, ?, 1, ?, ?, UTC_TIMESTAMP())',
+                "INSERT INTO ticket_events (ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at) VALUES (?, ?, 'INTAKE_GATE', ?, 1, ?, 0, ?, UTC_TIMESTAMP())",
             );
             foreach (
                 [

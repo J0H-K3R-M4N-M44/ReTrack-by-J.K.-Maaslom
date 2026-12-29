@@ -418,7 +418,7 @@ try {
     $stmt = $pdo->prepare('SELECT case_state FROM repair_tickets WHERE ticket_id=?');
     $stmt->execute([$ticketId]);
     journeyCheck($stmt->fetchColumn() === 'CLOSED', 'Ticket remains open after handover.');
-    $stmt = $pdo->prepare('SELECT COUNT(*) FROM ticket_intake_gate_events WHERE ticket_id=?');
+    $stmt = $pdo->prepare("SELECT COUNT(*) FROM ticket_events WHERE ticket_id=? AND event_category='INTAKE_GATE'");
     $stmt->execute([$ticketId]);
     journeyCheck((int) $stmt->fetchColumn() >= 9, 'Intake evidence gates were lost.');
     echo "PASS: ONE ticket: intake -> PIN portal -> customer upgrade request -> technician review -> manager approval -> technician part request -> manager resolution -> revised estimate -> repair/QA -> cashier settlement -> customer handover.\n";

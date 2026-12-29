@@ -237,10 +237,8 @@ function stockDesk(PDO $pdo, int $actorId, int $branchId, string $search, int $r
         COALESCE((SELECT SUM(r.quantity) FROM stock_reservations r
           WHERE r.branch_id=i.branch_id AND r.part_id=i.part_id),0) AS reserved,
         COALESCE((SELECT SUM(q.quantity) FROM stock_quarantines q
-          LEFT JOIN stock_quarantine_dispositions disposition
-            ON disposition.quarantine_id=q.quarantine_id
           WHERE q.branch_id=i.branch_id AND q.part_id=i.part_id
-            AND disposition.disposition_id IS NULL),0) AS quarantined,
+            AND q.disposition_decision IS NULL),0) AS quarantined,
         COALESCE((SELECT MAX(m.inventory_transaction_id) FROM inventory_transactions m
           WHERE m.branch_id=i.branch_id AND m.part_id=i.part_id),0) AS movement_id
         " . $where . " ORDER BY p.part_name,p.sku LIMIT 10 OFFSET $offset", $params)->fetchAll();
@@ -265,8 +263,7 @@ function stockPendingWork(PDO $pdo, int $actorId, int $branchId,
         throw new DomainException('Your account is not assigned to this active branch.');
     }
     $quarantineTotal=(int)stockRun($pdo,"SELECT COUNT(*) FROM stock_quarantines q
-        LEFT JOIN stock_quarantine_dispositions d ON d.quarantine_id=q.quarantine_id
-        WHERE q.branch_id=? AND d.disposition_id IS NULL",[$branchId])->fetchColumn();
+        WHERE q.branch_id=? AND q.disposition_decision IS NULL",[$branchId])->fetchColumn();
     $countTotal=(int)stockRun($pdo,"SELECT COUNT(*) FROM stock_count_reviews
         WHERE branch_id=? AND status='PENDING'",[$branchId])->fetchColumn();
     $quarantinePages=max(1,(int)ceil($quarantineTotal/10));
@@ -279,8 +276,7 @@ function stockPendingWork(PDO $pdo, int $actorId, int $branchId,
         q.reason,q.recorded_by_user_id,q.created_at,p.part_name,p.sku,u.full_name AS recorded_by
         FROM stock_quarantines q JOIN parts p ON p.part_id=q.part_id
         JOIN users u ON u.user_id=q.recorded_by_user_id
-        LEFT JOIN stock_quarantine_dispositions d ON d.quarantine_id=q.quarantine_id
-        WHERE q.branch_id=? AND d.disposition_id IS NULL
+        WHERE q.branch_id=? AND q.disposition_decision IS NULL
         ORDER BY q.quarantine_id DESC LIMIT 10 OFFSET $quarantineOffset",[$branchId])->fetchAll();
     $counts = stockRun($pdo, "SELECT r.stock_count_review_id,r.part_id,r.expected_on_hand,
         r.expected_reserved,r.target_on_hand,r.reason,r.requested_by_user_id,
@@ -323,7 +319,7 @@ function stockDecideQuarantine(PDO $pdo, int $actorId, int $quarantineId,
         stockRequireBranchCapability($pdo,$actorId,$branch,'inventory.exception.approve');
         // Match ordinary shelf operations: lock the shelf before the quarantine row.
         $state=stockShelfState($pdo,$branch,$part,true);
-        $q=stockRun($pdo,'SELECT quarantine_id,quantity,source_type,recorded_by_user_id
+        $q=stockRun($pdo,'SELECT quarantine_id,quantity,source_type,recorded_by_user_id,disposition_decision
             FROM stock_quarantines WHERE quarantine_id=? AND branch_id=? AND part_id=? FOR UPDATE',
             [$quarantineId,$branch,$part])->fetch();
         if (!$q) {
@@ -332,9 +328,7 @@ function stockDecideQuarantine(PDO $pdo, int $actorId, int $quarantineId,
         if ((int)$q['recorded_by_user_id']===$actorId) {
             throw new DomainException('A different branch manager must approve this quarantine disposition.');
         }
-        $existing=stockRun($pdo,'SELECT disposition_id FROM stock_quarantine_dispositions
-            WHERE quarantine_id=? FOR UPDATE',[$quarantineId])->fetchColumn();
-        if ($existing) {
+        if ($q['disposition_decision'] !== null) {
             throw new DomainException('This quarantine already has a final disposition.');
         }
         $movement=null;
@@ -352,18 +346,18 @@ function stockDecideQuarantine(PDO $pdo, int $actorId, int $quarantineId,
                 [$branch,$part,stockNumber($added),'QREL-' . $quarantineId,$reason,$actorId]);
             $movement=(int)$pdo->lastInsertId();
         }
-        stockRun($pdo,"INSERT INTO stock_quarantine_dispositions
-            (quarantine_id,decision,release_movement_id,approved_by_user_id,reason,approved_at)
-            VALUES (?,?,?,?,?,UTC_TIMESTAMP())",
-            [$quarantineId,$decision,$movement,$actorId,$reason]);
-        $id=(int)$pdo->lastInsertId();
+        stockRun($pdo,"UPDATE stock_quarantines
+            SET disposition_decision=?,release_movement_id=?,disposition_approved_by_user_id=?,
+                disposition_reason=?,disposition_approved_at=UTC_TIMESTAMP()
+            WHERE quarantine_id=? AND disposition_decision IS NULL",
+            [$decision,$movement,$actorId,$reason,$quarantineId]);
         stockRun($pdo,"INSERT INTO audit_events
             (actor_type,actor_user_id,entity_type,entity_id,action,before_data,after_data,reason,created_at)
             VALUES ('USER',?,'branch_inventory',?,?,?, ?,?,UTC_TIMESTAMP())",
             [$actorId,$part,'STOCK_QUARANTINE_' . $decision,
                 json_encode(['branch_id'=>$branch,'quarantine_id'=>$quarantineId,
                     'quantity_on_hand'=>$state['on_hand']],JSON_THROW_ON_ERROR),
-                json_encode(['disposition_id'=>$id,'decision'=>$decision,'movement_id'=>$movement,
+                json_encode(['quarantine_id'=>$quarantineId,'decision'=>$decision,'movement_id'=>$movement,
                     'quantity_on_hand'=>$decision==='RELEASE' ? $newCount : $state['on_hand']],
                     JSON_THROW_ON_ERROR),$reason]);
         $pdo->commit();

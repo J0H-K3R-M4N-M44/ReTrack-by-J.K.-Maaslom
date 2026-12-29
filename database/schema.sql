@@ -325,22 +325,29 @@ CREATE TABLE IF NOT EXISTS ticket_device_acknowledgments (
   CONSTRAINT chk_ack_accepted_signature CHECK (accepted = 0 OR (signature_path IS NOT NULL AND signed_at IS NOT NULL))
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS ticket_intake_gate_events (
-  gate_event_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+CREATE TABLE IF NOT EXISTS ticket_events (
+  ticket_event_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   ticket_id BIGINT UNSIGNED NOT NULL,
   ticket_device_id BIGINT UNSIGNED NULL,
-  gate_code ENUM('CUSTOMER_MATCH','DEVICE_IDENTITY','SYMPTOMS','CONDITION_NOTES','ACCESSORY_CHECKLIST','REQUIRED_PHOTOS','CONDITION_SIGNOFF','TERMS_ACCEPTANCE','DUPLICATE_CHECK') NOT NULL,
-  passed TINYINT(1) NOT NULL,
+  event_category ENUM('INTAKE_GATE','OPERATIONAL') NOT NULL,
+  event_code VARCHAR(60) NOT NULL,
+  passed TINYINT(1) NULL,
   details VARCHAR(1000) NULL,
-  checked_by_user_id BIGINT UNSIGNED NOT NULL,
-  checked_at DATETIME NOT NULL,
-  PRIMARY KEY (gate_event_id),
-  KEY idx_gate_ticket (ticket_id, checked_at),
-  KEY idx_fk_gate_ticket_device (ticket_device_id),
-  KEY idx_fk_gate_user (checked_by_user_id),
-  CONSTRAINT fk_gate_ticket FOREIGN KEY (ticket_id) REFERENCES repair_tickets(ticket_id),
-  CONSTRAINT fk_gate_ticket_device FOREIGN KEY (ticket_device_id) REFERENCES ticket_devices(ticket_device_id),
-  CONSTRAINT fk_gate_user FOREIGN KEY (checked_by_user_id) REFERENCES users(user_id)
+  is_customer_visible TINYINT(1) NOT NULL DEFAULT 0,
+  actor_user_id BIGINT UNSIGNED NULL,
+  occurred_at DATETIME NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (ticket_event_id),
+  KEY idx_ticket_events_ticket_cat (ticket_id, event_category, occurred_at),
+  KEY idx_ticket_events_device_cat (ticket_device_id, event_category, occurred_at),
+  KEY idx_fk_ticket_events_actor (actor_user_id),
+  CONSTRAINT fk_ticket_events_ticket FOREIGN KEY (ticket_id) REFERENCES repair_tickets(ticket_id),
+  CONSTRAINT fk_ticket_events_device FOREIGN KEY (ticket_device_id) REFERENCES ticket_devices(ticket_device_id),
+  CONSTRAINT fk_ticket_events_actor FOREIGN KEY (actor_user_id) REFERENCES users(user_id),
+  CONSTRAINT chk_ticket_events_category CHECK (
+    (event_category = 'INTAKE_GATE' AND passed IS NOT NULL AND actor_user_id IS NOT NULL)
+    OR (event_category = 'OPERATIONAL' AND ticket_device_id IS NOT NULL AND passed IS NULL)
+  )
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS ticket_status_events (
@@ -763,22 +770,6 @@ CREATE TABLE IF NOT EXISTS repair_bill_changes (
   CONSTRAINT chk_bill_changes_amount CHECK (amount >= 0 AND (change_type = 'CORRECTION' OR amount > 0))
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS ticket_operational_events (
-  operational_event_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  ticket_device_id BIGINT UNSIGNED NOT NULL,
-  event_type ENUM('ON_HOLD_STARTED','ON_HOLD_ENDED','OUT_FOR_DELIVERY','DELIVERY_ATTEMPTED','DELIVERY_CONFIRMED','CUSTOMER_CONTACT_ATTEMPTED','OTHER') NOT NULL,
-  note TEXT NULL,
-  customer_visible TINYINT(1) NOT NULL DEFAULT 0,
-  recorded_by_user_id BIGINT UNSIGNED NULL,
-  occurred_at DATETIME NOT NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (operational_event_id),
-  KEY idx_operational_event_device_time (ticket_device_id, occurred_at),
-  KEY idx_fk_operational_user (recorded_by_user_id),
-  CONSTRAINT fk_operational_device FOREIGN KEY (ticket_device_id) REFERENCES ticket_devices(ticket_device_id),
-  CONSTRAINT fk_operational_user FOREIGN KEY (recorded_by_user_id) REFERENCES users(user_id)
-) ENGINE=InnoDB;
-
 CREATE TABLE IF NOT EXISTS audit_events (
   audit_event_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   actor_type ENUM('USER','CUSTOMER','SYSTEM') NOT NULL DEFAULT 'USER',
@@ -847,46 +838,44 @@ CREATE TABLE IF NOT EXISTS stock_quarantines (
   reason VARCHAR(500) NOT NULL,
   recorded_by_user_id BIGINT UNSIGNED NOT NULL,
   created_at DATETIME NOT NULL,
+  disposition_decision ENUM('RELEASE','SCRAP') NULL,
+  release_movement_id BIGINT UNSIGNED NULL,
+  disposition_approved_by_user_id BIGINT UNSIGNED NULL,
+  disposition_reason VARCHAR(500) NULL,
+  disposition_approved_at DATETIME NULL,
   PRIMARY KEY (quarantine_id),
   UNIQUE KEY uq_stock_quarantine_shelf_movement (adjustment_movement_id),
   UNIQUE KEY uq_stock_quarantine_original_use (original_use_movement_id),
+  UNIQUE KEY uq_quarantine_release_movement (release_movement_id),
   KEY idx_quarantine_branch_part (branch_id, part_id, created_at),
+  KEY idx_quarantine_branch_open (branch_id, disposition_decision, quarantine_id),
   KEY idx_quarantine_ticket (ticket_device_id),
   KEY idx_fk_quarantine_recorder (recorded_by_user_id),
+  KEY idx_fk_quarantine_approver (disposition_approved_by_user_id),
   CONSTRAINT fk_quarantine_branch_part FOREIGN KEY (branch_id, part_id) REFERENCES branch_inventory(branch_id, part_id),
   CONSTRAINT fk_quarantine_adjustment FOREIGN KEY (adjustment_movement_id) REFERENCES inventory_transactions(inventory_transaction_id),
   CONSTRAINT fk_quarantine_original_use FOREIGN KEY (original_use_movement_id) REFERENCES inventory_transactions(inventory_transaction_id),
   CONSTRAINT fk_quarantine_ticket FOREIGN KEY (ticket_device_id) REFERENCES ticket_devices(ticket_device_id),
   CONSTRAINT fk_quarantine_recorder FOREIGN KEY (recorded_by_user_id) REFERENCES users(user_id),
+  CONSTRAINT fk_quarantine_release_movement FOREIGN KEY (release_movement_id) REFERENCES inventory_transactions(inventory_transaction_id),
+  CONSTRAINT fk_quarantine_approver FOREIGN KEY (disposition_approved_by_user_id) REFERENCES users(user_id),
   CONSTRAINT chk_quarantine_positive CHECK (quantity > 0),
   CONSTRAINT chk_quarantine_source CHECK (
     (source_type = 'SHELF' AND adjustment_movement_id IS NOT NULL
       AND original_use_movement_id IS NULL AND ticket_device_id IS NULL)
     OR (source_type = 'INSTALLATION' AND adjustment_movement_id IS NULL
       AND original_use_movement_id IS NOT NULL AND ticket_device_id IS NOT NULL)
-  )
-) ENGINE=InnoDB;
-
--- Original quarantine movements remain immutable. A disposition is a single final decision
--- made by a *different* manager after physically verifying the isolated part.
-CREATE TABLE IF NOT EXISTS stock_quarantine_dispositions (
-  disposition_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  quarantine_id BIGINT UNSIGNED NOT NULL,
-  decision ENUM('RELEASE','SCRAP') NOT NULL,
-  release_movement_id BIGINT UNSIGNED NULL,
-  approved_by_user_id BIGINT UNSIGNED NOT NULL,
-  reason VARCHAR(500) NOT NULL,
-  approved_at DATETIME NOT NULL,
-  PRIMARY KEY (disposition_id),
-  UNIQUE KEY uq_quarantine_final_decision (quarantine_id),
-  UNIQUE KEY uq_quarantine_release_movement (release_movement_id),
-  KEY idx_fk_disposition_approver (approved_by_user_id),
-  CONSTRAINT fk_disposition_quarantine FOREIGN KEY (quarantine_id) REFERENCES stock_quarantines(quarantine_id),
-  CONSTRAINT fk_disposition_movement FOREIGN KEY (release_movement_id) REFERENCES inventory_transactions(inventory_transaction_id),
-  CONSTRAINT fk_disposition_approver FOREIGN KEY (approved_by_user_id) REFERENCES users(user_id),
-  CONSTRAINT chk_disposition_release_movement CHECK (
-    (decision = 'RELEASE' AND release_movement_id IS NOT NULL)
-    OR (decision = 'SCRAP' AND release_movement_id IS NULL)
+  ),
+  CONSTRAINT chk_quarantine_disposition_state CHECK (
+    (disposition_decision IS NULL AND release_movement_id IS NULL
+      AND disposition_approved_by_user_id IS NULL AND disposition_reason IS NULL
+      AND disposition_approved_at IS NULL)
+    OR (disposition_decision = 'RELEASE' AND release_movement_id IS NOT NULL
+      AND disposition_approved_by_user_id IS NOT NULL AND disposition_reason IS NOT NULL
+      AND disposition_approved_at IS NOT NULL)
+    OR (disposition_decision = 'SCRAP' AND release_movement_id IS NULL
+      AND disposition_approved_by_user_id IS NOT NULL AND disposition_reason IS NOT NULL
+      AND disposition_approved_at IS NOT NULL)
   )
 ) ENGINE=InnoDB;
 
@@ -1404,19 +1393,25 @@ CREATE TABLE IF NOT EXISTS delivery_cash_remittances (
   received_at DATETIME NULL,
   reviewed_by_user_id BIGINT UNSIGNED NULL,
   reviewed_at DATETIME NULL,
+  resolution_decision ENUM('VARIANCE_ACCEPTED','FOLLOW_UP_REQUIRED','REPAYMENT_CONFIRMED') NULL,
+  resolution_note VARCHAR(500) NULL,
+  resolved_by_user_id BIGINT UNSIGNED NULL,
+  resolved_at DATETIME NULL,
   created_at DATETIME NOT NULL,
   PRIMARY KEY (remittance_id),
-  UNIQUE KEY uq_delivery_run_remittance (delivery_run_id),
-  KEY idx_remittance_status (remittance_status, created_at),
+  UNIQUE KEY uq_delivery_remittance_run (delivery_run_id),
+  KEY idx_delivery_remittance_status (remittance_status, created_at),
   KEY idx_fk_remittance_courier (courier_user_id),
   KEY idx_fk_remittance_receiver (received_by_user_id),
   KEY idx_fk_remittance_reviewer (reviewed_by_user_id),
+  KEY idx_fk_remittance_resolver (resolved_by_user_id),
   CONSTRAINT fk_remittance_run FOREIGN KEY (delivery_run_id) REFERENCES delivery_runs(delivery_run_id),
   CONSTRAINT fk_remittance_courier FOREIGN KEY (courier_user_id) REFERENCES users(user_id),
   CONSTRAINT fk_remittance_receiver FOREIGN KEY (received_by_user_id) REFERENCES users(user_id),
   CONSTRAINT fk_remittance_reviewer FOREIGN KEY (reviewed_by_user_id) REFERENCES users(user_id),
+  CONSTRAINT fk_remittance_resolver FOREIGN KEY (resolved_by_user_id) REFERENCES users(user_id),
   CONSTRAINT chk_remittance_amounts CHECK (
-    expected_amount >= 0 AND (counted_amount IS NULL OR counted_amount >= 0)
+    expected_amount > 0 AND (counted_amount IS NULL OR counted_amount >= 0)
   ),
   CONSTRAINT chk_remittance_receipt CHECK (
     (remittance_status = 'PENDING' AND counted_amount IS NULL
@@ -1427,25 +1422,13 @@ CREATE TABLE IF NOT EXISTS delivery_cash_remittances (
   CONSTRAINT chk_remittance_review CHECK (
     (remittance_status = 'REVIEWED' AND reviewed_by_user_id IS NOT NULL AND reviewed_at IS NOT NULL)
     OR (remittance_status <> 'REVIEWED' AND reviewed_by_user_id IS NULL AND reviewed_at IS NULL)
+  ),
+  CONSTRAINT chk_remittance_resolution_state CHECK (
+    (resolution_decision IS NULL AND resolution_note IS NULL
+      AND resolved_by_user_id IS NULL AND resolved_at IS NULL)
+    OR (resolution_decision IS NOT NULL AND CHAR_LENGTH(TRIM(resolution_note)) BETWEEN 1 AND 500
+      AND resolved_by_user_id IS NOT NULL AND resolved_at IS NOT NULL)
   )
-) ENGINE=InnoDB;
-
--- A manager's discrepancy decision is evidence only; it never edits cash or bill ledgers.
-CREATE TABLE IF NOT EXISTS delivery_remittance_resolutions (
-  resolution_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  remittance_id BIGINT UNSIGNED NOT NULL,
-  decision ENUM('VARIANCE_ACCEPTED','FOLLOW_UP_REQUIRED','REPAYMENT_CONFIRMED') NOT NULL,
-  decision_note VARCHAR(500) NOT NULL,
-  decided_by_user_id BIGINT UNSIGNED NOT NULL,
-  decided_at DATETIME NOT NULL,
-  PRIMARY KEY (resolution_id),
-  UNIQUE KEY uq_remittance_resolution (remittance_id),
-  KEY idx_fk_remittance_resolution_manager (decided_by_user_id),
-  CONSTRAINT fk_remittance_resolution_record FOREIGN KEY (remittance_id)
-    REFERENCES delivery_cash_remittances(remittance_id),
-  CONSTRAINT fk_remittance_resolution_manager FOREIGN KEY (decided_by_user_id)
-    REFERENCES users(user_id),
-  CONSTRAINT chk_remittance_resolution_note CHECK (CHAR_LENGTH(TRIM(decision_note)) BETWEEN 1 AND 500)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS courier_locations (

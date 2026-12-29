@@ -205,7 +205,7 @@ expect(
     $activeTerms !== null && intakeFindTermsVersionId($pdo, (string) $activeTerms['version_code']) === (int) $activeTerms['terms_version_id'],
     'Active intake terms snapshot resolves cleanly',
 );
-$query = $pdo->prepare('SELECT COUNT(*) FROM ticket_intake_gate_events WHERE ticket_id = ?');
+$query = $pdo->prepare("SELECT COUNT(*) FROM ticket_events WHERE ticket_id = ? AND event_category = 'INTAKE_GATE'");
 $query->execute([$id]);
 expect((int) $query->fetchColumn() === 9, 'Nine gate records');
 mustReject(

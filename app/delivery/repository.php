@@ -465,10 +465,10 @@ function deliveryDispatchRun(PDO $pdo, int $actorId, int $runId): void
                 (ticket_device_id,event_type,from_location_id,to_location_id,performed_by_user_id,note,happened_at)
                 VALUES (?,'LOCATION_CHANGED',?,?,?,'Dispatched for customer delivery',UTC_TIMESTAMP())")
                 ->execute([$deviceId, (int) $device['physical_location_id'], $transitId, $actorId]);
-            $pdo->prepare("INSERT INTO ticket_operational_events
-                (ticket_device_id,event_type,note,customer_visible,recorded_by_user_id,occurred_at)
-                VALUES (?,'OUT_FOR_DELIVERY','Device dispatched for customer delivery',1,?,UTC_TIMESTAMP())")
-                ->execute([$deviceId, $actorId]);
+            $pdo->prepare("INSERT INTO ticket_events
+                (ticket_id,ticket_device_id,event_category,event_code,passed,details,is_customer_visible,actor_user_id,occurred_at)
+                VALUES (?,?,'OPERATIONAL','OUT_FOR_DELIVERY',NULL,'Device dispatched for customer delivery',1,?,UTC_TIMESTAMP())")
+                ->execute([(int) $run['ticket_id'], $deviceId, $actorId]);
         }
         $pdo->prepare(
             "UPDATE delivery_runs SET run_status = 'DISPATCHED', dispatched_at = UTC_TIMESTAMP()
@@ -613,10 +613,10 @@ function deliveryRecordAttempt(
                     VALUES (?,'DELIVERY_ATTEMPTED',?,?,?, ?,UTC_TIMESTAMP())")
                     ->execute([(int) $device['ticket_device_id'], (int) $device['physical_location_id'],
                         (int) $device['physical_location_id'], $actorId, $note !== '' ? $note : $outcome]);
-                $pdo->prepare("INSERT INTO ticket_operational_events
-                    (ticket_device_id,event_type,note,customer_visible,recorded_by_user_id,occurred_at)
-                    VALUES (?,'DELIVERY_ATTEMPTED',?,?,?,UTC_TIMESTAMP())")
-                    ->execute([(int) $device['ticket_device_id'],
+                $pdo->prepare("INSERT INTO ticket_events
+                    (ticket_id,ticket_device_id,event_category,event_code,passed,details,is_customer_visible,actor_user_id,occurred_at)
+                    VALUES (?,?,'OPERATIONAL','DELIVERY_ATTEMPTED',NULL,?,?,?,UTC_TIMESTAMP())")
+                    ->execute([(int) $run['ticket_id'], (int) $device['ticket_device_id'],
                         $publicSummary !== '' ? $publicSummary : 'Delivery was attempted. Staff will follow up.',
                         $publicSummary !== '' ? 1 : 0, $actorId]);
             }
@@ -702,10 +702,10 @@ function deliveryRecordAttempt(
                 VALUES (?, 'RETURNED_TO_CUSTOMER', ?, ?, ?, UTC_TIMESTAMP())"
             )->execute([$deviceId, $device['physical_location_id'], $actorId, $handoverNote]);
             $pdo->prepare(
-                "INSERT INTO ticket_operational_events
-                (ticket_device_id, event_type, note, customer_visible, recorded_by_user_id, occurred_at)
-                VALUES (?, 'DELIVERY_CONFIRMED', ?, 1, ?, UTC_TIMESTAMP())"
-            )->execute([$deviceId, $publicSummary !== '' ? $publicSummary : 'Repair delivered to the customer.', $actorId]);
+                "INSERT INTO ticket_events
+                (ticket_id, ticket_device_id, event_category, event_code, passed, details, is_customer_visible, actor_user_id, occurred_at)
+                VALUES (?, ?, 'OPERATIONAL', 'DELIVERY_CONFIRMED', NULL, ?, 1, ?, UTC_TIMESTAMP())"
+            )->execute([(int) $run['ticket_id'], $deviceId, $publicSummary !== '' ? $publicSummary : 'Repair delivered to the customer.', $actorId]);
         }
         $pdo->prepare(
             "UPDATE delivery_run_items SET item_status = 'DELIVERED', delivered_at = UTC_TIMESTAMP()

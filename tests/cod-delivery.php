@@ -358,7 +358,7 @@ codRefuse(fn() => deliveryResolveRemittance($pdo, $manager['user_id'], $run,
     'FOLLOW_UP_REQUIRED', 'Do not close a discrepancy without evidence.'), 'valid discrepancy decision');
 deliveryResolveRemittance($pdo, $manager['user_id'], $run,
     'REPAYMENT_CONFIRMED', 'Courier returned the missing PHP 1.00; receipt verified.');
-$resolution = $pdo->query('SELECT decision, decision_note FROM delivery_remittance_resolutions
+$resolution = $pdo->query('SELECT resolution_decision AS decision, resolution_note AS decision_note FROM delivery_cash_remittances
     WHERE remittance_id=' . (int) $remittance['remittance_id'])->fetch();
 codAssert($resolution['decision'] === 'REPAYMENT_CONFIRMED' &&
     $resolution['decision_note'] === 'Courier returned the missing PHP 1.00; receipt verified.',
@@ -524,9 +524,8 @@ codRefuse(fn() => deliveryResolveRemittance($pdo, $cashier['user_id'], $overRun,
     'VARIANCE_ACCEPTED', 'Cashier cannot approve own cash count.'), 'only a branch manager');
 deliveryResolveRemittance($pdo, $manager['user_id'], $overRun,
     'VARIANCE_ACCEPTED', 'Manager physically verified the PHP 1.00 overage.');
-$overResolution = $pdo->query('SELECT decision, decision_note FROM delivery_remittance_resolutions
-    WHERE remittance_id = (SELECT remittance_id FROM delivery_cash_remittances
-        WHERE delivery_run_id = ' . (int) $overRun . ')')->fetch();
+$overResolution = $pdo->query('SELECT resolution_decision AS decision, resolution_note AS decision_note FROM delivery_cash_remittances
+    WHERE delivery_run_id = ' . (int) $overRun)->fetch();
 codAssert($overResolution['decision'] === 'VARIANCE_ACCEPTED' &&
     $overResolution['decision_note'] === 'Manager physically verified the PHP 1.00 overage.',
     'Overage acceptance evidence was not retained.');
