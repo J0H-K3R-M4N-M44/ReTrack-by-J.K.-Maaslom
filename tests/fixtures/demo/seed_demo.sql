@@ -51,8 +51,8 @@ BEGIN
   IF EXISTS (SELECT 1 FROM ticket_accessory_items LIMIT 1) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Seed refused: ticket_accessory_items is not empty.';
   END IF;
-  IF EXISTS (SELECT 1 FROM ticket_device_photos LIMIT 1) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Seed refused: ticket_device_photos is not empty.';
+  IF EXISTS (SELECT 1 FROM evidence_files LIMIT 1) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Seed refused: evidence_files is not empty.';
   END IF;
   IF EXISTS (SELECT 1 FROM ticket_device_acknowledgments LIMIT 1) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Seed refused: ticket_device_acknowledgments is not empty.';
@@ -1272,159 +1272,159 @@ BEGIN
     31, 'Power cable', 1, 3
   );
 
-  -- ticket_device_photos: 31 sample rows.
-  INSERT INTO ticket_device_photos (
-    ticket_device_id, photo_category, stored_path, original_filename, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at
+  -- evidence_files (device condition photos): 31 sample rows.
+  INSERT INTO evidence_files (
+    ticket_device_id, category, stored_name, original_filename, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at
   ) VALUES (
     1, 'OVERALL_CONDITION', 'assets/demo/device-evidence.svg', 'device-evidence.svg', 'image/svg+xml', 360, 'a653f94ea8319e8446c2379b558576f8e2d81a137841cc4f6321bf7af3116687', 3, DATE_ADD(@seed_start, INTERVAL 48 HOUR)
   );
-  INSERT INTO ticket_device_photos (
-    ticket_device_id, photo_category, stored_path, original_filename, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at
+  INSERT INTO evidence_files (
+    ticket_device_id, category, stored_name, original_filename, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at
   ) VALUES (
     2, 'OVERALL_CONDITION', 'assets/demo/device-evidence.svg', 'device-evidence.svg', 'image/svg+xml', 360, 'a653f94ea8319e8446c2379b558576f8e2d81a137841cc4f6321bf7af3116687', 3, DATE_ADD(@seed_start, INTERVAL 72 HOUR)
   );
-  INSERT INTO ticket_device_photos (
-    ticket_device_id, photo_category, stored_path, original_filename, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at
+  INSERT INTO evidence_files (
+    ticket_device_id, category, stored_name, original_filename, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at
   ) VALUES (
     3, 'OVERALL_CONDITION', 'assets/demo/device-evidence.svg', 'device-evidence.svg', 'image/svg+xml', 360, 'a653f94ea8319e8446c2379b558576f8e2d81a137841cc4f6321bf7af3116687', 3, DATE_ADD(@seed_start, INTERVAL 96 HOUR)
   );
-  INSERT INTO ticket_device_photos (
-    ticket_device_id, photo_category, stored_path, original_filename, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at
+  INSERT INTO evidence_files (
+    ticket_device_id, category, stored_name, original_filename, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at
   ) VALUES (
     4, 'OVERALL_CONDITION', 'assets/demo/device-evidence.svg', 'device-evidence.svg', 'image/svg+xml', 360, 'a653f94ea8319e8446c2379b558576f8e2d81a137841cc4f6321bf7af3116687', 3, DATE_ADD(@seed_start, INTERVAL 120 HOUR)
   );
-  INSERT INTO ticket_device_photos (
-    ticket_device_id, photo_category, stored_path, original_filename, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at
+  INSERT INTO evidence_files (
+    ticket_device_id, category, stored_name, original_filename, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at
   ) VALUES (
     5, 'OVERALL_CONDITION', 'assets/demo/device-evidence.svg', 'device-evidence.svg', 'image/svg+xml', 360, 'a653f94ea8319e8446c2379b558576f8e2d81a137841cc4f6321bf7af3116687', 3, DATE_ADD(@seed_start, INTERVAL 144 HOUR)
   );
-  INSERT INTO ticket_device_photos (
-    ticket_device_id, photo_category, stored_path, original_filename, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at
+  INSERT INTO evidence_files (
+    ticket_device_id, category, stored_name, original_filename, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at
   ) VALUES (
     6, 'OVERALL_CONDITION', 'assets/demo/device-evidence.svg', 'device-evidence.svg', 'image/svg+xml', 360, 'a653f94ea8319e8446c2379b558576f8e2d81a137841cc4f6321bf7af3116687', 3, DATE_ADD(@seed_start, INTERVAL 168 HOUR)
   );
-  INSERT INTO ticket_device_photos (
-    ticket_device_id, photo_category, stored_path, original_filename, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at
+  INSERT INTO evidence_files (
+    ticket_device_id, category, stored_name, original_filename, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at
   ) VALUES (
     7, 'OVERALL_CONDITION', 'assets/demo/device-evidence.svg', 'device-evidence.svg', 'image/svg+xml', 360, 'a653f94ea8319e8446c2379b558576f8e2d81a137841cc4f6321bf7af3116687', 3, DATE_ADD(@seed_start, INTERVAL 192 HOUR)
   );
-  INSERT INTO ticket_device_photos (
-    ticket_device_id, photo_category, stored_path, original_filename, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at
+  INSERT INTO evidence_files (
+    ticket_device_id, category, stored_name, original_filename, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at
   ) VALUES (
     8, 'OVERALL_CONDITION', 'assets/demo/device-evidence.svg', 'device-evidence.svg', 'image/svg+xml', 360, 'a653f94ea8319e8446c2379b558576f8e2d81a137841cc4f6321bf7af3116687', 3, DATE_ADD(@seed_start, INTERVAL 216 HOUR)
   );
-  INSERT INTO ticket_device_photos (
-    ticket_device_id, photo_category, stored_path, original_filename, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at
+  INSERT INTO evidence_files (
+    ticket_device_id, category, stored_name, original_filename, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at
   ) VALUES (
     9, 'OVERALL_CONDITION', 'assets/demo/device-evidence.svg', 'device-evidence.svg', 'image/svg+xml', 360, 'a653f94ea8319e8446c2379b558576f8e2d81a137841cc4f6321bf7af3116687', 3, DATE_ADD(@seed_start, INTERVAL 240 HOUR)
   );
-  INSERT INTO ticket_device_photos (
-    ticket_device_id, photo_category, stored_path, original_filename, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at
+  INSERT INTO evidence_files (
+    ticket_device_id, category, stored_name, original_filename, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at
   ) VALUES (
     10, 'OVERALL_CONDITION', 'assets/demo/device-evidence.svg', 'device-evidence.svg', 'image/svg+xml', 360, 'a653f94ea8319e8446c2379b558576f8e2d81a137841cc4f6321bf7af3116687', 3, DATE_ADD(@seed_start, INTERVAL 264 HOUR)
   );
-  INSERT INTO ticket_device_photos (
-    ticket_device_id, photo_category, stored_path, original_filename, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at
+  INSERT INTO evidence_files (
+    ticket_device_id, category, stored_name, original_filename, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at
   ) VALUES (
     11, 'OVERALL_CONDITION', 'assets/demo/device-evidence.svg', 'device-evidence.svg', 'image/svg+xml', 360, 'a653f94ea8319e8446c2379b558576f8e2d81a137841cc4f6321bf7af3116687', 3, DATE_ADD(@seed_start, INTERVAL 288 HOUR)
   );
-  INSERT INTO ticket_device_photos (
-    ticket_device_id, photo_category, stored_path, original_filename, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at
+  INSERT INTO evidence_files (
+    ticket_device_id, category, stored_name, original_filename, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at
   ) VALUES (
     12, 'OVERALL_CONDITION', 'assets/demo/device-evidence.svg', 'device-evidence.svg', 'image/svg+xml', 360, 'a653f94ea8319e8446c2379b558576f8e2d81a137841cc4f6321bf7af3116687', 3, DATE_ADD(@seed_start, INTERVAL 24 HOUR)
   );
-  INSERT INTO ticket_device_photos (
-    ticket_device_id, photo_category, stored_path, original_filename, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at
+  INSERT INTO evidence_files (
+    ticket_device_id, category, stored_name, original_filename, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at
   ) VALUES (
     13, 'OVERALL_CONDITION', 'assets/demo/device-evidence.svg', 'device-evidence.svg', 'image/svg+xml', 360, 'a653f94ea8319e8446c2379b558576f8e2d81a137841cc4f6321bf7af3116687', 3, DATE_ADD(@seed_start, INTERVAL 48 HOUR)
   );
-  INSERT INTO ticket_device_photos (
-    ticket_device_id, photo_category, stored_path, original_filename, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at
+  INSERT INTO evidence_files (
+    ticket_device_id, category, stored_name, original_filename, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at
   ) VALUES (
     14, 'OVERALL_CONDITION', 'assets/demo/device-evidence.svg', 'device-evidence.svg', 'image/svg+xml', 360, 'a653f94ea8319e8446c2379b558576f8e2d81a137841cc4f6321bf7af3116687', 3, DATE_ADD(@seed_start, INTERVAL 72 HOUR)
   );
-  INSERT INTO ticket_device_photos (
-    ticket_device_id, photo_category, stored_path, original_filename, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at
+  INSERT INTO evidence_files (
+    ticket_device_id, category, stored_name, original_filename, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at
   ) VALUES (
     15, 'OVERALL_CONDITION', 'assets/demo/device-evidence.svg', 'device-evidence.svg', 'image/svg+xml', 360, 'a653f94ea8319e8446c2379b558576f8e2d81a137841cc4f6321bf7af3116687', 3, DATE_ADD(@seed_start, INTERVAL 96 HOUR)
   );
-  INSERT INTO ticket_device_photos (
-    ticket_device_id, photo_category, stored_path, original_filename, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at
+  INSERT INTO evidence_files (
+    ticket_device_id, category, stored_name, original_filename, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at
   ) VALUES (
     16, 'OVERALL_CONDITION', 'assets/demo/device-evidence.svg', 'device-evidence.svg', 'image/svg+xml', 360, 'a653f94ea8319e8446c2379b558576f8e2d81a137841cc4f6321bf7af3116687', 3, DATE_ADD(@seed_start, INTERVAL 120 HOUR)
   );
-  INSERT INTO ticket_device_photos (
-    ticket_device_id, photo_category, stored_path, original_filename, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at
+  INSERT INTO evidence_files (
+    ticket_device_id, category, stored_name, original_filename, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at
   ) VALUES (
     17, 'OVERALL_CONDITION', 'assets/demo/device-evidence.svg', 'device-evidence.svg', 'image/svg+xml', 360, 'a653f94ea8319e8446c2379b558576f8e2d81a137841cc4f6321bf7af3116687', 3, DATE_ADD(@seed_start, INTERVAL 144 HOUR)
   );
-  INSERT INTO ticket_device_photos (
-    ticket_device_id, photo_category, stored_path, original_filename, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at
+  INSERT INTO evidence_files (
+    ticket_device_id, category, stored_name, original_filename, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at
   ) VALUES (
     18, 'OVERALL_CONDITION', 'assets/demo/device-evidence.svg', 'device-evidence.svg', 'image/svg+xml', 360, 'a653f94ea8319e8446c2379b558576f8e2d81a137841cc4f6321bf7af3116687', 3, DATE_ADD(@seed_start, INTERVAL 168 HOUR)
   );
-  INSERT INTO ticket_device_photos (
-    ticket_device_id, photo_category, stored_path, original_filename, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at
+  INSERT INTO evidence_files (
+    ticket_device_id, category, stored_name, original_filename, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at
   ) VALUES (
     19, 'OVERALL_CONDITION', 'assets/demo/device-evidence.svg', 'device-evidence.svg', 'image/svg+xml', 360, 'a653f94ea8319e8446c2379b558576f8e2d81a137841cc4f6321bf7af3116687', 3, DATE_ADD(@seed_start, INTERVAL 192 HOUR)
   );
-  INSERT INTO ticket_device_photos (
-    ticket_device_id, photo_category, stored_path, original_filename, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at
+  INSERT INTO evidence_files (
+    ticket_device_id, category, stored_name, original_filename, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at
   ) VALUES (
     20, 'OVERALL_CONDITION', 'assets/demo/device-evidence.svg', 'device-evidence.svg', 'image/svg+xml', 360, 'a653f94ea8319e8446c2379b558576f8e2d81a137841cc4f6321bf7af3116687', 3, DATE_ADD(@seed_start, INTERVAL 216 HOUR)
   );
-  INSERT INTO ticket_device_photos (
-    ticket_device_id, photo_category, stored_path, original_filename, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at
+  INSERT INTO evidence_files (
+    ticket_device_id, category, stored_name, original_filename, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at
   ) VALUES (
     21, 'OVERALL_CONDITION', 'assets/demo/device-evidence.svg', 'device-evidence.svg', 'image/svg+xml', 360, 'a653f94ea8319e8446c2379b558576f8e2d81a137841cc4f6321bf7af3116687', 3, DATE_ADD(@seed_start, INTERVAL 240 HOUR)
   );
-  INSERT INTO ticket_device_photos (
-    ticket_device_id, photo_category, stored_path, original_filename, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at
+  INSERT INTO evidence_files (
+    ticket_device_id, category, stored_name, original_filename, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at
   ) VALUES (
     22, 'OVERALL_CONDITION', 'assets/demo/device-evidence.svg', 'device-evidence.svg', 'image/svg+xml', 360, 'a653f94ea8319e8446c2379b558576f8e2d81a137841cc4f6321bf7af3116687', 3, DATE_ADD(@seed_start, INTERVAL 264 HOUR)
   );
-  INSERT INTO ticket_device_photos (
-    ticket_device_id, photo_category, stored_path, original_filename, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at
+  INSERT INTO evidence_files (
+    ticket_device_id, category, stored_name, original_filename, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at
   ) VALUES (
     23, 'OVERALL_CONDITION', 'assets/demo/device-evidence.svg', 'device-evidence.svg', 'image/svg+xml', 360, 'a653f94ea8319e8446c2379b558576f8e2d81a137841cc4f6321bf7af3116687', 3, DATE_ADD(@seed_start, INTERVAL 288 HOUR)
   );
-  INSERT INTO ticket_device_photos (
-    ticket_device_id, photo_category, stored_path, original_filename, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at
+  INSERT INTO evidence_files (
+    ticket_device_id, category, stored_name, original_filename, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at
   ) VALUES (
     24, 'OVERALL_CONDITION', 'assets/demo/device-evidence.svg', 'device-evidence.svg', 'image/svg+xml', 360, 'a653f94ea8319e8446c2379b558576f8e2d81a137841cc4f6321bf7af3116687', 3, DATE_ADD(@seed_start, INTERVAL 24 HOUR)
   );
-  INSERT INTO ticket_device_photos (
-    ticket_device_id, photo_category, stored_path, original_filename, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at
+  INSERT INTO evidence_files (
+    ticket_device_id, category, stored_name, original_filename, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at
   ) VALUES (
     25, 'OVERALL_CONDITION', 'assets/demo/device-evidence.svg', 'device-evidence.svg', 'image/svg+xml', 360, 'a653f94ea8319e8446c2379b558576f8e2d81a137841cc4f6321bf7af3116687', 3, DATE_ADD(@seed_start, INTERVAL 48 HOUR)
   );
-  INSERT INTO ticket_device_photos (
-    ticket_device_id, photo_category, stored_path, original_filename, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at
+  INSERT INTO evidence_files (
+    ticket_device_id, category, stored_name, original_filename, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at
   ) VALUES (
     26, 'OVERALL_CONDITION', 'assets/demo/device-evidence.svg', 'device-evidence.svg', 'image/svg+xml', 360, 'a653f94ea8319e8446c2379b558576f8e2d81a137841cc4f6321bf7af3116687', 3, DATE_ADD(@seed_start, INTERVAL 72 HOUR)
   );
-  INSERT INTO ticket_device_photos (
-    ticket_device_id, photo_category, stored_path, original_filename, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at
+  INSERT INTO evidence_files (
+    ticket_device_id, category, stored_name, original_filename, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at
   ) VALUES (
     27, 'OVERALL_CONDITION', 'assets/demo/device-evidence.svg', 'device-evidence.svg', 'image/svg+xml', 360, 'a653f94ea8319e8446c2379b558576f8e2d81a137841cc4f6321bf7af3116687', 3, DATE_ADD(@seed_start, INTERVAL 96 HOUR)
   );
-  INSERT INTO ticket_device_photos (
-    ticket_device_id, photo_category, stored_path, original_filename, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at
+  INSERT INTO evidence_files (
+    ticket_device_id, category, stored_name, original_filename, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at
   ) VALUES (
     28, 'OVERALL_CONDITION', 'assets/demo/device-evidence.svg', 'device-evidence.svg', 'image/svg+xml', 360, 'a653f94ea8319e8446c2379b558576f8e2d81a137841cc4f6321bf7af3116687', 3, DATE_ADD(@seed_start, INTERVAL 120 HOUR)
   );
-  INSERT INTO ticket_device_photos (
-    ticket_device_id, photo_category, stored_path, original_filename, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at
+  INSERT INTO evidence_files (
+    ticket_device_id, category, stored_name, original_filename, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at
   ) VALUES (
     29, 'OVERALL_CONDITION', 'assets/demo/device-evidence.svg', 'device-evidence.svg', 'image/svg+xml', 360, 'a653f94ea8319e8446c2379b558576f8e2d81a137841cc4f6321bf7af3116687', 3, DATE_ADD(@seed_start, INTERVAL 144 HOUR)
   );
-  INSERT INTO ticket_device_photos (
-    ticket_device_id, photo_category, stored_path, original_filename, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at
+  INSERT INTO evidence_files (
+    ticket_device_id, category, stored_name, original_filename, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at
   ) VALUES (
     30, 'OVERALL_CONDITION', 'assets/demo/device-evidence.svg', 'device-evidence.svg', 'image/svg+xml', 360, 'a653f94ea8319e8446c2379b558576f8e2d81a137841cc4f6321bf7af3116687', 3, DATE_ADD(@seed_start, INTERVAL 168 HOUR)
   );
-  INSERT INTO ticket_device_photos (
-    ticket_device_id, photo_category, stored_path, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at
+  INSERT INTO evidence_files (
+    ticket_device_id, category, stored_name, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at
   ) VALUES (
     31, 'OVERALL_CONDITION', 'assets/demo/device-evidence.svg', 'image/svg+xml', 360, 'a653f94ea8319e8446c2379b558576f8e2d81a137841cc4f6321bf7af3116687', 3, DATE_ADD(@seed_start, INTERVAL 72 HOUR)
   );
@@ -4908,11 +4908,11 @@ BEGIN
   VALUES
     (LAST_INSERT_ID(),1,0,'DEMO-RECOVERY-01','Synthetic recovery report awaiting approval.',@demo_manager,DATE_ADD(@seed_start,INTERVAL 10 DAY),'PENDING');
 
-  INSERT INTO stock_transfer_evidence
-    (loss_case_id,stored_name,original_filename,mime_type,file_bytes,sha256,uploaded_by_user_id,uploaded_at)
+  INSERT INTO evidence_files
+    (loss_case_id,category,stored_name,original_filename,mime_type,file_bytes,sha256,uploaded_by_user_id,captured_at)
   VALUES
     ((SELECT loss_case_id FROM stock_transfer_loss_cases ORDER BY loss_case_id DESC LIMIT 1),
-     'demo-loss-evidence-01.pdf','demo-loss-evidence-01.pdf','application/pdf',1024,
+     'TRANSFER_LOSS','demo-loss-evidence-01.pdf','demo-loss-evidence-01.pdf','application/pdf',1024,
      REPEAT('a',64),@demo_manager,DATE_ADD(@seed_start,INTERVAL 9 DAY));
 
   INSERT INTO part_acquisition_cost_records

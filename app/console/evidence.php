@@ -59,7 +59,7 @@ function consoleInspectStockEvidenceFile(
 function consoleEvidenceConditionPhotosSql(): string
 {
     return "SELECT 'CONDITION_PHOTO' AS evidence_category,
-            p.photo_id AS sort_id,
+            p.evidence_file_id AS sort_id,
             t.ticket_id AS ticket_id,
             d.ticket_device_id AS ticket_device_id,
             d.child_sequence AS child_sequence,
@@ -70,18 +70,18 @@ function consoleEvidenceConditionPhotosSql(): string
             d.item_code AS secondary_ref,
             c.full_name AS subject_name,
             COALESCE(p.original_filename, CONCAT('Device ', d.child_sequence, ' condition photo')) AS file_label,
-            p.stored_path AS stored_name,
+            p.stored_name AS stored_name,
             p.mime_type AS mime_type,
-            p.byte_size AS file_bytes,
-            p.sha256_hash AS expected_sha256,
+            p.file_bytes AS file_bytes,
+            p.sha256 AS expected_sha256,
             p.captured_at AS recorded_at
-        FROM ticket_device_photos p
+        FROM evidence_files p
         JOIN ticket_devices d ON d.ticket_device_id = p.ticket_device_id
         JOIN repair_tickets t ON t.ticket_id = d.ticket_id
         JOIN customers c ON c.customer_id = t.customer_id
         JOIN branches b ON b.branch_id = t.accountable_branch_id AND b.is_active = 1
         JOIN user_branch_assignments a ON a.branch_id = b.branch_id AND a.user_id = ?
-        WHERE t.record_stage = 'ISSUED' AND p.photo_category = 'OVERALL_CONDITION'";
+        WHERE t.record_stage = 'ISSUED' AND p.ticket_device_id IS NOT NULL AND p.category = 'OVERALL_CONDITION'";
 }
 
 function consoleEvidenceSignedFormsSql(): string
@@ -115,11 +115,11 @@ function consoleEvidenceSignedFormsSql(): string
 function consoleEvidenceStockFilesSql(): string
 {
     return "SELECT 'STOCK_EVIDENCE' AS evidence_category,
-            e.evidence_id AS sort_id,
+            e.evidence_file_id AS sort_id,
             0 AS ticket_id,
             0 AS ticket_device_id,
             0 AS child_sequence,
-            e.evidence_id AS stock_evidence_id,
+            e.evidence_file_id AS stock_evidence_id,
             CASE
                 WHEN EXISTS (
                     SELECT 1 FROM user_branch_assignments af
@@ -140,8 +140,8 @@ function consoleEvidenceStockFilesSql(): string
             e.mime_type AS mime_type,
             e.file_bytes AS file_bytes,
             e.sha256 AS expected_sha256,
-            e.uploaded_at AS recorded_at
-        FROM stock_transfer_evidence e
+            e.captured_at AS recorded_at
+        FROM evidence_files e
         LEFT JOIN stock_transfer_loss_cases lc ON lc.loss_case_id = e.loss_case_id
         LEFT JOIN stock_transfer_recoveries rc ON rc.recovery_id = e.recovery_id
         LEFT JOIN stock_transfer_loss_cases rlc ON rlc.loss_case_id = rc.loss_case_id
@@ -150,7 +150,8 @@ function consoleEvidenceStockFilesSql(): string
         JOIN inventory_transfers tr ON tr.inventory_transfer_id = ti.inventory_transfer_id
         JOIN branches fb ON fb.branch_id = tr.from_branch_id
         JOIN branches tb ON tb.branch_id = tr.to_branch_id
-        WHERE EXISTS (
+        WHERE (e.loss_case_id IS NOT NULL OR e.recovery_id IS NOT NULL)
+          AND EXISTS (
             SELECT 1 FROM user_branch_assignments a
             JOIN branches ab ON ab.branch_id = a.branch_id AND ab.is_active = 1
             WHERE a.user_id = ? AND a.branch_id IN (tr.from_branch_id, tr.to_branch_id)

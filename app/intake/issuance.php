@@ -318,7 +318,7 @@ function intakeIssueTicket(
             ]);
             // Reject pre-existing evidence rather than changing an earlier signed record.
             foreach (
-                ['ticket_accessory_items', 'ticket_device_photos', 'ticket_device_acknowledgments']
+                ['ticket_accessory_items', 'evidence_files', 'ticket_device_acknowledgments']
                 as $table
             ) {
                 $check = $pdo->prepare(
@@ -352,7 +352,7 @@ function intakeIssueTicket(
                 $userId,
             ]);
             $photo = $pdo->prepare(
-                "INSERT INTO ticket_device_photos (ticket_device_id, photo_category, stored_path, mime_type, byte_size, sha256_hash, uploaded_by_user_id, captured_at) VALUES (?, 'OVERALL_CONDITION', ?, ?, ?, ?, ?, UTC_TIMESTAMP())",
+                "INSERT INTO evidence_files (ticket_device_id, category, stored_name, mime_type, file_bytes, sha256, uploaded_by_user_id, captured_at) VALUES (?, 'OVERALL_CONDITION', ?, ?, ?, ?, ?, UTC_TIMESTAMP())",
             );
             $photo->execute([
                 $deviceId,

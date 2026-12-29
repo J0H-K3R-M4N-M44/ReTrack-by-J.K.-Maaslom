@@ -68,8 +68,8 @@ expectRefusal(fn()=>stockEvidenceSaveStaged($pdo,$receiverId,'RECOVERY',$loss,
 $id=stockEvidenceSaveStaged($pdo,$receiverId,'LOSS',$loss,$path,
     'loss-inspection.png',$details);
 expectResult($id>0,'Private loss attachment metadata was not inserted.');
-$entry=stockRun($pdo,'SELECT sha256,stored_name,mime_type,file_bytes FROM stock_transfer_evidence
-    WHERE evidence_id=?',[$id])->fetch();
+$entry=stockRun($pdo,'SELECT sha256,stored_name,mime_type,file_bytes FROM evidence_files
+    WHERE evidence_file_id=?',[$id])->fetch();
 expectResult($entry && $entry['sha256']===$details['sha256'] &&
     $entry['mime_type']==='image/png' && (int)$entry['file_bytes']===strlen($png),
     'Private evidence hash or upload metadata was not stored correctly.');

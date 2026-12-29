@@ -4,7 +4,7 @@ declare(strict_types=1);
 //   php tools/cleanup_intake_evidence.php
 // Remove ONLY unreferenced private intake images older than 24 hours:
 //   php tools/cleanup_intake_evidence.php --apply
-// Never remove evidence referenced by repair_tickets, ticket_device_photos, or
+// Never remove evidence referenced by repair_tickets, evidence_files, or
 // ticket_device_acknowledgments, even on closed or cancelled tickets.
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
@@ -19,7 +19,7 @@ try {
     $apply = in_array('--apply', $argv, true);
 
     $checkTicket = $pdo->prepare('SELECT 1 FROM repair_tickets WHERE terms_signature_path = ? LIMIT 1');
-    $checkPhoto = $pdo->prepare('SELECT 1 FROM ticket_device_photos WHERE stored_path = ? LIMIT 1');
+    $checkPhoto = $pdo->prepare('SELECT 1 FROM evidence_files WHERE ticket_device_id IS NOT NULL AND stored_name = ? LIMIT 1');
     $checkAck = $pdo->prepare('SELECT 1 FROM ticket_device_acknowledgments WHERE signature_path = ? LIMIT 1');
 
     $isReferenced = static function (string $name) use ($checkTicket, $checkPhoto, $checkAck): bool {
@@ -60,10 +60,10 @@ try {
         SELECT terms_signature_path AS stored_name FROM repair_tickets
         WHERE record_stage = 'ISSUED' AND terms_signature_path IS NOT NULL AND terms_signature_path <> ''
         UNION
-        SELECT p.stored_path AS stored_name FROM ticket_device_photos p
+        SELECT p.stored_name AS stored_name FROM evidence_files p
         JOIN ticket_devices d ON d.ticket_device_id = p.ticket_device_id
         JOIN repair_tickets t ON t.ticket_id = d.ticket_id
-        WHERE t.record_stage = 'ISSUED' AND p.stored_path IS NOT NULL AND p.stored_path <> ''
+        WHERE t.record_stage = 'ISSUED' AND p.stored_name IS NOT NULL AND p.stored_name <> ''
         UNION
         SELECT a.signature_path AS stored_name FROM ticket_device_acknowledgments a
         JOIN ticket_devices d ON d.ticket_device_id = a.ticket_device_id

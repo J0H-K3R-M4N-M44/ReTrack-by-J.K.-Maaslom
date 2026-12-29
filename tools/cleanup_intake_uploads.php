@@ -14,7 +14,7 @@ try {
     $pdo = getPDO();
     $apply = in_array('--apply', $argv, true);
     $references = $pdo->prepare('SELECT 1 FROM repair_tickets WHERE terms_signature_path = ?
-        UNION ALL SELECT 1 FROM ticket_device_photos WHERE stored_path = ?
+        UNION ALL SELECT 1 FROM evidence_files WHERE ticket_device_id IS NOT NULL AND stored_name = ?
         UNION ALL SELECT 1 FROM ticket_device_acknowledgments WHERE signature_path = ? LIMIT 1');
     $count = 0;
     foreach (new DirectoryIterator($directory) as $file) {

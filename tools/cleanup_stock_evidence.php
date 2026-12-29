@@ -15,8 +15,8 @@ try {
     $directory=stockEvidenceDirectory();
     $pdo=getPDO();
     $apply=in_array('--apply',$argv,true);
-    $referenced=$pdo->prepare('SELECT 1 FROM stock_transfer_evidence
-        WHERE stored_name=? LIMIT 1');
+    $referenced=$pdo->prepare('SELECT 1 FROM evidence_files
+        WHERE (loss_case_id IS NOT NULL OR recovery_id IS NOT NULL) AND stored_name=? LIMIT 1');
     $count=0;
     foreach (new DirectoryIterator($directory) as $file) {
         $name=$file->getFilename();

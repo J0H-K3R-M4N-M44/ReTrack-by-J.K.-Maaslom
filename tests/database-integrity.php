@@ -54,7 +54,7 @@ databaseIntegrityAssert($schemaMigrationsPresent === 1, 'Fresh schema is missing
 $deadTablesPresent = (int) $pdo->query(
     "SELECT COUNT(*) FROM information_schema.TABLES
      WHERE TABLE_SCHEMA = DATABASE()
-       AND TABLE_NAME IN ('mock_notification_log', 'ticket_correction_notes', 'ticket_intake_gate_events', 'ticket_operational_events', 'stock_quarantine_dispositions', 'delivery_remittance_resolutions')",
+       AND TABLE_NAME IN ('mock_notification_log', 'ticket_correction_notes', 'ticket_intake_gate_events', 'ticket_operational_events', 'stock_quarantine_dispositions', 'delivery_remittance_resolutions', 'ticket_device_photos', 'stock_transfer_evidence')",
 )->fetchColumn();
 databaseIntegrityAssert($deadTablesPresent === 0, 'Removed/consolidated legacy tables should not exist in fresh schema.');
 

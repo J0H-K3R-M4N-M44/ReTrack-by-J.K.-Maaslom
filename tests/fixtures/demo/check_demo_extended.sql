@@ -13,7 +13,6 @@ UNION ALL SELECT 'stock_quarantines', COUNT(*), 1 FROM stock_quarantines
 UNION ALL SELECT 'stock_count_reviews', COUNT(*), 1 FROM stock_count_reviews
 UNION ALL SELECT 'stock_transfer_loss_cases', COUNT(*), 1 FROM stock_transfer_loss_cases
 UNION ALL SELECT 'stock_transfer_recoveries', COUNT(*), 1 FROM stock_transfer_recoveries
-UNION ALL SELECT 'stock_transfer_evidence', COUNT(*), 1 FROM stock_transfer_evidence
 UNION ALL SELECT 'part_acquisition_cost_records', COUNT(*), 1 FROM part_acquisition_cost_records
 UNION ALL SELECT 'stock_transfer_loss_valuations', COUNT(*), 1 FROM stock_transfer_loss_valuations
 UNION ALL SELECT 'inventory_stocktakes', COUNT(*), 1 FROM inventory_stocktakes
@@ -57,7 +56,7 @@ SELECT check_name, violations FROM (
   UNION ALL SELECT 'transfer loss has linked recovery and evidence',
     (SELECT CASE WHEN EXISTS (SELECT 1 FROM stock_transfer_loss_cases l
       JOIN stock_transfer_recoveries r ON r.loss_case_id=l.loss_case_id
-      JOIN stock_transfer_evidence e ON e.loss_case_id=l.loss_case_id)
+      JOIN evidence_files e ON e.loss_case_id=l.loss_case_id)
       THEN 0 ELSE 1 END)
   UNION ALL SELECT 'pending acquisition cost has no reviewer',
     (SELECT COUNT(*) FROM part_acquisition_cost_records WHERE status='PENDING'

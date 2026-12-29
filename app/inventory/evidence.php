@@ -245,17 +245,18 @@ function stockEvidenceSaveStaged(PDO $pdo, int $actor, string $type, int $caseId
             throw new DomainException('Evidence unavailable.');
         }
         $column=$type==='LOSS'?'loss_case_id':'recovery_id';
-        $count=(int)stockRun($pdo,"SELECT COUNT(*) FROM stock_transfer_evidence
+        $category=$type==='LOSS'?'TRANSFER_LOSS':'TRANSFER_RECOVERY';
+        $count=(int)stockRun($pdo,"SELECT COUNT(*) FROM evidence_files
             WHERE $column=?",[$caseId])->fetchColumn();
         if ($count>=6) {
             throw new DomainException('This investigation already contains six evidence files.');
         }
         $storedName=basename($stagedPath);
-        stockRun($pdo,"INSERT INTO stock_transfer_evidence
-            ($column,stored_name,original_filename,mime_type,file_bytes,sha256,
-             uploaded_by_user_id,uploaded_at)
-            VALUES (?,?,?,?,?,?,?,UTC_TIMESTAMP())",
-            [$caseId,$storedName,$name,$details['mime'],$details['bytes'],$details['sha256'],$actor]);
+        stockRun($pdo,"INSERT INTO evidence_files
+            ($column,category,stored_name,original_filename,mime_type,file_bytes,sha256,
+             uploaded_by_user_id,captured_at)
+            VALUES (?,?,?,?,?,?,?,?,UTC_TIMESTAMP())",
+            [$caseId,$category,$storedName,$name,$details['mime'],$details['bytes'],$details['sha256'],$actor]);
         $evidenceId=(int)$pdo->lastInsertId();
         stockRun($pdo,"INSERT INTO audit_events
             (actor_type,actor_user_id,entity_type,entity_id,action,after_data,reason,created_at)
@@ -308,16 +309,18 @@ function stockEvidenceList(PDO $pdo, int $actor, string $type, int $caseId): arr
         throw new DomainException('This evidence file is unavailable.');
     }
     $column=$type==='LOSS'?'loss_case_id':'recovery_id';
-    return stockRun($pdo,"SELECT evidence_id,original_filename,mime_type,file_bytes,uploaded_at
-        FROM stock_transfer_evidence WHERE $column=?
-        ORDER BY evidence_id DESC LIMIT 6",[$caseId])->fetchAll();
+    return stockRun($pdo,"SELECT evidence_file_id AS evidence_id,original_filename,mime_type,file_bytes,captured_at AS uploaded_at
+        FROM evidence_files WHERE $column=?
+        ORDER BY evidence_file_id DESC LIMIT 6",[$caseId])->fetchAll();
 }
 
 /** Re-authorize on EVERY download; a private file name is never a public URL. */
 function stockEvidenceRead(PDO $pdo, int $actor, int $id): array
 {
-    $record=stockRun($pdo,'SELECT * FROM stock_transfer_evidence
-        WHERE evidence_id=?',[$id])->fetch();
+    $record=stockRun($pdo,'SELECT evidence_file_id AS evidence_id,loss_case_id,recovery_id,stored_name,
+            original_filename,mime_type,file_bytes,sha256,uploaded_by_user_id,captured_at AS uploaded_at
+        FROM evidence_files
+        WHERE evidence_file_id=? AND (loss_case_id IS NOT NULL OR recovery_id IS NOT NULL)',[$id])->fetch();
     if (!$record) throw new DomainException('This evidence file is unavailable.');
     $type=$record['loss_case_id']===null?'RECOVERY':'LOSS';
     $caseId=(int)($record['loss_case_id'] ?? $record['recovery_id']);

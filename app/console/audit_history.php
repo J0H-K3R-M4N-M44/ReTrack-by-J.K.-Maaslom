@@ -168,8 +168,9 @@ function auditHistoryInventorySql(): array
             origin.branch_id, destination.branch_id AS related_branch_id, {$actorSql},
             'inventory' AS category
         FROM audit_events e
-        JOIN stock_transfer_evidence evidence ON e.entity_type = 'stock_transfer_evidence'
-            AND e.entity_id = evidence.evidence_id
+        JOIN evidence_files evidence ON e.entity_type = 'stock_transfer_evidence'
+            AND e.entity_id = evidence.evidence_file_id
+            AND (evidence.loss_case_id IS NOT NULL OR evidence.recovery_id IS NOT NULL)
         LEFT JOIN stock_transfer_recoveries recovery ON recovery.recovery_id = evidence.recovery_id
         JOIN stock_transfer_loss_cases loss ON loss.loss_case_id =
             COALESCE(evidence.loss_case_id, recovery.loss_case_id)

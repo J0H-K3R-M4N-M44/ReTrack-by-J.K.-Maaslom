@@ -288,25 +288,6 @@ CREATE TABLE IF NOT EXISTS ticket_accessory_items (
   CONSTRAINT fk_accessory_recorder FOREIGN KEY (recorded_by_user_id) REFERENCES users(user_id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS ticket_device_photos (
-  photo_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  ticket_device_id BIGINT UNSIGNED NOT NULL,
-  photo_category ENUM('OVERALL_CONDITION','DAMAGE_DETAIL','SERIAL_LABEL','ACCESSORIES','OTHER') NOT NULL,
-  stored_path VARCHAR(500) NOT NULL,
-  original_filename VARCHAR(255) NULL,
-  mime_type VARCHAR(100) NOT NULL,
-  byte_size BIGINT UNSIGNED NOT NULL,
-  sha256_hash CHAR(64) NOT NULL,
-  uploaded_by_user_id BIGINT UNSIGNED NOT NULL,
-  captured_at DATETIME NOT NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (photo_id),
-  KEY idx_photos_ticket_device_category (ticket_device_id, photo_category),
-  KEY idx_fk_photos_uploader (uploaded_by_user_id),
-  CONSTRAINT fk_photos_ticket_device FOREIGN KEY (ticket_device_id) REFERENCES ticket_devices(ticket_device_id),
-  CONSTRAINT fk_photos_uploader FOREIGN KEY (uploaded_by_user_id) REFERENCES users(user_id)
-) ENGINE=InnoDB;
-
 CREATE TABLE IF NOT EXISTS ticket_device_acknowledgments (
   acknowledgment_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   ticket_device_id BIGINT UNSIGNED NOT NULL,
@@ -996,33 +977,47 @@ CREATE TABLE IF NOT EXISTS stock_transfer_recoveries (
 
 -- Private, append-only evidence for independently reviewed stock loss/recovery cases.
 -- Files are stored outside the project/web root, never in MySQL or public URLs.
-CREATE TABLE IF NOT EXISTS stock_transfer_evidence (
-  evidence_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+CREATE TABLE IF NOT EXISTS evidence_files (
+  evidence_file_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  ticket_device_id BIGINT UNSIGNED NULL,
   loss_case_id BIGINT UNSIGNED NULL,
   recovery_id BIGINT UNSIGNED NULL,
-  stored_name VARCHAR(52) NOT NULL,
-  original_filename VARCHAR(150) NOT NULL,
-  mime_type ENUM('image/jpeg','image/png','application/pdf') NOT NULL,
-  file_bytes INT UNSIGNED NOT NULL,
+  category ENUM('OVERALL_CONDITION','DAMAGE_DETAIL','SERIAL_LABEL','ACCESSORIES','TRANSFER_LOSS','TRANSFER_RECOVERY','OTHER') NOT NULL,
+  stored_name VARCHAR(500) NOT NULL,
+  original_filename VARCHAR(255) NULL,
+  mime_type VARCHAR(100) NOT NULL,
+  file_bytes BIGINT UNSIGNED NOT NULL,
   sha256 CHAR(64) NOT NULL,
   uploaded_by_user_id BIGINT UNSIGNED NOT NULL,
-  uploaded_at DATETIME NOT NULL,
-  PRIMARY KEY (evidence_id),
-  UNIQUE KEY uq_stock_evidence_stored_name (stored_name),
-  KEY idx_stock_evidence_loss (loss_case_id, uploaded_at),
-  KEY idx_stock_evidence_recovery (recovery_id, uploaded_at),
-  KEY idx_fk_stock_evidence_user (uploaded_by_user_id),
-  CONSTRAINT fk_stock_evidence_loss FOREIGN KEY (loss_case_id)
+  captured_at DATETIME NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  unique_stock_stored_name VARCHAR(52) GENERATED ALWAYS AS (
+    CASE WHEN loss_case_id IS NOT NULL OR recovery_id IS NOT NULL THEN LEFT(stored_name, 52) ELSE NULL END
+  ) STORED,
+  PRIMARY KEY (evidence_file_id),
+  UNIQUE KEY uq_evidence_files_stock_stored (unique_stock_stored_name),
+  KEY idx_evidence_files_device_cat (ticket_device_id, category, captured_at),
+  KEY idx_evidence_files_loss (loss_case_id, captured_at),
+  KEY idx_evidence_files_recovery (recovery_id, captured_at),
+  KEY idx_fk_evidence_files_uploader (uploaded_by_user_id),
+  CONSTRAINT fk_evidence_files_device FOREIGN KEY (ticket_device_id)
+    REFERENCES ticket_devices(ticket_device_id),
+  CONSTRAINT fk_evidence_files_loss FOREIGN KEY (loss_case_id)
     REFERENCES stock_transfer_loss_cases(loss_case_id),
-  CONSTRAINT fk_stock_evidence_recovery FOREIGN KEY (recovery_id)
+  CONSTRAINT fk_evidence_files_recovery FOREIGN KEY (recovery_id)
     REFERENCES stock_transfer_recoveries(recovery_id),
-  CONSTRAINT fk_stock_evidence_user FOREIGN KEY (uploaded_by_user_id)
+  CONSTRAINT fk_evidence_files_uploader FOREIGN KEY (uploaded_by_user_id)
     REFERENCES users(user_id),
-  CONSTRAINT chk_stock_evidence_one_case CHECK (
-    (loss_case_id IS NOT NULL AND recovery_id IS NULL)
-    OR (loss_case_id IS NULL AND recovery_id IS NOT NULL)
+  CONSTRAINT chk_evidence_files_one_owner CHECK (
+    (ticket_device_id IS NOT NULL AND loss_case_id IS NULL AND recovery_id IS NULL)
+    OR (ticket_device_id IS NULL AND loss_case_id IS NOT NULL AND recovery_id IS NULL)
+    OR (ticket_device_id IS NULL AND loss_case_id IS NULL AND recovery_id IS NOT NULL)
   ),
-  CONSTRAINT chk_stock_evidence_size CHECK (file_bytes > 0 AND file_bytes <= 5242880)
+  CONSTRAINT chk_evidence_files_stock_mime CHECK (
+    ticket_device_id IS NOT NULL
+    OR mime_type IN ('image/jpeg','image/png','application/pdf')
+  ),
+  CONSTRAINT chk_evidence_files_size CHECK (file_bytes > 0 AND file_bytes <= 5242880)
 ) ENGINE=InnoDB;
 
 -- Historical PHP cost valuations for approved physical transfer loss cases.

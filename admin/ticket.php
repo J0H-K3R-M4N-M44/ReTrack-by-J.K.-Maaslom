@@ -27,16 +27,16 @@ try {
         (SELECT ack.policy_version FROM ticket_device_acknowledgments ack WHERE ack.ticket_device_id = d.ticket_device_id AND ack.acknowledgment_type = 'CONDITION_ASSESSMENT' ORDER BY ack.signed_at DESC, ack.acknowledgment_id DESC LIMIT 1) AS policy_version,
         (SELECT ack.accepted FROM ticket_device_acknowledgments ack WHERE ack.ticket_device_id = d.ticket_device_id AND ack.acknowledgment_type = 'CONDITION_ASSESSMENT' ORDER BY ack.signed_at DESC, ack.acknowledgment_id DESC LIMIT 1) AS acknowledgment_accepted,
         (SELECT ack.signed_at FROM ticket_device_acknowledgments ack WHERE ack.ticket_device_id = d.ticket_device_id AND ack.acknowledgment_type = 'CONDITION_ASSESSMENT' ORDER BY ack.signed_at DESC, ack.acknowledgment_id DESC LIMIT 1) AS acknowledgment_signed_at,
-        (SELECT COUNT(*) FROM ticket_device_photos p WHERE p.ticket_device_id = d.ticket_device_id
-         AND p.photo_category = 'OVERALL_CONDITION') AS condition_photo_records,
-        (SELECT p.stored_path FROM ticket_device_photos p WHERE p.ticket_device_id = d.ticket_device_id
-         AND p.photo_category = 'OVERALL_CONDITION' ORDER BY p.photo_id LIMIT 1) AS condition_photo,
-        (SELECT p.mime_type FROM ticket_device_photos p WHERE p.ticket_device_id = d.ticket_device_id
-         AND p.photo_category = 'OVERALL_CONDITION' ORDER BY p.photo_id LIMIT 1) AS condition_photo_mime,
-        (SELECT p.byte_size FROM ticket_device_photos p WHERE p.ticket_device_id = d.ticket_device_id
-         AND p.photo_category = 'OVERALL_CONDITION' ORDER BY p.photo_id LIMIT 1) AS condition_photo_bytes,
-        (SELECT p.sha256_hash FROM ticket_device_photos p WHERE p.ticket_device_id = d.ticket_device_id
-         AND p.photo_category = 'OVERALL_CONDITION' ORDER BY p.photo_id LIMIT 1) AS condition_photo_sha256
+        (SELECT COUNT(*) FROM evidence_files p WHERE p.ticket_device_id = d.ticket_device_id
+         AND p.category = 'OVERALL_CONDITION') AS condition_photo_records,
+        (SELECT p.stored_name FROM evidence_files p WHERE p.ticket_device_id = d.ticket_device_id
+         AND p.category = 'OVERALL_CONDITION' ORDER BY p.evidence_file_id LIMIT 1) AS condition_photo,
+        (SELECT p.mime_type FROM evidence_files p WHERE p.ticket_device_id = d.ticket_device_id
+         AND p.category = 'OVERALL_CONDITION' ORDER BY p.evidence_file_id LIMIT 1) AS condition_photo_mime,
+        (SELECT p.file_bytes FROM evidence_files p WHERE p.ticket_device_id = d.ticket_device_id
+         AND p.category = 'OVERALL_CONDITION' ORDER BY p.evidence_file_id LIMIT 1) AS condition_photo_bytes,
+        (SELECT p.sha256 FROM evidence_files p WHERE p.ticket_device_id = d.ticket_device_id
+         AND p.category = 'OVERALL_CONDITION' ORDER BY p.evidence_file_id LIMIT 1) AS condition_photo_sha256
         FROM repair_tickets t JOIN customers c ON c.customer_id = t.customer_id
         JOIN branches b ON b.branch_id = t.accountable_branch_id AND b.is_active = 1
         JOIN user_branch_assignments a ON a.branch_id = b.branch_id AND a.user_id = ?

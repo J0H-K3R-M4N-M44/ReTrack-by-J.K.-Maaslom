@@ -165,7 +165,7 @@ $assert($intakeCleanupCli !== '' &&
     str_contains($intakeCleanupCli, '--apply') &&
     str_contains($intakeCleanupCli, '/^[a-f0-9]{48}\.(jpg|png)$/D') &&
     str_contains($intakeCleanupCli, 'repair_tickets') &&
-    str_contains($intakeCleanupCli, 'ticket_device_photos') &&
+    str_contains($intakeCleanupCli, 'evidence_files') &&
     str_contains($intakeCleanupCli, 'ticket_device_acknowledgments'),
     'tools/cleanup_intake_evidence.php must be CLI-only, dry-run by default, anchored with /D, and check all 3 DB reference tables.');
 

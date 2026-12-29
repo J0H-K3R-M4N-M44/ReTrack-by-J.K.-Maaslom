@@ -24,7 +24,7 @@ SELECT 'ticket_devices' AS table_name, COUNT(*) AS actual_rows, 31 AS initial_ex
 UNION ALL
 SELECT 'ticket_accessory_items' AS table_name, COUNT(*) AS actual_rows, 31 AS initial_expected_rows FROM ticket_accessory_items
 UNION ALL
-SELECT 'ticket_device_photos' AS table_name, COUNT(*) AS actual_rows, 31 AS initial_expected_rows FROM ticket_device_photos
+SELECT 'evidence_files' AS table_name, COUNT(*) AS actual_rows, 32 AS initial_expected_rows FROM evidence_files
 UNION ALL
 SELECT 'ticket_device_acknowledgments' AS table_name, COUNT(*) AS actual_rows, 28 AS initial_expected_rows FROM ticket_device_acknowledgments
 UNION ALL
@@ -87,7 +87,7 @@ FROM (
   UNION ALL
   SELECT 'table has sample rows: ticket_accessory_items' AS check_name, (SELECT IF(COUNT(*) = 0, 1, 0) FROM ticket_accessory_items) AS violations
   UNION ALL
-  SELECT 'table has sample rows: ticket_device_photos' AS check_name, (SELECT IF(COUNT(*) = 0, 1, 0) FROM ticket_device_photos) AS violations
+  SELECT 'table has sample rows: evidence_files' AS check_name, (SELECT IF(COUNT(*) = 0, 1, 0) FROM evidence_files) AS violations
   UNION ALL
   SELECT 'table has sample rows: ticket_device_acknowledgments' AS check_name, (SELECT IF(COUNT(*) = 0, 1, 0) FROM ticket_device_acknowledgments) AS violations
   UNION ALL
@@ -159,9 +159,9 @@ FROM (
   UNION ALL
   SELECT 'foreign key: fk_accessory_recorder' AS check_name, (SELECT COUNT(*) FROM ticket_accessory_items c LEFT JOIN users p ON p.user_id = c.recorded_by_user_id WHERE c.recorded_by_user_id IS NOT NULL AND p.user_id IS NULL) AS violations
   UNION ALL
-  SELECT 'foreign key: fk_photos_ticket_device' AS check_name, (SELECT COUNT(*) FROM ticket_device_photos c LEFT JOIN ticket_devices p ON p.ticket_device_id = c.ticket_device_id WHERE c.ticket_device_id IS NOT NULL AND p.ticket_device_id IS NULL) AS violations
+  SELECT 'foreign key: fk_evidence_files_device' AS check_name, (SELECT COUNT(*) FROM evidence_files c LEFT JOIN ticket_devices p ON p.ticket_device_id = c.ticket_device_id WHERE c.ticket_device_id IS NOT NULL AND p.ticket_device_id IS NULL) AS violations
   UNION ALL
-  SELECT 'foreign key: fk_photos_uploader' AS check_name, (SELECT COUNT(*) FROM ticket_device_photos c LEFT JOIN users p ON p.user_id = c.uploaded_by_user_id WHERE c.uploaded_by_user_id IS NOT NULL AND p.user_id IS NULL) AS violations
+  SELECT 'foreign key: fk_evidence_files_uploader' AS check_name, (SELECT COUNT(*) FROM evidence_files c LEFT JOIN users p ON p.user_id = c.uploaded_by_user_id WHERE c.uploaded_by_user_id IS NOT NULL AND p.user_id IS NULL) AS violations
   UNION ALL
   SELECT 'foreign key: fk_ack_ticket_device' AS check_name, (SELECT COUNT(*) FROM ticket_device_acknowledgments c LEFT JOIN ticket_devices p ON p.ticket_device_id = c.ticket_device_id WHERE c.ticket_device_id IS NOT NULL AND p.ticket_device_id IS NULL) AS violations
   UNION ALL
@@ -279,7 +279,7 @@ FROM (
   UNION ALL
   SELECT 'issued tickets have public identity and consent' AS check_name, (SELECT COUNT(*) FROM repair_tickets WHERE record_stage = 'ISSUED' AND (ticket_code IS NULL OR tracking_token_hash IS NULL OR customer_id IS NULL OR accountable_branch_id IS NULL OR case_state IS NULL OR issued_at IS NULL OR intake_date IS NULL OR terms_accepted <> 1 OR terms_signature_path IS NULL OR terms_signed_at IS NULL)) AS violations
   UNION ALL
-  SELECT 'issued devices have photo and acknowledgment' AS check_name, (SELECT COUNT(*) FROM ticket_devices d JOIN repair_tickets t ON t.ticket_id = d.ticket_id WHERE t.record_stage = 'ISSUED' AND (NOT EXISTS (SELECT 1 FROM ticket_device_photos p WHERE p.ticket_device_id = d.ticket_device_id) OR NOT EXISTS (SELECT 1 FROM ticket_device_acknowledgments a WHERE a.ticket_device_id = d.ticket_device_id AND a.accepted = 1 AND a.signed_at IS NOT NULL))) AS violations
+  SELECT 'issued devices have photo and acknowledgment' AS check_name, (SELECT COUNT(*) FROM ticket_devices d JOIN repair_tickets t ON t.ticket_id = d.ticket_id WHERE t.record_stage = 'ISSUED' AND (NOT EXISTS (SELECT 1 FROM evidence_files p WHERE p.ticket_device_id = d.ticket_device_id) OR NOT EXISTS (SELECT 1 FROM ticket_device_acknowledgments a WHERE a.ticket_device_id = d.ticket_device_id AND a.accepted = 1 AND a.signed_at IS NOT NULL))) AS violations
   UNION ALL
   SELECT 'ticket_events device belongs to ticket' AS check_name, (SELECT COUNT(*) FROM ticket_events x JOIN ticket_devices d ON d.ticket_device_id = x.ticket_device_id WHERE x.ticket_id <> d.ticket_id) AS violations
   UNION ALL

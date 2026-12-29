@@ -42,14 +42,14 @@ try {
         }
         $sequence = str_starts_with($kind, 'photo_') ? (int) substr($kind, 6) : 1;
         $query = getPDO()->prepare("SELECT t.ticket_code, t.terms_signature_path,
-            (SELECT p.stored_path FROM ticket_device_photos p JOIN ticket_devices d ON d.ticket_device_id = p.ticket_device_id
-             WHERE d.ticket_id = t.ticket_id AND d.child_sequence = ? AND p.photo_category = 'OVERALL_CONDITION' ORDER BY p.photo_id LIMIT 1) AS photo_path,
-            (SELECT p.mime_type FROM ticket_device_photos p JOIN ticket_devices d ON d.ticket_device_id = p.ticket_device_id
-             WHERE d.ticket_id = t.ticket_id AND d.child_sequence = ? AND p.photo_category = 'OVERALL_CONDITION' ORDER BY p.photo_id LIMIT 1) AS photo_mime,
-            (SELECT p.byte_size FROM ticket_device_photos p JOIN ticket_devices d ON d.ticket_device_id = p.ticket_device_id
-             WHERE d.ticket_id = t.ticket_id AND d.child_sequence = ? AND p.photo_category = 'OVERALL_CONDITION' ORDER BY p.photo_id LIMIT 1) AS photo_bytes,
-            (SELECT p.sha256_hash FROM ticket_device_photos p JOIN ticket_devices d ON d.ticket_device_id = p.ticket_device_id
-             WHERE d.ticket_id = t.ticket_id AND d.child_sequence = ? AND p.photo_category = 'OVERALL_CONDITION' ORDER BY p.photo_id LIMIT 1) AS photo_sha256
+            (SELECT p.stored_name FROM evidence_files p JOIN ticket_devices d ON d.ticket_device_id = p.ticket_device_id
+             WHERE d.ticket_id = t.ticket_id AND d.child_sequence = ? AND p.category = 'OVERALL_CONDITION' ORDER BY p.evidence_file_id LIMIT 1) AS photo_path,
+            (SELECT p.mime_type FROM evidence_files p JOIN ticket_devices d ON d.ticket_device_id = p.ticket_device_id
+             WHERE d.ticket_id = t.ticket_id AND d.child_sequence = ? AND p.category = 'OVERALL_CONDITION' ORDER BY p.evidence_file_id LIMIT 1) AS photo_mime,
+            (SELECT p.file_bytes FROM evidence_files p JOIN ticket_devices d ON d.ticket_device_id = p.ticket_device_id
+             WHERE d.ticket_id = t.ticket_id AND d.child_sequence = ? AND p.category = 'OVERALL_CONDITION' ORDER BY p.evidence_file_id LIMIT 1) AS photo_bytes,
+            (SELECT p.sha256 FROM evidence_files p JOIN ticket_devices d ON d.ticket_device_id = p.ticket_device_id
+             WHERE d.ticket_id = t.ticket_id AND d.child_sequence = ? AND p.category = 'OVERALL_CONDITION' ORDER BY p.evidence_file_id LIMIT 1) AS photo_sha256
             FROM repair_tickets t JOIN user_branch_assignments a ON a.branch_id = t.accountable_branch_id AND a.user_id = ?
             JOIN branches b ON b.branch_id = a.branch_id AND b.is_active = 1
             WHERE t.ticket_id = ? AND t.record_stage = 'ISSUED'");

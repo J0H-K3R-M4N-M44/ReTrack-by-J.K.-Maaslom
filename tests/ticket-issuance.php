@@ -135,7 +135,7 @@ expect(intakeDraftVersion(intakeIssueDraft($pdo, $id, $issuerId)) === $version, 
 foreach (
     [
         'ticket_accessory_items',
-        'ticket_device_photos',
+        'evidence_files',
         'ticket_device_acknowledgments',
         'ticket_status_events',
     ]
