@@ -1,6 +1,7 @@
 ﻿# Database, Migrations & Reconciliation
 
-> Consolidated documentation for **Database, Migrations & Reconciliation**. Individual legacy/phase-out files were merged here to eliminate clutter.
+> Consolidated documentation for **Database, Migrations & Reconciliation**. Individual legacy/phase-out files were merged here to eliminate clutter.  
+> For the complete **v2 56-table normalized schema reference**, consolidation map (Slices 1–5), and ER diagram, see [SCHEMA_ARCHITECTURE_V2.md](SCHEMA_ARCHITECTURE_V2.md).
 
 ---
 
@@ -81,7 +82,7 @@ Actual MySQL grants, trigger DEFINER identities, database host/version, backup e
 
 # Database demo and integrity checks
 
-This fixture inserts **994 fictional rows across all 58 tables in the current `database/schema.sql`**. It creates and uses **`repairtrack_demo`**, leaving the existing `repairtrack` database and its accounts untouched. The demo snapshot now includes all 24 operational tables added after the original 33-table fixture; the application schema itself is unchanged.
+This fixture inserts **957 fictional rows across the 56 tables in the current v2 `database/schema.sql`** (53 populated tables plus 3 intentionally empty ledger/queue/read tables tracked in `docs/seed-counts.json`). It creates and uses **`repairtrack_demo`**, leaving the existing `repairtrack` database and its accounts untouched. See [SCHEMA_ARCHITECTURE_V2.md](SCHEMA_ARCHITECTURE_V2.md) for the v1 → v2 consolidation map.
 
 ## Files and import order
 
@@ -177,7 +178,7 @@ To start fresh, deliberately recreate **only the disposable `repairtrack_demo` d
 
 **Historical baseline:** the earlier 33-table fixture was recorded as tested on MariaDB 10.11.14 and PHP 8.3.6. Those results do not validate the extended current-schema fixture.
 
-**Current extension status:** the repository now defines 58 demo tables and 994 expected synthetic rows. The extended fixture adds QA, customer interactions, stock controls, financial exceptions, counter/COD payments and delivery/remittance scenarios. The required CI workflow has been updated to run both read-only integrity reports and the negative constraint suite against an isolated disposable database. Until that workflow completes successfully, the new fixture must be treated as implemented but not yet verified.
+**Current v2 schema status:** the repository defines **56 InnoDB tables** (154 named FKs, 58 CHECK constraints, 0 `TIMESTAMP` columns, 0 implicit-only FK indexes, and the `schema_migrations` checksum ledger) and **957 expected synthetic demo rows** across 53 populated tables (`docs/seed-counts.json`). Both read-only integrity reports (`check_demo_integrity.sql`, `check_demo_extended.sql`), the 20-case negative constraint suite (`test_demo_constraints.sql`), `tests/database-integrity.php`, and the disposable migration suite (`tests/migrations.php`) run automatically in `.github/workflows/integrity-ci.yml`.
 
 Full PHP page flows and dashboard integration are not proven by SQL fixture checks. MySQL 8.0.16+ is the intended baseline; older MySQL/MariaDB versions that ignore CHECK constraints are not suitable for this integrity test. This is a workflow/data fixture, not a performance/load test.
 
