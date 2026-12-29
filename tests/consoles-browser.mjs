@@ -110,6 +110,8 @@ try {
   assert(await intake.getByRole('status').isVisible());
   await intake.locator('#drafts a[href*="intake_create"]').first().click();
   await intake.getByRole('link', { name: 'Complete checks and issue ticket' }).click();
+  await intake.waitForURL('**/intake_issue.php*');
+  await intake.waitForLoadState('domcontentloaded');
   assert.equal(await intake.locator('input[type=file]').count(), 2);
 
   const jsContext = await browser.newContext({

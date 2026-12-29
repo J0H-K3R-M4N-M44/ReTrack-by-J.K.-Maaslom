@@ -8,9 +8,9 @@
     <link rel="stylesheet" href="../css/workspace.css">
     <link rel="stylesheet" href="../css/workspace-design.css">
     <link rel="stylesheet" href="../assets/css/leaflet.css">
+    <script src="../js/workspace-design.js" defer></script>
     <script src="../assets/js/leaflet.js" defer></script>
     <script src="../js/leaflet-offline-map.js" defer></script>
-    <script src="../js/workspace-design.js" defer></script>
 </head>
 <body class="dashboard-body rt-layout">
 <?php

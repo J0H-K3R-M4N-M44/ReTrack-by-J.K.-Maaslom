@@ -114,14 +114,28 @@ window.initIntakeWizard = (root = document) => {
     });
   });
 
+  const updateDeviceOther = (device) => {
+    const typeSelect = device.querySelector('[data-device-type]');
+    const otherInput = device.querySelector('[data-device-other]');
+    const otherWrap = device.querySelector('[data-device-other-wrap]');
+    if (!typeSelect || !otherInput) return;
+    const isOther = typeSelect.value === 'Other';
+    otherInput.required = isOther;
+    otherInput.disabled = !isOther;
+    if (otherWrap) otherWrap.hidden = !isOther;
+  };
+  form.querySelectorAll('[data-intake-device]').forEach((device) => {
+    updateDeviceOther(device);
+    device.querySelector('[data-device-type]')?.addEventListener('change', () => updateDeviceOther(device));
+  });
+
   // The server repeats all checks. This only helps staff correct mistakes sooner.
   const validateStep = (index) => {
     for (const device of steps[index].querySelectorAll('[data-intake-device]')) {
       const make = device.querySelector('[data-device-field="make"]');
       const model = device.querySelector('[data-device-field="model"]');
       make.setCustomValidity(make.value.trim() || model.value.trim() ? '' : 'Enter a brand or model.');
-      device.querySelector('[data-device-other]').required =
-        device.querySelector('[data-device-type]').value === 'Other';
+      updateDeviceOther(device);
 
       for (const group of device.querySelectorAll('[data-device-choices]')) {
         const selected = [...group.querySelectorAll('input:checked')].map((input) => input.value);

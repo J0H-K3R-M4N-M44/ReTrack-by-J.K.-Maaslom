@@ -50,9 +50,9 @@ $csrf = csrfToken();
 </head>
 <body class="page-fade login-page">
     <img class="bg-video" src="../assets/hero-workshop.jpg" alt="" aria-hidden="true">
-    <div class="video-overlay"></div>
+    <div class="video-overlay" aria-hidden="true"></div>
 
-    <div class="login-scene">
+    <main class="login-scene">
         <div class="login-shell">
             <div class="brand-wrap">
                 <div class="brand-tag">RepairTrack staff access</div>
@@ -73,7 +73,7 @@ $csrf = csrfToken();
 
                         <label class="field-label" for="email">Email</label>
                         <div class="input-wrap">
-                            <i class="fa-regular fa-user"></i>
+                            <i class="fa-regular fa-user" aria-hidden="true"></i>
                             <input type="email" id="email" name="email" placeholder="Email" autocomplete="username" required>
                         </div>
 
@@ -97,7 +97,7 @@ $csrf = csrfToken();
                 </div>
             </div>
         </div>
-    </div>
+    </main>
     <script src="../js/vendor/sweetalert2.all.min.js"></script>
     <script src="../js/trans.js"></script>
     <script src="../js/login.js"></script>

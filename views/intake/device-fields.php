@@ -18,7 +18,7 @@ $customType = $deviceType !== '' && !in_array($deviceType, intakeDeviceTypes(), 
             <?php endforeach; ?>
         </select>
     </label>
-    <label>Other device name
+    <label data-device-other-wrap>Other device name
         <input name="<?= h($fieldName('device_other')) ?>" data-device-other maxlength="80"
             value="<?= h($customType ? $deviceType : '') ?>" placeholder="Only needed for Other">
     </label>
