@@ -61,6 +61,8 @@ if (migrationHasColumn($pdo, 'customer_interaction_threads', 'request_category')
 }
 $pdo->exec('DROP TABLE IF EXISTS password_reset_tokens');
 $pdo->exec('DROP TABLE IF EXISTS repair_bill_exception_requests');
+$pdo->exec('DROP TABLE IF EXISTS schema_migrations');
+$pdo->exec('ALTER TABLE branches MODIFY COLUMN created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP');
 $pdo->exec('DROP TRIGGER IF EXISTS trg_audit_events_no_update');
 $pdo->exec('DROP TRIGGER IF EXISTS trg_audit_events_no_delete');
 $pdo->exec('DROP TABLE IF EXISTS repair_bill_payments');
@@ -94,6 +96,16 @@ migrationAssert(
     'Upgrade failed: ' . $output,
 );
 migrationAssert(migrationPending($pdo) === [], 'Upgrade still pending');
+migrationAssert(migrationHasTable($pdo, 'schema_migrations'), 'schema_migrations ledger missing after upgrade');
+$recordedHardening = (int) $pdo->query(
+    "SELECT COUNT(*) FROM schema_migrations WHERE migration_name = 'schema_hardening_v2.sql'",
+)->fetchColumn();
+migrationAssert($recordedHardening === 1, 'schema_hardening_v2.sql was not recorded in schema_migrations');
+$tsRemaining = (int) $pdo->query(
+    "SELECT COUNT(*) FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE() AND DATA_TYPE = 'timestamp'",
+)->fetchColumn();
+migrationAssert($tsRemaining === 0, "Expected 0 TIMESTAMP columns after migration, found $tsRemaining");
 $roleType = (string) $pdo->query("SELECT COLUMN_TYPE FROM information_schema.COLUMNS
     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'role'")->fetchColumn();
 foreach (['SUPER_ADMIN', 'BRANCH_MANAGER', 'FRONT_DESK'] as $canonicalRole) {

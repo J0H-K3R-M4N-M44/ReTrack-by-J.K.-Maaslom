@@ -8,6 +8,17 @@ USE repairtrack;
 SET NAMES utf8mb4;
 SET time_zone = '+00:00';
 
+CREATE TABLE IF NOT EXISTS schema_migrations (
+  migration_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  migration_name VARCHAR(120) NOT NULL,
+  checksum_sha256 CHAR(64) NOT NULL,
+  applied_at DATETIME NOT NULL,
+  applied_by VARCHAR(120) NOT NULL DEFAULT 'cli',
+  PRIMARY KEY (migration_id),
+  UNIQUE KEY uq_schema_migrations_name (migration_name),
+  KEY idx_schema_migrations_applied (applied_at)
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS branches (
   branch_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   branch_code VARCHAR(20) NOT NULL,
@@ -18,8 +29,8 @@ CREATE TABLE IF NOT EXISTS branches (
   latitude DECIMAL(10,7) NULL,
   longitude DECIMAL(10,7) NULL,
   is_active TINYINT(1) NOT NULL DEFAULT 1,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (branch_id),
   UNIQUE KEY uq_branches_code (branch_code),
   KEY idx_branches_active (is_active)
@@ -33,8 +44,8 @@ CREATE TABLE IF NOT EXISTS users (
   role ENUM('ADMIN','MANAGER','INTAKE_AGENT','TECHNICIAN','COURIER','VIEWER','CASHIER','SUPER_ADMIN','BRANCH_MANAGER','FRONT_DESK') NOT NULL,
   is_active TINYINT(1) NOT NULL DEFAULT 1,
   last_login_at DATETIME NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (user_id),
   UNIQUE KEY uq_users_email (email),
   KEY idx_users_role_active (role, is_active)
@@ -58,7 +69,7 @@ CREATE TABLE IF NOT EXISTS user_branch_assignments (
   user_id BIGINT UNSIGNED NOT NULL,
   branch_id BIGINT UNSIGNED NOT NULL,
   is_default TINYINT(1) NOT NULL DEFAULT 0,
-  assigned_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  assigned_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (user_id, branch_id),
   KEY idx_uba_branch (branch_id),
   CONSTRAINT fk_uba_user FOREIGN KEY (user_id) REFERENCES users(user_id),
@@ -70,8 +81,8 @@ CREATE TABLE IF NOT EXISTS customers (
   full_name VARCHAR(160) NOT NULL,
   normalized_name VARCHAR(160) NOT NULL,
   customer_notes TEXT NULL COMMENT 'Internal notes only; never expose on public tracking page.',
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (customer_id),
   KEY idx_customers_normalized_name (normalized_name),
   KEY idx_customers_created_at (created_at)
@@ -86,7 +97,7 @@ CREATE TABLE IF NOT EXISTS customer_contacts (
   is_primary TINYINT(1) NOT NULL DEFAULT 0,
   preferred_for_notifications TINYINT(1) NOT NULL DEFAULT 0,
   verified_at DATETIME NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (contact_id),
   UNIQUE KEY uq_customer_contact (customer_id, contact_type, normalized_value),
   KEY idx_contact_search (contact_type, normalized_value),
@@ -101,8 +112,8 @@ CREATE TABLE IF NOT EXISTS customer_devices (
   model VARCHAR(160) NULL,
   specifications TEXT NULL,
   serial_number VARCHAR(190) NULL COMMENT 'Optional; do not force a fabricated placeholder.',
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (customer_device_id),
   KEY idx_customer_devices_customer (customer_id),
   KEY idx_customer_devices_serial (serial_number),
@@ -116,7 +127,7 @@ CREATE TABLE IF NOT EXISTS storage_locations (
   location_name VARCHAR(120) NOT NULL,
   location_type ENUM('BRANCH_BIN','WORKBENCH','TRANSIT','WITH_CUSTOMER','UNKNOWN') NOT NULL DEFAULT 'BRANCH_BIN',
   is_active TINYINT(1) NOT NULL DEFAULT 1,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (location_id),
   UNIQUE KEY uq_location_branch_code (branch_id, location_code),
   KEY idx_location_branch_type (branch_id, location_type),
@@ -143,10 +154,10 @@ CREATE TABLE IF NOT EXISTS repair_tickets (
   terms_accepted TINYINT(1) NOT NULL DEFAULT 0,
   terms_signature_path VARCHAR(500) NULL,
   terms_signed_at DATETIME NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   issued_at DATETIME NULL,
   closed_at DATETIME NULL,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (ticket_id),
   UNIQUE KEY uq_ticket_code (ticket_code),
   UNIQUE KEY uq_portal_code (portal_code),
@@ -154,6 +165,7 @@ CREATE TABLE IF NOT EXISTS repair_tickets (
   KEY idx_ticket_customer_date (customer_id, intake_date),
   KEY idx_ticket_branch_stage (intake_branch_id, record_stage, case_state),
   KEY idx_ticket_accountable_branch (accountable_branch_id, record_stage),
+  KEY idx_fk_ticket_accepted_by (accepted_by_user_id),
   CONSTRAINT fk_ticket_customer FOREIGN KEY (customer_id) REFERENCES customers(customer_id),
   CONSTRAINT fk_ticket_intake_branch FOREIGN KEY (intake_branch_id) REFERENCES branches(branch_id),
   CONSTRAINT fk_ticket_accountable_branch FOREIGN KEY (accountable_branch_id) REFERENCES branches(branch_id),
@@ -188,8 +200,8 @@ CREATE TABLE IF NOT EXISTS ticket_devices (
   duplicate_fingerprint CHAR(64) NULL COMMENT 'HMAC fingerprint of normalized name + device identity + local intake date; no raw name in this field.',
   return_handover_at DATETIME NULL,
   return_handover_by BIGINT UNSIGNED NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (ticket_device_id),
   UNIQUE KEY uq_ticket_device_sequence (ticket_id, child_sequence),
   UNIQUE KEY uq_ticket_device_code (item_code),
@@ -199,6 +211,7 @@ CREATE TABLE IF NOT EXISTS ticket_devices (
   KEY idx_ticket_device_assignee (assigned_technician_id, repair_status),
   KEY idx_ticket_device_customer_device (customer_device_id),
   KEY idx_ticket_device_make_model (make_snapshot, model_snapshot, ticket_id),
+  KEY idx_fk_td_handover_by (return_handover_by),
   CONSTRAINT fk_td_ticket FOREIGN KEY (ticket_id) REFERENCES repair_tickets(ticket_id),
   CONSTRAINT fk_td_customer_device FOREIGN KEY (customer_device_id) REFERENCES customer_devices(customer_device_id),
   CONSTRAINT fk_td_technician FOREIGN KEY (assigned_technician_id) REFERENCES users(user_id),
@@ -222,9 +235,10 @@ CREATE TABLE IF NOT EXISTS ticket_accessory_items (
   received TINYINT(1) NOT NULL DEFAULT 0,
   notes VARCHAR(500) NULL,
   recorded_by_user_id BIGINT UNSIGNED NOT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (accessory_item_id),
   KEY idx_accessory_ticket_device (ticket_device_id),
+  KEY idx_fk_accessory_recorder (recorded_by_user_id),
   CONSTRAINT fk_accessory_ticket_device FOREIGN KEY (ticket_device_id) REFERENCES ticket_devices(ticket_device_id),
   CONSTRAINT fk_accessory_recorder FOREIGN KEY (recorded_by_user_id) REFERENCES users(user_id)
 ) ENGINE=InnoDB;
@@ -240,9 +254,10 @@ CREATE TABLE IF NOT EXISTS ticket_device_photos (
   sha256_hash CHAR(64) NOT NULL,
   uploaded_by_user_id BIGINT UNSIGNED NOT NULL,
   captured_at DATETIME NOT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (photo_id),
   KEY idx_photos_ticket_device_category (ticket_device_id, photo_category),
+  KEY idx_fk_photos_uploader (uploaded_by_user_id),
   CONSTRAINT fk_photos_ticket_device FOREIGN KEY (ticket_device_id) REFERENCES ticket_devices(ticket_device_id),
   CONSTRAINT fk_photos_uploader FOREIGN KEY (uploaded_by_user_id) REFERENCES users(user_id)
 ) ENGINE=InnoDB;
@@ -258,7 +273,7 @@ CREATE TABLE IF NOT EXISTS ticket_device_acknowledgments (
   signature_source ENUM('COUNTER_CAPTURE','CUSTOMER_PORTAL','SIMULATED_DEMO') NOT NULL DEFAULT 'COUNTER_CAPTURE',
   signed_at DATETIME NULL,
   recorded_at DATETIME NOT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (acknowledgment_id),
   UNIQUE KEY uq_td_ack_version (ticket_device_id, acknowledgment_type, policy_version),
   CONSTRAINT fk_ack_ticket_device FOREIGN KEY (ticket_device_id) REFERENCES ticket_devices(ticket_device_id),
@@ -276,6 +291,8 @@ CREATE TABLE IF NOT EXISTS ticket_intake_gate_events (
   checked_at DATETIME NOT NULL,
   PRIMARY KEY (gate_event_id),
   KEY idx_gate_ticket (ticket_id, checked_at),
+  KEY idx_fk_gate_ticket_device (ticket_device_id),
+  KEY idx_fk_gate_user (checked_by_user_id),
   CONSTRAINT fk_gate_ticket FOREIGN KEY (ticket_id) REFERENCES repair_tickets(ticket_id),
   CONSTRAINT fk_gate_ticket_device FOREIGN KEY (ticket_device_id) REFERENCES ticket_devices(ticket_device_id),
   CONSTRAINT fk_gate_user FOREIGN KEY (checked_by_user_id) REFERENCES users(user_id)
@@ -296,6 +313,7 @@ CREATE TABLE IF NOT EXISTS ticket_status_events (
   PRIMARY KEY (status_event_id),
   KEY idx_status_events_device_time (ticket_device_id, created_at),
   KEY idx_status_events_public (ticket_device_id, is_customer_visible, created_at),
+  KEY idx_fk_status_event_actor (actor_user_id),
   CONSTRAINT fk_status_event_device FOREIGN KEY (ticket_device_id) REFERENCES ticket_devices(ticket_device_id),
   CONSTRAINT fk_status_event_actor FOREIGN KEY (actor_user_id) REFERENCES users(user_id)
 ) ENGINE=InnoDB;
@@ -309,24 +327,9 @@ CREATE TABLE IF NOT EXISTS repair_qa_reviews (
   created_at DATETIME NOT NULL,
   PRIMARY KEY (review_id),
   KEY idx_qa_device_time (ticket_device_id, created_at),
+  KEY idx_fk_qa_reviewer (reviewer_user_id),
   CONSTRAINT fk_qa_device FOREIGN KEY (ticket_device_id) REFERENCES ticket_devices(ticket_device_id),
   CONSTRAINT fk_qa_reviewer FOREIGN KEY (reviewer_user_id) REFERENCES users(user_id)
-) ENGINE=InnoDB;
-
-
-CREATE TABLE IF NOT EXISTS ticket_correction_notes (
-  correction_note_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  ticket_id BIGINT UNSIGNED NOT NULL,
-  ticket_device_id BIGINT UNSIGNED NULL,
-  author_user_id BIGINT UNSIGNED NOT NULL,
-  reason VARCHAR(300) NOT NULL,
-  correction_note TEXT NOT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (correction_note_id),
-  KEY idx_correction_ticket (ticket_id, created_at),
-  CONSTRAINT fk_correction_ticket FOREIGN KEY (ticket_id) REFERENCES repair_tickets(ticket_id),
-  CONSTRAINT fk_correction_device FOREIGN KEY (ticket_device_id) REFERENCES ticket_devices(ticket_device_id),
-  CONSTRAINT fk_correction_author FOREIGN KEY (author_user_id) REFERENCES users(user_id)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS device_transfers (
@@ -340,11 +343,14 @@ CREATE TABLE IF NOT EXISTS device_transfers (
   received_confirmed_by_user_id BIGINT UNSIGNED NULL,
   received_confirmed_at DATETIME NULL,
   notes TEXT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (device_transfer_id),
   UNIQUE KEY uq_device_transfer_code (transfer_code),
   KEY idx_device_transfer_route_status (from_branch_id, to_branch_id, status),
+  KEY idx_fk_dt_to_branch (to_branch_id),
+  KEY idx_fk_dt_initiator (initiated_by_user_id),
+  KEY idx_fk_dt_receiver (received_confirmed_by_user_id),
   CONSTRAINT fk_dt_from_branch FOREIGN KEY (from_branch_id) REFERENCES branches(branch_id),
   CONSTRAINT fk_dt_to_branch FOREIGN KEY (to_branch_id) REFERENCES branches(branch_id),
   CONSTRAINT fk_dt_initiator FOREIGN KEY (initiated_by_user_id) REFERENCES users(user_id),
@@ -364,10 +370,15 @@ CREATE TABLE IF NOT EXISTS device_transfer_items (
   receipt_condition_note TEXT NULL,
   received_by_user_id BIGINT UNSIGNED NULL,
   received_at DATETIME NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (device_transfer_item_id),
   UNIQUE KEY uq_transfer_device_once (device_transfer_id, ticket_device_id),
   KEY idx_transfer_item_status (item_status, device_transfer_id),
+  KEY idx_fk_dti_device (ticket_device_id),
+  KEY idx_fk_dti_from_location (from_location_id),
+  KEY idx_fk_dti_transit_location (transit_location_id),
+  KEY idx_fk_dti_to_location (to_location_id),
+  KEY idx_fk_dti_receiver (received_by_user_id),
   CONSTRAINT fk_dti_transfer FOREIGN KEY (device_transfer_id) REFERENCES device_transfers(device_transfer_id),
   CONSTRAINT fk_dti_device FOREIGN KEY (ticket_device_id) REFERENCES ticket_devices(ticket_device_id),
   CONSTRAINT fk_dti_from_location FOREIGN KEY (from_location_id) REFERENCES storage_locations(location_id),
@@ -386,10 +397,13 @@ CREATE TABLE IF NOT EXISTS device_custody_events (
   performed_by_user_id BIGINT UNSIGNED NULL,
   note TEXT NULL,
   happened_at DATETIME NOT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (custody_event_id),
   KEY idx_custody_device_time (ticket_device_id, happened_at),
   KEY idx_custody_transfer (device_transfer_id),
+  KEY idx_fk_custody_from (from_location_id),
+  KEY idx_fk_custody_to (to_location_id),
+  KEY idx_fk_custody_user (performed_by_user_id),
   CONSTRAINT fk_custody_device FOREIGN KEY (ticket_device_id) REFERENCES ticket_devices(ticket_device_id),
   CONSTRAINT fk_custody_from FOREIGN KEY (from_location_id) REFERENCES storage_locations(location_id),
   CONSTRAINT fk_custody_to FOREIGN KEY (to_location_id) REFERENCES storage_locations(location_id),
@@ -404,8 +418,8 @@ CREATE TABLE IF NOT EXISTS parts (
   description TEXT NULL,
   unit_of_measure VARCHAR(30) NOT NULL DEFAULT 'piece',
   is_active TINYINT(1) NOT NULL DEFAULT 1,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (part_id),
   UNIQUE KEY uq_parts_sku (sku),
   KEY idx_parts_active_name (is_active, part_name)
@@ -416,9 +430,10 @@ CREATE TABLE IF NOT EXISTS branch_inventory (
   part_id BIGINT UNSIGNED NOT NULL,
   quantity_on_hand DECIMAL(12,3) NOT NULL DEFAULT 0,
   reorder_level DECIMAL(12,3) NOT NULL DEFAULT 5,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (branch_id, part_id),
   KEY idx_inventory_reorder (branch_id, quantity_on_hand, reorder_level),
+  KEY idx_fk_inventory_part (part_id),
   CONSTRAINT fk_inventory_branch FOREIGN KEY (branch_id) REFERENCES branches(branch_id),
   CONSTRAINT fk_inventory_part FOREIGN KEY (part_id) REFERENCES parts(part_id),
   CONSTRAINT chk_inventory_nonnegative CHECK (quantity_on_hand >= 0),
@@ -436,10 +451,13 @@ CREATE TABLE IF NOT EXISTS inventory_transfers (
   received_by_user_id BIGINT UNSIGNED NULL,
   received_at DATETIME NULL,
   notes TEXT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (inventory_transfer_id),
   UNIQUE KEY uq_inventory_transfer_code (transfer_code),
   KEY idx_inv_transfer_route_status (from_branch_id, to_branch_id, status),
+  KEY idx_fk_it_to_branch (to_branch_id),
+  KEY idx_fk_it_initiator (initiated_by_user_id),
+  KEY idx_fk_it_receiver (received_by_user_id),
   CONSTRAINT fk_it_from_branch FOREIGN KEY (from_branch_id) REFERENCES branches(branch_id),
   CONSTRAINT fk_it_to_branch FOREIGN KEY (to_branch_id) REFERENCES branches(branch_id),
   CONSTRAINT fk_it_initiator FOREIGN KEY (initiated_by_user_id) REFERENCES users(user_id),
@@ -457,6 +475,7 @@ CREATE TABLE IF NOT EXISTS inventory_transfer_items (
   receipt_note VARCHAR(500) NULL,
   PRIMARY KEY (inventory_transfer_item_id),
   UNIQUE KEY uq_inv_transfer_part (inventory_transfer_id, part_id),
+  KEY idx_fk_iti_part (part_id),
   CONSTRAINT fk_iti_transfer FOREIGN KEY (inventory_transfer_id) REFERENCES inventory_transfers(inventory_transfer_id),
   CONSTRAINT fk_iti_part FOREIGN KEY (part_id) REFERENCES parts(part_id),
   CONSTRAINT chk_iti_positive_qty CHECK (quantity > 0),
@@ -479,6 +498,8 @@ CREATE TABLE IF NOT EXISTS inventory_transactions (
   KEY idx_inv_tx_branch_part_time (branch_id, part_id, created_at),
   KEY idx_inv_tx_ticket_device (ticket_device_id, transaction_type),
   KEY idx_inv_tx_transfer_item (inventory_transfer_item_id),
+  KEY idx_fk_invtx_part (part_id),
+  KEY idx_fk_invtx_user (performed_by_user_id),
   CONSTRAINT fk_invtx_branch FOREIGN KEY (branch_id) REFERENCES branches(branch_id),
   CONSTRAINT fk_invtx_part FOREIGN KEY (part_id) REFERENCES parts(part_id),
   CONSTRAINT fk_invtx_ticket_device FOREIGN KEY (ticket_device_id) REFERENCES ticket_devices(ticket_device_id),
@@ -495,10 +516,12 @@ CREATE TABLE IF NOT EXISTS ticket_parts_used (
   quantity_used DECIMAL(12,3) NOT NULL,
   unit_cost_at_use DECIMAL(12,2) NOT NULL DEFAULT 0,
   added_by_user_id BIGINT UNSIGNED NOT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (ticket_part_use_id),
   UNIQUE KEY uq_ticket_part_use_movement (inventory_transaction_id),
   KEY idx_ticket_parts_device (ticket_device_id),
+  KEY idx_fk_tpu_part (part_id),
+  KEY idx_fk_tpu_user (added_by_user_id),
   CONSTRAINT fk_tpu_device FOREIGN KEY (ticket_device_id) REFERENCES ticket_devices(ticket_device_id),
   CONSTRAINT fk_tpu_part FOREIGN KEY (part_id) REFERENCES parts(part_id),
   CONSTRAINT fk_tpu_movement FOREIGN KEY (inventory_transaction_id) REFERENCES inventory_transactions(inventory_transaction_id),
@@ -524,11 +547,14 @@ CREATE TABLE IF NOT EXISTS repair_part_requests (
   resolution_note VARCHAR(500) NULL,
   resolved_at DATETIME NULL,
   version_no INT UNSIGNED NOT NULL DEFAULT 1,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (part_request_id),
   KEY idx_part_request_device (ticket_device_id, created_at),
   KEY idx_part_request_branch (branch_id, status, created_at),
+  KEY idx_fk_part_request_requester (requested_by_user_id),
+  KEY idx_fk_part_request_reviewer (reviewed_by_user_id),
+  KEY idx_fk_part_request_resolver (resolved_by_user_id),
   CONSTRAINT fk_part_request_device FOREIGN KEY (ticket_device_id) REFERENCES ticket_devices(ticket_device_id),
   CONSTRAINT fk_part_request_branch FOREIGN KEY (branch_id) REFERENCES branches(branch_id),
   CONSTRAINT fk_part_request_requester FOREIGN KEY (requested_by_user_id) REFERENCES users(user_id),
@@ -558,11 +584,12 @@ CREATE TABLE IF NOT EXISTS repair_quotes (
   prepared_by_user_id BIGINT UNSIGNED NOT NULL,
   sent_at DATETIME NULL,
   expires_at DATETIME NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (quote_id),
   UNIQUE KEY uq_quote_device_version (ticket_device_id, version_no),
   KEY idx_quote_status (quote_status, sent_at),
+  KEY idx_fk_quote_preparer (prepared_by_user_id),
   CONSTRAINT fk_quote_device FOREIGN KEY (ticket_device_id) REFERENCES ticket_devices(ticket_device_id),
   CONSTRAINT fk_quote_preparer FOREIGN KEY (prepared_by_user_id) REFERENCES users(user_id),
   CONSTRAINT chk_quote_amounts CHECK (labor_amount >= 0 AND parts_amount >= 0 AND other_amount >= 0 AND total_amount >= 0)
@@ -580,6 +607,7 @@ CREATE TABLE IF NOT EXISTS repair_quote_items (
   line_total DECIMAL(12,2) NOT NULL DEFAULT 0,
   PRIMARY KEY (quote_item_id),
   KEY idx_quote_items_quote (quote_id),
+  KEY idx_fk_quote_item_part (part_id),
   CONSTRAINT fk_quote_item_quote FOREIGN KEY (quote_id) REFERENCES repair_quotes(quote_id),
   CONSTRAINT fk_quote_item_part FOREIGN KEY (part_id) REFERENCES parts(part_id),
   CONSTRAINT chk_quote_item_qty CHECK (quantity > 0),
@@ -597,6 +625,7 @@ CREATE TABLE IF NOT EXISTS repair_quote_decisions (
   decision_at DATETIME NOT NULL,
   PRIMARY KEY (quote_decision_id),
   UNIQUE KEY uq_quote_decision_once (quote_id),
+  KEY idx_fk_quote_decision_user (recorded_by_user_id),
   CONSTRAINT fk_quote_decision_quote FOREIGN KEY (quote_id) REFERENCES repair_quotes(quote_id),
   CONSTRAINT fk_quote_decision_user FOREIGN KEY (recorded_by_user_id) REFERENCES users(user_id)
 ) ENGINE=InnoDB;
@@ -616,12 +645,13 @@ CREATE TABLE IF NOT EXISTS repair_bills (
   issued_at DATETIME NULL,
   voided_at DATETIME NULL,
   void_reason VARCHAR(500) NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (bill_id),
   UNIQUE KEY uq_bill_ticket_version (ticket_id, version_no),
   UNIQUE KEY uq_bill_number (bill_number),
   KEY idx_bill_status (bill_status, created_at),
+  KEY idx_fk_bill_preparer (prepared_by_user_id),
   CONSTRAINT fk_bill_ticket FOREIGN KEY (ticket_id) REFERENCES repair_tickets(ticket_id),
   CONSTRAINT fk_bill_preparer FOREIGN KEY (prepared_by_user_id) REFERENCES users(user_id),
   CONSTRAINT chk_bill_amounts CHECK (subtotal >= 0 AND discount_amount >= 0 AND tax_amount >= 0 AND total_amount >= 0),
@@ -639,7 +669,7 @@ CREATE TABLE IF NOT EXISTS repair_bill_items (
   quantity DECIMAL(12,3) NOT NULL DEFAULT 1,
   unit_price DECIMAL(12,2) NOT NULL DEFAULT 0,
   line_total DECIMAL(12,2) NOT NULL DEFAULT 0,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (bill_item_id),
   UNIQUE KEY uq_bill_item_quote_item (quote_item_id),
   UNIQUE KEY uq_bill_item_part_use (ticket_part_use_id),
@@ -661,11 +691,12 @@ CREATE TABLE IF NOT EXISTS repair_bill_payments (
   delivery_attempt_id BIGINT UNSIGNED NULL,
   received_by_user_id BIGINT UNSIGNED NOT NULL,
   received_at DATETIME NOT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (payment_id),
   UNIQUE KEY uq_bill_payment_request (request_key),
   UNIQUE KEY uq_cod_payment_attempt (delivery_attempt_id),
   KEY idx_bill_payment_time (bill_id, received_at),
+  KEY idx_fk_payment_collector (received_by_user_id),
   CONSTRAINT fk_payment_bill FOREIGN KEY (bill_id) REFERENCES repair_bills(bill_id),
   CONSTRAINT fk_payment_collector FOREIGN KEY (received_by_user_id) REFERENCES users(user_id),
   CONSTRAINT chk_bill_payment_amount CHECK (amount > 0)
@@ -681,6 +712,7 @@ CREATE TABLE IF NOT EXISTS repair_bill_changes (
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (bill_change_id),
   KEY idx_bill_changes_bill (bill_id, bill_change_id),
+  KEY idx_fk_bill_changes_actor (actor_user_id),
   CONSTRAINT fk_bill_changes_bill FOREIGN KEY (bill_id) REFERENCES repair_bills (bill_id),
   CONSTRAINT fk_bill_changes_actor FOREIGN KEY (actor_user_id) REFERENCES users (user_id),
   CONSTRAINT chk_bill_changes_amount CHECK (amount >= 0 AND (change_type = 'CORRECTION' OR amount > 0))
@@ -694,35 +726,12 @@ CREATE TABLE IF NOT EXISTS ticket_operational_events (
   customer_visible TINYINT(1) NOT NULL DEFAULT 0,
   recorded_by_user_id BIGINT UNSIGNED NULL,
   occurred_at DATETIME NOT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (operational_event_id),
   KEY idx_operational_event_device_time (ticket_device_id, occurred_at),
+  KEY idx_fk_operational_user (recorded_by_user_id),
   CONSTRAINT fk_operational_device FOREIGN KEY (ticket_device_id) REFERENCES ticket_devices(ticket_device_id),
   CONSTRAINT fk_operational_user FOREIGN KEY (recorded_by_user_id) REFERENCES users(user_id)
-) ENGINE=InnoDB;
-
-CREATE TABLE IF NOT EXISTS mock_notification_log (
-  notification_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  ticket_id BIGINT UNSIGNED NULL,
-  ticket_device_id BIGINT UNSIGNED NULL,
-  event_type VARCHAR(80) NOT NULL,
-  channel ENUM('IN_APP','SMS','EMAIL','WHATSAPP') NOT NULL,
-  recipient_masked VARCHAR(190) NULL,
-  template_key VARCHAR(100) NOT NULL,
-  rendered_preview TEXT NOT NULL,
-  delivery_mode ENUM('SIMULATED','REAL') NOT NULL DEFAULT 'SIMULATED',
-  delivery_status ENUM('QUEUED','SIMULATED','SENT','FAILED','SKIPPED') NOT NULL DEFAULT 'SIMULATED',
-  dedupe_key CHAR(64) NOT NULL,
-  provider_message_id VARCHAR(190) NULL,
-  error_summary VARCHAR(1000) NULL,
-  triggered_at DATETIME NOT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (notification_id),
-  UNIQUE KEY uq_notification_dedupe (dedupe_key),
-  KEY idx_notification_ticket_time (ticket_id, triggered_at),
-  KEY idx_notification_status (delivery_mode, delivery_status, triggered_at),
-  CONSTRAINT fk_notification_ticket FOREIGN KEY (ticket_id) REFERENCES repair_tickets(ticket_id),
-  CONSTRAINT fk_notification_device FOREIGN KEY (ticket_device_id) REFERENCES ticket_devices(ticket_device_id)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS audit_events (
@@ -757,7 +766,7 @@ CREATE TABLE IF NOT EXISTS staff_activity_reads (
   event_group ENUM('repairs','payments','pickups') NOT NULL,
   event_id BIGINT UNSIGNED NOT NULL,
   PRIMARY KEY (user_id, event_group, event_id),
-  FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+  CONSTRAINT fk_staff_activity_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- Optional branch stock reservations linked to approved estimate items.
@@ -768,12 +777,13 @@ CREATE TABLE IF NOT EXISTS stock_reservations (
   part_id BIGINT UNSIGNED NOT NULL,
   quantity DECIMAL(12,3) NOT NULL,
   reserved_by BIGINT UNSIGNED NOT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_stock_hold_item (quote_item_id),
   KEY idx_stock_hold_shelf (branch_id, part_id),
-  FOREIGN KEY (quote_item_id) REFERENCES repair_quote_items(quote_item_id),
-  FOREIGN KEY (branch_id, part_id) REFERENCES branch_inventory(branch_id, part_id),
-  FOREIGN KEY (reserved_by) REFERENCES users(user_id),
+  KEY idx_fk_stock_res_user (reserved_by),
+  CONSTRAINT fk_stock_res_quote_item FOREIGN KEY (quote_item_id) REFERENCES repair_quote_items(quote_item_id),
+  CONSTRAINT fk_stock_res_inventory FOREIGN KEY (branch_id, part_id) REFERENCES branch_inventory(branch_id, part_id),
+  CONSTRAINT fk_stock_res_user FOREIGN KEY (reserved_by) REFERENCES users(user_id),
   CHECK (quantity > 0)
 ) ENGINE=InnoDB;
 
@@ -797,6 +807,7 @@ CREATE TABLE IF NOT EXISTS stock_quarantines (
   UNIQUE KEY uq_stock_quarantine_original_use (original_use_movement_id),
   KEY idx_quarantine_branch_part (branch_id, part_id, created_at),
   KEY idx_quarantine_ticket (ticket_device_id),
+  KEY idx_fk_quarantine_recorder (recorded_by_user_id),
   CONSTRAINT fk_quarantine_branch_part FOREIGN KEY (branch_id, part_id) REFERENCES branch_inventory(branch_id, part_id),
   CONSTRAINT fk_quarantine_adjustment FOREIGN KEY (adjustment_movement_id) REFERENCES inventory_transactions(inventory_transaction_id),
   CONSTRAINT fk_quarantine_original_use FOREIGN KEY (original_use_movement_id) REFERENCES inventory_transactions(inventory_transaction_id),
@@ -824,6 +835,7 @@ CREATE TABLE IF NOT EXISTS stock_quarantine_dispositions (
   PRIMARY KEY (disposition_id),
   UNIQUE KEY uq_quarantine_final_decision (quarantine_id),
   UNIQUE KEY uq_quarantine_release_movement (release_movement_id),
+  KEY idx_fk_disposition_approver (approved_by_user_id),
   CONSTRAINT fk_disposition_quarantine FOREIGN KEY (quarantine_id) REFERENCES stock_quarantines(quarantine_id),
   CONSTRAINT fk_disposition_movement FOREIGN KEY (release_movement_id) REFERENCES inventory_transactions(inventory_transaction_id),
   CONSTRAINT fk_disposition_approver FOREIGN KEY (approved_by_user_id) REFERENCES users(user_id),
@@ -858,6 +870,9 @@ CREATE TABLE IF NOT EXISTS stock_count_reviews (
   UNIQUE KEY uq_pending_stock_count (branch_id, pending_part_id),
   UNIQUE KEY uq_stock_count_adjustment (adjustment_movement_id),
   KEY idx_stock_count_branch_status (branch_id, status, created_at),
+  KEY idx_fk_stock_count_branch_part (branch_id, part_id),
+  KEY idx_fk_stock_count_requester (requested_by_user_id),
+  KEY idx_fk_stock_count_reviewer (reviewed_by_user_id),
   CONSTRAINT fk_stock_count_branch_part FOREIGN KEY (branch_id,part_id) REFERENCES branch_inventory(branch_id,part_id),
   CONSTRAINT fk_stock_count_requester FOREIGN KEY (requested_by_user_id) REFERENCES users(user_id),
   CONSTRAINT fk_stock_count_reviewer FOREIGN KEY (reviewed_by_user_id) REFERENCES users(user_id),
@@ -887,6 +902,9 @@ CREATE TABLE IF NOT EXISTS stock_transfer_loss_cases (
   UNIQUE KEY uq_active_transfer_loss (active_item_id),
   KEY idx_loss_item_time (inventory_transfer_item_id, reported_at),
   KEY idx_loss_status_time (status, reported_at),
+  KEY idx_fk_loss_missing_event (missing_audit_event_id),
+  KEY idx_fk_loss_reported_by (reported_by_user_id),
+  KEY idx_fk_loss_reviewed_by (reviewed_by_user_id),
   CONSTRAINT fk_loss_transfer_item FOREIGN KEY (inventory_transfer_item_id)
     REFERENCES inventory_transfer_items(inventory_transfer_item_id),
   CONSTRAINT fk_loss_missing_event FOREIGN KEY (missing_audit_event_id)
@@ -924,6 +942,8 @@ CREATE TABLE IF NOT EXISTS stock_transfer_recoveries (
   UNIQUE KEY uq_transfer_recovery_movement (movement_id),
   KEY idx_recovery_case_time (loss_case_id, reported_at),
   KEY idx_recovery_status_time (status, reported_at),
+  KEY idx_fk_recovery_reporter (reported_by_user_id),
+  KEY idx_fk_recovery_reviewer (reviewed_by_user_id),
   CONSTRAINT fk_recovery_loss_case FOREIGN KEY (loss_case_id)
     REFERENCES stock_transfer_loss_cases(loss_case_id),
   CONSTRAINT fk_recovery_reporter FOREIGN KEY (reported_by_user_id)
@@ -957,6 +977,7 @@ CREATE TABLE IF NOT EXISTS stock_transfer_evidence (
   UNIQUE KEY uq_stock_evidence_stored_name (stored_name),
   KEY idx_stock_evidence_loss (loss_case_id, uploaded_at),
   KEY idx_stock_evidence_recovery (recovery_id, uploaded_at),
+  KEY idx_fk_stock_evidence_user (uploaded_by_user_id),
   CONSTRAINT fk_stock_evidence_loss FOREIGN KEY (loss_case_id)
     REFERENCES stock_transfer_loss_cases(loss_case_id),
   CONSTRAINT fk_stock_evidence_recovery FOREIGN KEY (recovery_id)
@@ -999,6 +1020,9 @@ CREATE TABLE IF NOT EXISTS part_acquisition_cost_records (
   UNIQUE KEY uq_pending_part_acquisition_cost (pending_branch_id,pending_part_id),
   KEY idx_part_acquisition_history (branch_id,part_id,cost_record_id),
   KEY idx_part_acquisition_status (status,prepared_at),
+  KEY idx_fk_part_cost_part (part_id),
+  KEY idx_fk_part_cost_preparer (prepared_by_user_id),
+  KEY idx_fk_part_cost_reviewer (reviewed_by_user_id),
   CONSTRAINT fk_part_cost_branch FOREIGN KEY (branch_id) REFERENCES branches(branch_id),
   CONSTRAINT fk_part_cost_part FOREIGN KEY (part_id) REFERENCES parts(part_id),
   CONSTRAINT fk_part_cost_preparer FOREIGN KEY (prepared_by_user_id) REFERENCES users(user_id),
@@ -1039,6 +1063,8 @@ CREATE TABLE IF NOT EXISTS stock_transfer_loss_valuations (
   UNIQUE KEY uq_pending_loss_valuation (pending_loss_case_id),
   KEY idx_loss_valuation_latest (loss_case_id, valuation_id),
   KEY idx_loss_valuation_status (status, prepared_at),
+  KEY idx_fk_loss_valuation_preparer (prepared_by_user_id),
+  KEY idx_fk_loss_valuation_reviewer (reviewed_by_user_id),
   CONSTRAINT fk_loss_valuation_case FOREIGN KEY (loss_case_id)
     REFERENCES stock_transfer_loss_cases(loss_case_id),
   CONSTRAINT fk_loss_valuation_preparer FOREIGN KEY (prepared_by_user_id)
@@ -1078,6 +1104,8 @@ CREATE TABLE IF NOT EXISTS inventory_stocktakes (
   PRIMARY KEY (stocktake_id),
   UNIQUE KEY uq_active_stocktake_branch (active_branch_id),
   KEY idx_stocktake_branch_period (branch_id,period_ym,stocktake_id),
+  KEY idx_fk_stocktake_opener (opened_by_user_id),
+  KEY idx_fk_stocktake_signer (signed_by_user_id),
   CONSTRAINT fk_stocktake_branch FOREIGN KEY (branch_id) REFERENCES branches(branch_id),
   CONSTRAINT fk_stocktake_opener FOREIGN KEY (opened_by_user_id) REFERENCES users(user_id),
   CONSTRAINT fk_stocktake_signer FOREIGN KEY (signed_by_user_id) REFERENCES users(user_id),
@@ -1105,6 +1133,7 @@ CREATE TABLE IF NOT EXISTS inventory_stocktake_lines (
   count_note VARCHAR(500) NULL,
   PRIMARY KEY (stocktake_id,part_id),
   KEY idx_stocktake_lines_part (part_id,stocktake_id),
+  KEY idx_fk_stocktake_line_counter (counted_by_user_id),
   CONSTRAINT fk_stocktake_line_batch FOREIGN KEY (stocktake_id)
     REFERENCES inventory_stocktakes(stocktake_id),
   CONSTRAINT fk_stocktake_line_part FOREIGN KEY (part_id) REFERENCES parts(part_id),
@@ -1140,6 +1169,7 @@ CREATE TABLE IF NOT EXISTS customer_interaction_threads (
   PRIMARY KEY (thread_id),
   KEY idx_customer_threads_device (ticket_device_id, created_at),
   KEY idx_customer_threads_status (status, updated_at),
+  KEY idx_fk_customer_thread_opener (opened_by_user_id),
   CONSTRAINT fk_customer_thread_device FOREIGN KEY (ticket_device_id)
     REFERENCES ticket_devices(ticket_device_id),
   CONSTRAINT fk_customer_thread_opener FOREIGN KEY (opened_by_user_id)
@@ -1174,8 +1204,6 @@ CREATE TABLE IF NOT EXISTS customer_interaction_messages (
   )
 ) ENGINE=InnoDB;
 
-
-
 -- Per-staff read position for unread customer-message indicators.
 CREATE TABLE IF NOT EXISTS customer_interaction_reads (
   thread_id BIGINT UNSIGNED NOT NULL,
@@ -1184,6 +1212,7 @@ CREATE TABLE IF NOT EXISTS customer_interaction_reads (
   last_read_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (thread_id, user_id),
   KEY idx_customer_interaction_reads_user (user_id, last_read_at),
+  KEY idx_fk_customer_interaction_read_message (last_read_message_id),
   CONSTRAINT fk_customer_interaction_read_thread FOREIGN KEY (thread_id)
     REFERENCES customer_interaction_threads(thread_id) ON DELETE CASCADE,
   CONSTRAINT fk_customer_interaction_read_user FOREIGN KEY (user_id)
@@ -1213,6 +1242,9 @@ CREATE TABLE IF NOT EXISTS mail_delivery_queue (
   KEY idx_mail_delivery_due (status, next_attempt_at, job_id),
   KEY idx_mail_delivery_recipient (recipient_user_id, status),
   KEY idx_mail_delivery_customer (customer_id, status),
+  KEY idx_fk_mail_delivery_ticket (ticket_id),
+  KEY idx_fk_mail_delivery_thread (thread_id),
+  KEY idx_fk_mail_delivery_message (message_id),
   CONSTRAINT fk_mail_delivery_user FOREIGN KEY (recipient_user_id) REFERENCES users(user_id),
   CONSTRAINT fk_mail_delivery_customer FOREIGN KEY (customer_id) REFERENCES customers(customer_id),
   CONSTRAINT fk_mail_delivery_ticket FOREIGN KEY (ticket_id) REFERENCES repair_tickets(ticket_id),
@@ -1247,6 +1279,9 @@ CREATE TABLE IF NOT EXISTS delivery_runs (
   UNIQUE KEY uq_active_delivery_ticket (active_ticket_id),
   KEY idx_delivery_run_courier (courier_user_id, run_status, assigned_at),
   KEY idx_delivery_run_branch (branch_id, run_status, assigned_at),
+  KEY idx_fk_delivery_run_ticket (ticket_id),
+  KEY idx_fk_delivery_run_bill (bill_id),
+  KEY idx_fk_delivery_run_assigner (assigned_by_user_id),
   CONSTRAINT fk_delivery_run_branch FOREIGN KEY (branch_id) REFERENCES branches(branch_id),
   CONSTRAINT fk_delivery_run_courier FOREIGN KEY (courier_user_id) REFERENCES users(user_id),
   CONSTRAINT fk_delivery_run_ticket FOREIGN KEY (ticket_id) REFERENCES repair_tickets(ticket_id),
@@ -1272,6 +1307,7 @@ CREATE TABLE IF NOT EXISTS delivery_run_items (
   UNIQUE KEY uq_delivery_run_device (delivery_run_id, ticket_device_id),
   UNIQUE KEY uq_active_delivery_device (active_ticket_device_id),
   KEY idx_delivery_run_item_status (delivery_run_id, item_status),
+  KEY idx_fk_delivery_item_device (ticket_device_id),
   CONSTRAINT fk_delivery_item_run FOREIGN KEY (delivery_run_id) REFERENCES delivery_runs(delivery_run_id),
   CONSTRAINT fk_delivery_item_device FOREIGN KEY (ticket_device_id) REFERENCES ticket_devices(ticket_device_id)
 ) ENGINE=InnoDB;
@@ -1292,6 +1328,7 @@ CREATE TABLE IF NOT EXISTS delivery_attempts (
   PRIMARY KEY (delivery_attempt_id),
   UNIQUE KEY uq_delivery_attempt_number (delivery_run_id, attempt_no),
   KEY idx_delivery_attempt_time (attempted_at),
+  KEY idx_fk_delivery_attempt_recorder (recorded_by_user_id),
   CONSTRAINT fk_delivery_attempt_run FOREIGN KEY (delivery_run_id) REFERENCES delivery_runs(delivery_run_id),
   CONSTRAINT fk_delivery_attempt_recorder FOREIGN KEY (recorded_by_user_id) REFERENCES users(user_id),
   CONSTRAINT chk_delivery_attempt_handover CHECK (
@@ -1326,6 +1363,9 @@ CREATE TABLE IF NOT EXISTS delivery_cash_remittances (
   PRIMARY KEY (remittance_id),
   UNIQUE KEY uq_delivery_run_remittance (delivery_run_id),
   KEY idx_remittance_status (remittance_status, created_at),
+  KEY idx_fk_remittance_courier (courier_user_id),
+  KEY idx_fk_remittance_receiver (received_by_user_id),
+  KEY idx_fk_remittance_reviewer (reviewed_by_user_id),
   CONSTRAINT fk_remittance_run FOREIGN KEY (delivery_run_id) REFERENCES delivery_runs(delivery_run_id),
   CONSTRAINT fk_remittance_courier FOREIGN KEY (courier_user_id) REFERENCES users(user_id),
   CONSTRAINT fk_remittance_receiver FOREIGN KEY (received_by_user_id) REFERENCES users(user_id),
@@ -1345,7 +1385,6 @@ CREATE TABLE IF NOT EXISTS delivery_cash_remittances (
   )
 ) ENGINE=InnoDB;
 
-
 -- A manager's discrepancy decision is evidence only; it never edits cash or bill ledgers.
 CREATE TABLE IF NOT EXISTS delivery_remittance_resolutions (
   resolution_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -1356,6 +1395,7 @@ CREATE TABLE IF NOT EXISTS delivery_remittance_resolutions (
   decided_at DATETIME NOT NULL,
   PRIMARY KEY (resolution_id),
   UNIQUE KEY uq_remittance_resolution (remittance_id),
+  KEY idx_fk_remittance_resolution_manager (decided_by_user_id),
   CONSTRAINT fk_remittance_resolution_record FOREIGN KEY (remittance_id)
     REFERENCES delivery_cash_remittances(remittance_id),
   CONSTRAINT fk_remittance_resolution_manager FOREIGN KEY (decided_by_user_id)

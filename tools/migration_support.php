@@ -212,12 +212,59 @@ function migrationPending(PDO $pdo): array
     if ((int) $suggestionIdx->fetchColumn() === 0) {
         $pending[] = 'intake_device_suggestion_index.sql';
     }
+    $hasLegacyTimestamp = (int) $pdo->query(
+        "SELECT COUNT(*) FROM information_schema.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE()
+           AND DATA_TYPE = 'timestamp'",
+    )->fetchColumn() > 0;
+    $hasImplicitFkIndex = (int) $pdo->query(
+        "SELECT COUNT(*) FROM (
+           SELECT DISTINCT s.TABLE_NAME, s.INDEX_NAME
+           FROM information_schema.STATISTICS s
+           JOIN information_schema.TABLE_CONSTRAINTS tc
+             ON tc.CONSTRAINT_SCHEMA = s.TABLE_SCHEMA
+            AND tc.TABLE_NAME = s.TABLE_NAME
+            AND tc.CONSTRAINT_NAME = s.INDEX_NAME
+            AND tc.CONSTRAINT_TYPE = 'FOREIGN KEY'
+           WHERE s.TABLE_SCHEMA = DATABASE()
+         ) implicit_fk_idx",
+    )->fetchColumn() > 0;
+    if (
+        !migrationHasTable($pdo, 'schema_migrations') ||
+        migrationHasTable($pdo, 'mock_notification_log') ||
+        migrationHasTable($pdo, 'ticket_correction_notes') ||
+        $hasLegacyTimestamp ||
+        $hasImplicitFkIndex
+    ) {
+        $pending[] = 'schema_hardening_v2.sql';
+    }
     return $pending;
+}
+function migrationRecordApplied(PDO $pdo, string $filename, string $path): void
+{
+    if (!migrationHasTable($pdo, 'schema_migrations')) {
+        return;
+    }
+    $checksum = hash_file('sha256', $path);
+    if ($checksum === false) {
+        return;
+    }
+    $actor = trim((string) (get_current_user() ?: 'cli'));
+    $actor = substr($actor !== '' ? $actor : 'cli', 0, 120);
+    $stmt = $pdo->prepare(
+        'INSERT INTO schema_migrations (migration_name, checksum_sha256, applied_at, applied_by)
+         VALUES (?, ?, UTC_TIMESTAMP(), ?)
+         ON DUPLICATE KEY UPDATE
+           checksum_sha256 = VALUES(checksum_sha256),
+           applied_at = UTC_TIMESTAMP(),
+           applied_by = VALUES(applied_by)',
+    );
+    $stmt->execute([$filename, $checksum, $actor]);
 }
 function migrationPrintStatus(array $pending): void
 {
     foreach (
-        ['role_model_compatibility.sql', 'password_reset.sql', 'staff_workspace.sql', 'payment_handover.sql', 'staff_activity.sql', 'audit_events_append_only.sql', 'repair_qa.sql', 'bill_corrections.sql', 'stock_reservations.sql', 'stock_quarantine.sql', 'stock_approvals.sql', 'stock_transfer_losses.sql', 'stock_transfer_recoveries.sql', 'stock_transfer_evidence.sql', 'stock_transfer_loss_valuations.sql', 'part_acquisition_cost_records.sql', 'inventory_stocktaking.sql', 'repair_part_requests.sql', 'customer_interactions.sql', 'customer_request_categories.sql', 'customer_interaction_response_state.sql', 'customer_interaction_waiting_internal_state.sql', 'customer_interaction_message_visibility.sql', 'mail_delivery_queue.sql', 'mail_delivery_queue_branch_staff_template.sql', 'cod_delivery.sql', 'branch_coordinates.sql', 'courier_locations.sql', 'intake_device_suggestion_index.sql']
+        ['role_model_compatibility.sql', 'password_reset.sql', 'staff_workspace.sql', 'payment_handover.sql', 'staff_activity.sql', 'audit_events_append_only.sql', 'repair_qa.sql', 'bill_corrections.sql', 'stock_reservations.sql', 'stock_quarantine.sql', 'stock_approvals.sql', 'stock_transfer_losses.sql', 'stock_transfer_recoveries.sql', 'stock_transfer_evidence.sql', 'stock_transfer_loss_valuations.sql', 'part_acquisition_cost_records.sql', 'inventory_stocktaking.sql', 'repair_part_requests.sql', 'customer_interactions.sql', 'customer_request_categories.sql', 'customer_interaction_response_state.sql', 'customer_interaction_waiting_internal_state.sql', 'customer_interaction_message_visibility.sql', 'mail_delivery_queue.sql', 'mail_delivery_queue_branch_staff_template.sql', 'cod_delivery.sql', 'branch_coordinates.sql', 'courier_locations.sql', 'intake_device_suggestion_index.sql', 'schema_hardening_v2.sql']
         as $filename
     ) {
         echo (in_array($filename, $pending, true) ? '[pending] ' : '[ready]   ') . $filename . "\n";

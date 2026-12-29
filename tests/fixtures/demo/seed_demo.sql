@@ -63,9 +63,6 @@ BEGIN
   IF EXISTS (SELECT 1 FROM ticket_status_events LIMIT 1) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Seed refused: ticket_status_events is not empty.';
   END IF;
-  IF EXISTS (SELECT 1 FROM ticket_correction_notes LIMIT 1) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Seed refused: ticket_correction_notes is not empty.';
-  END IF;
   IF EXISTS (SELECT 1 FROM device_transfers LIMIT 1) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Seed refused: device_transfers is not empty.';
   END IF;
@@ -110,9 +107,6 @@ BEGIN
   END IF;
   IF EXISTS (SELECT 1 FROM ticket_operational_events LIMIT 1) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Seed refused: ticket_operational_events is not empty.';
-  END IF;
-  IF EXISTS (SELECT 1 FROM mock_notification_log LIMIT 1) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Seed refused: mock_notification_log is not empty.';
   END IF;
   IF EXISTS (SELECT 1 FROM audit_events LIMIT 1) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Seed refused: audit_events is not empty.';
@@ -3454,13 +3448,6 @@ BEGIN
     31, 'RECEIVED', 3, 'Second device received.', 1, DATE_ADD(@seed_start, INTERVAL 73 HOUR)
   );
 
-  -- ticket_correction_notes: 1 sample rows.
-  INSERT INTO ticket_correction_notes (
-    ticket_id, ticket_device_id, author_user_id, reason, correction_note
-  ) VALUES (
-    2, 2, 3, 'Clarify intake condition', 'Customer confirmed the scratch existed before intake.'
-  );
-
   -- device_transfers: 2 sample rows.
   INSERT INTO device_transfers (
     device_transfer_id, transfer_code, from_branch_id, to_branch_id, status, initiated_by_user_id, dispatched_at, received_confirmed_by_user_id, received_confirmed_at
@@ -4699,143 +4686,6 @@ BEGIN
     ticket_device_id, event_type, note, customer_visible, recorded_by_user_id, occurred_at
   ) VALUES (
     25, 'ON_HOLD_STARTED', 'Sample part is on order.', 1, 4, DATE_ADD(@seed_start, INTERVAL 53 HOUR)
-  );
-
-  -- mock_notification_log: 27 sample rows.
-  INSERT INTO mock_notification_log (
-    ticket_id, ticket_device_id, event_type, channel, recipient_masked, template_key, rendered_preview, delivery_mode, delivery_status, dedupe_key, triggered_at
-  ) VALUES (
-    2, 2, 'DEMO_STATUS_UPDATE', 'SMS', 'c***2@example.test', 'demo.status', 'Simulated status: RECEIVED', 'SIMULATED', 'SIMULATED', '7f59734744a3eb95328bed664370524d7deb6e5eda0db417278524292240a8ce', DATE_ADD(@seed_start, INTERVAL 84 HOUR)
-  );
-  INSERT INTO mock_notification_log (
-    ticket_id, ticket_device_id, event_type, channel, recipient_masked, template_key, rendered_preview, delivery_mode, delivery_status, dedupe_key, triggered_at
-  ) VALUES (
-    3, 3, 'DEMO_STATUS_UPDATE', 'IN_APP', 'c***3@example.test', 'demo.status', 'Simulated status: DIAGNOSING', 'SIMULATED', 'SIMULATED', 'd62e9a22f2d44ead018605cbc2f341c4684ab5c5507951023850cb531bd8bb22', DATE_ADD(@seed_start, INTERVAL 108 HOUR)
-  );
-  INSERT INTO mock_notification_log (
-    ticket_id, ticket_device_id, event_type, channel, recipient_masked, template_key, rendered_preview, delivery_mode, delivery_status, dedupe_key, triggered_at
-  ) VALUES (
-    4, 4, 'DEMO_STATUS_UPDATE', 'EMAIL', 'c***4@example.test', 'demo.status', 'Simulated status: AWAITING_CUSTOMER_APPROVAL', 'SIMULATED', 'SIMULATED', '83594faa7b7ccf48b89440c3c93bcc15123581f055171f8b1ec7a0a7f87c04cd', DATE_ADD(@seed_start, INTERVAL 132 HOUR)
-  );
-  INSERT INTO mock_notification_log (
-    ticket_id, ticket_device_id, event_type, channel, recipient_masked, template_key, rendered_preview, delivery_mode, delivery_status, dedupe_key, triggered_at
-  ) VALUES (
-    5, 5, 'DEMO_STATUS_UPDATE', 'SMS', 'c***5@example.test', 'demo.status', 'Simulated status: AWAITING_PARTS', 'SIMULATED', 'SIMULATED', '55b6c504ac922f254935217d25f69dad19110d0e02127f50957a5c6f647de089', DATE_ADD(@seed_start, INTERVAL 156 HOUR)
-  );
-  INSERT INTO mock_notification_log (
-    ticket_id, ticket_device_id, event_type, channel, recipient_masked, template_key, rendered_preview, delivery_mode, delivery_status, dedupe_key, triggered_at
-  ) VALUES (
-    6, 6, 'DEMO_STATUS_UPDATE', 'IN_APP', 'c***6@example.test', 'demo.status', 'Simulated status: IN_PROGRESS', 'SIMULATED', 'SIMULATED', 'a3b2e3162a4597b6216b14872324a3bc7469fa0e0550fdf2fd937ca935c9b8b9', DATE_ADD(@seed_start, INTERVAL 180 HOUR)
-  );
-  INSERT INTO mock_notification_log (
-    ticket_id, ticket_device_id, event_type, channel, recipient_masked, template_key, rendered_preview, delivery_mode, delivery_status, dedupe_key, triggered_at
-  ) VALUES (
-    7, 7, 'DEMO_STATUS_UPDATE', 'EMAIL', 'c***7@example.test', 'demo.status', 'Simulated status: TESTING', 'SIMULATED', 'SIMULATED', '5ec67026ac773dfa23b2078faaa894f96eebee6ee3e311fc7988a27df53ada7a', DATE_ADD(@seed_start, INTERVAL 204 HOUR)
-  );
-  INSERT INTO mock_notification_log (
-    ticket_id, ticket_device_id, event_type, channel, recipient_masked, template_key, rendered_preview, delivery_mode, delivery_status, dedupe_key, triggered_at
-  ) VALUES (
-    8, 8, 'DEMO_STATUS_UPDATE', 'SMS', 'c***8@example.test', 'demo.status', 'Simulated status: READY_FOR_PICKUP', 'SIMULATED', 'SIMULATED', 'da37275875a3f13e3696f0819c62a4953c9fb1ed2f305013d438b00cd095833f', DATE_ADD(@seed_start, INTERVAL 228 HOUR)
-  );
-  INSERT INTO mock_notification_log (
-    ticket_id, ticket_device_id, event_type, channel, recipient_masked, template_key, rendered_preview, delivery_mode, delivery_status, dedupe_key, triggered_at
-  ) VALUES (
-    9, 9, 'DEMO_STATUS_UPDATE', 'IN_APP', 'c***9@example.test', 'demo.status', 'Simulated status: COMPLETED', 'SIMULATED', 'SIMULATED', '99563950bc2ad50ceb334ff480e267b09bbf57c7c41982bf0c417ce3c68dc234', DATE_ADD(@seed_start, INTERVAL 252 HOUR)
-  );
-  INSERT INTO mock_notification_log (
-    ticket_id, ticket_device_id, event_type, channel, recipient_masked, template_key, rendered_preview, delivery_mode, delivery_status, dedupe_key, triggered_at
-  ) VALUES (
-    10, 10, 'DEMO_STATUS_UPDATE', 'EMAIL', 'c***10@example.test', 'demo.status', 'Simulated status: CANCELLED', 'SIMULATED', 'SIMULATED', '4f18781ca0bf48b851402bb48583327ec17eb2a2b5379687f691ccc25baad504', DATE_ADD(@seed_start, INTERVAL 276 HOUR)
-  );
-  INSERT INTO mock_notification_log (
-    ticket_id, ticket_device_id, event_type, channel, recipient_masked, template_key, rendered_preview, delivery_mode, delivery_status, dedupe_key, triggered_at
-  ) VALUES (
-    12, 12, 'DEMO_STATUS_UPDATE', 'IN_APP', 'c***12@example.test', 'demo.status', 'Simulated status: RECEIVED', 'SIMULATED', 'SIMULATED', '04174940f7c0c4c77e01c9c4acc561789928334e857a7af53901fb17cc6870fa', DATE_ADD(@seed_start, INTERVAL 36 HOUR)
-  );
-  INSERT INTO mock_notification_log (
-    ticket_id, ticket_device_id, event_type, channel, recipient_masked, template_key, rendered_preview, delivery_mode, delivery_status, dedupe_key, triggered_at
-  ) VALUES (
-    13, 13, 'DEMO_STATUS_UPDATE', 'EMAIL', 'c***13@example.test', 'demo.status', 'Simulated status: DIAGNOSING', 'SIMULATED', 'SIMULATED', '3f38a2363f3691adaf609278a2cae4beae1c72e791afb10841272bda6b803760', DATE_ADD(@seed_start, INTERVAL 60 HOUR)
-  );
-  INSERT INTO mock_notification_log (
-    ticket_id, ticket_device_id, event_type, channel, recipient_masked, template_key, rendered_preview, delivery_mode, delivery_status, dedupe_key, triggered_at
-  ) VALUES (
-    14, 14, 'DEMO_STATUS_UPDATE', 'SMS', 'c***14@example.test', 'demo.status', 'Simulated status: AWAITING_CUSTOMER_APPROVAL', 'SIMULATED', 'SIMULATED', 'fab5bf8f568fa91f4683d90e7a370ef4b3f76e36d45aae365a7b47d27072e18a', DATE_ADD(@seed_start, INTERVAL 84 HOUR)
-  );
-  INSERT INTO mock_notification_log (
-    ticket_id, ticket_device_id, event_type, channel, recipient_masked, template_key, rendered_preview, delivery_mode, delivery_status, dedupe_key, triggered_at
-  ) VALUES (
-    15, 15, 'DEMO_STATUS_UPDATE', 'IN_APP', 'c***15@example.test', 'demo.status', 'Simulated status: AWAITING_PARTS', 'SIMULATED', 'SIMULATED', '419a2e0bade193cf136b2ff3ecd6decdca10205b375ca3110877acc106e44bcd', DATE_ADD(@seed_start, INTERVAL 108 HOUR)
-  );
-  INSERT INTO mock_notification_log (
-    ticket_id, ticket_device_id, event_type, channel, recipient_masked, template_key, rendered_preview, delivery_mode, delivery_status, dedupe_key, triggered_at
-  ) VALUES (
-    16, 16, 'DEMO_STATUS_UPDATE', 'EMAIL', 'c***16@example.test', 'demo.status', 'Simulated status: IN_PROGRESS', 'SIMULATED', 'SIMULATED', '2b509f6c401240bf148259ea372a6a720d48107c8d1bc5f20ca2764a1da6d6eb', DATE_ADD(@seed_start, INTERVAL 132 HOUR)
-  );
-  INSERT INTO mock_notification_log (
-    ticket_id, ticket_device_id, event_type, channel, recipient_masked, template_key, rendered_preview, delivery_mode, delivery_status, dedupe_key, triggered_at
-  ) VALUES (
-    17, 17, 'DEMO_STATUS_UPDATE', 'SMS', 'c***17@example.test', 'demo.status', 'Simulated status: TESTING', 'SIMULATED', 'SIMULATED', 'ec6f261b53ce8d357a9f7cc92e4f78332dac32e05deb78d2022ae9a79cf83921', DATE_ADD(@seed_start, INTERVAL 156 HOUR)
-  );
-  INSERT INTO mock_notification_log (
-    ticket_id, ticket_device_id, event_type, channel, recipient_masked, template_key, rendered_preview, delivery_mode, delivery_status, dedupe_key, triggered_at
-  ) VALUES (
-    18, 18, 'DEMO_STATUS_UPDATE', 'IN_APP', 'c***18@example.test', 'demo.status', 'Simulated status: READY_FOR_PICKUP', 'SIMULATED', 'SIMULATED', 'fa99b46bf6c66f64317597e907c765b6743ca6e9f76b006ee031febe2ac42051', DATE_ADD(@seed_start, INTERVAL 180 HOUR)
-  );
-  INSERT INTO mock_notification_log (
-    ticket_id, ticket_device_id, event_type, channel, recipient_masked, template_key, rendered_preview, delivery_mode, delivery_status, dedupe_key, triggered_at
-  ) VALUES (
-    19, 19, 'DEMO_STATUS_UPDATE', 'EMAIL', 'c***19@example.test', 'demo.status', 'Simulated status: COMPLETED', 'SIMULATED', 'SIMULATED', '7398ecce2413998e63f214ceb81902d66e95a8d27a907c6487f0a1add1ec4489', DATE_ADD(@seed_start, INTERVAL 204 HOUR)
-  );
-  INSERT INTO mock_notification_log (
-    ticket_id, ticket_device_id, event_type, channel, recipient_masked, template_key, rendered_preview, delivery_mode, delivery_status, dedupe_key, triggered_at
-  ) VALUES (
-    20, 20, 'DEMO_STATUS_UPDATE', 'SMS', 'c***20@example.test', 'demo.status', 'Simulated status: CANCELLED', 'SIMULATED', 'SIMULATED', '6d47ca7994e9f5b5e01efc1acc7ce440628e34c65669c846dae98a67e41e4a8c', DATE_ADD(@seed_start, INTERVAL 228 HOUR)
-  );
-  INSERT INTO mock_notification_log (
-    ticket_id, ticket_device_id, event_type, channel, recipient_masked, template_key, rendered_preview, delivery_mode, delivery_status, dedupe_key, triggered_at
-  ) VALUES (
-    22, 22, 'DEMO_STATUS_UPDATE', 'EMAIL', 'c***22@example.test', 'demo.status', 'Simulated status: RECEIVED', 'SIMULATED', 'SIMULATED', '05cb0003ca80922e95e418f4c024f2ed1ada9e0ba4e9376afe55bd600eb5c75f', DATE_ADD(@seed_start, INTERVAL 276 HOUR)
-  );
-  INSERT INTO mock_notification_log (
-    ticket_id, ticket_device_id, event_type, channel, recipient_masked, template_key, rendered_preview, delivery_mode, delivery_status, dedupe_key, triggered_at
-  ) VALUES (
-    23, 23, 'DEMO_STATUS_UPDATE', 'SMS', 'c***23@example.test', 'demo.status', 'Simulated status: DIAGNOSING', 'SIMULATED', 'SIMULATED', 'b771133df14847557a93458032c6a6d01700920b08fff6edf3a38dbd315ccd49', DATE_ADD(@seed_start, INTERVAL 300 HOUR)
-  );
-  INSERT INTO mock_notification_log (
-    ticket_id, ticket_device_id, event_type, channel, recipient_masked, template_key, rendered_preview, delivery_mode, delivery_status, dedupe_key, triggered_at
-  ) VALUES (
-    24, 24, 'DEMO_STATUS_UPDATE', 'IN_APP', 'c***24@example.test', 'demo.status', 'Simulated status: AWAITING_CUSTOMER_APPROVAL', 'SIMULATED', 'SIMULATED', '5f9a6e87eda3fa588dc607902859236a5434ee24808962eb25047a262e816e0b', DATE_ADD(@seed_start, INTERVAL 36 HOUR)
-  );
-  INSERT INTO mock_notification_log (
-    ticket_id, ticket_device_id, event_type, channel, recipient_masked, template_key, rendered_preview, delivery_mode, delivery_status, dedupe_key, triggered_at
-  ) VALUES (
-    25, 25, 'DEMO_STATUS_UPDATE', 'EMAIL', 'c***25@example.test', 'demo.status', 'Simulated status: AWAITING_PARTS', 'SIMULATED', 'SIMULATED', 'e6b3f732a6e3e2b204615d37ea4e5be46e0f8a010350a052cffc2db1aac6a7c9', DATE_ADD(@seed_start, INTERVAL 60 HOUR)
-  );
-  INSERT INTO mock_notification_log (
-    ticket_id, ticket_device_id, event_type, channel, recipient_masked, template_key, rendered_preview, delivery_mode, delivery_status, dedupe_key, triggered_at
-  ) VALUES (
-    26, 26, 'DEMO_STATUS_UPDATE', 'SMS', 'c***26@example.test', 'demo.status', 'Simulated status: IN_PROGRESS', 'SIMULATED', 'SIMULATED', 'fd2f8c7aa53bf775610c4b3e6dbd5b6651e1786528ac8eac8a7c608a7532f053', DATE_ADD(@seed_start, INTERVAL 84 HOUR)
-  );
-  INSERT INTO mock_notification_log (
-    ticket_id, ticket_device_id, event_type, channel, recipient_masked, template_key, rendered_preview, delivery_mode, delivery_status, dedupe_key, triggered_at
-  ) VALUES (
-    27, 27, 'DEMO_STATUS_UPDATE', 'IN_APP', 'c***27@example.test', 'demo.status', 'Simulated status: TESTING', 'SIMULATED', 'SIMULATED', '4bdf4fb388d59a6dea0a50e97a55e162a8c20965be7662c503648ec8afdaaac8', DATE_ADD(@seed_start, INTERVAL 108 HOUR)
-  );
-  INSERT INTO mock_notification_log (
-    ticket_id, ticket_device_id, event_type, channel, recipient_masked, template_key, rendered_preview, delivery_mode, delivery_status, dedupe_key, triggered_at
-  ) VALUES (
-    28, 28, 'DEMO_STATUS_UPDATE', 'EMAIL', 'c***28@example.test', 'demo.status', 'Simulated status: READY_FOR_PICKUP', 'SIMULATED', 'SIMULATED', '6d3a6ac0625368c1b46df1c21eddae35ca6575682f6235cabd7b799e13b918cc', DATE_ADD(@seed_start, INTERVAL 132 HOUR)
-  );
-  INSERT INTO mock_notification_log (
-    ticket_id, ticket_device_id, event_type, channel, recipient_masked, template_key, rendered_preview, delivery_mode, delivery_status, dedupe_key, triggered_at
-  ) VALUES (
-    29, 29, 'DEMO_STATUS_UPDATE', 'SMS', 'c***29@example.test', 'demo.status', 'Simulated status: COMPLETED', 'SIMULATED', 'SIMULATED', 'c2c357d1bd8424ba95d20363f90196684f323bc8def83e7b7e98e75ac2a5b797', DATE_ADD(@seed_start, INTERVAL 156 HOUR)
-  );
-  INSERT INTO mock_notification_log (
-    ticket_id, ticket_device_id, event_type, channel, recipient_masked, template_key, rendered_preview, delivery_mode, delivery_status, dedupe_key, triggered_at
-  ) VALUES (
-    30, 30, 'DEMO_STATUS_UPDATE', 'IN_APP', 'c***30@example.test', 'demo.status', 'Simulated status: CANCELLED', 'SIMULATED', 'SIMULATED', 'afea03c6ee4f04c90e2603bf36fe31ac9d2b6bc7a303152c49fdebea05baadbd', DATE_ADD(@seed_start, INTERVAL 180 HOUR)
   );
 
   -- audit_events: 30 sample rows.

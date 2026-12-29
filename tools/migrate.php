@@ -70,8 +70,10 @@ try {
     // later migrations, so a single snapshot of the pending list is insufficient.
     while ($pending = migrationPending($pdo)) {
         $filename = $pending[0];
+        $path = __DIR__ . '/../database/migrations/' . $filename;
         echo "Applying $filename ... ";
-        migrationRunFile($pdo, __DIR__ . '/../database/migrations/' . $filename);
+        migrationRunFile($pdo, $path);
+        migrationRecordApplied($pdo, $filename, $path);
         echo "done\n";
 
         // Fail closed if the selected migration did not resolve its own condition.

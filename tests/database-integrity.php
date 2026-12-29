@@ -45,6 +45,38 @@ $uniqueKeys = (int) $pdo->query(
 databaseIntegrityAssert($foreignKeys >= 20, 'Fresh schema is missing expected foreign-key constraints.');
 databaseIntegrityAssert($uniqueKeys >= 20, 'Fresh schema is missing expected primary/unique constraints.');
 
+$schemaMigrationsPresent = (int) $pdo->query(
+    "SELECT COUNT(*) FROM information_schema.TABLES
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'schema_migrations'",
+)->fetchColumn();
+databaseIntegrityAssert($schemaMigrationsPresent === 1, 'Fresh schema is missing schema_migrations ledger table.');
+
+$deadTablesPresent = (int) $pdo->query(
+    "SELECT COUNT(*) FROM information_schema.TABLES
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('mock_notification_log', 'ticket_correction_notes')",
+)->fetchColumn();
+databaseIntegrityAssert($deadTablesPresent === 0, 'Removed unused legacy tables should not exist in fresh schema.');
+
+$legacyTimestampCols = (int) $pdo->query(
+    "SELECT COUNT(*) FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE() AND DATA_TYPE = 'timestamp'",
+)->fetchColumn();
+databaseIntegrityAssert($legacyTimestampCols === 0, "Expected 0 TIMESTAMP columns after UTC DATETIME standardization, found $legacyTimestampCols.");
+
+$implicitFkIndexes = (int) $pdo->query(
+    "SELECT COUNT(*) FROM (
+       SELECT DISTINCT s.TABLE_NAME, s.INDEX_NAME
+       FROM information_schema.STATISTICS s
+       JOIN information_schema.TABLE_CONSTRAINTS tc
+         ON tc.CONSTRAINT_SCHEMA = s.TABLE_SCHEMA
+        AND tc.TABLE_NAME = s.TABLE_NAME
+        AND tc.CONSTRAINT_NAME = s.INDEX_NAME
+        AND tc.CONSTRAINT_TYPE = 'FOREIGN KEY'
+       WHERE s.TABLE_SCHEMA = DATABASE()
+     ) implicit_fk_idx",
+)->fetchColumn();
+databaseIntegrityAssert($implicitFkIndexes === 0, "Expected 0 implicit-only FK indexes in fresh schema, found $implicitFkIndexes.");
+
 $code = 'CI-' . strtoupper(bin2hex(random_bytes(5)));
 $branch = $pdo->prepare('INSERT INTO branches (branch_code, branch_name) VALUES (?, ?)');
 $branch->execute([$code, 'Synthetic integrity branch']);
