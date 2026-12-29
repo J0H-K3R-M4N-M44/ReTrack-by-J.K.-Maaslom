@@ -130,6 +130,10 @@ check(in_array('Existing active model', $modelSuggestions, true),
     'Model suggestions are brand-scoped and case-insensitive');
 check(intakeDeviceSuggestions($pdo, $assignedBranchIds, 'model', 'Existing', 'Different brand') === [],
     'Model suggestions do not cross brand boundaries');
+check(in_array('Apple', intakeDeviceSuggestions($pdo, $assignedBranchIds, 'make', 'App'), true),
+    'Make suggestions include active device_catalog entries');
+check(in_array('MacBook Air M2', intakeDeviceSuggestions($pdo, $assignedBranchIds, 'model', 'MacBook', 'Apple'), true),
+    'Model suggestions include brand-scoped active device_catalog entries');
 check(intakeDeviceSuggestions($pdo, [], 'make', 'Test') === [],
     'No branch assignments means no device suggestions');
 $unknownDevice = intakeDeviceFields($values);

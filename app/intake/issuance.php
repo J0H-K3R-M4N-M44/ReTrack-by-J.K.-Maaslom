@@ -163,6 +163,79 @@ function intakeDuplicateFingerprint(array $draft, array $values, string $date): 
     );
 }
 
+function intakeActiveTermsVersion(PDO $pdo): ?array
+{
+    $row = $pdo->query(
+        'SELECT terms_version_id, version_code, title, body_text, body_sha256, published_at
+         FROM intake_terms_versions
+         WHERE is_active = 1
+         ORDER BY published_at DESC, terms_version_id DESC
+         LIMIT 1',
+    )->fetch();
+    return $row ?: null;
+}
+
+function intakeFindTermsVersionId(PDO $pdo, string $versionCode): ?int
+{
+    $code = trim($versionCode);
+    if ($code === '') {
+        return null;
+    }
+    $stmt = $pdo->prepare(
+        'SELECT terms_version_id FROM intake_terms_versions WHERE version_code = ? LIMIT 1',
+    );
+    $stmt->execute([$code]);
+    $id = $stmt->fetchColumn();
+    return $id === false ? null : (int) $id;
+}
+
+// Conservative customer-scoped device lookup/registration (INT-10).
+// Only reuses an existing customer_devices row when the same customer has an exact
+// normalized serial number + device type match; never auto-merges serial-less devices.
+function intakeResolveCustomerDevice(PDO $pdo, int $customerId, array $entry): int
+{
+    $deviceType = trim((string) ($entry['device_type'] ?? ''));
+    $make = trim((string) ($entry['make'] ?? ''));
+    $model = trim((string) ($entry['model'] ?? ''));
+    $serial = trim((string) ($entry['serial_number'] ?? ''));
+
+    if ($serial !== '') {
+        $lookup = $pdo->prepare(
+            'SELECT customer_device_id
+             FROM customer_devices
+             WHERE customer_id = ?
+               AND device_type = ?
+               AND serial_number IS NOT NULL
+               AND LOWER(TRIM(serial_number)) = LOWER(?)
+             ORDER BY customer_device_id ASC
+             LIMIT 1
+             FOR UPDATE',
+        );
+        $lookup->execute([$customerId, $deviceType, $serial]);
+        $existingId = $lookup->fetchColumn();
+        if ($existingId !== false) {
+            $touch = $pdo->prepare(
+                'UPDATE customer_devices SET updated_at = UTC_TIMESTAMP() WHERE customer_device_id = ?',
+            );
+            $touch->execute([(int) $existingId]);
+            return (int) $existingId;
+        }
+    }
+
+    $insert = $pdo->prepare(
+        'INSERT INTO customer_devices (customer_id, device_type, make, model, serial_number)
+         VALUES (?, ?, ?, ?, ?)',
+    );
+    $insert->execute([
+        $customerId,
+        $deviceType !== '' ? $deviceType : 'Other',
+        $make !== '' ? $make : null,
+        $model !== '' ? $model : null,
+        $serial !== '' ? $serial : null,
+    ]);
+    return (int) $pdo->lastInsertId();
+}
+
 // Issue everything together. Files already exist privately; the controller removes
 // those temporary uploads if this transaction fails or the review is discarded.
 function intakeIssueTicket(
@@ -197,16 +270,19 @@ function intakeIssueTicket(
         }
         $date = (new DateTimeImmutable('now', new DateTimeZone('Asia/Manila')))->format('Y-m-d');
         $ticketCode = 'RT-' . strtoupper(bin2hex(random_bytes(6)));
+        $termsVersionId = intakeFindTermsVersionId($pdo, $values['terms_version']);
         $ticket = $pdo->prepare("UPDATE repair_tickets SET ticket_code = ?, record_stage = 'ISSUED', case_state = 'OPEN', accountable_branch_id = intake_branch_id,
-            intake_date = ?, tracking_token_hash = ?, terms_version = ?, terms_accepted = 1, terms_signature_path = ?, terms_signed_at = UTC_TIMESTAMP(), issued_at = UTC_TIMESTAMP() WHERE ticket_id = ?");
+            intake_date = ?, tracking_token_hash = ?, terms_version = ?, terms_version_id = ?, terms_accepted = 1, terms_signature_path = ?, terms_signed_at = UTC_TIMESTAMP(), issued_at = UTC_TIMESTAMP() WHERE ticket_id = ?");
         $ticket->execute([
             $ticketCode,
             $date,
             hash('sha256', random_bytes(32)),
             $values['terms_version'],
+            $termsVersionId,
             $evidence['signed_form']['name'],
             $ticketId,
         ]);
+        $customerId = (int) $draft['customer_id'];
         foreach (intakeIssueEntries($draft, $values) as $index => [$entry, $details]) {
             $deviceId = (int) $entry['ticket_device_id'];
             $photoKey = $index === 0 ? 'photo' : 'photo_' . ($index + 1);
@@ -229,9 +305,11 @@ function intakeIssueTicket(
                     'This customer and device already have an issued intake today. Open the existing ticket.',
                 );
             }
-            $device = $pdo->prepare("UPDATE ticket_devices SET item_code = ?, alternative_identifiers = ?, accessory_checklist_completed = 1,
+            $customerDeviceId = intakeResolveCustomerDevice($pdo, $customerId, $entry);
+            $device = $pdo->prepare("UPDATE ticket_devices SET customer_device_id = ?, item_code = ?, alternative_identifiers = ?, accessory_checklist_completed = 1,
                 repair_status = 'RECEIVED', physical_location_id = ?, custody_state = 'AT_LOCATION', duplicate_fingerprint = ?, public_summary = 'Received for assessment.' WHERE ticket_device_id = ?");
             $device->execute([
+                $customerDeviceId,
                 $ticketCode . '-' . str_pad((string) $entry['child_sequence'], 2, '0', STR_PAD_LEFT),
                 $details['alternative_identifiers'] ?: null,
                 $details['location_id'],

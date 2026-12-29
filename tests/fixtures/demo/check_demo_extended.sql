@@ -32,6 +32,9 @@ UNION ALL SELECT 'delivery_cash_remittances', COUNT(*), 1 FROM delivery_cash_rem
 UNION ALL SELECT 'delivery_remittance_resolutions', COUNT(*), 1 FROM delivery_remittance_resolutions
 UNION ALL SELECT 'courier_locations', COUNT(*), 1 FROM courier_locations
 UNION ALL SELECT 'repair_bill_exception_requests', COUNT(*), 1 FROM repair_bill_exception_requests
+UNION ALL SELECT 'shop_settings', COUNT(*), 4 FROM shop_settings
+UNION ALL SELECT 'intake_terms_versions', COUNT(*), 1 FROM intake_terms_versions
+UNION ALL SELECT 'device_catalog', COUNT(*), 6 FROM device_catalog
 ORDER BY table_name;
 
 SELECT check_name, violations FROM (
@@ -88,6 +91,9 @@ SELECT check_name, violations FROM (
     (SELECT COUNT(*) FROM courier_locations c
       JOIN delivery_runs r ON r.delivery_run_id=c.delivery_run_id
       WHERE c.ticket_id<>r.ticket_id OR c.user_id<>r.courier_user_id)
+  UNION ALL SELECT 'active intake terms snapshot has valid sha256',
+    (SELECT COUNT(*) FROM intake_terms_versions
+      WHERE is_active=1 AND body_sha256 <> SHA2(body_text, 256))
   UNION ALL SELECT 'COD payment matches a completed delivery attempt',
     (SELECT COUNT(*) FROM repair_bill_payments p
       JOIN delivery_attempts a ON a.delivery_attempt_id=p.delivery_attempt_id

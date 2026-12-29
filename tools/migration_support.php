@@ -212,6 +212,14 @@ function migrationPending(PDO $pdo): array
     if ((int) $suggestionIdx->fetchColumn() === 0) {
         $pending[] = 'intake_device_suggestion_index.sql';
     }
+    if (
+        !migrationHasTable($pdo, 'device_catalog') ||
+        !migrationHasTable($pdo, 'shop_settings') ||
+        !migrationHasTable($pdo, 'intake_terms_versions') ||
+        !migrationHasColumn($pdo, 'repair_tickets', 'terms_version_id')
+    ) {
+        $pending[] = 'commercial_foundations_v2.sql';
+    }
     $hasLegacyTimestamp = (int) $pdo->query(
         "SELECT COUNT(*) FROM information_schema.COLUMNS
          WHERE TABLE_SCHEMA = DATABASE()
@@ -264,7 +272,7 @@ function migrationRecordApplied(PDO $pdo, string $filename, string $path): void
 function migrationPrintStatus(array $pending): void
 {
     foreach (
-        ['role_model_compatibility.sql', 'password_reset.sql', 'staff_workspace.sql', 'payment_handover.sql', 'staff_activity.sql', 'audit_events_append_only.sql', 'repair_qa.sql', 'bill_corrections.sql', 'stock_reservations.sql', 'stock_quarantine.sql', 'stock_approvals.sql', 'stock_transfer_losses.sql', 'stock_transfer_recoveries.sql', 'stock_transfer_evidence.sql', 'stock_transfer_loss_valuations.sql', 'part_acquisition_cost_records.sql', 'inventory_stocktaking.sql', 'repair_part_requests.sql', 'customer_interactions.sql', 'customer_request_categories.sql', 'customer_interaction_response_state.sql', 'customer_interaction_waiting_internal_state.sql', 'customer_interaction_message_visibility.sql', 'mail_delivery_queue.sql', 'mail_delivery_queue_branch_staff_template.sql', 'cod_delivery.sql', 'branch_coordinates.sql', 'courier_locations.sql', 'intake_device_suggestion_index.sql', 'schema_hardening_v2.sql']
+        ['role_model_compatibility.sql', 'password_reset.sql', 'staff_workspace.sql', 'payment_handover.sql', 'staff_activity.sql', 'audit_events_append_only.sql', 'repair_qa.sql', 'bill_corrections.sql', 'stock_reservations.sql', 'stock_quarantine.sql', 'stock_approvals.sql', 'stock_transfer_losses.sql', 'stock_transfer_recoveries.sql', 'stock_transfer_evidence.sql', 'stock_transfer_loss_valuations.sql', 'part_acquisition_cost_records.sql', 'inventory_stocktaking.sql', 'repair_part_requests.sql', 'customer_interactions.sql', 'customer_request_categories.sql', 'customer_interaction_response_state.sql', 'customer_interaction_waiting_internal_state.sql', 'customer_interaction_message_visibility.sql', 'mail_delivery_queue.sql', 'mail_delivery_queue_branch_staff_template.sql', 'cod_delivery.sql', 'branch_coordinates.sql', 'courier_locations.sql', 'intake_device_suggestion_index.sql', 'commercial_foundations_v2.sql', 'schema_hardening_v2.sql']
         as $filename
     ) {
         echo (in_array($filename, $pending, true) ? '[pending] ' : '[ready]   ') . $filename . "\n";

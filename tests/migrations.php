@@ -61,6 +61,10 @@ if (migrationHasColumn($pdo, 'customer_interaction_threads', 'request_category')
 }
 $pdo->exec('DROP TABLE IF EXISTS password_reset_tokens');
 $pdo->exec('DROP TABLE IF EXISTS repair_bill_exception_requests');
+$pdo->exec('ALTER TABLE repair_tickets DROP FOREIGN KEY fk_ticket_terms_version, DROP INDEX idx_fk_ticket_terms_version, DROP COLUMN terms_version_id');
+$pdo->exec('DROP TABLE IF EXISTS intake_terms_versions');
+$pdo->exec('DROP TABLE IF EXISTS shop_settings');
+$pdo->exec('DROP TABLE IF EXISTS device_catalog');
 $pdo->exec('DROP TABLE IF EXISTS schema_migrations');
 $pdo->exec('ALTER TABLE branches MODIFY COLUMN created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP');
 $pdo->exec('DROP TRIGGER IF EXISTS trg_audit_events_no_update');

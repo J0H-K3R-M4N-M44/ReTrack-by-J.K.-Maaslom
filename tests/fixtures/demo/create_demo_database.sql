@@ -21,6 +21,20 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
   KEY idx_schema_migrations_applied (applied_at)
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS device_catalog (
+  catalog_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  device_type VARCHAR(80) NOT NULL,
+  make VARCHAR(100) NOT NULL,
+  model VARCHAR(160) NOT NULL,
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (catalog_id),
+  UNIQUE KEY uq_device_catalog_entry (device_type, make, model),
+  KEY idx_device_catalog_make_model (make, model, is_active),
+  KEY idx_device_catalog_type_active (device_type, is_active)
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS branches (
   branch_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   branch_code VARCHAR(20) NOT NULL,
@@ -65,6 +79,34 @@ CREATE TABLE IF NOT EXISTS password_reset_tokens (
   KEY idx_password_reset_user_expiry (user_id, expires_at),
   CONSTRAINT fk_password_reset_user
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS shop_settings (
+  setting_key VARCHAR(64) NOT NULL,
+  setting_value TEXT NOT NULL,
+  updated_by_user_id BIGINT UNSIGNED NULL,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (setting_key),
+  KEY idx_fk_shop_settings_user (updated_by_user_id),
+  CONSTRAINT fk_shop_settings_user FOREIGN KEY (updated_by_user_id) REFERENCES users(user_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS intake_terms_versions (
+  terms_version_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  version_code VARCHAR(40) NOT NULL,
+  title VARCHAR(160) NOT NULL,
+  body_text MEDIUMTEXT NOT NULL,
+  body_sha256 CHAR(64) NOT NULL,
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  published_by_user_id BIGINT UNSIGNED NULL,
+  published_at DATETIME NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (terms_version_id),
+  UNIQUE KEY uq_intake_terms_version_code (version_code),
+  KEY idx_intake_terms_active (is_active, published_at),
+  KEY idx_fk_intake_terms_publisher (published_by_user_id),
+  CONSTRAINT fk_intake_terms_publisher FOREIGN KEY (published_by_user_id) REFERENCES users(user_id),
+  CONSTRAINT chk_intake_terms_code CHECK (CHAR_LENGTH(TRIM(version_code)) >= 1)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS user_branch_assignments (
@@ -153,6 +195,7 @@ CREATE TABLE IF NOT EXISTS repair_tickets (
   tracking_token_hash CHAR(64) NULL COMMENT 'Store only a hash of the random public tracking token.',
   tracking_token_ciphertext TEXT NULL COMMENT 'Optional application-encrypted token to reprint the link; encryption key must be outside DB/source control.',
   terms_version VARCHAR(40) NULL,
+  terms_version_id BIGINT UNSIGNED NULL,
   terms_accepted TINYINT(1) NOT NULL DEFAULT 0,
   terms_signature_path VARCHAR(500) NULL,
   terms_signed_at DATETIME NULL,
@@ -168,10 +211,12 @@ CREATE TABLE IF NOT EXISTS repair_tickets (
   KEY idx_ticket_branch_stage (intake_branch_id, record_stage, case_state),
   KEY idx_ticket_accountable_branch (accountable_branch_id, record_stage),
   KEY idx_fk_ticket_accepted_by (accepted_by_user_id),
+  KEY idx_fk_ticket_terms_version (terms_version_id),
   CONSTRAINT fk_ticket_customer FOREIGN KEY (customer_id) REFERENCES customers(customer_id),
   CONSTRAINT fk_ticket_intake_branch FOREIGN KEY (intake_branch_id) REFERENCES branches(branch_id),
   CONSTRAINT fk_ticket_accountable_branch FOREIGN KEY (accountable_branch_id) REFERENCES branches(branch_id),
   CONSTRAINT fk_ticket_accepted_by FOREIGN KEY (accepted_by_user_id) REFERENCES users(user_id),
+  CONSTRAINT fk_ticket_terms_version FOREIGN KEY (terms_version_id) REFERENCES intake_terms_versions(terms_version_id),
   CONSTRAINT chk_ticket_issue_fields CHECK (
     (record_stage <> 'ISSUED') OR
     (ticket_code IS NOT NULL AND customer_id IS NOT NULL AND accountable_branch_id IS NOT NULL AND issued_at IS NOT NULL AND intake_date IS NOT NULL AND case_state IS NOT NULL AND terms_accepted = 1 AND terms_signature_path IS NOT NULL AND terms_signed_at IS NOT NULL)

@@ -79,8 +79,29 @@ function intakeActiveCustomerDevices(PDO $pdo, int $userId, int $customerId): ar
     return $query->fetchAll();
 }
 
-// Suggestions are read-only historical values, limited to issued devices in assigned active branches.
-// Sargable prefix predicates use idx_ticket_device_make_model under utf8mb4_unicode_ci collation.
+// Return registered customer devices ordered by most recent visit (INT-10).
+function intakeCustomerKnownDevices(PDO $pdo, int $customerId): array
+{
+    if ($customerId < 1) {
+        return [];
+    }
+    $query = $pdo->prepare(
+        'SELECT cd.customer_device_id, cd.device_type, cd.make, cd.model, cd.serial_number,
+                COUNT(td.ticket_device_id) AS repair_count,
+                MAX(cd.updated_at) AS last_seen_at
+         FROM customer_devices cd
+         LEFT JOIN ticket_devices td ON td.customer_device_id = cd.customer_device_id
+         WHERE cd.customer_id = ?
+         GROUP BY cd.customer_device_id, cd.device_type, cd.make, cd.model, cd.serial_number
+         ORDER BY last_seen_at DESC, cd.customer_device_id DESC
+         LIMIT 20',
+    );
+    $query->execute([$customerId]);
+    return $query->fetchAll();
+}
+
+// Suggestions combine normalized active device_catalog entries with branch-scoped historical values.
+// Sargable prefix predicates use idx_device_catalog_make_model and idx_ticket_device_make_model.
 function intakeDeviceSuggestions(PDO $pdo, array $branchIds, string $kind, string $term, string $make = ''): array
 {
     $branchIds = array_values(array_unique(array_filter(array_map('intval', $branchIds), static fn(int $id): bool => $id > 0)));
@@ -93,28 +114,45 @@ function intakeDeviceSuggestions(PDO $pdo, array $branchIds, string $kind, strin
     $placeholders = implode(',', array_fill(0, count($branchIds), '?'));
     $prefix = strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
     if ($kind === 'make') {
-        $sql = "SELECT MIN(d.make_snapshot) AS suggestion
-            FROM ticket_devices d
-            INNER JOIN repair_tickets t ON t.ticket_id = d.ticket_id
-            WHERE d.make_snapshot LIKE ? ESCAPE '!'
-              AND t.record_stage = 'ISSUED'
-              AND t.accountable_branch_id IN ($placeholders)
-            GROUP BY d.make_snapshot
+        $sql = "SELECT MIN(candidate) AS suggestion
+            FROM (
+                SELECT d.make_snapshot AS candidate
+                FROM ticket_devices d
+                INNER JOIN repair_tickets t ON t.ticket_id = d.ticket_id
+                WHERE d.make_snapshot LIKE ? ESCAPE '!'
+                  AND t.record_stage = 'ISSUED'
+                  AND t.accountable_branch_id IN ($placeholders)
+                UNION ALL
+                SELECT c.make AS candidate
+                FROM device_catalog c
+                WHERE c.is_active = 1
+                  AND c.make LIKE ? ESCAPE '!'
+            ) combined
+            GROUP BY candidate
             ORDER BY suggestion ASC
             LIMIT 10";
-        $params = [$prefix, ...$branchIds];
+        $params = [$prefix, ...$branchIds, $prefix];
     } else {
-        $sql = "SELECT MIN(d.model_snapshot) AS suggestion
-            FROM ticket_devices d
-            INNER JOIN repair_tickets t ON t.ticket_id = d.ticket_id
-            WHERE d.make_snapshot = ?
-              AND d.model_snapshot LIKE ? ESCAPE '!'
-              AND t.record_stage = 'ISSUED'
-              AND t.accountable_branch_id IN ($placeholders)
-            GROUP BY d.model_snapshot
+        $sql = "SELECT MIN(candidate) AS suggestion
+            FROM (
+                SELECT d.model_snapshot AS candidate
+                FROM ticket_devices d
+                INNER JOIN repair_tickets t ON t.ticket_id = d.ticket_id
+                WHERE d.make_snapshot = ?
+                  AND d.model_snapshot LIKE ? ESCAPE '!'
+                  AND t.record_stage = 'ISSUED'
+                  AND t.accountable_branch_id IN ($placeholders)
+                UNION ALL
+                SELECT c.model AS candidate
+                FROM device_catalog c
+                WHERE c.is_active = 1
+                  AND c.make = ?
+                  AND c.model LIKE ? ESCAPE '!'
+            ) combined
+            GROUP BY candidate
             ORDER BY suggestion ASC
             LIMIT 10";
-        $params = [$make, $prefix, ...$branchIds];
+        $params = [$make, $prefix, ...$branchIds, $make, $prefix];
     }
     $query = $pdo->prepare($sql);
     $query->execute($params);

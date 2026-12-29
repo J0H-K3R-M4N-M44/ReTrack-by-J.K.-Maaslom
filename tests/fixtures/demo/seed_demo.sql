@@ -5031,6 +5031,28 @@ BEGIN
     (@demo_bill,@demo_branch,'CORRECTION',100,'Synthetic correction request awaiting manager review.',
      REPEAT('b',64),REPEAT('c',64),'PENDING',@demo_cashier,DATE_ADD(@seed_start,INTERVAL 12 DAY));
 
+  INSERT INTO shop_settings (setting_key, setting_value, updated_by_user_id) VALUES
+    ('shop_name', 'RepairTrack Demo Service Center', 1),
+    ('currency_code', 'PHP', 1),
+    ('display_timezone', 'Asia/Manila', 1),
+    ('support_email', 'support@example.test', 1);
+
+  INSERT INTO intake_terms_versions
+    (version_code, title, body_text, body_sha256, is_active, published_by_user_id, published_at)
+  VALUES
+    ('DEMO-TERMS-v1', 'Standard Repair Intake Terms (Demo)',
+     'Synthetic demo intake terms covering diagnostic assessment, estimate approval prior to repair, and 30-day collection notice.',
+     SHA2('Synthetic demo intake terms covering diagnostic assessment, estimate approval prior to repair, and 30-day collection notice.', 256),
+     1, 1, @seed_start);
+
+  INSERT INTO device_catalog (device_type, make, model, is_active) VALUES
+    ('Laptop', 'Apple', 'MacBook Air M2', 1),
+    ('Laptop', 'Lenovo', 'ThinkPad X1 Carbon', 1),
+    ('Laptop', 'Dell', 'XPS 13', 1),
+    ('Laptop', 'Acer', 'Aspire 5', 1),
+    ('Phone', 'Apple', 'iPhone 14 Pro', 1),
+    ('Phone', 'Samsung', 'Galaxy S23', 1);
+
   COMMIT;
 END//
 DELIMITER ;

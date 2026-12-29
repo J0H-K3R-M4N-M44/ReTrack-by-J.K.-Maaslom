@@ -161,15 +161,49 @@ expect(
     'Ticket issued with opaque hash',
 );
 $query = $pdo->prepare(
-    'SELECT repair_status, item_code, custody_state FROM ticket_devices WHERE ticket_id = ?',
+    'SELECT repair_status, item_code, custody_state, customer_device_id FROM ticket_devices WHERE ticket_id = ?',
 );
 $query->execute([$id]);
 $device = $query->fetch();
 expect(
     $device['repair_status'] === 'RECEIVED' &&
         $device['item_code'] === $code . '-01' &&
-        $device['custody_state'] === 'AT_LOCATION',
-    'Device received at location',
+        $device['custody_state'] === 'AT_LOCATION' &&
+        (int) $device['customer_device_id'] > 0,
+    'Device received at location and linked to customer_devices registry',
+);
+$knownDevices = intakeCustomerKnownDevices($pdo, 1);
+expect(
+    in_array((int) $device['customer_device_id'], array_map(static fn(array $r): int => (int) $r['customer_device_id'], $knownDevices), true),
+    'Customer known devices includes newly issued device',
+);
+// Verify repeat serial for the same customer reuses customer_device_id without creating a duplicate row.
+$reusedCustomerDeviceId = intakeResolveCustomerDevice($pdo, 1, [
+    'device_type' => 'Laptop',
+    'make' => 'Demo',
+    'model' => 'Test',
+    'serial_number' => '  issue-test-001  ',
+]);
+expect(
+    $reusedCustomerDeviceId === (int) $device['customer_device_id'],
+    'Same customer + normalized serial reuses customer_device_id',
+);
+// Serial-less devices must never auto-merge with prior devices.
+$noSerialDeviceId = intakeResolveCustomerDevice($pdo, 1, [
+    'device_type' => 'Laptop',
+    'make' => 'Demo',
+    'model' => 'Test',
+    'serial_number' => '',
+]);
+expect(
+    $noSerialDeviceId !== (int) $device['customer_device_id'],
+    'Serial-less device is registered separately without weak auto-merge',
+);
+// Verify intake_terms_versions linkage helper matches active seeded version.
+$activeTerms = intakeActiveTermsVersion($pdo);
+expect(
+    $activeTerms !== null && intakeFindTermsVersionId($pdo, (string) $activeTerms['version_code']) === (int) $activeTerms['terms_version_id'],
+    'Active intake terms snapshot resolves cleanly',
 );
 $query = $pdo->prepare('SELECT COUNT(*) FROM ticket_intake_gate_events WHERE ticket_id = ?');
 $query->execute([$id]);
