@@ -11,8 +11,7 @@ UNION ALL SELECT 'staff_activity_reads', COUNT(*), 2 FROM staff_activity_reads
 UNION ALL SELECT 'stock_reservations', COUNT(*), 1 FROM stock_reservations
 UNION ALL SELECT 'stock_quarantines', COUNT(*), 1 FROM stock_quarantines
 UNION ALL SELECT 'stock_count_reviews', COUNT(*), 1 FROM stock_count_reviews
-UNION ALL SELECT 'stock_transfer_loss_cases', COUNT(*), 1 FROM stock_transfer_loss_cases
-UNION ALL SELECT 'stock_transfer_recoveries', COUNT(*), 1 FROM stock_transfer_recoveries
+UNION ALL SELECT 'stock_transfer_incidents', COUNT(*), 2 FROM stock_transfer_incidents
 UNION ALL SELECT 'part_acquisition_cost_records', COUNT(*), 1 FROM part_acquisition_cost_records
 UNION ALL SELECT 'stock_transfer_loss_valuations', COUNT(*), 1 FROM stock_transfer_loss_valuations
 UNION ALL SELECT 'inventory_stocktakes', COUNT(*), 1 FROM inventory_stocktakes
@@ -54,9 +53,10 @@ SELECT check_name, violations FROM (
     (SELECT COUNT(*) FROM stock_count_reviews WHERE status='PENDING'
       AND (reviewed_by_user_id IS NOT NULL OR reviewed_at IS NOT NULL OR adjustment_movement_id IS NOT NULL))
   UNION ALL SELECT 'transfer loss has linked recovery and evidence',
-    (SELECT CASE WHEN EXISTS (SELECT 1 FROM stock_transfer_loss_cases l
-      JOIN stock_transfer_recoveries r ON r.loss_case_id=l.loss_case_id
-      JOIN evidence_files e ON e.loss_case_id=l.loss_case_id)
+    (SELECT CASE WHEN EXISTS (SELECT 1 FROM stock_transfer_incidents l
+      JOIN stock_transfer_incidents r ON r.parent_incident_id=l.incident_id AND r.incident_type='RECOVERY'
+      JOIN evidence_files e ON e.transfer_incident_id=l.incident_id
+      WHERE l.incident_type='LOSS')
       THEN 0 ELSE 1 END)
   UNION ALL SELECT 'pending acquisition cost has no reviewer',
     (SELECT COUNT(*) FROM part_acquisition_cost_records WHERE status='PENDING'

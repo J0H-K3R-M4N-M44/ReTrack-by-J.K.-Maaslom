@@ -160,7 +160,7 @@ try {
     }
     $history = dashboardPage(
         $pdo,
-        'SELECT q.quote_id, q.version_no, q.quote_status, q.total_amount, q.currency, q.created_at, d.decision FROM repair_quotes q LEFT JOIN repair_quote_decisions d ON d.quote_id = q.quote_id WHERE q.ticket_device_id = ?',
+        'SELECT q.quote_id, q.version_no, q.quote_status, q.total_amount, q.currency, q.created_at, q.decision FROM repair_quotes q WHERE q.ticket_device_id = ?',
         [$id],
         'version_no DESC',
         requestText($_GET, 'page', '1'),

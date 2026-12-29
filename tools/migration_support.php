@@ -134,12 +134,12 @@ function migrationPending(PDO $pdo): array
     $lossTransferType = $pdo->query("SELECT COLUMN_TYPE FROM information_schema.COLUMNS
         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME='inventory_transfers'
         AND COLUMN_NAME='status'")->fetchColumn();
-    if (!migrationHasTable($pdo,'stock_transfer_loss_cases') ||
+    if ((!migrationHasTable($pdo,'stock_transfer_loss_cases') && !migrationHasTable($pdo,'stock_transfer_incidents')) ||
         !str_contains((string)$lossItemType,"'LOSS_CLOSED'") ||
         !str_contains((string)$lossTransferType,"'LOSS_CLOSED'")) {
         $pending[]='stock_transfer_losses.sql';
     }
-    if (!migrationHasTable($pdo, 'stock_transfer_recoveries')) {
+    if (!migrationHasTable($pdo, 'stock_transfer_recoveries') && !migrationHasTable($pdo, 'stock_transfer_incidents')) {
         $pending[] = 'stock_transfer_recoveries.sql';
     }
     if (!migrationHasTable($pdo, 'stock_transfer_evidence') && !migrationHasTable($pdo, 'evidence_files')) {
@@ -241,6 +241,16 @@ function migrationPending(PDO $pdo): array
     ) {
         $pending[] = 'consolidate_evidence_files_v2.sql';
     }
+    if (
+        !migrationHasColumn($pdo, 'repair_quotes', 'decision') ||
+        migrationHasTable($pdo, 'repair_quote_decisions') ||
+        !migrationHasTable($pdo, 'stock_transfer_incidents') ||
+        migrationHasTable($pdo, 'stock_transfer_loss_cases') ||
+        migrationHasTable($pdo, 'stock_transfer_recoveries') ||
+        !migrationHasColumn($pdo, 'evidence_files', 'transfer_incident_id')
+    ) {
+        $pending[] = 'consolidate_quotes_incidents_v2.sql';
+    }
     $hasLegacyTimestamp = (int) $pdo->query(
         "SELECT COUNT(*) FROM information_schema.COLUMNS
          WHERE TABLE_SCHEMA = DATABASE()
@@ -293,7 +303,7 @@ function migrationRecordApplied(PDO $pdo, string $filename, string $path): void
 function migrationPrintStatus(array $pending): void
 {
     foreach (
-        ['role_model_compatibility.sql', 'password_reset.sql', 'staff_workspace.sql', 'payment_handover.sql', 'staff_activity.sql', 'audit_events_append_only.sql', 'repair_qa.sql', 'bill_corrections.sql', 'stock_reservations.sql', 'stock_quarantine.sql', 'stock_approvals.sql', 'stock_transfer_losses.sql', 'stock_transfer_recoveries.sql', 'stock_transfer_evidence.sql', 'stock_transfer_loss_valuations.sql', 'part_acquisition_cost_records.sql', 'inventory_stocktaking.sql', 'repair_part_requests.sql', 'customer_interactions.sql', 'customer_request_categories.sql', 'customer_interaction_response_state.sql', 'customer_interaction_waiting_internal_state.sql', 'customer_interaction_message_visibility.sql', 'mail_delivery_queue.sql', 'mail_delivery_queue_branch_staff_template.sql', 'cod_delivery.sql', 'branch_coordinates.sql', 'courier_locations.sql', 'intake_device_suggestion_index.sql', 'commercial_foundations_v2.sql', 'consolidate_events_quarantine_remittance_v2.sql', 'consolidate_evidence_files_v2.sql', 'schema_hardening_v2.sql']
+        ['role_model_compatibility.sql', 'password_reset.sql', 'staff_workspace.sql', 'payment_handover.sql', 'staff_activity.sql', 'audit_events_append_only.sql', 'repair_qa.sql', 'bill_corrections.sql', 'stock_reservations.sql', 'stock_quarantine.sql', 'stock_approvals.sql', 'stock_transfer_losses.sql', 'stock_transfer_recoveries.sql', 'stock_transfer_evidence.sql', 'stock_transfer_loss_valuations.sql', 'part_acquisition_cost_records.sql', 'inventory_stocktaking.sql', 'repair_part_requests.sql', 'customer_interactions.sql', 'customer_request_categories.sql', 'customer_interaction_response_state.sql', 'customer_interaction_waiting_internal_state.sql', 'customer_interaction_message_visibility.sql', 'mail_delivery_queue.sql', 'mail_delivery_queue_branch_staff_template.sql', 'cod_delivery.sql', 'branch_coordinates.sql', 'courier_locations.sql', 'intake_device_suggestion_index.sql', 'commercial_foundations_v2.sql', 'consolidate_events_quarantine_remittance_v2.sql', 'consolidate_evidence_files_v2.sql', 'consolidate_quotes_incidents_v2.sql', 'schema_hardening_v2.sql']
         as $filename
     ) {
         echo (in_array($filename, $pending, true) ? '[pending] ' : '[ready]   ') . $filename . "\n";

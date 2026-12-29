@@ -200,16 +200,16 @@ try {
 
     $insert->execute([$adminId, 'inventory_transfer_item', $transferItemId, 'PARTS_MISSING']);
     $missingEventId = (int) $pdo->lastInsertId();
-    $pdo->prepare("INSERT INTO stock_transfer_loss_cases
-        (inventory_transfer_item_id, missing_audit_event_id, received_at_report,
-         missing_quantity, evidence_reference, report_reason, reported_by_user_id,
+    $pdo->prepare("INSERT INTO stock_transfer_incidents
+        (incident_type, inventory_transfer_item_id, missing_audit_event_id, snapshot_received_quantity,
+         quantity, evidence_reference, report_reason, reported_by_user_id,
          reported_at, status)
-        VALUES (?, ?, 0, 1, 'AUDIT-EVIDENCE-REF', 'Synthetic audit evidence fixture',
+        VALUES ('LOSS', ?, ?, 0, 1, 'AUDIT-EVIDENCE-REF', 'Synthetic audit evidence fixture',
             ?, UTC_TIMESTAMP(), 'PENDING')")
         ->execute([$transferItemId, $missingEventId, $adminId]);
     $lossId = (int) $pdo->lastInsertId();
     $pdo->prepare("INSERT INTO evidence_files
-        (loss_case_id, category, stored_name, original_filename, mime_type, file_bytes,
+        (transfer_incident_id, category, stored_name, original_filename, mime_type, file_bytes,
          sha256, uploaded_by_user_id, captured_at)
         VALUES (?, 'TRANSFER_LOSS', ?, 'audit-evidence.pdf', 'application/pdf', 100, ?, ?, UTC_TIMESTAMP())")
         ->execute([$lossId, str_repeat('a', 48) . '.pdf', str_repeat('a', 64), $adminId]);

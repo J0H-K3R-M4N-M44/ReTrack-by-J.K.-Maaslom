@@ -113,8 +113,8 @@ $final=stockRun($pdo,'SELECT t.status,t.received_at,x.item_status,x.received_qua
 expectResult($final['status']==='RECEIVED' && $final['item_status']==='RECEIVED'
     && $final['received_quantity']==='3.000' && $final['received_at']!==null,
     'After all missing parts physically return, manifest must show actual full receipt.');
-expectResult(stockRun($pdo,'SELECT status FROM stock_transfer_loss_cases
-    WHERE loss_case_id=?',[$lossId])->fetchColumn()==='APPROVED',
+expectResult(stockRun($pdo,"SELECT status FROM stock_transfer_incidents
+    WHERE incident_id=? AND incident_type='LOSS'",[$lossId])->fetchColumn()==='APPROVED',
     'Original approved loss evidence must remain unchanged after full recovery.');
 expectRefusal(fn()=>partsRecoveryReport($pdo,$receiverId,$lossId,'3.000',
     '1.000',$evidence,$reason,true),'no outstanding approved loss');
@@ -127,13 +127,13 @@ $received=stockRun($pdo,"SELECT COALESCE(SUM(quantity_delta),0)
     FROM inventory_transactions WHERE inventory_transfer_item_id=?
     AND transaction_type='TRANSFER_IN'",[$itemId])->fetchColumn();
 $approved=stockRun($pdo,"SELECT COALESCE(SUM(quantity),0)
-    FROM stock_transfer_recoveries WHERE loss_case_id=? AND status='APPROVED'",
+    FROM stock_transfer_incidents WHERE parent_incident_id=? AND incident_type='RECOVERY' AND status='APPROVED'",
     [$lossId])->fetchColumn();
 expectResult(stockUnits((string)$sent)===stockUnits((string)$received) &&
     stockUnits((string)$approved)===2000,
     'Final dispatch, physical receipts and recovery movement history do not reconcile.');
-expectResult((int)stockRun($pdo,"SELECT COUNT(*) FROM stock_transfer_recoveries
-    WHERE loss_case_id=? AND status='REJECTED'",[$lossId])->fetchColumn()===1,
+expectResult((int)stockRun($pdo,"SELECT COUNT(*) FROM stock_transfer_incidents
+    WHERE parent_incident_id=? AND incident_type='RECOVERY' AND status='REJECTED'",[$lossId])->fetchColumn()===1,
     'Rejected recovery evidence must remain independently auditable.');
 expectResult((int)stockRun($pdo,"SELECT COUNT(*) FROM audit_events
     WHERE entity_type='inventory_transfer_item' AND entity_id=?

@@ -170,12 +170,10 @@ function auditHistoryInventorySql(): array
         FROM audit_events e
         JOIN evidence_files evidence ON e.entity_type = 'stock_transfer_evidence'
             AND e.entity_id = evidence.evidence_file_id
-            AND (evidence.loss_case_id IS NOT NULL OR evidence.recovery_id IS NOT NULL)
-        LEFT JOIN stock_transfer_recoveries recovery ON recovery.recovery_id = evidence.recovery_id
-        JOIN stock_transfer_loss_cases loss ON loss.loss_case_id =
-            COALESCE(evidence.loss_case_id, recovery.loss_case_id)
+            AND evidence.transfer_incident_id IS NOT NULL
+        JOIN stock_transfer_incidents inc ON inc.incident_id = evidence.transfer_incident_id
         JOIN inventory_transfer_items ti
-            ON ti.inventory_transfer_item_id = loss.inventory_transfer_item_id
+            ON ti.inventory_transfer_item_id = inc.inventory_transfer_item_id
         JOIN inventory_transfers t ON t.inventory_transfer_id = ti.inventory_transfer_id
         JOIN branches origin ON origin.branch_id = t.from_branch_id AND origin.is_active = 1
         JOIN branches destination ON destination.branch_id = t.to_branch_id AND destination.is_active = 1

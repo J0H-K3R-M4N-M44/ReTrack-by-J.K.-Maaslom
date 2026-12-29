@@ -152,7 +152,7 @@ quoteDenied(
         $input,
     ),
 );
-$query = $pdo->prepare('SELECT decision FROM repair_quote_decisions WHERE quote_id=?');
+$query = $pdo->prepare('SELECT decision FROM repair_quotes WHERE quote_id=?');
 $query->execute([$declined['quote_id']]);
 quoteCheck($query->fetchColumn() === 'DECLINED', 'Previous decision lost');
 // Leave a diagnosable fixture for the browser's independent approval workflow.

@@ -145,29 +145,16 @@ function stockEvidenceCase(PDO $pdo, string $type, int $id): array
     if ($id <= 0 || !in_array($type, ['LOSS', 'RECOVERY'], true)) {
         throw new DomainException('This investigation case is unavailable.');
     }
-    if ($type === 'LOSS') {
-        $sql = 'SELECT loss.loss_case_id AS case_id, loss.status AS case_status,
-            item.inventory_transfer_item_id AS item_id,
-            transfer.inventory_transfer_id AS transfer_id,
-            transfer.from_branch_id,transfer.to_branch_id
-            FROM stock_transfer_loss_cases loss
-            JOIN inventory_transfer_items item
-                ON item.inventory_transfer_item_id=loss.inventory_transfer_item_id
-            JOIN inventory_transfers transfer ON transfer.inventory_transfer_id=item.inventory_transfer_id
-            WHERE loss.loss_case_id=?';
-    } else {
-        $sql = 'SELECT recovery.recovery_id AS case_id, recovery.status AS case_status,
-            item.inventory_transfer_item_id AS item_id,
-            transfer.inventory_transfer_id AS transfer_id,
-            transfer.from_branch_id,transfer.to_branch_id
-            FROM stock_transfer_recoveries recovery
-            JOIN stock_transfer_loss_cases loss ON loss.loss_case_id=recovery.loss_case_id
-            JOIN inventory_transfer_items item
-                ON item.inventory_transfer_item_id=loss.inventory_transfer_item_id
-            JOIN inventory_transfers transfer ON transfer.inventory_transfer_id=item.inventory_transfer_id
-            WHERE recovery.recovery_id=?';
-    }
-    $case = stockRun($pdo,$sql,[$id])->fetch();
+    $sql = 'SELECT inc.incident_id AS case_id, inc.status AS case_status,
+        item.inventory_transfer_item_id AS item_id,
+        transfer.inventory_transfer_id AS transfer_id,
+        transfer.from_branch_id,transfer.to_branch_id
+        FROM stock_transfer_incidents inc
+        JOIN inventory_transfer_items item
+            ON item.inventory_transfer_item_id=inc.inventory_transfer_item_id
+        JOIN inventory_transfers transfer ON transfer.inventory_transfer_id=item.inventory_transfer_id
+        WHERE inc.incident_id=? AND inc.incident_type=?';
+    $case = stockRun($pdo,$sql,[$id,$type])->fetch();
     if (!$case) throw new DomainException('This investigation case is unavailable.');
     return $case;
 }
@@ -224,10 +211,8 @@ function stockEvidenceSaveStaged(PDO $pdo, int $actor, string $type, int $caseId
             WHERE inventory_transfer_id=? FOR UPDATE',[(int)$case['transfer_id']]);
         stockRun($pdo,'SELECT inventory_transfer_item_id FROM inventory_transfer_items
             WHERE inventory_transfer_item_id=? FOR UPDATE',[(int)$case['item_id']]);
-        $table=$type==='LOSS'?'stock_transfer_loss_cases':'stock_transfer_recoveries';
-        $pk=$type==='LOSS'?'loss_case_id':'recovery_id';
-        $status=stockRun($pdo,"SELECT status FROM $table WHERE $pk=? FOR UPDATE",
-            [$caseId])->fetchColumn();
+        $status=stockRun($pdo,'SELECT status FROM stock_transfer_incidents WHERE incident_id=? AND incident_type=? FOR UPDATE',
+            [$caseId,$type])->fetchColumn();
         if ($status!=='PENDING') {
             throw new DomainException('Attach evidence before the investigation is independently decided.');
         }
@@ -244,18 +229,17 @@ function stockEvidenceSaveStaged(PDO $pdo, int $actor, string $type, int $caseId
             // Do not disclose whether a private investigation exists to an unauthorized role or branch.
             throw new DomainException('Evidence unavailable.');
         }
-        $column=$type==='LOSS'?'loss_case_id':'recovery_id';
         $category=$type==='LOSS'?'TRANSFER_LOSS':'TRANSFER_RECOVERY';
-        $count=(int)stockRun($pdo,"SELECT COUNT(*) FROM evidence_files
-            WHERE $column=?",[$caseId])->fetchColumn();
+        $count=(int)stockRun($pdo,'SELECT COUNT(*) FROM evidence_files
+            WHERE transfer_incident_id=?',[$caseId])->fetchColumn();
         if ($count>=6) {
             throw new DomainException('This investigation already contains six evidence files.');
         }
         $storedName=basename($stagedPath);
-        stockRun($pdo,"INSERT INTO evidence_files
-            ($column,category,stored_name,original_filename,mime_type,file_bytes,sha256,
+        stockRun($pdo,'INSERT INTO evidence_files
+            (transfer_incident_id,category,stored_name,original_filename,mime_type,file_bytes,sha256,
              uploaded_by_user_id,captured_at)
-            VALUES (?,?,?,?,?,?,?,?,UTC_TIMESTAMP())",
+            VALUES (?,?,?,?,?,?,?,?,UTC_TIMESTAMP())',
             [$caseId,$category,$storedName,$name,$details['mime'],$details['bytes'],$details['sha256'],$actor]);
         $evidenceId=(int)$pdo->lastInsertId();
         stockRun($pdo,"INSERT INTO audit_events
@@ -308,22 +292,23 @@ function stockEvidenceList(PDO $pdo, int $actor, string $type, int $caseId): arr
     } catch (DomainException) {
         throw new DomainException('This evidence file is unavailable.');
     }
-    $column=$type==='LOSS'?'loss_case_id':'recovery_id';
-    return stockRun($pdo,"SELECT evidence_file_id AS evidence_id,original_filename,mime_type,file_bytes,captured_at AS uploaded_at
-        FROM evidence_files WHERE $column=?
-        ORDER BY evidence_file_id DESC LIMIT 6",[$caseId])->fetchAll();
+    return stockRun($pdo,'SELECT evidence_file_id AS evidence_id,original_filename,mime_type,file_bytes,captured_at AS uploaded_at
+        FROM evidence_files WHERE transfer_incident_id=?
+        ORDER BY evidence_file_id DESC LIMIT 6',[$caseId])->fetchAll();
 }
 
 /** Re-authorize on EVERY download; a private file name is never a public URL. */
 function stockEvidenceRead(PDO $pdo, int $actor, int $id): array
 {
-    $record=stockRun($pdo,'SELECT evidence_file_id AS evidence_id,loss_case_id,recovery_id,stored_name,
-            original_filename,mime_type,file_bytes,sha256,uploaded_by_user_id,captured_at AS uploaded_at
-        FROM evidence_files
-        WHERE evidence_file_id=? AND (loss_case_id IS NOT NULL OR recovery_id IS NOT NULL)',[$id])->fetch();
+    $record=stockRun($pdo,'SELECT e.evidence_file_id AS evidence_id,e.transfer_incident_id,inc.incident_type,
+            e.stored_name,e.original_filename,e.mime_type,e.file_bytes,e.sha256,
+            e.uploaded_by_user_id,e.captured_at AS uploaded_at
+        FROM evidence_files e
+        JOIN stock_transfer_incidents inc ON inc.incident_id=e.transfer_incident_id
+        WHERE e.evidence_file_id=? AND e.transfer_incident_id IS NOT NULL',[$id])->fetch();
     if (!$record) throw new DomainException('This evidence file is unavailable.');
-    $type=$record['loss_case_id']===null?'RECOVERY':'LOSS';
-    $caseId=(int)($record['loss_case_id'] ?? $record['recovery_id']);
+    $type=(string)$record['incident_type'];
+    $caseId=(int)$record['transfer_incident_id'];
     try {
         stockEvidenceAuthorize($pdo,$actor,stockEvidenceCase($pdo,$type,$caseId));
     } catch (DomainException) {

@@ -234,12 +234,12 @@ function quoteSave(
             }
             $quoteId = (int) $latest['quote_id'];
             $pdo->prepare(
-                "INSERT INTO repair_quote_decisions (quote_id, decision, decision_source, recorded_by_user_id, customer_name_at_decision, customer_comment, decision_at) VALUES (?, ?, 'STAFF_RECORDED', ?, ?, ?, UTC_TIMESTAMP())",
-            )->execute([$quoteId, $decision, $actorId, $name, $reference]);
-            $pdo->prepare('UPDATE repair_quotes SET quote_status = ? WHERE quote_id = ?')->execute([
-                $decision,
-                $quoteId,
-            ]);
+                "UPDATE repair_quotes
+                 SET quote_status = ?, decision = ?, decision_source = 'STAFF_RECORDED',
+                     decision_recorded_by_user_id = ?, customer_name_at_decision = ?,
+                     customer_comment = ?, decided_at = UTC_TIMESTAMP()
+                 WHERE quote_id = ? AND quote_status = 'AWAITING_CUSTOMER'",
+            )->execute([$decision, $decision, $actorId, $name, $reference, $quoteId]);
             // The response ends the waiting state, but does not start or cancel repair.
             $summary =
                 $decision === 'APPROVED'

@@ -96,9 +96,6 @@ BEGIN
   IF EXISTS (SELECT 1 FROM repair_quote_items LIMIT 1) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Seed refused: repair_quote_items is not empty.';
   END IF;
-  IF EXISTS (SELECT 1 FROM repair_quote_decisions LIMIT 1) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Seed refused: repair_quote_decisions is not empty.';
-  END IF;
   IF EXISTS (SELECT 1 FROM repair_bills LIMIT 1) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Seed refused: repair_bills is not empty.';
   END IF;
@@ -4155,9 +4152,9 @@ BEGIN
     2, 4, 2, 'AWAITING_CUSTOMER', 650, 750, 1400, 4, DATE_ADD(@seed_start, INTERVAL 123 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 122 HOUR), DATE_ADD(@seed_start, INTERVAL 124 HOUR)
   );
   INSERT INTO repair_quotes (
-    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at
+    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at, decision, decision_source, decision_recorded_by_user_id, customer_name_at_decision, customer_comment, decided_at
   ) VALUES (
-    3, 5, 1, 'APPROVED', 650, 1100, 1750, 4, DATE_ADD(@seed_start, INTERVAL 147 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 146 HOUR), DATE_ADD(@seed_start, INTERVAL 148 HOUR)
+    3, 5, 1, 'APPROVED', 650, 1100, 1750, 4, DATE_ADD(@seed_start, INTERVAL 147 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 146 HOUR), DATE_ADD(@seed_start, INTERVAL 148 HOUR), 'APPROVED', 'SIMULATED_DEMO', 3, 'Demo Customer 05', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 148 HOUR)
   );
   INSERT INTO repair_quotes (
     quote_id, ticket_device_id, version_no, quote_status, labor_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at
@@ -4165,29 +4162,29 @@ BEGIN
     4, 6, 1, 'SUPERSEDED', 500, 500, 4, DATE_ADD(@seed_start, INTERVAL 170 HOUR), DATE_ADD(@seed_start, INTERVAL 171 HOUR), DATE_ADD(@seed_start, INTERVAL 169 HOUR), DATE_ADD(@seed_start, INTERVAL 171 HOUR)
   );
   INSERT INTO repair_quotes (
-    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at
+    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at, decision, decision_source, decision_recorded_by_user_id, customer_name_at_decision, customer_comment, decided_at
   ) VALUES (
-    5, 6, 2, 'APPROVED', 650, 150, 800, 4, DATE_ADD(@seed_start, INTERVAL 171 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 170 HOUR), DATE_ADD(@seed_start, INTERVAL 172 HOUR)
+    5, 6, 2, 'APPROVED', 650, 150, 800, 4, DATE_ADD(@seed_start, INTERVAL 171 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 170 HOUR), DATE_ADD(@seed_start, INTERVAL 172 HOUR), 'APPROVED', 'SIMULATED_DEMO', 3, 'Demo Customer 06', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 172 HOUR)
   );
   INSERT INTO repair_quotes (
-    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at
+    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at, decision, decision_source, decision_recorded_by_user_id, customer_name_at_decision, customer_comment, decided_at
   ) VALUES (
-    6, 7, 1, 'APPROVED', 650, 2300, 2950, 4, DATE_ADD(@seed_start, INTERVAL 195 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 194 HOUR), DATE_ADD(@seed_start, INTERVAL 196 HOUR)
+    6, 7, 1, 'APPROVED', 650, 2300, 2950, 4, DATE_ADD(@seed_start, INTERVAL 195 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 194 HOUR), DATE_ADD(@seed_start, INTERVAL 196 HOUR), 'APPROVED', 'SIMULATED_DEMO', 3, 'Demo Customer 07', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 196 HOUR)
   );
   INSERT INTO repair_quotes (
-    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at
+    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at, decision, decision_source, decision_recorded_by_user_id, customer_name_at_decision, customer_comment, decided_at
   ) VALUES (
-    7, 8, 1, 'APPROVED', 650, 1600, 2250, 4, DATE_ADD(@seed_start, INTERVAL 219 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 218 HOUR), DATE_ADD(@seed_start, INTERVAL 220 HOUR)
+    7, 8, 1, 'APPROVED', 650, 1600, 2250, 4, DATE_ADD(@seed_start, INTERVAL 219 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 218 HOUR), DATE_ADD(@seed_start, INTERVAL 220 HOUR), 'APPROVED', 'SIMULATED_DEMO', 3, 'Demo Customer 08', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 220 HOUR)
   );
   INSERT INTO repair_quotes (
-    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at
+    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at, decision, decision_source, decision_recorded_by_user_id, customer_name_at_decision, customer_comment, decided_at
   ) VALUES (
-    8, 9, 1, 'APPROVED', 650, 900, 1550, 4, DATE_ADD(@seed_start, INTERVAL 243 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 242 HOUR), DATE_ADD(@seed_start, INTERVAL 244 HOUR)
+    8, 9, 1, 'APPROVED', 650, 900, 1550, 4, DATE_ADD(@seed_start, INTERVAL 243 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 242 HOUR), DATE_ADD(@seed_start, INTERVAL 244 HOUR), 'APPROVED', 'SIMULATED_DEMO', 3, 'Demo Customer 09', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 244 HOUR)
   );
   INSERT INTO repair_quotes (
-    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at
+    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at, decision, decision_source, decision_recorded_by_user_id, customer_name_at_decision, customer_comment, decided_at
   ) VALUES (
-    9, 10, 1, 'DECLINED', 650, 750, 1400, 4, DATE_ADD(@seed_start, INTERVAL 267 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 266 HOUR), DATE_ADD(@seed_start, INTERVAL 268 HOUR)
+    9, 10, 1, 'DECLINED', 650, 750, 1400, 4, DATE_ADD(@seed_start, INTERVAL 267 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 266 HOUR), DATE_ADD(@seed_start, INTERVAL 268 HOUR), 'DECLINED', 'SIMULATED_DEMO', 3, 'Demo Customer 10', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 268 HOUR)
   );
   INSERT INTO repair_quotes (
     quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at
@@ -4195,34 +4192,34 @@ BEGIN
     10, 14, 1, 'AWAITING_CUSTOMER', 650, 1600, 2250, 4, DATE_ADD(@seed_start, INTERVAL 75 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 74 HOUR), DATE_ADD(@seed_start, INTERVAL 76 HOUR)
   );
   INSERT INTO repair_quotes (
-    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at
+    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at, decision, decision_source, decision_recorded_by_user_id, customer_name_at_decision, customer_comment, decided_at
   ) VALUES (
-    11, 15, 1, 'APPROVED', 650, 900, 1550, 4, DATE_ADD(@seed_start, INTERVAL 99 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 98 HOUR), DATE_ADD(@seed_start, INTERVAL 100 HOUR)
+    11, 15, 1, 'APPROVED', 650, 900, 1550, 4, DATE_ADD(@seed_start, INTERVAL 99 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 98 HOUR), DATE_ADD(@seed_start, INTERVAL 100 HOUR), 'APPROVED', 'SIMULATED_DEMO', 3, 'Demo Customer 15', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 100 HOUR)
   );
   INSERT INTO repair_quotes (
-    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at
+    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at, decision, decision_source, decision_recorded_by_user_id, customer_name_at_decision, customer_comment, decided_at
   ) VALUES (
-    12, 16, 1, 'APPROVED', 650, 750, 1400, 4, DATE_ADD(@seed_start, INTERVAL 123 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 122 HOUR), DATE_ADD(@seed_start, INTERVAL 124 HOUR)
+    12, 16, 1, 'APPROVED', 650, 750, 1400, 4, DATE_ADD(@seed_start, INTERVAL 123 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 122 HOUR), DATE_ADD(@seed_start, INTERVAL 124 HOUR), 'APPROVED', 'SIMULATED_DEMO', 3, 'Demo Customer 16', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 124 HOUR)
   );
   INSERT INTO repair_quotes (
-    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at
+    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at, decision, decision_source, decision_recorded_by_user_id, customer_name_at_decision, customer_comment, decided_at
   ) VALUES (
-    13, 17, 1, 'APPROVED', 650, 1100, 1750, 4, DATE_ADD(@seed_start, INTERVAL 147 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 146 HOUR), DATE_ADD(@seed_start, INTERVAL 148 HOUR)
+    13, 17, 1, 'APPROVED', 650, 1100, 1750, 4, DATE_ADD(@seed_start, INTERVAL 147 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 146 HOUR), DATE_ADD(@seed_start, INTERVAL 148 HOUR), 'APPROVED', 'SIMULATED_DEMO', 3, 'Demo Customer 17', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 148 HOUR)
   );
   INSERT INTO repair_quotes (
-    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at
+    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at, decision, decision_source, decision_recorded_by_user_id, customer_name_at_decision, customer_comment, decided_at
   ) VALUES (
-    14, 18, 1, 'APPROVED', 650, 150, 800, 4, DATE_ADD(@seed_start, INTERVAL 171 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 170 HOUR), DATE_ADD(@seed_start, INTERVAL 172 HOUR)
+    14, 18, 1, 'APPROVED', 650, 150, 800, 4, DATE_ADD(@seed_start, INTERVAL 171 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 170 HOUR), DATE_ADD(@seed_start, INTERVAL 172 HOUR), 'APPROVED', 'SIMULATED_DEMO', 3, 'Demo Customer 18', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 172 HOUR)
   );
   INSERT INTO repair_quotes (
-    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at
+    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at, decision, decision_source, decision_recorded_by_user_id, customer_name_at_decision, customer_comment, decided_at
   ) VALUES (
-    15, 19, 1, 'APPROVED', 650, 2300, 2950, 4, DATE_ADD(@seed_start, INTERVAL 195 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 194 HOUR), DATE_ADD(@seed_start, INTERVAL 196 HOUR)
+    15, 19, 1, 'APPROVED', 650, 2300, 2950, 4, DATE_ADD(@seed_start, INTERVAL 195 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 194 HOUR), DATE_ADD(@seed_start, INTERVAL 196 HOUR), 'APPROVED', 'SIMULATED_DEMO', 3, 'Demo Customer 19', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 196 HOUR)
   );
   INSERT INTO repair_quotes (
-    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at
+    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at, decision, decision_source, decision_recorded_by_user_id, customer_name_at_decision, customer_comment, decided_at
   ) VALUES (
-    16, 20, 1, 'DECLINED', 650, 1600, 2250, 4, DATE_ADD(@seed_start, INTERVAL 219 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 218 HOUR), DATE_ADD(@seed_start, INTERVAL 220 HOUR)
+    16, 20, 1, 'DECLINED', 650, 1600, 2250, 4, DATE_ADD(@seed_start, INTERVAL 219 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 218 HOUR), DATE_ADD(@seed_start, INTERVAL 220 HOUR), 'DECLINED', 'SIMULATED_DEMO', 3, 'Demo Customer 20', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 220 HOUR)
   );
   INSERT INTO repair_quotes (
     quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at
@@ -4230,34 +4227,34 @@ BEGIN
     17, 24, 1, 'AWAITING_CUSTOMER', 650, 150, 800, 4, DATE_ADD(@seed_start, INTERVAL 27 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 26 HOUR), DATE_ADD(@seed_start, INTERVAL 28 HOUR)
   );
   INSERT INTO repair_quotes (
-    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at
+    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at, decision, decision_source, decision_recorded_by_user_id, customer_name_at_decision, customer_comment, decided_at
   ) VALUES (
-    18, 25, 1, 'APPROVED', 650, 2300, 2950, 4, DATE_ADD(@seed_start, INTERVAL 51 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 50 HOUR), DATE_ADD(@seed_start, INTERVAL 52 HOUR)
+    18, 25, 1, 'APPROVED', 650, 2300, 2950, 4, DATE_ADD(@seed_start, INTERVAL 51 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 50 HOUR), DATE_ADD(@seed_start, INTERVAL 52 HOUR), 'APPROVED', 'SIMULATED_DEMO', 3, 'Demo Customer 25', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 52 HOUR)
   );
   INSERT INTO repair_quotes (
-    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at
+    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at, decision, decision_source, decision_recorded_by_user_id, customer_name_at_decision, customer_comment, decided_at
   ) VALUES (
-    19, 26, 1, 'APPROVED', 650, 1600, 2250, 4, DATE_ADD(@seed_start, INTERVAL 75 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 74 HOUR), DATE_ADD(@seed_start, INTERVAL 76 HOUR)
+    19, 26, 1, 'APPROVED', 650, 1600, 2250, 4, DATE_ADD(@seed_start, INTERVAL 75 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 74 HOUR), DATE_ADD(@seed_start, INTERVAL 76 HOUR), 'APPROVED', 'SIMULATED_DEMO', 3, 'Demo Customer 26', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 76 HOUR)
   );
   INSERT INTO repair_quotes (
-    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at
+    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at, decision, decision_source, decision_recorded_by_user_id, customer_name_at_decision, customer_comment, decided_at
   ) VALUES (
-    20, 27, 1, 'APPROVED', 650, 900, 1550, 4, DATE_ADD(@seed_start, INTERVAL 99 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 98 HOUR), DATE_ADD(@seed_start, INTERVAL 100 HOUR)
+    20, 27, 1, 'APPROVED', 650, 900, 1550, 4, DATE_ADD(@seed_start, INTERVAL 99 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 98 HOUR), DATE_ADD(@seed_start, INTERVAL 100 HOUR), 'APPROVED', 'SIMULATED_DEMO', 3, 'Demo Customer 27', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 100 HOUR)
   );
   INSERT INTO repair_quotes (
-    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at
+    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at, decision, decision_source, decision_recorded_by_user_id, customer_name_at_decision, customer_comment, decided_at
   ) VALUES (
-    21, 28, 1, 'APPROVED', 650, 750, 1400, 4, DATE_ADD(@seed_start, INTERVAL 123 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 122 HOUR), DATE_ADD(@seed_start, INTERVAL 124 HOUR)
+    21, 28, 1, 'APPROVED', 650, 750, 1400, 4, DATE_ADD(@seed_start, INTERVAL 123 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 122 HOUR), DATE_ADD(@seed_start, INTERVAL 124 HOUR), 'APPROVED', 'SIMULATED_DEMO', 3, 'Demo Customer 28', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 124 HOUR)
   );
   INSERT INTO repair_quotes (
-    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at
+    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at, decision, decision_source, decision_recorded_by_user_id, customer_name_at_decision, customer_comment, decided_at
   ) VALUES (
-    22, 29, 1, 'APPROVED', 650, 1100, 1750, 4, DATE_ADD(@seed_start, INTERVAL 147 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 146 HOUR), DATE_ADD(@seed_start, INTERVAL 148 HOUR)
+    22, 29, 1, 'APPROVED', 650, 1100, 1750, 4, DATE_ADD(@seed_start, INTERVAL 147 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 146 HOUR), DATE_ADD(@seed_start, INTERVAL 148 HOUR), 'APPROVED', 'SIMULATED_DEMO', 3, 'Demo Customer 29', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 148 HOUR)
   );
   INSERT INTO repair_quotes (
-    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at
+    quote_id, ticket_device_id, version_no, quote_status, labor_amount, parts_amount, total_amount, prepared_by_user_id, sent_at, expires_at, created_at, updated_at, decision, decision_source, decision_recorded_by_user_id, customer_name_at_decision, customer_comment, decided_at
   ) VALUES (
-    23, 30, 1, 'DECLINED', 650, 150, 800, 4, DATE_ADD(@seed_start, INTERVAL 171 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 170 HOUR), DATE_ADD(@seed_start, INTERVAL 172 HOUR)
+    23, 30, 1, 'DECLINED', 650, 150, 800, 4, DATE_ADD(@seed_start, INTERVAL 171 HOUR), DATE_ADD(@seed_now, INTERVAL 7 DAY), DATE_ADD(@seed_start, INTERVAL 170 HOUR), DATE_ADD(@seed_start, INTERVAL 172 HOUR), 'DECLINED', 'SIMULATED_DEMO', 3, 'Demo Customer 30', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 172 HOUR)
   );
 
   -- repair_quote_items: 44 sample rows.
@@ -4482,97 +4479,6 @@ BEGIN
     44, 23, 6, 'PART', 'Replacement part', 1, 150, 150
   );
 
-  -- repair_quote_decisions: 18 sample rows.
-  INSERT INTO repair_quote_decisions (
-    quote_id, decision, decision_source, recorded_by_user_id, customer_name_at_decision, customer_comment, decision_at
-  ) VALUES (
-    3, 'APPROVED', 'SIMULATED_DEMO', 3, 'Demo Customer 05', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 148 HOUR)
-  );
-  INSERT INTO repair_quote_decisions (
-    quote_id, decision, decision_source, recorded_by_user_id, customer_name_at_decision, customer_comment, decision_at
-  ) VALUES (
-    5, 'APPROVED', 'SIMULATED_DEMO', 3, 'Demo Customer 06', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 172 HOUR)
-  );
-  INSERT INTO repair_quote_decisions (
-    quote_id, decision, decision_source, recorded_by_user_id, customer_name_at_decision, customer_comment, decision_at
-  ) VALUES (
-    6, 'APPROVED', 'SIMULATED_DEMO', 3, 'Demo Customer 07', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 196 HOUR)
-  );
-  INSERT INTO repair_quote_decisions (
-    quote_id, decision, decision_source, recorded_by_user_id, customer_name_at_decision, customer_comment, decision_at
-  ) VALUES (
-    7, 'APPROVED', 'SIMULATED_DEMO', 3, 'Demo Customer 08', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 220 HOUR)
-  );
-  INSERT INTO repair_quote_decisions (
-    quote_id, decision, decision_source, recorded_by_user_id, customer_name_at_decision, customer_comment, decision_at
-  ) VALUES (
-    8, 'APPROVED', 'SIMULATED_DEMO', 3, 'Demo Customer 09', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 244 HOUR)
-  );
-  INSERT INTO repair_quote_decisions (
-    quote_id, decision, decision_source, recorded_by_user_id, customer_name_at_decision, customer_comment, decision_at
-  ) VALUES (
-    9, 'DECLINED', 'SIMULATED_DEMO', 3, 'Demo Customer 10', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 268 HOUR)
-  );
-  INSERT INTO repair_quote_decisions (
-    quote_id, decision, decision_source, recorded_by_user_id, customer_name_at_decision, customer_comment, decision_at
-  ) VALUES (
-    11, 'APPROVED', 'SIMULATED_DEMO', 3, 'Demo Customer 15', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 100 HOUR)
-  );
-  INSERT INTO repair_quote_decisions (
-    quote_id, decision, decision_source, recorded_by_user_id, customer_name_at_decision, customer_comment, decision_at
-  ) VALUES (
-    12, 'APPROVED', 'SIMULATED_DEMO', 3, 'Demo Customer 16', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 124 HOUR)
-  );
-  INSERT INTO repair_quote_decisions (
-    quote_id, decision, decision_source, recorded_by_user_id, customer_name_at_decision, customer_comment, decision_at
-  ) VALUES (
-    13, 'APPROVED', 'SIMULATED_DEMO', 3, 'Demo Customer 17', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 148 HOUR)
-  );
-  INSERT INTO repair_quote_decisions (
-    quote_id, decision, decision_source, recorded_by_user_id, customer_name_at_decision, customer_comment, decision_at
-  ) VALUES (
-    14, 'APPROVED', 'SIMULATED_DEMO', 3, 'Demo Customer 18', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 172 HOUR)
-  );
-  INSERT INTO repair_quote_decisions (
-    quote_id, decision, decision_source, recorded_by_user_id, customer_name_at_decision, customer_comment, decision_at
-  ) VALUES (
-    15, 'APPROVED', 'SIMULATED_DEMO', 3, 'Demo Customer 19', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 196 HOUR)
-  );
-  INSERT INTO repair_quote_decisions (
-    quote_id, decision, decision_source, recorded_by_user_id, customer_name_at_decision, customer_comment, decision_at
-  ) VALUES (
-    16, 'DECLINED', 'SIMULATED_DEMO', 3, 'Demo Customer 20', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 220 HOUR)
-  );
-  INSERT INTO repair_quote_decisions (
-    quote_id, decision, decision_source, recorded_by_user_id, customer_name_at_decision, customer_comment, decision_at
-  ) VALUES (
-    18, 'APPROVED', 'SIMULATED_DEMO', 3, 'Demo Customer 25', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 52 HOUR)
-  );
-  INSERT INTO repair_quote_decisions (
-    quote_id, decision, decision_source, recorded_by_user_id, customer_name_at_decision, customer_comment, decision_at
-  ) VALUES (
-    19, 'APPROVED', 'SIMULATED_DEMO', 3, 'Demo Customer 26', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 76 HOUR)
-  );
-  INSERT INTO repair_quote_decisions (
-    quote_id, decision, decision_source, recorded_by_user_id, customer_name_at_decision, customer_comment, decision_at
-  ) VALUES (
-    20, 'APPROVED', 'SIMULATED_DEMO', 3, 'Demo Customer 27', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 100 HOUR)
-  );
-  INSERT INTO repair_quote_decisions (
-    quote_id, decision, decision_source, recorded_by_user_id, customer_name_at_decision, customer_comment, decision_at
-  ) VALUES (
-    21, 'APPROVED', 'SIMULATED_DEMO', 3, 'Demo Customer 28', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 124 HOUR)
-  );
-  INSERT INTO repair_quote_decisions (
-    quote_id, decision, decision_source, recorded_by_user_id, customer_name_at_decision, customer_comment, decision_at
-  ) VALUES (
-    22, 'APPROVED', 'SIMULATED_DEMO', 3, 'Demo Customer 29', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 148 HOUR)
-  );
-  INSERT INTO repair_quote_decisions (
-    quote_id, decision, decision_source, recorded_by_user_id, customer_name_at_decision, customer_comment, decision_at
-  ) VALUES (
-    23, 'DECLINED', 'SIMULATED_DEMO', 3, 'Demo Customer 30', 'Fictional decision for testing.', DATE_ADD(@seed_start, INTERVAL 172 HOUR)
-  );
 
   -- repair_bills: 6 sample rows.
   INSERT INTO repair_bills (
@@ -4898,20 +4804,22 @@ BEGIN
   VALUES
     (@demo_branch_part,@demo_part,10,0,@demo_movement,9,'Synthetic stock-count variance pending review.',@demo_tech,'PENDING',DATE_ADD(@seed_start,INTERVAL 9 DAY));
 
-  INSERT INTO stock_transfer_loss_cases
-    (inventory_transfer_item_id,missing_audit_event_id,received_at_report,missing_quantity,evidence_reference,report_reason,reported_by_user_id,reported_at,status)
+  INSERT INTO stock_transfer_incidents
+    (incident_type,inventory_transfer_item_id,missing_audit_event_id,snapshot_received_quantity,quantity,evidence_reference,report_reason,reported_by_user_id,reported_at,status)
   VALUES
-    (@demo_transfer_item,@demo_audit,2,1,'DEMO-LOSS-EVIDENCE-01','Synthetic transfer shortage under review.',@demo_manager,DATE_ADD(@seed_start,INTERVAL 9 DAY),'PENDING');
+    ('LOSS',@demo_transfer_item,@demo_audit,2,1,'DEMO-LOSS-EVIDENCE-01','Synthetic transfer shortage under review.',@demo_manager,DATE_ADD(@seed_start,INTERVAL 9 DAY),'PENDING');
 
-  INSERT INTO stock_transfer_recoveries
-    (loss_case_id,quantity,expected_received_quantity,evidence_reference,report_reason,reported_by_user_id,reported_at,status)
+  SET @demo_loss_incident = LAST_INSERT_ID();
+
+  INSERT INTO stock_transfer_incidents
+    (incident_type,inventory_transfer_item_id,parent_incident_id,snapshot_received_quantity,quantity,evidence_reference,report_reason,reported_by_user_id,reported_at,status)
   VALUES
-    (LAST_INSERT_ID(),1,0,'DEMO-RECOVERY-01','Synthetic recovery report awaiting approval.',@demo_manager,DATE_ADD(@seed_start,INTERVAL 10 DAY),'PENDING');
+    ('RECOVERY',@demo_transfer_item,@demo_loss_incident,0,1,'DEMO-RECOVERY-01','Synthetic recovery report awaiting approval.',@demo_manager,DATE_ADD(@seed_start,INTERVAL 10 DAY),'PENDING');
 
   INSERT INTO evidence_files
-    (loss_case_id,category,stored_name,original_filename,mime_type,file_bytes,sha256,uploaded_by_user_id,captured_at)
+    (transfer_incident_id,category,stored_name,original_filename,mime_type,file_bytes,sha256,uploaded_by_user_id,captured_at)
   VALUES
-    ((SELECT loss_case_id FROM stock_transfer_loss_cases ORDER BY loss_case_id DESC LIMIT 1),
+    (@demo_loss_incident,
      'TRANSFER_LOSS','demo-loss-evidence-01.pdf','demo-loss-evidence-01.pdf','application/pdf',1024,
      REPEAT('a',64),@demo_manager,DATE_ADD(@seed_start,INTERVAL 9 DAY));
 
@@ -4926,7 +4834,7 @@ BEGIN
     (loss_case_id,revision_no,remaining_quantity,unit_cost_php,exposure_php,cost_basis,cost_reference,
      part_acquisition_cost_id,report_reason,prepared_by_user_id,prepared_at,status)
   VALUES
-    ((SELECT loss_case_id FROM stock_transfer_loss_cases ORDER BY loss_case_id DESC LIMIT 1),
+    (@demo_loss_incident,
      1,1,150,150,'VERIFIED_COST_RECORD','DEMO-COST-RECORD-01',
      (SELECT cost_record_id FROM part_acquisition_cost_records ORDER BY cost_record_id DESC LIMIT 1),
      'Synthetic loss valuation pending review.',@demo_manager,DATE_ADD(@seed_start,INTERVAL 10 DAY),'PENDING');

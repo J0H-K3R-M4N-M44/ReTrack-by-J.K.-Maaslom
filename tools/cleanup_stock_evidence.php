@@ -16,7 +16,7 @@ try {
     $pdo=getPDO();
     $apply=in_array('--apply',$argv,true);
     $referenced=$pdo->prepare('SELECT 1 FROM evidence_files
-        WHERE (loss_case_id IS NOT NULL OR recovery_id IS NOT NULL) AND stored_name=? LIMIT 1');
+        WHERE transfer_incident_id IS NOT NULL AND stored_name=? LIMIT 1');
     $count=0;
     foreach (new DirectoryIterator($directory) as $file) {
         $name=$file->getFilename();

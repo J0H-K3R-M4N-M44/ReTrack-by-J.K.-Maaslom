@@ -106,7 +106,7 @@ denied(
     'Technician cannot assign',
 );
 $pdo->prepare(
-    "UPDATE repair_quotes SET quote_status = 'DRAFT' WHERE ticket_device_id = ?",
+    "UPDATE repair_quotes SET quote_status = 'DRAFT', decision = NULL, decision_source = NULL, decision_recorded_by_user_id = NULL, customer_name_at_decision = NULL, customer_comment = NULL, decided_at = NULL WHERE ticket_device_id = ?",
 )->execute([$deviceId]);
 denied(
     fn() => consoleSave($pdo, $tech['user_id'], $deviceId, consoleVersion($device), [
@@ -158,7 +158,7 @@ verify(
 
 // An old approved quote must not authorize a newer unapproved revision.
 $pdo->prepare(
-    "UPDATE repair_quotes SET quote_status = 'APPROVED' WHERE ticket_device_id = ?",
+    "UPDATE repair_quotes SET quote_status = 'APPROVED', decision = 'APPROVED', decision_source = 'STAFF_RECORDED', decided_at = UTC_TIMESTAMP() WHERE ticket_device_id = ?",
 )->execute([$deviceId]);
 $nextVersion = $pdo->prepare(
     'SELECT COALESCE(MAX(version_no), 0) + 1 FROM repair_quotes WHERE ticket_device_id = ?',
@@ -176,9 +176,9 @@ denied(
     ]),
     'Latest quote must be approved',
 );
-$pdo->prepare("UPDATE repair_quotes SET quote_status = 'APPROVED' WHERE quote_id = ?")->execute([
-    $newQuote,
-]);
+$pdo->prepare(
+    "UPDATE repair_quotes SET quote_status = 'APPROVED', decision = 'APPROVED', decision_source = 'STAFF_RECORDED', decided_at = UTC_TIMESTAMP() WHERE quote_id = ?",
+)->execute([$newQuote]);
 consoleSave($pdo, $tech['user_id'], $deviceId, consoleVersion($device), [
     'action' => 'progress',
     'status' => 'IN_PROGRESS',

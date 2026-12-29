@@ -619,15 +619,33 @@ CREATE TABLE IF NOT EXISTS repair_quotes (
   prepared_by_user_id BIGINT UNSIGNED NOT NULL,
   sent_at DATETIME NULL,
   expires_at DATETIME NULL,
+  decision ENUM('APPROVED','DECLINED') NULL,
+  decision_source ENUM('CUSTOMER_PORTAL','STAFF_RECORDED','SIMULATED_DEMO') NULL,
+  decision_recorded_by_user_id BIGINT UNSIGNED NULL,
+  customer_name_at_decision VARCHAR(160) NULL,
+  customer_comment VARCHAR(1000) NULL,
+  decided_at DATETIME NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (quote_id),
   UNIQUE KEY uq_quote_device_version (ticket_device_id, version_no),
   KEY idx_quote_status (quote_status, sent_at),
   KEY idx_fk_quote_preparer (prepared_by_user_id),
+  KEY idx_fk_quote_decision_user (decision_recorded_by_user_id),
   CONSTRAINT fk_quote_device FOREIGN KEY (ticket_device_id) REFERENCES ticket_devices(ticket_device_id),
   CONSTRAINT fk_quote_preparer FOREIGN KEY (prepared_by_user_id) REFERENCES users(user_id),
-  CONSTRAINT chk_quote_amounts CHECK (labor_amount >= 0 AND parts_amount >= 0 AND other_amount >= 0 AND total_amount >= 0)
+  CONSTRAINT fk_quote_decision_user FOREIGN KEY (decision_recorded_by_user_id) REFERENCES users(user_id),
+  CONSTRAINT chk_quote_amounts CHECK (labor_amount >= 0 AND parts_amount >= 0 AND other_amount >= 0 AND total_amount >= 0),
+  CONSTRAINT chk_quote_decision_state CHECK (
+    (quote_status IN ('APPROVED','DECLINED') AND decision = quote_status
+      AND decision_source IS NOT NULL AND decided_at IS NOT NULL)
+    OR (quote_status IN ('DRAFT','AWAITING_CUSTOMER','EXPIRED') AND decision IS NULL
+      AND decision_source IS NULL AND decision_recorded_by_user_id IS NULL
+      AND customer_name_at_decision IS NULL AND customer_comment IS NULL AND decided_at IS NULL)
+    OR (quote_status = 'SUPERSEDED'
+      AND ((decision IS NULL AND decision_source IS NULL AND decided_at IS NULL)
+        OR (decision IS NOT NULL AND decision_source IS NOT NULL AND decided_at IS NOT NULL)))
+  )
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS repair_quote_items (
@@ -647,22 +665,6 @@ CREATE TABLE IF NOT EXISTS repair_quote_items (
   CONSTRAINT fk_quote_item_part FOREIGN KEY (part_id) REFERENCES parts(part_id),
   CONSTRAINT chk_quote_item_qty CHECK (quantity > 0),
   CONSTRAINT chk_quote_item_values CHECK (unit_price >= 0 AND line_total >= 0)
-) ENGINE=InnoDB;
-
-CREATE TABLE IF NOT EXISTS repair_quote_decisions (
-  quote_decision_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  quote_id BIGINT UNSIGNED NOT NULL,
-  decision ENUM('APPROVED','DECLINED') NOT NULL,
-  decision_source ENUM('CUSTOMER_PORTAL','STAFF_RECORDED','SIMULATED_DEMO') NOT NULL,
-  recorded_by_user_id BIGINT UNSIGNED NULL,
-  customer_name_at_decision VARCHAR(160) NULL,
-  customer_comment TEXT NULL,
-  decision_at DATETIME NOT NULL,
-  PRIMARY KEY (quote_decision_id),
-  UNIQUE KEY uq_quote_decision_once (quote_id),
-  KEY idx_fk_quote_decision_user (recorded_by_user_id),
-  CONSTRAINT fk_quote_decision_quote FOREIGN KEY (quote_id) REFERENCES repair_quotes(quote_id),
-  CONSTRAINT fk_quote_decision_user FOREIGN KEY (recorded_by_user_id) REFERENCES users(user_id)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS repair_bills (
@@ -892,50 +894,14 @@ CREATE TABLE IF NOT EXISTS stock_count_reviews (
     AND expected_reserved >= 0 AND target_on_hand >= 0)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS stock_transfer_loss_cases (
-  loss_case_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+CREATE TABLE IF NOT EXISTS stock_transfer_incidents (
+  incident_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  incident_type ENUM('LOSS','RECOVERY') NOT NULL,
   inventory_transfer_item_id BIGINT UNSIGNED NOT NULL,
-  missing_audit_event_id BIGINT UNSIGNED NOT NULL,
-  received_at_report DECIMAL(12,3) NOT NULL,
-  missing_quantity DECIMAL(12,3) NOT NULL,
-  evidence_reference VARCHAR(160) NOT NULL,
-  report_reason VARCHAR(500) NOT NULL,
-  reported_by_user_id BIGINT UNSIGNED NOT NULL,
-  reported_at DATETIME NOT NULL,
-  status ENUM('PENDING','APPROVED','REJECTED') NOT NULL DEFAULT 'PENDING',
-  reviewed_by_user_id BIGINT UNSIGNED NULL,
-  reviewed_at DATETIME NULL,
-  review_reason VARCHAR(500) NULL,
-  active_item_id BIGINT UNSIGNED GENERATED ALWAYS AS (
-    CASE WHEN status IN ('PENDING','APPROVED') THEN inventory_transfer_item_id ELSE NULL END
-  ) STORED,
-  PRIMARY KEY (loss_case_id),
-  UNIQUE KEY uq_active_transfer_loss (active_item_id),
-  KEY idx_loss_item_time (inventory_transfer_item_id, reported_at),
-  KEY idx_loss_status_time (status, reported_at),
-  KEY idx_fk_loss_missing_event (missing_audit_event_id),
-  KEY idx_fk_loss_reported_by (reported_by_user_id),
-  KEY idx_fk_loss_reviewed_by (reviewed_by_user_id),
-  CONSTRAINT fk_loss_transfer_item FOREIGN KEY (inventory_transfer_item_id)
-    REFERENCES inventory_transfer_items(inventory_transfer_item_id),
-  CONSTRAINT fk_loss_missing_event FOREIGN KEY (missing_audit_event_id)
-    REFERENCES audit_events(audit_event_id),
-  CONSTRAINT fk_loss_reported_by FOREIGN KEY (reported_by_user_id)
-    REFERENCES users(user_id),
-  CONSTRAINT fk_loss_reviewed_by FOREIGN KEY (reviewed_by_user_id)
-    REFERENCES users(user_id),
-  CONSTRAINT chk_loss_positive CHECK (missing_quantity > 0),
-  CONSTRAINT chk_loss_received_nonnegative CHECK (received_at_report >= 0)
-) ENGINE=InnoDB;
-
--- Recovered stock after an approved physical loss is a separate, independently
--- approved event. The original approved loss, missing report and dispatch stay intact.
--- Only approval adds a positive TRANSFER_IN and raises received_quantity.
-CREATE TABLE IF NOT EXISTS stock_transfer_recoveries (
-  recovery_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  loss_case_id BIGINT UNSIGNED NOT NULL,
+  parent_incident_id BIGINT UNSIGNED NULL,
+  missing_audit_event_id BIGINT UNSIGNED NULL,
+  snapshot_received_quantity DECIMAL(12,3) NOT NULL,
   quantity DECIMAL(12,3) NOT NULL,
-  expected_received_quantity DECIMAL(12,3) NOT NULL,
   evidence_reference VARCHAR(160) NOT NULL,
   report_reason VARCHAR(500) NOT NULL,
   reported_by_user_id BIGINT UNSIGNED NOT NULL,
@@ -945,39 +911,49 @@ CREATE TABLE IF NOT EXISTS stock_transfer_recoveries (
   reviewed_at DATETIME NULL,
   review_reason VARCHAR(500) NULL,
   movement_id BIGINT UNSIGNED NULL,
-  pending_case_id BIGINT UNSIGNED GENERATED ALWAYS AS (
-    CASE WHEN status='PENDING' THEN loss_case_id ELSE NULL END
+  active_loss_item_id BIGINT UNSIGNED GENERATED ALWAYS AS (
+    CASE WHEN incident_type = 'LOSS' AND status IN ('PENDING','APPROVED') THEN inventory_transfer_item_id ELSE NULL END
   ) STORED,
-  PRIMARY KEY (recovery_id),
-  UNIQUE KEY uq_pending_transfer_recovery (pending_case_id),
+  pending_recovery_parent_id BIGINT UNSIGNED GENERATED ALWAYS AS (
+    CASE WHEN incident_type = 'RECOVERY' AND status = 'PENDING' THEN parent_incident_id ELSE NULL END
+  ) STORED,
+  PRIMARY KEY (incident_id),
+  UNIQUE KEY uq_active_transfer_loss (active_loss_item_id),
+  UNIQUE KEY uq_pending_transfer_recovery (pending_recovery_parent_id),
   UNIQUE KEY uq_transfer_recovery_movement (movement_id),
-  KEY idx_recovery_case_time (loss_case_id, reported_at),
-  KEY idx_recovery_status_time (status, reported_at),
-  KEY idx_fk_recovery_reporter (reported_by_user_id),
-  KEY idx_fk_recovery_reviewer (reviewed_by_user_id),
-  CONSTRAINT fk_recovery_loss_case FOREIGN KEY (loss_case_id)
-    REFERENCES stock_transfer_loss_cases(loss_case_id),
-  CONSTRAINT fk_recovery_reporter FOREIGN KEY (reported_by_user_id)
+  KEY idx_transfer_incidents_item_time (inventory_transfer_item_id, incident_type, reported_at),
+  KEY idx_transfer_incidents_parent_time (parent_incident_id, reported_at),
+  KEY idx_transfer_incidents_status_time (incident_type, status, reported_at),
+  KEY idx_fk_incident_missing_event (missing_audit_event_id),
+  KEY idx_fk_incident_reporter (reported_by_user_id),
+  KEY idx_fk_incident_reviewer (reviewed_by_user_id),
+  CONSTRAINT fk_incident_transfer_item FOREIGN KEY (inventory_transfer_item_id)
+    REFERENCES inventory_transfer_items(inventory_transfer_item_id),
+  CONSTRAINT fk_incident_parent FOREIGN KEY (parent_incident_id)
+    REFERENCES stock_transfer_incidents(incident_id),
+  CONSTRAINT fk_incident_missing_event FOREIGN KEY (missing_audit_event_id)
+    REFERENCES audit_events(audit_event_id),
+  CONSTRAINT fk_incident_reporter FOREIGN KEY (reported_by_user_id)
     REFERENCES users(user_id),
-  CONSTRAINT fk_recovery_reviewer FOREIGN KEY (reviewed_by_user_id)
+  CONSTRAINT fk_incident_reviewer FOREIGN KEY (reviewed_by_user_id)
     REFERENCES users(user_id),
-  CONSTRAINT fk_recovery_movement FOREIGN KEY (movement_id)
+  CONSTRAINT fk_incident_movement FOREIGN KEY (movement_id)
     REFERENCES inventory_transactions(inventory_transaction_id),
-  CONSTRAINT chk_recovery_positive CHECK (quantity > 0),
-  CONSTRAINT chk_recovery_expected_nonnegative CHECK (expected_received_quantity >= 0),
-  CONSTRAINT chk_recovery_approved_movement CHECK (
-    (status='APPROVED' AND movement_id IS NOT NULL AND reviewed_by_user_id IS NOT NULL)
-    OR (status IN ('PENDING','REJECTED') AND movement_id IS NULL)
+  CONSTRAINT chk_incident_positive CHECK (quantity > 0 AND snapshot_received_quantity >= 0),
+  CONSTRAINT chk_incident_type_fields CHECK (
+    (incident_type = 'LOSS' AND parent_incident_id IS NULL
+      AND missing_audit_event_id IS NOT NULL AND movement_id IS NULL)
+    OR (incident_type = 'RECOVERY' AND parent_incident_id IS NOT NULL
+      AND missing_audit_event_id IS NULL
+      AND ((status = 'APPROVED' AND movement_id IS NOT NULL AND reviewed_by_user_id IS NOT NULL)
+        OR (status IN ('PENDING','REJECTED') AND movement_id IS NULL)))
   )
 ) ENGINE=InnoDB;
 
--- Private, append-only evidence for independently reviewed stock loss/recovery cases.
--- Files are stored outside the project/web root, never in MySQL or public URLs.
 CREATE TABLE IF NOT EXISTS evidence_files (
   evidence_file_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   ticket_device_id BIGINT UNSIGNED NULL,
-  loss_case_id BIGINT UNSIGNED NULL,
-  recovery_id BIGINT UNSIGNED NULL,
+  transfer_incident_id BIGINT UNSIGNED NULL,
   category ENUM('OVERALL_CONDITION','DAMAGE_DETAIL','SERIAL_LABEL','ACCESSORIES','TRANSFER_LOSS','TRANSFER_RECOVERY','OTHER') NOT NULL,
   stored_name VARCHAR(500) NOT NULL,
   original_filename VARCHAR(255) NULL,
@@ -988,26 +964,22 @@ CREATE TABLE IF NOT EXISTS evidence_files (
   captured_at DATETIME NOT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   unique_stock_stored_name VARCHAR(52) GENERATED ALWAYS AS (
-    CASE WHEN loss_case_id IS NOT NULL OR recovery_id IS NOT NULL THEN LEFT(stored_name, 52) ELSE NULL END
+    CASE WHEN transfer_incident_id IS NOT NULL THEN LEFT(stored_name, 52) ELSE NULL END
   ) STORED,
   PRIMARY KEY (evidence_file_id),
   UNIQUE KEY uq_evidence_files_stock_stored (unique_stock_stored_name),
   KEY idx_evidence_files_device_cat (ticket_device_id, category, captured_at),
-  KEY idx_evidence_files_loss (loss_case_id, captured_at),
-  KEY idx_evidence_files_recovery (recovery_id, captured_at),
+  KEY idx_evidence_files_incident (transfer_incident_id, captured_at),
   KEY idx_fk_evidence_files_uploader (uploaded_by_user_id),
   CONSTRAINT fk_evidence_files_device FOREIGN KEY (ticket_device_id)
     REFERENCES ticket_devices(ticket_device_id),
-  CONSTRAINT fk_evidence_files_loss FOREIGN KEY (loss_case_id)
-    REFERENCES stock_transfer_loss_cases(loss_case_id),
-  CONSTRAINT fk_evidence_files_recovery FOREIGN KEY (recovery_id)
-    REFERENCES stock_transfer_recoveries(recovery_id),
+  CONSTRAINT fk_evidence_files_incident FOREIGN KEY (transfer_incident_id)
+    REFERENCES stock_transfer_incidents(incident_id),
   CONSTRAINT fk_evidence_files_uploader FOREIGN KEY (uploaded_by_user_id)
     REFERENCES users(user_id),
   CONSTRAINT chk_evidence_files_one_owner CHECK (
-    (ticket_device_id IS NOT NULL AND loss_case_id IS NULL AND recovery_id IS NULL)
-    OR (ticket_device_id IS NULL AND loss_case_id IS NOT NULL AND recovery_id IS NULL)
-    OR (ticket_device_id IS NULL AND loss_case_id IS NULL AND recovery_id IS NOT NULL)
+    (ticket_device_id IS NOT NULL AND transfer_incident_id IS NULL)
+    OR (ticket_device_id IS NULL AND transfer_incident_id IS NOT NULL)
   ),
   CONSTRAINT chk_evidence_files_stock_mime CHECK (
     ticket_device_id IS NOT NULL
@@ -1091,7 +1063,7 @@ CREATE TABLE IF NOT EXISTS stock_transfer_loss_valuations (
   KEY idx_fk_loss_valuation_preparer (prepared_by_user_id),
   KEY idx_fk_loss_valuation_reviewer (reviewed_by_user_id),
   CONSTRAINT fk_loss_valuation_case FOREIGN KEY (loss_case_id)
-    REFERENCES stock_transfer_loss_cases(loss_case_id),
+    REFERENCES stock_transfer_incidents(incident_id),
   CONSTRAINT fk_loss_valuation_preparer FOREIGN KEY (prepared_by_user_id)
     REFERENCES users(user_id),
   CONSTRAINT fk_loss_valuation_reviewer FOREIGN KEY (reviewed_by_user_id)

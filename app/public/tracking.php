@@ -60,9 +60,8 @@ function publicRepair(PDO $pdo, string $token, string $pin = '', string $history
     // Drafts, superseded prices and staff conversation evidence stay private.
     $quoteQuery = $pdo->prepare(
         'SELECT q.quote_id, q.version_no, q.quote_status, q.currency, q.total_amount,
-                q.sent_at, q.expires_at, d.decision_source
+                q.sent_at, q.expires_at, q.decision_source
          FROM repair_quotes q
-         LEFT JOIN repair_quote_decisions d ON d.quote_id = q.quote_id
          WHERE q.ticket_device_id = ?
          ORDER BY q.version_no DESC LIMIT 1',
     );
@@ -286,17 +285,12 @@ function publicDecideQuote(
 
         $quoteId = (int) $quote['quote_id'];
         $pdo->prepare(
-            "INSERT INTO repair_quote_decisions
-             (quote_id, decision, decision_source, recorded_by_user_id,
-              customer_name_at_decision, customer_comment, decision_at)
-             VALUES (?, ?, 'CUSTOMER_PORTAL', NULL, NULL, ?, UTC_TIMESTAMP())",
-        )->execute([$quoteId, $decision, $comment !== '' ? $comment : null]);
-
-        $pdo->prepare(
             "UPDATE repair_quotes
-             SET quote_status = ?
+             SET quote_status = ?, decision = ?, decision_source = 'CUSTOMER_PORTAL',
+                 decision_recorded_by_user_id = NULL, customer_name_at_decision = NULL,
+                 customer_comment = ?, decided_at = UTC_TIMESTAMP()
              WHERE quote_id = ? AND quote_status = 'AWAITING_CUSTOMER'",
-        )->execute([$decision, $quoteId]);
+        )->execute([$decision, $decision, $comment !== '' ? $comment : null, $quoteId]);
 
         // Approval releases the customer-decision gate; a decline keeps the repair paused
         // until the branch follows up. Neither response starts repair work.

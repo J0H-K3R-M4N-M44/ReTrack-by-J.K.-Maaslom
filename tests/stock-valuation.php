@@ -181,8 +181,8 @@ expectResult(stockRun($pdo,'SELECT exposure_php FROM stock_transfer_loss_valuati
     'Fully recovered inventory should have zero current approved loss exposure.');
 expectRefusal(fn()=>partsValuationPropose($pdo,$receiverId,$lossId,'0.000',
     '1250.25',$source,$costRef,$reason,true),'already have an approved valuation');
-expectResult(stockRun($pdo,'SELECT status FROM stock_transfer_loss_cases
-    WHERE loss_case_id=?',[$lossId])->fetchColumn()==='APPROVED',
+expectResult(stockRun($pdo,"SELECT status FROM stock_transfer_incidents
+    WHERE incident_id=? AND incident_type='LOSS'",[$lossId])->fetchColumn()==='APPROVED',
     'Historical approved operational loss was improperly modified.');
 $historic=stockRun($pdo,'SELECT revision_no,status,exposure_php FROM stock_transfer_loss_valuations
     WHERE loss_case_id=? ORDER BY valuation_id',[$lossId])->fetchAll();

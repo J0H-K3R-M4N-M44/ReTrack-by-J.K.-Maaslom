@@ -85,8 +85,8 @@ expectResult(stockShelfState($pdo,$receivingBranch,$partA)['on_hand']==='1.000',
 partsTransferReceive($pdo,$receiverId,$itemB,'0.000',
     'receive','2.000',$receiptNote,true);
 partsLossDecide($pdo,$reviewerId,$caseId,'approve',$approval,true);
-$loss=stockRun($pdo,'SELECT status,missing_quantity,evidence_reference,reviewed_by_user_id,
-    missing_audit_event_id FROM stock_transfer_loss_cases WHERE loss_case_id=?',
+$loss=stockRun($pdo,"SELECT status,quantity AS missing_quantity,evidence_reference,reviewed_by_user_id,
+    missing_audit_event_id FROM stock_transfer_incidents WHERE incident_id=? AND incident_type='LOSS'",
     [$caseId])->fetch();
 expectResult($loss['status']==='APPROVED' && $loss['missing_quantity']==='2.000' &&
     $loss['evidence_reference']===$proof && (int)$loss['reviewed_by_user_id']===$reviewerId &&
@@ -157,8 +157,8 @@ expectResult(stockRun($pdo,"SELECT t.status FROM inventory_transfers t JOIN
     inventory_transfer_items x ON x.inventory_transfer_id=t.inventory_transfer_id
     WHERE x.inventory_transfer_item_id=?",[$itemC])->fetchColumn()==='RECEIVED',
     'Rejection did not permit later genuine physical receipt.');
-expectResult((int)stockRun($pdo,"SELECT COUNT(*) FROM stock_transfer_loss_cases
-    WHERE inventory_transfer_item_id=? AND status='REJECTED'",[$itemC])->fetchColumn()===2,
+expectResult((int)stockRun($pdo,"SELECT COUNT(*) FROM stock_transfer_incidents
+    WHERE inventory_transfer_item_id=? AND incident_type='LOSS' AND status='REJECTED'",[$itemC])->fetchColumn()===2,
     'Two rejected investigation attempts were not preserved.');
 $visible=partsTransferQueue($pdo,$receiverId,$receivingBranch,$code,1);
 expectResult($visible['total']===2 && $visible['records'][0]['loss_status']!==null,

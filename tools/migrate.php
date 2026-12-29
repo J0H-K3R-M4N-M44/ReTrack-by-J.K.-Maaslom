@@ -68,11 +68,13 @@ try {
     }
     // Re-evaluate after every file. Some migrations create tables required by
     // later migrations, so a single snapshot of the pending list is insufficient.
+    $appliedBatch = [];
     while ($pending = migrationPending($pdo)) {
         $filename = $pending[0];
         $path = __DIR__ . '/../database/migrations/' . $filename;
         echo "Applying $filename ... ";
         migrationRunFile($pdo, $path);
+        $appliedBatch[$filename] = $path;
         migrationRecordApplied($pdo, $filename, $path);
         echo "done\n";
 
@@ -83,6 +85,9 @@ try {
                 "Migration $filename did not resolve its pending condition. Check the schema and rerun after correcting the issue.",
             );
         }
+    }
+    foreach ($appliedBatch as $filename => $path) {
+        migrationRecordApplied($pdo, $filename, $path);
     }
     if (migrationPending($pdo)) {
         throw new RuntimeException(

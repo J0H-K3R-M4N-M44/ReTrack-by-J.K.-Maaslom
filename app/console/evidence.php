@@ -131,10 +131,10 @@ function consoleEvidenceStockFilesSql(): string
             CONCAT(fb.branch_name, ' -> ', tb.branch_name) AS branch_name,
             tr.transfer_code AS primary_ref,
             CASE
-                WHEN e.loss_case_id IS NOT NULL THEN CONCAT('Loss case #', e.loss_case_id)
-                ELSE CONCAT('Recovery #', e.recovery_id)
+                WHEN inc.incident_type = 'LOSS' THEN CONCAT('Loss case #', inc.incident_id)
+                ELSE CONCAT('Recovery #', inc.incident_id)
             END AS secondary_ref,
-            COALESCE(lc.evidence_reference, rc.evidence_reference, '') AS subject_name,
+            COALESCE(inc.evidence_reference, '') AS subject_name,
             e.original_filename AS file_label,
             e.stored_name AS stored_name,
             e.mime_type AS mime_type,
@@ -142,15 +142,13 @@ function consoleEvidenceStockFilesSql(): string
             e.sha256 AS expected_sha256,
             e.captured_at AS recorded_at
         FROM evidence_files e
-        LEFT JOIN stock_transfer_loss_cases lc ON lc.loss_case_id = e.loss_case_id
-        LEFT JOIN stock_transfer_recoveries rc ON rc.recovery_id = e.recovery_id
-        LEFT JOIN stock_transfer_loss_cases rlc ON rlc.loss_case_id = rc.loss_case_id
+        JOIN stock_transfer_incidents inc ON inc.incident_id = e.transfer_incident_id
         JOIN inventory_transfer_items ti
-            ON ti.inventory_transfer_item_id = COALESCE(lc.inventory_transfer_item_id, rlc.inventory_transfer_item_id)
+            ON ti.inventory_transfer_item_id = inc.inventory_transfer_item_id
         JOIN inventory_transfers tr ON tr.inventory_transfer_id = ti.inventory_transfer_id
         JOIN branches fb ON fb.branch_id = tr.from_branch_id
         JOIN branches tb ON tb.branch_id = tr.to_branch_id
-        WHERE (e.loss_case_id IS NOT NULL OR e.recovery_id IS NOT NULL)
+        WHERE e.transfer_incident_id IS NOT NULL
           AND EXISTS (
             SELECT 1 FROM user_branch_assignments a
             JOIN branches ab ON ab.branch_id = a.branch_id AND ab.is_active = 1

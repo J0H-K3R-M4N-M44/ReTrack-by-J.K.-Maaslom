@@ -121,8 +121,8 @@ $device = insertFixture($pdo,
      VALUES (?,1,?,'Laptop','Charging fault','Checked',?,1,'READY_FOR_PICKUP','AT_LOCATION',?)",
     [$ticket,$run.'-01',$run,$location]);
 $quote = insertFixture($pdo,
-    "INSERT INTO repair_quotes (ticket_device_id,version_no,quote_status,labor_amount,total_amount,prepared_by_user_id)
-     VALUES (?,1,'APPROVED',100,100,?)", [$device,$manager['user_id']]);
+    "INSERT INTO repair_quotes (ticket_device_id,version_no,quote_status,labor_amount,total_amount,prepared_by_user_id,decision,decision_source,decided_at)
+     VALUES (?,1,'APPROVED',100,100,?,'APPROVED','STAFF_RECORDED',UTC_TIMESTAMP())", [$device,$manager['user_id']]);
 $pdo->prepare("INSERT INTO repair_quote_items (quote_id,item_type,description,quantity,unit_price,line_total)
     VALUES (?,'LABOR','Charging repair',1,100,100)")->execute([$quote]);
 
@@ -142,8 +142,8 @@ if (in_array('--financial-exceptions', $argv, true)) {
          VALUES (?,1,?,'Laptop','Exception workflow test','Checked',?,1,'READY_FOR_PICKUP','AT_LOCATION',?)",
         [$exceptionTicket, $run . '-EX-01', $run . '-EX-SN', $location]);
     $exceptionQuote = insertFixture($pdo,
-        "INSERT INTO repair_quotes (ticket_device_id,version_no,quote_status,labor_amount,total_amount,prepared_by_user_id)
-         VALUES (?,1,'APPROVED',75,75,?)", [$exceptionDevice, $manager['user_id']]);
+        "INSERT INTO repair_quotes (ticket_device_id,version_no,quote_status,labor_amount,total_amount,prepared_by_user_id,decision,decision_source,decided_at)
+         VALUES (?,1,'APPROVED',75,75,?,'APPROVED','STAFF_RECORDED',UTC_TIMESTAMP())", [$exceptionDevice, $manager['user_id']]);
     $pdo->prepare("INSERT INTO repair_quote_items (quote_id,item_type,description,quantity,unit_price,line_total)
         VALUES (?,'LABOR','Exception workflow fixture repair',1,75,75)")->execute([$exceptionQuote]);
     $exceptionTicketVersion = cashTicketVersion(cashPageTicket($pdo, $manager, $exceptionTicket));
@@ -405,8 +405,8 @@ if (in_array('--financial-exceptions', $argv, true)) {
          VALUES (?,1,?,'Laptop','Exception concurrency test','Checked',?,1,'READY_FOR_PICKUP','AT_LOCATION',?)",
         [$raceTicket, $run . '-RACE-01', $run . '-RACE-SN', $location]);
     $raceQuote = insertFixture($pdo,
-        "INSERT INTO repair_quotes (ticket_device_id,version_no,quote_status,labor_amount,total_amount,prepared_by_user_id)
-         VALUES (?,1,'APPROVED',60,60,?)", [$raceDevice, $manager['user_id']]);
+        "INSERT INTO repair_quotes (ticket_device_id,version_no,quote_status,labor_amount,total_amount,prepared_by_user_id,decision,decision_source,decided_at)
+         VALUES (?,1,'APPROVED',60,60,?,'APPROVED','STAFF_RECORDED',UTC_TIMESTAMP())", [$raceDevice, $manager['user_id']]);
     $pdo->prepare("INSERT INTO repair_quote_items (quote_id,item_type,description,quantity,unit_price,line_total)
         VALUES (?,'LABOR','Concurrency fixture repair',1,60,60)")->execute([$raceQuote]);
     $raceTicketVersion = cashTicketVersion(cashPageTicket($pdo, $manager, $raceTicket));
@@ -644,8 +644,8 @@ if ($browserFixture) {
          VALUES (?,1,?,'Laptop','Charging fault','Checked',?,1,'READY_FOR_PICKUP','AT_LOCATION',?)",
         [$voidTicket, $run . '-VOID-01', $run . '-VOID-SN', $location]);
     $voidQuote = insertFixture($pdo,
-        "INSERT INTO repair_quotes (ticket_device_id,version_no,quote_status,labor_amount,total_amount,prepared_by_user_id)
-         VALUES (?,1,'APPROVED',125,125,?)", [$voidDevice, $manager['user_id']]);
+        "INSERT INTO repair_quotes (ticket_device_id,version_no,quote_status,labor_amount,total_amount,prepared_by_user_id,decision,decision_source,decided_at)
+         VALUES (?,1,'APPROVED',125,125,?,'APPROVED','STAFF_RECORDED',UTC_TIMESTAMP())", [$voidDevice, $manager['user_id']]);
     $pdo->prepare("INSERT INTO repair_quote_items (quote_id,item_type,description,quantity,unit_price,line_total)
         VALUES (?,'LABOR','Replacement browser test repair',1,125,125)")->execute([$voidQuote]);
     $voidBillVersion = cashTicketVersion(cashPageTicket($pdo, $manager, $voidTicket));
@@ -713,8 +713,8 @@ $voidDevice = insertFixture($pdo,
      VALUES (?,1,?,'Laptop','Battery fault','Checked',?,1,'READY_FOR_PICKUP','AT_LOCATION',?)",
     [$voidTicket, $run . '-VOID-01', $run . '-VOID-SN', $location]);
 $voidQuote = insertFixture($pdo,
-    "INSERT INTO repair_quotes (ticket_device_id,version_no,quote_status,labor_amount,total_amount,prepared_by_user_id)
-     VALUES (?,1,'APPROVED',75,75,?)", [$voidDevice, $manager['user_id']]);
+    "INSERT INTO repair_quotes (ticket_device_id,version_no,quote_status,labor_amount,total_amount,prepared_by_user_id,decision,decision_source,decided_at)
+     VALUES (?,1,'APPROVED',75,75,?,'APPROVED','STAFF_RECORDED',UTC_TIMESTAMP())", [$voidDevice, $manager['user_id']]);
 $pdo->prepare("INSERT INTO repair_quote_items (quote_id,item_type,description,quantity,unit_price,line_total)
     VALUES (?,'LABOR','Battery diagnosis',1,75,75)")->execute([$voidQuote]);
 $voidVersion = cashTicketVersion(cashPageTicket($pdo, $manager, $voidTicket));
@@ -755,8 +755,8 @@ $delayed = insertFixture($pdo,
      VALUES (?,2,?,'Laptop','No display','Checked',?,1,'READY_FOR_PICKUP','AT_LOCATION',?)",
     [$ticket, $run . '-02', $run . '-device-2', $location]);
 $secondQuote = insertFixture($pdo,
-    "INSERT INTO repair_quotes (ticket_device_id,version_no,quote_status,labor_amount,total_amount,prepared_by_user_id)
-     VALUES (?,1,'APPROVED',100,100,?)", [$delayed, $manager['user_id']]);
+    "INSERT INTO repair_quotes (ticket_device_id,version_no,quote_status,labor_amount,total_amount,prepared_by_user_id,decision,decision_source,decided_at)
+     VALUES (?,1,'APPROVED',100,100,?,'APPROVED','STAFF_RECORDED',UTC_TIMESTAMP())", [$delayed, $manager['user_id']]);
 $pdo->prepare("INSERT INTO repair_quote_items (quote_id,item_type,description,quantity,unit_price,line_total)
     VALUES (?,'LABOR','Display repair',1,100,100)")->execute([$secondQuote]);
 

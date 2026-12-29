@@ -54,8 +54,6 @@ SELECT 'repair_quotes' AS table_name, COUNT(*) AS actual_rows, 23 AS initial_exp
 UNION ALL
 SELECT 'repair_quote_items' AS table_name, COUNT(*) AS actual_rows, 44 AS initial_expected_rows FROM repair_quote_items
 UNION ALL
-SELECT 'repair_quote_decisions' AS table_name, COUNT(*) AS actual_rows, 18 AS initial_expected_rows FROM repair_quote_decisions
-UNION ALL
 SELECT 'repair_bills' AS table_name, COUNT(*) AS actual_rows, 6 AS initial_expected_rows FROM repair_bills
 UNION ALL
 SELECT 'repair_bill_items' AS table_name, COUNT(*) AS actual_rows, 12 AS initial_expected_rows FROM repair_bill_items
@@ -116,8 +114,6 @@ FROM (
   SELECT 'table has sample rows: repair_quotes' AS check_name, (SELECT IF(COUNT(*) = 0, 1, 0) FROM repair_quotes) AS violations
   UNION ALL
   SELECT 'table has sample rows: repair_quote_items' AS check_name, (SELECT IF(COUNT(*) = 0, 1, 0) FROM repair_quote_items) AS violations
-  UNION ALL
-  SELECT 'table has sample rows: repair_quote_decisions' AS check_name, (SELECT IF(COUNT(*) = 0, 1, 0) FROM repair_quote_decisions) AS violations
   UNION ALL
   SELECT 'table has sample rows: repair_bills' AS check_name, (SELECT IF(COUNT(*) = 0, 1, 0) FROM repair_bills) AS violations
   UNION ALL
@@ -247,9 +243,7 @@ FROM (
   UNION ALL
   SELECT 'foreign key: fk_quote_item_part' AS check_name, (SELECT COUNT(*) FROM repair_quote_items c LEFT JOIN parts p ON p.part_id = c.part_id WHERE c.part_id IS NOT NULL AND p.part_id IS NULL) AS violations
   UNION ALL
-  SELECT 'foreign key: fk_quote_decision_quote' AS check_name, (SELECT COUNT(*) FROM repair_quote_decisions c LEFT JOIN repair_quotes p ON p.quote_id = c.quote_id WHERE c.quote_id IS NOT NULL AND p.quote_id IS NULL) AS violations
-  UNION ALL
-  SELECT 'foreign key: fk_quote_decision_user' AS check_name, (SELECT COUNT(*) FROM repair_quote_decisions c LEFT JOIN users p ON p.user_id = c.recorded_by_user_id WHERE c.recorded_by_user_id IS NOT NULL AND p.user_id IS NULL) AS violations
+  SELECT 'foreign key: fk_quote_decision_user' AS check_name, (SELECT COUNT(*) FROM repair_quotes c LEFT JOIN users p ON p.user_id = c.decision_recorded_by_user_id WHERE c.decision_recorded_by_user_id IS NOT NULL AND p.user_id IS NULL) AS violations
   UNION ALL
   SELECT 'foreign key: fk_bill_ticket' AS check_name, (SELECT COUNT(*) FROM repair_bills c LEFT JOIN repair_tickets p ON p.ticket_id = c.ticket_id WHERE c.ticket_id IS NOT NULL AND p.ticket_id IS NULL) AS violations
   UNION ALL
@@ -303,7 +297,7 @@ FROM (
   UNION ALL
   SELECT 'quote totals and categories match lines' AS check_name, (SELECT COUNT(*) FROM repair_quotes q WHERE q.total_amount <> q.labor_amount + q.parts_amount + q.other_amount OR q.total_amount <> COALESCE((SELECT SUM(i.line_total) FROM repair_quote_items i WHERE i.quote_id=q.quote_id),0) OR q.labor_amount <> COALESCE((SELECT SUM(i.line_total) FROM repair_quote_items i WHERE i.quote_id=q.quote_id AND i.item_type='LABOR'),0) OR q.parts_amount <> COALESCE((SELECT SUM(i.line_total) FROM repair_quote_items i WHERE i.quote_id=q.quote_id AND i.item_type='PART'),0) OR q.other_amount <> COALESCE((SELECT SUM(i.line_total) FROM repair_quote_items i WHERE i.quote_id=q.quote_id AND i.item_type='OTHER'),0)) AS violations
   UNION ALL
-  SELECT 'quote decisions agree with approved or declined quotes' AS check_name, (SELECT COUNT(*) FROM repair_quotes q LEFT JOIN repair_quote_decisions d ON d.quote_id=q.quote_id WHERE q.quote_status IN ('APPROVED','DECLINED') AND (d.quote_id IS NULL OR d.decision <> q.quote_status)) AS violations
+  SELECT 'quote decisions agree with approved or declined quotes' AS check_name, (SELECT COUNT(*) FROM repair_quotes q WHERE q.quote_status IN ('APPROVED','DECLINED') AND (q.decision IS NULL OR q.decision <> q.quote_status OR q.decision_source IS NULL OR q.decided_at IS NULL)) AS violations
   UNION ALL
   SELECT 'bill line arithmetic' AS check_name, (SELECT COUNT(*) FROM repair_bill_items WHERE line_total <> ROUND(quantity * unit_price, 2)) AS violations
   UNION ALL

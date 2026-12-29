@@ -323,7 +323,7 @@ rejectPublic(
 checkPublic(str_contains(publicNextStep($expiredView['devices'][0]), 'updated estimate'),
     'Expired quote action misleading');
 
-$pdo->prepare("UPDATE repair_quotes SET quote_status='DECLINED' WHERE quote_id=?")
+$pdo->prepare("UPDATE repair_quotes SET quote_status='DECLINED', decision='DECLINED', decision_source='STAFF_RECORDED', decided_at=UTC_TIMESTAMP() WHERE quote_id=?")
     ->execute([$firstQuoteId]);
 $declinedView = publicRepair($pdo, $newCode);
 checkPublic(str_contains(publicNextStep($declinedView['devices'][0]), 'declined'),
@@ -392,8 +392,8 @@ checkPublic(
     'Approved estimate did not leave the customer-waiting stage',
 );
 $decisionQuery = $pdo->prepare(
-    'SELECT decision, decision_source, recorded_by_user_id, customer_comment
-     FROM repair_quote_decisions WHERE quote_id=?',
+    'SELECT decision, decision_source, decision_recorded_by_user_id AS recorded_by_user_id, customer_comment
+     FROM repair_quotes WHERE quote_id=?',
 );
 $decisionQuery->execute([$secondQuoteId]);
 $customerDecision = $decisionQuery->fetch();
@@ -740,7 +740,7 @@ checkPublic($pendingDecisionQuery->fetchColumn() === 'AWAITING_CUSTOMER',
 $branchStateQuery = $pdo->prepare('SELECT is_active FROM branches WHERE branch_id = ?');
 $branchStateQuery->execute([$mapBranchId]);
 $originalBranchActive = (int) $branchStateQuery->fetchColumn();
-$decisionCountQuery = $pdo->prepare('SELECT COUNT(*) FROM repair_quote_decisions WHERE quote_id = ?');
+$decisionCountQuery = $pdo->prepare('SELECT COUNT(*) FROM repair_quotes WHERE quote_id = ? AND decision IS NOT NULL');
 $decisionCountQuery->execute([$decisionQuoteId]);
 $decisionCountBeforeInactive = (int) $decisionCountQuery->fetchColumn();
 $quoteAuditCountQuery = $pdo->prepare(

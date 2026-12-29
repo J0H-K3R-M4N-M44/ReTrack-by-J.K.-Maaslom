@@ -142,13 +142,23 @@ $makeQuote = static function (
     string $status = 'AWAITING_CUSTOMER',
     string $expiry = '+1 day',
 ) use ($pdo): int {
+    $isDecided = in_array($status, ['APPROVED', 'DECLINED'], true);
     return trackingSecurityInsert(
         $pdo,
         'INSERT INTO repair_quotes
          (ticket_device_id, version_no, quote_status, labor_amount, total_amount,
-          prepared_by_user_id, sent_at, expires_at)
-         VALUES (?, ?, ?, 100, 100, ?, UTC_TIMESTAMP(), ?)',
-        [$deviceId, $version, $status, $userId, gmdate('Y-m-d H:i:s', strtotime($expiry))],
+          prepared_by_user_id, sent_at, expires_at, decision, decision_source, decided_at)
+         VALUES (?, ?, ?, 100, 100, ?, UTC_TIMESTAMP(), ?, ?, ?, ?)',
+        [
+            $deviceId,
+            $version,
+            $status,
+            $userId,
+            gmdate('Y-m-d H:i:s', strtotime($expiry)),
+            $isDecided ? $status : null,
+            $isDecided ? 'STAFF_RECORDED' : null,
+            $isDecided ? gmdate('Y-m-d H:i:s') : null,
+        ],
     );
 };
 
@@ -261,7 +271,7 @@ $expiredQuote = $makeQuote($expiredDevice, 1, $userId, 'AWAITING_CUSTOMER', '-1 
 $before = [
     'quote_status' => (string) $pdo->query('SELECT quote_status FROM repair_quotes WHERE quote_id = ' . $expiredQuote)->fetchColumn(),
     'device_status' => (string) $pdo->query('SELECT repair_status FROM ticket_devices WHERE ticket_device_id = ' . $expiredDevice)->fetchColumn(),
-    'decisions' => trackingSecurityCount($pdo, 'SELECT COUNT(*) FROM repair_quote_decisions WHERE quote_id = ?', [$expiredQuote]),
+    'decisions' => trackingSecurityCount($pdo, 'SELECT COUNT(*) FROM repair_quotes WHERE quote_id = ? AND decision IS NOT NULL', [$expiredQuote]),
     'events' => trackingSecurityCount($pdo, 'SELECT COUNT(*) FROM ticket_status_events WHERE ticket_device_id = ?', [$expiredDevice]),
     'audits' => trackingSecurityCount($pdo, "SELECT COUNT(*) FROM audit_events WHERE entity_type = 'repair_quote' AND entity_id = ?", [$expiredQuote]),
 ];
@@ -272,7 +282,7 @@ trackingSecurityExpectRefusal(
 $after = [
     'quote_status' => (string) $pdo->query('SELECT quote_status FROM repair_quotes WHERE quote_id = ' . $expiredQuote)->fetchColumn(),
     'device_status' => (string) $pdo->query('SELECT repair_status FROM ticket_devices WHERE ticket_device_id = ' . $expiredDevice)->fetchColumn(),
-    'decisions' => trackingSecurityCount($pdo, 'SELECT COUNT(*) FROM repair_quote_decisions WHERE quote_id = ?', [$expiredQuote]),
+    'decisions' => trackingSecurityCount($pdo, 'SELECT COUNT(*) FROM repair_quotes WHERE quote_id = ? AND decision IS NOT NULL', [$expiredQuote]),
     'events' => trackingSecurityCount($pdo, 'SELECT COUNT(*) FROM ticket_status_events WHERE ticket_device_id = ?', [$expiredDevice]),
     'audits' => trackingSecurityCount($pdo, "SELECT COUNT(*) FROM audit_events WHERE entity_type = 'repair_quote' AND entity_id = ?", [$expiredQuote]),
 ];
@@ -286,7 +296,7 @@ trackingSecurityExpectRefusal(
     'superseded quote revision must be denied',
 );
 trackingSecurityAssert(
-    trackingSecurityCount($pdo, 'SELECT COUNT(*) FROM repair_quote_decisions WHERE quote_id = ?', [$expiredQuote]) === 0,
+    trackingSecurityCount($pdo, 'SELECT COUNT(*) FROM repair_quotes WHERE quote_id = ? AND decision IS NOT NULL', [$expiredQuote]) === 0,
     'Stale quote revision unexpectedly created a decision.',
 );
 
@@ -297,7 +307,7 @@ $validDevice = $makeDevice($validTicket, 'VALID');
 $validQuote = $makeQuote($validDevice, 1, $userId);
 publicDecideQuote($pdo, 'c3d4e', '4444', $validDevice, 1, 'APPROVED', 'Synthetic approval');
 trackingSecurityAssert(
-    trackingSecurityCount($pdo, "SELECT COUNT(*) FROM repair_quote_decisions WHERE quote_id = ? AND decision = 'APPROVED' AND decision_source = 'CUSTOMER_PORTAL'", [$validQuote]) === 1,
+    trackingSecurityCount($pdo, "SELECT COUNT(*) FROM repair_quotes WHERE quote_id = ? AND decision = 'APPROVED' AND decision_source = 'CUSTOMER_PORTAL'", [$validQuote]) === 1,
     'Valid customer approval was not recorded exactly once.',
 );
 trackingSecurityAssert(

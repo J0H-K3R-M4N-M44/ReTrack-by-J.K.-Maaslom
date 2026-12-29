@@ -186,14 +186,11 @@ function seedSimulation(PDO $pdo): string
                 'total_amount' => $price,
                 'prepared_by_user_id' => $staff['MANAGER'],
                 'sent_at' => $time(2),
-                'created_at' => $time(2),
-            ]);
-            seedRow($pdo, 'repair_quote_decisions', [
-                'quote_id' => $quote,
                 'decision' => 'APPROVED',
                 'decision_source' => 'SIMULATED_DEMO',
                 'customer_name_at_decision' => $name,
-                'decision_at' => $time(3),
+                'decided_at' => $time(3),
+                'created_at' => $time(2),
             ]);
             $line = seedRow($pdo, 'repair_quote_items', [
                 'quote_id' => $quote,

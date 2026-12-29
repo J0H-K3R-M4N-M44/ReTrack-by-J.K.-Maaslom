@@ -52,16 +52,16 @@ function partsLossReport(PDO $pdo, int $actorId, int $itemId, string $expectedRe
         if (!$missingEvent) {
             throw new DomainException('Record a missing-part report before opening a formal loss case.');
         }
-        $active = stockRun($pdo, "SELECT loss_case_id FROM stock_transfer_loss_cases
-            WHERE inventory_transfer_item_id=? AND status IN ('PENDING','APPROVED')
+        $active = stockRun($pdo, "SELECT incident_id FROM stock_transfer_incidents
+            WHERE inventory_transfer_item_id=? AND incident_type='LOSS' AND status IN ('PENDING','APPROVED')
             LIMIT 1 FOR UPDATE", [$itemId])->fetchColumn();
         if ($active) {
             throw new DomainException('This shipment item already has a pending or approved loss case.');
         }
-        stockRun($pdo, "INSERT INTO stock_transfer_loss_cases
-            (inventory_transfer_item_id,missing_audit_event_id,received_at_report,missing_quantity,
+        stockRun($pdo, "INSERT INTO stock_transfer_incidents
+            (incident_type,inventory_transfer_item_id,missing_audit_event_id,snapshot_received_quantity,quantity,
              evidence_reference,report_reason,reported_by_user_id,reported_at,status)
-            VALUES (?,?,?,?,?,?,?,UTC_TIMESTAMP(),'PENDING')",
+            VALUES ('LOSS',?,?,?,?,?,?,?,UTC_TIMESTAMP(),'PENDING')",
             [$itemId,(int)$missingEvent,stockNumber($receivedUnits),stockNumber($outstanding),
                 $evidenceReference,$reason,$actorId]);
         $caseId = (int)$pdo->lastInsertId();
@@ -95,10 +95,10 @@ function partsLossDecide(PDO $pdo, int $actorId, int $caseId, string $decision,
         !$confirmed || mb_strlen($reviewReason) < 20 || mb_strlen($reviewReason) > 500) {
         throw new DomainException('Confirm an approval or rejection with a review reason of 20–500 characters.');
     }
-    $locator = stockRun($pdo, 'SELECT i.inventory_transfer_id
-        FROM stock_transfer_loss_cases loss
+    $locator = stockRun($pdo, "SELECT i.inventory_transfer_id
+        FROM stock_transfer_incidents loss
         JOIN inventory_transfer_items i ON i.inventory_transfer_item_id=loss.inventory_transfer_item_id
-        WHERE loss.loss_case_id=?', [$caseId])->fetchColumn();
+        WHERE loss.incident_id=? AND loss.incident_type='LOSS'", [$caseId])->fetchColumn();
     if (!$locator) {
         throw new DomainException('This loss case could not be found.');
     }
@@ -119,13 +119,13 @@ function partsLossDecide(PDO $pdo, int $actorId, int $caseId, string $decision,
             throw new DomainException('The dispatching manager cannot approve their own missing shipment.');
         }
         // Lock transfer item before the case, just like reporting and physical receipt.
-        $itemId = (int)stockRun($pdo, 'SELECT inventory_transfer_item_id FROM stock_transfer_loss_cases
-            WHERE loss_case_id=?', [$caseId])->fetchColumn();
+        $itemId = (int)stockRun($pdo, "SELECT inventory_transfer_item_id FROM stock_transfer_incidents
+            WHERE incident_id=? AND incident_type='LOSS'", [$caseId])->fetchColumn();
         $item = stockRun($pdo, 'SELECT * FROM inventory_transfer_items
             WHERE inventory_transfer_item_id=? AND inventory_transfer_id=? FOR UPDATE',
             [$itemId,$transferId])->fetch();
-        $loss = stockRun($pdo, 'SELECT * FROM stock_transfer_loss_cases
-            WHERE loss_case_id=? AND inventory_transfer_item_id=? FOR UPDATE',
+        $loss = stockRun($pdo, "SELECT * FROM stock_transfer_incidents
+            WHERE incident_id=? AND incident_type='LOSS' AND inventory_transfer_item_id=? FOR UPDATE",
             [$caseId,$itemId])->fetch();
         if (!$loss || $loss['status'] !== 'PENDING' || !$item) {
             throw new DomainException('This loss case is no longer awaiting review.');
@@ -134,15 +134,15 @@ function partsLossDecide(PDO $pdo, int $actorId, int $caseId, string $decision,
             throw new DomainException('A different manager must review the missing-part report.');
         }
         if ($item['item_status'] !== 'EXCEPTION' ||
-            stockUnits((string)$item['received_quantity']) !== stockUnits((string)$loss['received_at_report']) ||
+            stockUnits((string)$item['received_quantity']) !== stockUnits((string)$loss['snapshot_received_quantity']) ||
             stockUnits((string)$item['quantity']) - stockUnits((string)$item['received_quantity']) !==
-                stockUnits((string)$loss['missing_quantity'])) {
+                stockUnits((string)$loss['quantity'])) {
             throw new DomainException('Shipment quantities changed. Reject the stale loss case and investigate.');
         }
         $approved = $decision === 'approve';
-        stockRun($pdo, "UPDATE stock_transfer_loss_cases SET status=?,
+        stockRun($pdo, "UPDATE stock_transfer_incidents SET status=?,
             reviewed_by_user_id=?,reviewed_at=UTC_TIMESTAMP(),review_reason=?
-            WHERE loss_case_id=? AND status='PENDING'",
+            WHERE incident_id=? AND incident_type='LOSS' AND status='PENDING'",
             [$approved ? 'APPROVED' : 'REJECTED',$actorId,$reviewReason,$caseId]);
         if ($approved) {
             stockRun($pdo, "UPDATE inventory_transfer_items SET item_status='LOSS_CLOSED'
@@ -167,8 +167,8 @@ function partsLossDecide(PDO $pdo, int $actorId, int $caseId, string $decision,
             [$actorId,$itemId,$approved?'PARTS_LOSS_APPROVED':'PARTS_LOSS_REJECTED',
                 json_encode(['case_id'=>$caseId,'status'=>'PENDING'],JSON_THROW_ON_ERROR),
                 json_encode(['case_id'=>$caseId,'status'=>$approved?'APPROVED':'REJECTED',
-                    'missing_quantity'=>$loss['missing_quantity'],
-                    'received_quantity'=>$loss['received_at_report'],
+                    'missing_quantity'=>$loss['quantity'],
+                    'received_quantity'=>$loss['snapshot_received_quantity'],
                     'manifest_status'=>$status,'additional_stock_movement'=>false],
                     JSON_THROW_ON_ERROR),$reviewReason]);
         $pdo->commit();

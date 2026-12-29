@@ -141,8 +141,8 @@ function partsTransferReceive(PDO $pdo, int $actorId, int $itemId, string $expec
         if (!$item || in_array($item['item_status'],['CANCELLED','RECEIVED','LOSS_CLOSED'],true)) {
             throw new DomainException('This item is already completed or is unavailable.');
         }
-        $pendingLoss = stockRun($pdo,"SELECT loss_case_id FROM stock_transfer_loss_cases
-            WHERE inventory_transfer_item_id=? AND status='PENDING' FOR UPDATE",
+        $pendingLoss = stockRun($pdo,"SELECT incident_id FROM stock_transfer_incidents
+            WHERE inventory_transfer_item_id=? AND incident_type='LOSS' AND status='PENDING' FOR UPDATE",
             [$itemId])->fetchColumn();
         if ($pendingLoss) {
             throw new DomainException('A formal loss report is pending approval. Resolve it before recording a late receipt.');
@@ -231,21 +231,21 @@ function partsTransferQueue(PDO $pdo, int $actorId, int $branchId, string $searc
     $where = " FROM inventory_transfer_items item
         JOIN inventory_transfers t ON t.inventory_transfer_id=item.inventory_transfer_id
         JOIN parts p ON p.part_id=item.part_id
-        LEFT JOIN stock_transfer_loss_cases loss ON loss.loss_case_id=(
-            SELECT MAX(l.loss_case_id) FROM stock_transfer_loss_cases l
-            WHERE l.inventory_transfer_item_id=item.inventory_transfer_item_id
+        LEFT JOIN stock_transfer_incidents loss ON loss.incident_id=(
+            SELECT MAX(l.incident_id) FROM stock_transfer_incidents l
+            WHERE l.inventory_transfer_item_id=item.inventory_transfer_item_id AND l.incident_type='LOSS'
         )
-        LEFT JOIN stock_transfer_recoveries recovery ON recovery.recovery_id=(
-            SELECT MAX(r.recovery_id) FROM stock_transfer_recoveries r
-            WHERE r.loss_case_id=loss.loss_case_id
+        LEFT JOIN stock_transfer_incidents recovery ON recovery.incident_id=(
+            SELECT MAX(r.incident_id) FROM stock_transfer_incidents r
+            WHERE r.parent_incident_id=loss.incident_id AND r.incident_type='RECOVERY'
         )
         LEFT JOIN stock_transfer_loss_valuations valuation ON valuation.valuation_id=(
             SELECT MAX(v.valuation_id) FROM stock_transfer_loss_valuations v
-            WHERE v.loss_case_id=loss.loss_case_id
+            WHERE v.loss_case_id=loss.incident_id
         )
         LEFT JOIN stock_transfer_loss_valuations accepted_value ON accepted_value.valuation_id=(
             SELECT MAX(v.valuation_id) FROM stock_transfer_loss_valuations v
-            WHERE v.loss_case_id=loss.loss_case_id AND v.status='APPROVED'
+            WHERE v.loss_case_id=loss.incident_id AND v.status='APPROVED'
         )
         LEFT JOIN part_acquisition_cost_records source_cost ON source_cost.cost_record_id=(
             SELECT MAX(c.cost_record_id) FROM part_acquisition_cost_records c
@@ -267,16 +267,16 @@ function partsTransferQueue(PDO $pdo, int $actorId, int $branchId, string $searc
         t.status AS transfer_status,t.dispatched_at,
         EXISTS(SELECT 1 FROM audit_events a WHERE a.entity_type='inventory_transfer_item'
           AND a.entity_id=item.inventory_transfer_item_id AND a.action='PARTS_MISSING') AS missing_reported,
-        loss.loss_case_id,loss.status AS loss_status,loss.missing_quantity AS loss_quantity,
+        loss.incident_id AS loss_case_id,loss.status AS loss_status,loss.quantity AS loss_quantity,
         loss.evidence_reference,loss.report_reason,loss.reported_by_user_id,
         loss.reviewed_by_user_id,loss.review_reason,
-        recovery.recovery_id,recovery.status AS recovery_status,
+        recovery.incident_id AS recovery_id,recovery.status AS recovery_status,
         recovery.quantity AS recovery_quantity,recovery.evidence_reference AS recovery_evidence_reference,
         recovery.report_reason AS recovery_report_reason,
         recovery.review_reason AS recovery_review_reason,
         recovery.reported_by_user_id AS recovery_reported_by,
-        COALESCE((SELECT SUM(r.quantity) FROM stock_transfer_recoveries r
-          WHERE r.loss_case_id=loss.loss_case_id AND r.status='APPROVED'),0)
+        COALESCE((SELECT SUM(r.quantity) FROM stock_transfer_incidents r
+          WHERE r.parent_incident_id=loss.incident_id AND r.incident_type='RECOVERY' AND r.status='APPROVED'),0)
           AS recovered_approved_quantity,
         valuation.valuation_id,valuation.revision_no AS valuation_revision,
         valuation.status AS valuation_status,

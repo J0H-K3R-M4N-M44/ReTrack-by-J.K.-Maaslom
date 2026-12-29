@@ -50,24 +50,24 @@ function lossValuationAmount(int $quantityUnits, int $unitCentavos): string
 /** Call only while the corresponding manifest row is locked. */
 function lossValuationPhysicalSnapshot(PDO $pdo, int $lossId, int $manifestId): array
 {
-    $itemId=(int)stockRun($pdo,'SELECT inventory_transfer_item_id
-        FROM stock_transfer_loss_cases WHERE loss_case_id=?',[$lossId])->fetchColumn();
+    $itemId=(int)stockRun($pdo,"SELECT inventory_transfer_item_id
+        FROM stock_transfer_incidents WHERE incident_id=? AND incident_type='LOSS'",[$lossId])->fetchColumn();
     if (!$itemId) throw new DomainException('The loss case was not found.');
     $item=stockRun($pdo,'SELECT * FROM inventory_transfer_items
         WHERE inventory_transfer_item_id=? AND inventory_transfer_id=? FOR UPDATE',
         [$itemId,$manifestId])->fetch();
-    $loss=stockRun($pdo,'SELECT * FROM stock_transfer_loss_cases
-        WHERE loss_case_id=? AND inventory_transfer_item_id=? FOR UPDATE',
+    $loss=stockRun($pdo,"SELECT * FROM stock_transfer_incidents
+        WHERE incident_id=? AND incident_type='LOSS' AND inventory_transfer_item_id=? FOR UPDATE",
         [$lossId,$itemId])->fetch();
     if (!$item || !$loss || $loss['status']!=='APPROVED') {
         throw new DomainException('Only independently approved operational losses can be valued.');
     }
-    $original=stockUnits((string)$loss['missing_quantity']);
-    $initialReceived=stockUnits((string)$loss['received_at_report']);
+    $original=stockUnits((string)$loss['quantity']);
+    $initialReceived=stockUnits((string)$loss['snapshot_received_quantity']);
     $shipped=stockUnits((string)$item['quantity']);
     $received=stockUnits((string)($item['received_quantity']??'0'));
-    $recoveries=stockRun($pdo,'SELECT quantity,status FROM stock_transfer_recoveries
-        WHERE loss_case_id=? ORDER BY recovery_id FOR UPDATE',[$lossId])->fetchAll();
+    $recoveries=stockRun($pdo,"SELECT quantity,status FROM stock_transfer_incidents
+        WHERE parent_incident_id=? AND incident_type='RECOVERY' ORDER BY incident_id FOR UPDATE",[$lossId])->fetchAll();
     $approvedRecovered=0;
     foreach ($recoveries as $recovery) {
         if ($recovery['status']==='PENDING') {
@@ -131,11 +131,11 @@ function partsValuationPropose(PDO $pdo, int $actorId, int $lossId,
         $source='VERIFIED_COST_RECORD';
         $reference='';
     }
-    $manifestId=stockRun($pdo,'SELECT item.inventory_transfer_id
-        FROM stock_transfer_loss_cases loss
+    $manifestId=stockRun($pdo,"SELECT item.inventory_transfer_id
+        FROM stock_transfer_incidents loss
         JOIN inventory_transfer_items item
             ON item.inventory_transfer_item_id=loss.inventory_transfer_item_id
-        WHERE loss.loss_case_id=?',[$lossId])->fetchColumn();
+        WHERE loss.incident_id=? AND loss.incident_type='LOSS'",[$lossId])->fetchColumn();
     if (!$manifestId) throw new DomainException('The loss case was not found.');
     $pdo->beginTransaction();
     try {
@@ -225,12 +225,12 @@ function partsValuationDecide(PDO $pdo, int $actorId, int $valuationId,
         !$confirmed || mb_strlen($reviewReason)<20 || mb_strlen($reviewReason)>500) {
         throw new DomainException('Confirm the independent valuation decision with an explanation of 20–500 characters.');
     }
-    $locator=stockRun($pdo,'SELECT loss.loss_case_id,item.inventory_transfer_id
+    $locator=stockRun($pdo,"SELECT loss.incident_id AS loss_case_id,item.inventory_transfer_id
         FROM stock_transfer_loss_valuations valuation
-        JOIN stock_transfer_loss_cases loss ON loss.loss_case_id=valuation.loss_case_id
+        JOIN stock_transfer_incidents loss ON loss.incident_id=valuation.loss_case_id AND loss.incident_type='LOSS'
         JOIN inventory_transfer_items item
             ON item.inventory_transfer_item_id=loss.inventory_transfer_item_id
-        WHERE valuation.valuation_id=?',[$valuationId])->fetch();
+        WHERE valuation.valuation_id=?",[$valuationId])->fetch();
     if (!$locator) throw new DomainException('The financial valuation was not found.');
     $lossId=(int)$locator['loss_case_id'];
     $pdo->beginTransaction();
@@ -245,12 +245,12 @@ function partsValuationDecide(PDO $pdo, int $actorId, int $valuationId,
         if (!rtRoleHasCapability($role,'inventory.exception.approve')) {
             throw new DomainException('Only a Branch Manager with the independent source-branch approval capability may approve a monetary valuation.');
         }
-        $itemId=(int)stockRun($pdo,'SELECT inventory_transfer_item_id FROM stock_transfer_loss_cases
-            WHERE loss_case_id=?',[$lossId])->fetchColumn();
+        $itemId=(int)stockRun($pdo,"SELECT inventory_transfer_item_id FROM stock_transfer_incidents
+            WHERE incident_id=? AND incident_type='LOSS'",[$lossId])->fetchColumn();
         stockRun($pdo,'SELECT inventory_transfer_item_id FROM inventory_transfer_items
             WHERE inventory_transfer_item_id=? FOR UPDATE',[$itemId]);
-        $loss=stockRun($pdo,'SELECT * FROM stock_transfer_loss_cases
-            WHERE loss_case_id=? FOR UPDATE',[$lossId])->fetch();
+        $loss=stockRun($pdo,"SELECT * FROM stock_transfer_incidents
+            WHERE incident_id=? AND incident_type='LOSS' FOR UPDATE",[$lossId])->fetch();
         $valuation=stockRun($pdo,'SELECT * FROM stock_transfer_loss_valuations
             WHERE valuation_id=? AND loss_case_id=? FOR UPDATE',[$valuationId,$lossId])->fetch();
         if (!$loss || !$valuation || $valuation['status']!=='PENDING') {
@@ -329,11 +329,11 @@ function partsValuationDecide(PDO $pdo, int $actorId, int $valuationId,
 /** Five latest historical assessments, scoped to assigned active transfer branches. */
 function partsValuationHistory(PDO $pdo, int $actorId, int $lossId): array
 {
-    $case=stockRun($pdo,'SELECT transfer.from_branch_id,transfer.to_branch_id
-        FROM stock_transfer_loss_cases loss
+    $case=stockRun($pdo,"SELECT transfer.from_branch_id,transfer.to_branch_id
+        FROM stock_transfer_incidents loss
         JOIN inventory_transfer_items item ON item.inventory_transfer_item_id=loss.inventory_transfer_item_id
         JOIN inventory_transfers transfer ON transfer.inventory_transfer_id=item.inventory_transfer_id
-        WHERE loss.loss_case_id=?',[$lossId])->fetch();
+        WHERE loss.incident_id=? AND loss.incident_type='LOSS'",[$lossId])->fetch();
     if (!$case) throw new DomainException('Financial loss history is unavailable.');
     try {
         stockRequireAnyBranchCapability(

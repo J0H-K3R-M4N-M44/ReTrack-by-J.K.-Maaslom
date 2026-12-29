@@ -23,11 +23,11 @@ function partsRecoveryReport(PDO $pdo, int $actorId, int $lossId,
     if ($units <= 0) {
         throw new DomainException('Recovery must contain a positive physically found quantity.');
     }
-    $transferId = stockRun($pdo, 'SELECT item.inventory_transfer_id
-        FROM stock_transfer_loss_cases loss
+    $transferId = stockRun($pdo, "SELECT item.inventory_transfer_id
+        FROM stock_transfer_incidents loss
         JOIN inventory_transfer_items item
           ON item.inventory_transfer_item_id=loss.inventory_transfer_item_id
-        WHERE loss.loss_case_id=?', [$lossId])->fetchColumn();
+        WHERE loss.incident_id=? AND loss.incident_type='LOSS'", [$lossId])->fetchColumn();
     if (!$transferId) throw new DomainException('The approved loss case was not found.');
     $pdo->beginTransaction();
     try {
@@ -41,13 +41,13 @@ function partsRecoveryReport(PDO $pdo, int $actorId, int $lossId,
         if ((int)$manifest['initiated_by_user_id']===$actorId) {
             throw new DomainException('The dispatcher cannot verify their own recovered shipment.');
         }
-        $itemId = (int)stockRun($pdo, 'SELECT inventory_transfer_item_id
-            FROM stock_transfer_loss_cases WHERE loss_case_id=?',[$lossId])->fetchColumn();
+        $itemId = (int)stockRun($pdo, "SELECT inventory_transfer_item_id
+            FROM stock_transfer_incidents WHERE incident_id=? AND incident_type='LOSS'",[$lossId])->fetchColumn();
         $item = stockRun($pdo, 'SELECT * FROM inventory_transfer_items
             WHERE inventory_transfer_item_id=? AND inventory_transfer_id=? FOR UPDATE',
             [$itemId,(int)$transferId])->fetch();
-        $loss = stockRun($pdo, 'SELECT * FROM stock_transfer_loss_cases
-            WHERE loss_case_id=? FOR UPDATE',[$lossId])->fetch();
+        $loss = stockRun($pdo, "SELECT * FROM stock_transfer_incidents
+            WHERE incident_id=? AND incident_type='LOSS' FOR UPDATE",[$lossId])->fetch();
         if (!$loss || $loss['status']!=='APPROVED') {
             throw new DomainException('Only independently approved losses can be physically recovered.');
         }
@@ -56,12 +56,12 @@ function partsRecoveryReport(PDO $pdo, int $actorId, int $lossId,
         }
         $received = stockUnits((string)($item['received_quantity'] ?? '0'));
         $shipped = stockUnits((string)$item['quantity']);
-        $originalLoss = stockUnits((string)$loss['missing_quantity']);
+        $originalLoss = stockUnits((string)$loss['quantity']);
         if ($received!==$expected || $originalLoss<=0) {
             throw new DomainException('Recovery snapshot changed. Reload the transfer line.');
         }
-        $previous = stockRun($pdo, 'SELECT quantity,status FROM stock_transfer_recoveries
-            WHERE loss_case_id=? FOR UPDATE',[$lossId])->fetchAll();
+        $previous = stockRun($pdo, "SELECT quantity,status FROM stock_transfer_incidents
+            WHERE parent_incident_id=? AND incident_type='RECOVERY' FOR UPDATE",[$lossId])->fetchAll();
         $approved = 0;
         foreach ($previous as $entry) {
             if ($entry['status']==='PENDING') {
@@ -80,11 +80,11 @@ function partsRecoveryReport(PDO $pdo, int $actorId, int $lossId,
         if ($units>$missing) {
             throw new DomainException('Recovered quantity exceeds outstanding approved lost stock.');
         }
-        stockRun($pdo, "INSERT INTO stock_transfer_recoveries
-            (loss_case_id,quantity,expected_received_quantity,evidence_reference,
-             report_reason,reported_by_user_id,reported_at,status)
-            VALUES (?,?,?,?,?,?,UTC_TIMESTAMP(),'PENDING')",
-            [$lossId,stockNumber($units),stockNumber($received),$evidenceReference,$reason,$actorId]);
+        stockRun($pdo, "INSERT INTO stock_transfer_incidents
+            (incident_type,inventory_transfer_item_id,parent_incident_id,snapshot_received_quantity,quantity,
+             evidence_reference,report_reason,reported_by_user_id,reported_at,status)
+            VALUES ('RECOVERY',?,?,?,?,?,?,?,UTC_TIMESTAMP(),'PENDING')",
+            [$itemId,$lossId,stockNumber($received),stockNumber($units),$evidenceReference,$reason,$actorId]);
         $recoveryId=(int)$pdo->lastInsertId();
         stockRun($pdo, "INSERT INTO audit_events
             (actor_type,actor_user_id,entity_type,entity_id,action,after_data,reason,created_at)
@@ -117,12 +117,11 @@ function partsRecoveryDecide(PDO $pdo, int $actorId, int $recoveryId,
         !$confirmed || mb_strlen($reason)<20 || mb_strlen($reason)>500) {
         throw new DomainException('Confirm an independent recovery approval or rejection with a reason of 20–500 characters.');
     }
-    $locator=stockRun($pdo,'SELECT item.inventory_transfer_id
-        FROM stock_transfer_recoveries recovery
-        JOIN stock_transfer_loss_cases loss ON loss.loss_case_id=recovery.loss_case_id
+    $locator=stockRun($pdo,"SELECT item.inventory_transfer_id
+        FROM stock_transfer_incidents recovery
         JOIN inventory_transfer_items item
-          ON item.inventory_transfer_item_id=loss.inventory_transfer_item_id
-        WHERE recovery.recovery_id=?',[$recoveryId])->fetchColumn();
+          ON item.inventory_transfer_item_id=recovery.inventory_transfer_item_id
+        WHERE recovery.incident_id=? AND recovery.incident_type='RECOVERY'",[$recoveryId])->fetchColumn();
     if (!$locator) throw new DomainException('The recovered-parts case was not found.');
     $transferId=(int)$locator;
     $pdo->beginTransaction();
@@ -140,17 +139,16 @@ function partsRecoveryDecide(PDO $pdo, int $actorId, int $recoveryId,
         if ((int)$manifest['initiated_by_user_id']===$actorId) {
             throw new DomainException('The dispatching manager cannot approve their own recovered shipment.');
         }
-        $record=stockRun($pdo,'SELECT recovery.loss_case_id,loss.inventory_transfer_item_id
-            FROM stock_transfer_recoveries recovery
-            JOIN stock_transfer_loss_cases loss ON loss.loss_case_id=recovery.loss_case_id
-            WHERE recovery.recovery_id=?',[$recoveryId])->fetch();
+        $record=stockRun($pdo,"SELECT parent_incident_id AS loss_case_id,inventory_transfer_item_id
+            FROM stock_transfer_incidents
+            WHERE incident_id=? AND incident_type='RECOVERY'",[$recoveryId])->fetch();
         $item=stockRun($pdo,'SELECT * FROM inventory_transfer_items
             WHERE inventory_transfer_item_id=? AND inventory_transfer_id=? FOR UPDATE',
             [(int)$record['inventory_transfer_item_id'],$transferId])->fetch();
-        $loss=stockRun($pdo,'SELECT * FROM stock_transfer_loss_cases
-            WHERE loss_case_id=? FOR UPDATE',[(int)$record['loss_case_id']])->fetch();
-        $recovery=stockRun($pdo,'SELECT * FROM stock_transfer_recoveries
-            WHERE recovery_id=? AND loss_case_id=? FOR UPDATE',
+        $loss=stockRun($pdo,"SELECT * FROM stock_transfer_incidents
+            WHERE incident_id=? AND incident_type='LOSS' FOR UPDATE",[(int)$record['loss_case_id']])->fetch();
+        $recovery=stockRun($pdo,"SELECT * FROM stock_transfer_incidents
+            WHERE incident_id=? AND incident_type='RECOVERY' AND parent_incident_id=? FOR UPDATE",
             [$recoveryId,(int)$record['loss_case_id']])->fetch();
         if (!$item || !$loss || !$recovery || $recovery['status']!=='PENDING') {
             throw new DomainException('This recovery is no longer awaiting approval.');
@@ -165,15 +163,15 @@ function partsRecoveryDecide(PDO $pdo, int $actorId, int $recoveryId,
         $received=stockUnits((string)($item['received_quantity'] ?? '0'));
         $shipped=stockUnits((string)$item['quantity']);
         $units=stockUnits((string)$recovery['quantity']);
-        if ($received!==stockUnits((string)$recovery['expected_received_quantity'])) {
+        if ($received!==stockUnits((string)$recovery['snapshot_received_quantity'])) {
             throw new DomainException('Physical receipts changed; reject the stale recovery and recount.');
         }
-        $previous=stockRun($pdo, "SELECT quantity FROM stock_transfer_recoveries
-            WHERE loss_case_id=? AND status='APPROVED' FOR UPDATE",
-            [(int)$loss['loss_case_id']])->fetchAll(PDO::FETCH_COLUMN);
+        $previous=stockRun($pdo, "SELECT quantity FROM stock_transfer_incidents
+            WHERE parent_incident_id=? AND incident_type='RECOVERY' AND status='APPROVED' FOR UPDATE",
+            [(int)$loss['incident_id']])->fetchAll(PDO::FETCH_COLUMN);
         $approvedUnits=0;
         foreach ($previous as $q) $approvedUnits+=stockUnits((string)$q);
-        $remaining=stockUnits((string)$loss['missing_quantity'])-$approvedUnits;
+        $remaining=stockUnits((string)$loss['quantity'])-$approvedUnits;
         if ($units<=0 || $remaining!==$shipped-$received || $units>$remaining) {
             throw new DomainException('Recovered quantity no longer matches the approved remaining loss.');
         }
@@ -205,9 +203,9 @@ function partsRecoveryDecide(PDO $pdo, int $actorId, int $recoveryId,
                 SET received_quantity=?,item_status=? WHERE inventory_transfer_item_id=?',
                 [stockNumber($newReceived),$itemState,(int)$item['inventory_transfer_item_id']]);
         }
-        stockRun($pdo,'UPDATE stock_transfer_recoveries
+        stockRun($pdo,"UPDATE stock_transfer_incidents
             SET status=?,reviewed_by_user_id=?,reviewed_at=UTC_TIMESTAMP(),
-                review_reason=?,movement_id=? WHERE recovery_id=? AND status=\'PENDING\'',
+                review_reason=?,movement_id=? WHERE incident_id=? AND incident_type='RECOVERY' AND status='PENDING'",
             [$decision==='approve'?'APPROVED':'REJECTED',$actorId,$reason,$movement,$recoveryId]);
         if ($decision==='approve') {
             $statuses=stockRun($pdo,'SELECT item_status FROM inventory_transfer_items
@@ -232,7 +230,7 @@ function partsRecoveryDecide(PDO $pdo, int $actorId, int $recoveryId,
             VALUES ('USER',?,'inventory_transfer_item',?,?,?, ?,?,UTC_TIMESTAMP())",
             [$actorId,(int)$item['inventory_transfer_item_id'],
                 $decision==='approve'?'PARTS_RECOVERY_APPROVED':'PARTS_RECOVERY_REJECTED',
-                json_encode(['recovery_id'=>$recoveryId,'original_loss_case_id'=>$loss['loss_case_id'],
+                json_encode(['recovery_id'=>$recoveryId,'original_loss_case_id'=>$loss['incident_id'],
                     'received_quantity'=>$item['received_quantity'],'status'=>$item['item_status']],
                     JSON_THROW_ON_ERROR),
                 json_encode(['recovery_id'=>$recoveryId,'approved_quantity'=>
