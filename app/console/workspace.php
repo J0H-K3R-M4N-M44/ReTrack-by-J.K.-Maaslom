@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/../format.php';
 require_once __DIR__ . '/../authorization/policy.php';
 require_once __DIR__ . '/evidence.php';
 
@@ -65,12 +66,7 @@ function consoleView(array $user, array $input): string
 }
 function workspaceDate(?string $utc): string
 {
-    if (!$utc) {
-        return 'Not recorded';
-    }
-    return (new DateTimeImmutable($utc, new DateTimeZone('UTC')))
-        ->setTimezone(new DateTimeZone('Asia/Manila'))
-        ->format('M j, Y · g:i a');
+    return (string) rtFormatManilaDateTime($utc, 'M j, Y · g:i a', 'Not recorded');
 }
 // consoleSave locks the technician row before counting, serializing assignments.
 function technicianActiveCount(PDO $pdo, int $technicianId): int

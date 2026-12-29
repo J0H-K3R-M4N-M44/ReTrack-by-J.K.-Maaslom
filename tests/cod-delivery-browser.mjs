@@ -62,6 +62,7 @@ try {
   await screenshot(manager, '01-manager-assignment-review-1440.png');
   await manager.getByRole('button', { name: 'Assign delivery run' }).click();
   await manager.getByRole('status').getByText('Delivery run assigned', { exact: false }).waitFor();
+  await manager.locator('#rt-drawer-body').waitFor({ state: 'attached' });
   const openLink = manager.getByRole('link', { name: 'Open manifest' }).first();
   const href = await openLink.getAttribute('href');
   const runId = Number(new URL(href, base).searchParams.get('run_id'));
@@ -103,6 +104,7 @@ try {
   const courier = await login('other_courier', 360);
   await courier.goto(base + '/admin/deliveries.php');
   await courier.getByRole('heading', { name: 'My assigned delivery runs' }).waitFor();
+  await courier.locator('#rt-drawer-body').waitFor({ state: 'attached' });
   await courier.getByRole('link', { name: 'Open manifest' }).click();
   const courierDestination = courier.locator('dd').filter({ hasText: '12 Test Road, Sogod' });
   await courierDestination.waitFor();

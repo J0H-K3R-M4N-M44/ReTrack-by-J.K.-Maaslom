@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/../format.php';
 require_once __DIR__ . '/../console/repository.php';
 require_once __DIR__ . '/../authorization/policy.php';
 
@@ -63,16 +64,15 @@ function quoteVersion(?array $quote): string
 // Work in integer centavos so totals do not suffer floating-point rounding.
 function quoteCents(string $value): int
 {
-    if (!preg_match('/^([0-9]{1,7})(?:\.([0-9]{1,2}))?$/D', trim($value), $matches)) {
-        throw new DomainException(
-            'Enter amounts from 0 to 9,999,999.99, with at most two decimal places.',
-        );
-    }
-    return (int) $matches[1] * 100 + (int) str_pad($matches[2] ?? '', 2, '0');
+    return rtParseMoneyCents(
+        $value,
+        7,
+        'Enter amounts from 0 to 9,999,999.99, with at most two decimal places.',
+    );
 }
 function quoteDecimal(int $cents): string
 {
-    return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+    return rtFormatCents($cents);
 }
 function quoteValues(array $input): array
 {

@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/../format.php';
 require_once __DIR__ . '/../quotes/repository.php';
 require_once __DIR__ . '/../authorization/policy.php';
 
@@ -20,15 +21,12 @@ function cashCanCollect(array $user): bool
 
 function cashAmountCents(string $value): int
 {
-    if (!preg_match('/^([0-9]{1,10})(?:\.([0-9]{1,2}))?$/D', trim($value), $parts)) {
-        throw new DomainException('Enter a cash amount using up to two decimal places.');
-    }
-    return (int) $parts[1] * 100 + (int) str_pad($parts[2] ?? '', 2, '0');
+    return rtParseMoneyCents($value, 10, 'Enter a cash amount using up to two decimal places.');
 }
 
 function cashAmountText(int $cents): string
 {
-    return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+    return rtFormatCents($cents);
 }
 
 function cashPageTicket(PDO $pdo, array $user, int $ticketId): array

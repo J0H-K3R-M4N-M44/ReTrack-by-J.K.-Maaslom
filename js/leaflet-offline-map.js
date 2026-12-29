@@ -176,6 +176,164 @@
     return payload;
   }
 
+  function mountBranchDeliveriesMap(options = {}) {
+    const container = typeof options.container === 'string'
+      ? document.getElementById(options.container)
+      : options.container;
+    const statusEl = typeof options.status === 'string'
+      ? document.getElementById(options.status)
+      : options.status;
+    const modeBtn = typeof options.modeButton === 'string'
+      ? document.getElementById(options.modeButton)
+      : options.modeButton;
+    const cacheBtn = typeof options.cacheButton === 'string'
+      ? document.getElementById(options.cacheButton)
+      : options.cacheButton;
+    if (!container || !window.L) return null;
+
+    const tilesEndpoint = options.tilesEndpoint || '../api/tiles.php';
+    const locationsEndpoint = options.locationsEndpoint || '../api/all_courier_locations.php';
+    const cacheEndpoint = options.cacheEndpoint || '../api/cache_viewport_tiles.php';
+    const center = options.center || [10.3869, 124.983];
+    const zoom = options.zoom || 13;
+    const fitPadding = options.fitPadding || [40, 40];
+    const includeStatusInPopup = options.includeStatusInPopup !== false;
+    const errorStatusText = options.errorStatusText || '';
+    const lazy = options.lazy === true;
+    const pollMs = Number(options.pollMs) > 0 ? Number(options.pollMs) : 10000;
+
+    let started = false;
+    function boot() {
+      if (started) return;
+      started = true;
+      const inst = createMap(container, { center, zoom, tilesEndpoint });
+      if (!inst) return;
+
+      if (modeBtn) {
+        const syncMode = () => {
+          modeBtn.textContent = inst.getMode() === 'offline' ? 'Offline mode: On' : 'Offline mode: Off';
+        };
+        syncMode();
+        modeBtn.addEventListener('click', () => {
+          inst.setMode(inst.getMode() === 'offline' ? 'auto' : 'offline');
+          syncMode();
+        });
+      }
+
+      if (cacheBtn) {
+        cacheBtn.addEventListener('click', async () => {
+          cacheBtn.disabled = true;
+          const c = inst.map.getCenter();
+          try {
+            const res = await cacheArea(cacheEndpoint, c.lat, c.lng, container.dataset.csrfToken || '');
+            const available = Number(res.total_available) || 0;
+            const downloaded = Number(res.downloaded) || 0;
+            const failed = Number(res.failed) || 0;
+            if (statusEl) {
+              statusEl.textContent = failed > 0
+                ? `Offline cache partially ready: ${available} tiles available (${downloaded} new); ${failed} could not be cached.`
+                : `Offline cache ready: ${available} tiles (${downloaded} new).`;
+            }
+          } catch {
+            if (statusEl) {
+              statusEl.textContent = 'Could not download new tiles right now.';
+            }
+          }
+          cacheBtn.disabled = false;
+        });
+      }
+
+      const markers = new Map();
+      const branchMarkers = new Map();
+      let fitted = false;
+
+      async function refresh() {
+        try {
+          const res = await fetch(locationsEndpoint, { cache: 'no-store' });
+          if (!res.ok) return;
+          const data = await res.json();
+          const bounds = L.latLngBounds();
+
+          (data.branches || []).forEach((b) => {
+            const key = `b-${b.branch_id}`;
+            const pos = [Number(b.latitude), Number(b.longitude)];
+            bounds.extend(pos);
+            if (!branchMarkers.has(key)) {
+              const m = L.marker(pos, { icon: createPin('branch', 'B') })
+                .addTo(inst.map)
+                .bindPopup(createPopup(b.branch_name, [b.branch_code]));
+              branchMarkers.set(key, m);
+            }
+          });
+
+          const activeKeys = new Set();
+          let liveCount = 0;
+          (data.deliveries || []).forEach((d) => {
+            if (!d.has_location) return;
+            liveCount++;
+            const key = `d-${d.ticket_id}`;
+            activeKeys.add(key);
+            const pos = [Number(d.latitude), Number(d.longitude)];
+            bounds.extend(pos);
+            const lines = [`Courier: ${d.courier_name}`];
+            if (includeStatusInPopup) lines.push(`Status: ${d.run_status}`);
+            lines.push(`Updated: ${d.recorded_at_ph || d.recorded_at}`);
+            const popupContent = createPopup(`${d.ticket_code} (${d.run_code})`, lines);
+            if (markers.has(key)) {
+              markers.get(key).setLatLng(pos).setPopupContent(popupContent);
+            } else {
+              const m = L.marker(pos, { icon: createPin('courier', 'C') })
+                .addTo(inst.map)
+                .bindPopup(popupContent);
+              markers.set(key, m);
+            }
+          });
+
+          for (const [key, m] of markers.entries()) {
+            if (!activeKeys.has(key)) {
+              inst.map.removeLayer(m);
+              markers.delete(key);
+            }
+          }
+
+          if (!fitted && bounds.isValid()) {
+            inst.map.fitBounds(bounds, { padding: fitPadding, maxZoom: 15 });
+            fitted = true;
+          }
+
+          const totalRuns = (data.deliveries || []).length;
+          if (statusEl) {
+            statusEl.textContent = totalRuns === 0
+              ? 'No active deliveries.'
+              : `${liveCount} of ${totalRuns} active delivery run(s) sharing live GPS.`;
+          }
+        } catch {
+          if (statusEl && errorStatusText) {
+            statusEl.textContent = errorStatusText;
+          }
+        }
+      }
+
+      refresh();
+      setInterval(() => {
+        if (!document.hidden) refresh();
+      }, pollMs);
+    }
+
+    if (lazy && typeof IntersectionObserver === 'function') {
+      const observer = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect();
+          boot();
+        }
+      }, { rootMargin: '120px' });
+      observer.observe(container);
+    } else {
+      boot();
+    }
+    return { boot };
+  }
+
   window.RepairTrackMap = {
     getMapMode,
     setMapMode,
@@ -184,5 +342,6 @@
     createPopup,
     createMap,
     cacheArea,
+    mountBranchDeliveriesMap,
   };
 })();

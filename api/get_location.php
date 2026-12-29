@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../app/auth.php';
+require_once __DIR__ . '/../app/format.php';
 require_once __DIR__ . '/../app/public/tracking.php';
 require_once __DIR__ . '/../app/delivery/repository.php';
 startAppSession();
@@ -85,12 +86,11 @@ try {
         exit();
     }
 
-    $recordedPh = null;
-    if (!empty($row['recorded_at'])) {
-        $recordedPh = (new DateTimeImmutable((string) $row['recorded_at'], new DateTimeZone('UTC')))
-            ->setTimezone(new DateTimeZone('Asia/Manila'))
-            ->format('M j, Y · g:i:s a');
-    }
+    $recordedPh = rtFormatManilaDateTime(
+        !empty($row['recorded_at']) ? (string) $row['recorded_at'] : null,
+        'M j, Y · g:i:s a',
+        null,
+    );
 
     echo json_encode([
         'ok' => true,

@@ -29,8 +29,9 @@
     return resolveDrawerUrl(href) !== null;
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
-    if (!document.body.classList.contains('rt-layout')) return;
+  function initWorkspaceDrawer() {
+    if (!document.body || !document.body.classList.contains('rt-layout')) return;
+    if (document.getElementById('rt-drawer-body')) return;
 
     const backdrop = document.createElement('div');
     backdrop.className = 'rt-drawer-backdrop';
@@ -318,5 +319,11 @@
         }
       }
     });
-  });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initWorkspaceDrawer);
+  } else {
+    initWorkspaceDrawer();
+  }
 })();

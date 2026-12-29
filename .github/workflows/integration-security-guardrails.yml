@@ -16,6 +16,7 @@ on:
       - 'tests/auth-role-compatibility.php'
       - 'tests/role-migration-contract.php'
       - 'tests/financial-exception-migration-contract.php'
+      - 'tests/maintainability-format-contract.php'
       - 'views/public/tracking.php'
       - 'views/workspace/navigation.php'
       - 'js/public-location-map.js'
@@ -52,6 +53,7 @@ jobs:
           php -l tests/auth-role-compatibility.php
           php -l tests/role-migration-contract.php
           php -l tests/financial-exception-migration-contract.php
+          php -l tests/maintainability-format-contract.php
       - name: Verify session hardening contract
         run: php tests/session-hardening-contract.php
       - name: Verify database privilege separation contract
@@ -67,3 +69,4 @@ jobs:
           php tests/integration-security-guardrails.php
           php tests/tiles-security-contract.php
           php tests/mail-security-contract.php
+          php tests/maintainability-format-contract.php

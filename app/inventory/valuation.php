@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/../format.php';
 require_once __DIR__ . '/recoveries.php';
 require_once __DIR__ . '/../authorization/policy.php';
 
@@ -13,12 +14,13 @@ require_once __DIR__ . '/../authorization/policy.php';
 /** Validate PHP unit acquisition cost in centavos without floating-point math. */
 function lossValuationUnitCents(string $amount): int
 {
-    $amount=trim($amount);
-    if (!preg_match('/^(0|[1-9]\d{0,6})(?:\.(\d{1,2}))?$/D',$amount,$parts)) {
-        throw new DomainException('Enter a nonnegative PHP unit acquisition cost with at most two decimals.');
-    }
-    $cents=(int)$parts[1]*100+(int)str_pad($parts[2]??'',2,'0');
-    if ($cents<1 || $cents>100000000) {
+    $cents = rtParseMoneyCents(
+        $amount,
+        7,
+        'Enter a nonnegative PHP unit acquisition cost with at most two decimals.',
+        true,
+    );
+    if ($cents < 1 || $cents > 100000000) {
         throw new DomainException('Verified unit acquisition cost must be from PHP 0.01 to PHP 1,000,000.00.');
     }
     return $cents;
@@ -26,8 +28,10 @@ function lossValuationUnitCents(string $amount): int
 
 function lossValuationMoney(int $centavos): string
 {
-    if ($centavos<0) throw new DomainException('The monetary exposure cannot be negative.');
-    return intdiv($centavos,100).'.'.str_pad((string)($centavos%100),2,'0',STR_PAD_LEFT);
+    if ($centavos < 0) {
+        throw new DomainException('The monetary exposure cannot be negative.');
+    }
+    return rtFormatCents($centavos);
 }
 
 /**
