@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/repository.php';
 require_once __DIR__ . '/../intake/rules.php';
+require_once __DIR__ . '/../settings/repository.php';
 
 function staffReportDefinition(string $role): array
 {
@@ -82,7 +83,7 @@ function staffReportBranch(array $input, array $branches): ?int
     throw new DomainException('This branch is unavailable for your account.');
 }
 
-function staffReportLink(int $days, ?int $branchId, int $page = 1): string
+function staffReportLink(int $days, ?int $branchId, int $page = 1, ?string $export = null, int $invPage = 1): string
 {
     $query = ['days' => $days];
     if ($branchId !== null) {
@@ -91,7 +92,279 @@ function staffReportLink(int $days, ?int $branchId, int $page = 1): string
     if ($page > 1) {
         $query['page'] = $page;
     }
+    if ($invPage > 1) {
+        $query['inv_page'] = $invPage;
+    }
+    if ($export !== null && in_array($export, ['daily', 'inventory'], true)) {
+        $query['export'] = $export;
+    }
     return 'reports.php?' . http_build_query($query);
+}
+
+function staffReportCanViewInventory(array $user): bool
+{
+    return in_array(rtCanonicalRole((string) ($user['role'] ?? '')), [RT_ROLE_SUPER_ADMIN, RT_ROLE_BRANCH_MANAGER], true);
+}
+
+function staffReportActiveRepairDuration(PDO $pdo, string $scope, array $parameters, array $period): array
+{
+    $query = $pdo->prepare(
+        "SELECT
+            COUNT(*) AS timed_repairs,
+            COALESCE(SUM(TIMESTAMPDIFF(SECOND, repair_started_at, repair_end)), 0) AS repair_seconds
+         FROM (
+            SELECT
+                d.repair_started_at,
+                COALESCE(
+                    (SELECT MIN(e.created_at)
+                     FROM ticket_status_events e
+                     WHERE e.ticket_device_id = d.ticket_device_id
+                       AND e.to_status IN ('READY_FOR_PICKUP', 'COMPLETED')
+                       AND e.created_at >= d.repair_started_at),
+                    d.return_handover_at
+                ) AS repair_end
+            FROM ticket_devices d
+            JOIN repair_tickets t ON t.ticket_id = d.ticket_id
+            WHERE $scope
+              AND d.repair_status = 'COMPLETED'
+              AND d.repair_started_at IS NOT NULL
+              AND d.return_handover_at >= ?
+              AND d.return_handover_at < ?
+         ) completed_repairs
+         WHERE repair_end IS NOT NULL AND repair_end >= repair_started_at",
+    );
+    $query->execute([...$parameters, $period['fromUtc'], $period['untilUtc']]);
+    $row = $query->fetch(PDO::FETCH_ASSOC);
+    $timed = (int) ($row['timed_repairs'] ?? 0);
+    $seconds = (int) ($row['repair_seconds'] ?? 0);
+    return [
+        'timedRepairs' => $timed,
+        'activeRepairHours' => $timed > 0 ? $seconds / $timed / 3600 : null,
+    ];
+}
+
+function staffReportInventoryMovements(PDO $pdo, array $user, array $period, ?int $branchId): array
+{
+    if (!staffReportCanViewInventory($user)) {
+        return ['rows' => [], 'totalMovements' => 0, 'totalIn' => '0.000', 'totalOut' => '0.000', 'skuCount' => 0];
+    }
+    $canonical = rtCanonicalRole((string) ($user['role'] ?? ''));
+    $params = [
+        $period['fromUtc'],
+        $period['fromUtc'],
+        $period['untilUtc'],
+        $period['fromUtc'],
+        $period['untilUtc'],
+        $period['fromUtc'],
+        $period['untilUtc'],
+        $period['untilUtc'],
+        $period['fromUtc'],
+        $period['untilUtc'],
+    ];
+    if ($canonical === RT_ROLE_SUPER_ADMIN) {
+        $where = 'b.is_active = 1';
+    } else {
+        $where = 'b.is_active = 1 AND EXISTS (SELECT 1 FROM user_branch_assignments uba WHERE uba.user_id = ? AND uba.branch_id = b.branch_id)';
+        $params[] = (int) $user['user_id'];
+    }
+    if ($branchId !== null) {
+        $where .= ' AND bi.branch_id = ?';
+        $params[] = $branchId;
+    }
+    $sql = "SELECT
+                b.branch_id,
+                b.branch_code,
+                b.branch_name,
+                p.part_id,
+                p.sku,
+                p.part_name,
+                CAST(COALESCE(bi.quantity_on_hand, 0) AS DECIMAL(12,3)) AS current_on_hand,
+                CAST(COALESCE(SUM(CASE WHEN tx.created_at < ? THEN tx.quantity_delta ELSE 0 END), 0) AS DECIMAL(12,3)) AS opening_qty,
+                CAST(COALESCE(SUM(CASE WHEN tx.created_at >= ? AND tx.created_at < ? AND tx.quantity_delta > 0 THEN tx.quantity_delta ELSE 0 END), 0) AS DECIMAL(12,3)) AS stock_in_qty,
+                CAST(COALESCE(SUM(CASE WHEN tx.created_at >= ? AND tx.created_at < ? AND tx.quantity_delta < 0 THEN -tx.quantity_delta ELSE 0 END), 0) AS DECIMAL(12,3)) AS stock_out_qty,
+                CAST(COALESCE(SUM(CASE WHEN tx.created_at >= ? AND tx.created_at < ? THEN tx.quantity_delta ELSE 0 END), 0) AS DECIMAL(12,3)) AS net_change_qty,
+                CAST(COALESCE(SUM(CASE WHEN tx.created_at < ? THEN tx.quantity_delta ELSE 0 END), 0) AS DECIMAL(12,3)) AS closing_qty,
+                SUM(CASE WHEN tx.created_at >= ? AND tx.created_at < ? THEN 1 ELSE 0 END) AS movement_count
+            FROM branch_inventory bi
+            JOIN branches b ON b.branch_id = bi.branch_id
+            JOIN parts p ON p.part_id = bi.part_id
+            LEFT JOIN inventory_transactions tx
+              ON tx.branch_id = bi.branch_id
+             AND tx.part_id = bi.part_id
+            WHERE $where
+            GROUP BY b.branch_id, b.branch_code, b.branch_name, p.part_id, p.sku, p.part_name, bi.quantity_on_hand
+            ORDER BY movement_count DESC, b.branch_code ASC, p.sku ASC";
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    $totalMovements = 0;
+    $inMillis = 0;
+    $outMillis = 0;
+    foreach ($rows as &$row) {
+        $row['movement_count'] = (int) $row['movement_count'];
+        $totalMovements += $row['movement_count'];
+        $inMillis += (int) round(((float) $row['stock_in_qty']) * 1000);
+        $outMillis += (int) round(((float) $row['stock_out_qty']) * 1000);
+    }
+    unset($row);
+
+    return [
+        'rows' => $rows,
+        'skuCount' => count($rows),
+        'totalMovements' => $totalMovements,
+        'totalIn' => number_format($inMillis / 1000, 3, '.', ''),
+        'totalOut' => number_format($outMillis / 1000, 3, '.', ''),
+    ];
+}
+
+function staffReportInventoryPage(array $rows, array $input): array
+{
+    $pages = max(1, (int) ceil(count($rows) / 10));
+    $requested = requestText($input, 'inv_page', '1');
+    $number = ctype_digit($requested) ? min($pages, max(1, (int) $requested)) : 1;
+    $offset = ($number - 1) * 10;
+    return [
+        'number' => $number,
+        'pages' => $pages,
+        'rows' => array_slice($rows, $offset, 10),
+    ];
+}
+
+/** Neutralize spreadsheet formula triggers on untrusted text cells while leaving signed numbers intact. */
+function staffReportCsvCell(string $value, bool $isNumeric = false): string
+{
+    $clean = str_replace("\0", '', $value);
+    if (!$isNumeric && $clean !== '' && preg_match('/^(?:[\s\x00-\x1F]*[=+\-@]|[\t\r])/', $clean) === 1) {
+        return "'" . $clean;
+    }
+    return $clean;
+}
+
+function staffReportCsvLine(array $cells, array $numericIndexes = []): string
+{
+    $fh = fopen('php://temp', 'r+');
+    if ($fh === false) {
+        throw new RuntimeException('Unable to open temporary CSV buffer.');
+    }
+    $safe = [];
+    foreach (array_values($cells) as $index => $cell) {
+        $safe[] = staffReportCsvCell((string) $cell, in_array($index, $numericIndexes, true));
+    }
+    fputcsv($fh, $safe, ',', '"', '\\');
+    rewind($fh);
+    $line = (string) stream_get_contents($fh);
+    fclose($fh);
+    return $line;
+}
+
+function staffReportBuildDailyCsv(
+    array $definition,
+    array $report,
+    array $period,
+    string $shopName,
+    string $branchLabel
+): string {
+    $metrics = $definition['metrics'];
+    $out = "\xEF\xBB\xBF";
+    $out .= staffReportCsvLine(['Shop', $shopName]);
+    $out .= staffReportCsvLine(['Report', $definition['title']]);
+    $out .= staffReportCsvLine(['Branch scope', $branchLabel]);
+    $out .= staffReportCsvLine([
+        'Period (Asia/Manila)',
+        $period['start']->format('Y-m-d') . ' to ' . $period['today']->format('Y-m-d'),
+    ]);
+    $out .= staffReportCsvLine(['Generated (UTC)', gmdate('Y-m-d H:i:s')]);
+    if (($report['averageHours'] ?? null) !== null) {
+        $out .= staffReportCsvLine([
+            'Average intake to return (hours)',
+            number_format((float) $report['averageHours'], 2, '.', ''),
+        ], [1]);
+    }
+    if (($report['activeRepairHours'] ?? null) !== null) {
+        $out .= staffReportCsvLine([
+            'Average repair start to ready (hours)',
+            number_format((float) $report['activeRepairHours'], 2, '.', ''),
+        ], [1]);
+    }
+    $out .= "\r\n";
+
+    $header = ['Date (Asia/Manila)'];
+    $numericCols = [];
+    $colIndex = 1;
+    foreach ($metrics as $key => [$label]) {
+        $header[] = $key === 'cash_cents' ? $label . ' (PHP)' : $label;
+        $numericCols[] = $colIndex++;
+    }
+    $out .= staffReportCsvLine($header);
+
+    foreach (array_reverse($report['daily'], true) as $day => $values) {
+        $row = [$day];
+        foreach ($values as $key => $amount) {
+            $row[] = $key === 'cash_cents'
+                ? number_format(((int) $amount) / 100, 2, '.', '')
+                : (string) ((int) $amount);
+        }
+        $out .= staffReportCsvLine($row, $numericCols);
+    }
+
+    $totalsRow = ['TOTAL'];
+    foreach ($report['totals'] as $key => $amount) {
+        $totalsRow[] = $key === 'cash_cents'
+            ? number_format(((int) $amount) / 100, 2, '.', '')
+            : (string) ((int) $amount);
+    }
+    $out .= staffReportCsvLine($totalsRow, $numericCols);
+    return $out;
+}
+
+function staffReportBuildInventoryCsv(
+    array $inventory,
+    array $period,
+    string $shopName,
+    string $branchLabel
+): string {
+    $out = "\xEF\xBB\xBF";
+    $out .= staffReportCsvLine(['Shop', $shopName]);
+    $out .= staffReportCsvLine(['Report', 'Consolidated inventory movement ledger']);
+    $out .= staffReportCsvLine(['Branch scope', $branchLabel]);
+    $out .= staffReportCsvLine([
+        'Period (Asia/Manila)',
+        $period['start']->format('Y-m-d') . ' to ' . $period['today']->format('Y-m-d'),
+    ]);
+    $out .= staffReportCsvLine(['Generated (UTC)', gmdate('Y-m-d H:i:s')]);
+    $out .= "\r\n";
+
+    $out .= staffReportCsvLine([
+        'Branch code',
+        'Branch name',
+        'SKU',
+        'Part name',
+        'Opening balance',
+        'Stock in (+)',
+        'Stock out (-)',
+        'Net change',
+        'Closing balance',
+        'Current on hand',
+        'Movements in period',
+    ]);
+    $numericCols = [4, 5, 6, 7, 8, 9, 10];
+    foreach ($inventory['rows'] as $row) {
+        $out .= staffReportCsvLine([
+            $row['branch_code'],
+            $row['branch_name'],
+            $row['sku'],
+            $row['part_name'],
+            $row['opening_qty'],
+            $row['stock_in_qty'],
+            $row['stock_out_qty'],
+            $row['net_change_qty'],
+            $row['closing_qty'],
+            $row['current_on_hand'],
+            (string) $row['movement_count'],
+        ], $numericCols);
+    }
+    return $out;
 }
 
 // Callers below supply fixed SQL columns and expressions. User choices are bound as values.
@@ -305,6 +578,12 @@ function loadStaffReport(PDO $pdo, array $user, array $period, ?int $branchId): 
             $timedReturns += (int) ($row['timed_returns'] ?? 0);
         }
     }
+    $repairDuration = $canonicalRole !== RT_ROLE_FRONT_DESK
+        ? staffReportActiveRepairDuration($pdo, $scope, $parameters, $period)
+        : ['timedRepairs' => 0, 'activeRepairHours' => null];
+    $inventoryMovements = staffReportCanViewInventory($user)
+        ? staffReportInventoryMovements($pdo, $user, $period, $branchId)
+        : null;
     return [
         'daily' => $daily,
         'totals' => $totals,
@@ -312,6 +591,9 @@ function loadStaffReport(PDO $pdo, array $user, array $period, ?int $branchId): 
         'balance' => $balance,
         'timedReturns' => $timedReturns,
         'averageHours' => $timedReturns ? $returnSeconds / $timedReturns / 3600 : null,
+        'timedRepairs' => $repairDuration['timedRepairs'],
+        'activeRepairHours' => $repairDuration['activeRepairHours'],
+        'inventory' => $inventoryMovements,
         'demand' => in_array($canonicalRole, [RT_ROLE_SUPER_ADMIN, RT_ROLE_BRANCH_MANAGER], true)
             ? staffReportDemandBreakdown($pdo, $scope, $parameters, $period)
             : null,

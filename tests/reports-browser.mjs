@@ -116,6 +116,16 @@ try {
 
   await apply(manager, 7, market);
   assert.deepEqual(await totals(manager), ['3', '3', '2']);
+  assert(await manager.getByRole('heading', { name: 'Consolidated inventory movements' }).isVisible(),
+    'Manager report surfaces consolidated inventory movements.');
+  const dailyCsvResp = await manager.request.get(base + '/admin/reports.php?days=7&branch=' + market + '&export=daily');
+  assert.equal(dailyCsvResp.status(), 200, 'Manager daily CSV export succeeds');
+  assert((dailyCsvResp.headers()['content-type'] || '').includes('text/csv'), 'Daily export returns text/csv');
+  assert((await dailyCsvResp.text()).includes('TOTAL,3,3,2'), 'Daily CSV reconciles manager period totals');
+  const invCsvResp = await manager.request.get(base + '/admin/reports.php?days=7&branch=' + market + '&export=inventory');
+  assert.equal(invCsvResp.status(), 200, 'Manager inventory CSV export succeeds');
+  assert((await invCsvResp.text()).includes('10.000,5.000,2.000,3.000,13.000,13.000,2'),
+    'Inventory CSV reconciles opening + movements = closing');
   const date = manager.locator('.report-point summary').first();
   await date.hover();
   assert(await manager.locator('.report-point').first().evaluate((el) => el.open));
@@ -198,6 +208,10 @@ try {
   await openReports(technician, 'tech');
   await apply(technician, 7, market);
   assert.deepEqual(await totals(technician), ['2', '2', '1']);
+  assert.equal((await technician.request.get(base + '/admin/reports.php?days=7&branch=' + market + '&export=daily')).status(), 200,
+    'Technician may export their own daily report CSV');
+  assert.equal((await technician.request.get(base + '/admin/reports.php?days=7&branch=' + market + '&export=inventory')).status(), 403,
+    'Technician must be denied inventory movement CSV exports');
   assert(await technician.getByRole('heading', { name: 'Assigned workload' }).isVisible());
   assert.equal(await technician.getByText('Cash collected', { exact: true }).count(), 0);
   await technician.locator('.report-status summary').click();
@@ -221,6 +235,10 @@ try {
   await mobile.getByRole('navigation', { name: 'All destinations' }).getByRole('link', { name: 'Reports' }).tap();
   await apply(mobile, 7, market);
   assert.deepEqual(await totals(mobile), ['₱1,060.20', '4', '2']);
+  assert.equal((await mobile.request.get(base + '/admin/reports.php?days=7&branch=' + market + '&export=daily')).status(), 200,
+    'Front Desk may export daily cash desk CSV');
+  assert.equal((await mobile.request.get(base + '/admin/reports.php?days=7&branch=' + market + '&export=inventory')).status(), 403,
+    'Front Desk must be denied inventory movement CSV exports');
   assert(await mobile.locator('.report-kpis dt').getByText('Gross counter receipts', { exact: true }).isVisible());
   assert.equal(await mobile.getByText('Cash collected', { exact: true }).count(), 0,
     'Financial KPI must not imply a signed cash drawer close or net cash figure');

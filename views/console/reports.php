@@ -18,8 +18,19 @@ require __DIR__ . '/../workspace/navigation.php';
 ?>
 <main id="rt-main" class="rt-content report-page" tabindex="-1">
   <header class="report-header">
-    <h1><?= h($definition['title']) ?></h1>
-    <p><?= h($definition['scope']) ?></p>
+    <div>
+      <h1><?= h($definition['title']) ?></h1>
+      <p><?= h($definition['scope']) ?></p>
+    </div>
+    <?php if ($report !== null): ?>
+      <div class="report-header-actions" aria-label="Export report">
+        <a class="report-export-btn" href="<?= h(staffReportLink($period['days'], $branchId, 1, 'daily')) ?>">Export daily CSV</a>
+        <?php if (staffReportCanViewInventory($user)): ?>
+          <a class="report-export-btn" href="<?= h(staffReportLink($period['days'], $branchId, 1, 'inventory')) ?>">Export inventory CSV</a>
+        <?php endif; ?>
+        <button type="button" class="report-export-btn" data-report-print hidden>Print / PDF</button>
+      </div>
+    <?php endif; ?>
   </header>
 
   <?php if ($problem === 'branch'): ?>
@@ -77,6 +88,10 @@ require __DIR__ . '/../workspace/navigation.php';
             <dt><?= h($label) ?></dt>
             <dd><?= h(staffReportValue($key, $report['totals'][$key])) ?></dd>
             <dd class="report-hint"><?= h($hint) ?></dd>
+            <?php if ($key === 'started' && ($report['activeRepairHours'] ?? null) !== null): ?>
+              <dd class="report-hint"><strong><?= number_format($report['activeRepairHours'], 1) ?> h</strong> average repair start to ready
+                (<?= number_format((int) $report['timedRepairs']) ?> completed <?= (int) $report['timedRepairs'] === 1 ? 'repair' : 'repairs' ?>).</dd>
+            <?php endif; ?>
             <?php if ($key === 'returned' && $report['averageHours'] !== null): ?>
               <dd class="report-hint"><strong><?= number_format($report['averageHours'], 1) ?> h</strong> average intake to return
                 (<?= number_format($report['timedReturns']) ?> timed <?= $report['timedReturns'] === 1 ? 'return' : 'returns' ?>).</dd>
@@ -236,7 +251,82 @@ require __DIR__ . '/../workspace/navigation.php';
         </nav>
       </section>
     <?php endif; ?>
+
+    <?php if ($inventoryPage !== null && is_array($report['inventory'] ?? null)): ?>
+      <?php $invSummary = $report['inventory']; ?>
+      <section class="report-panel report-inventory" id="inventory-movements" tabindex="-1" aria-labelledby="inventory-heading">
+        <div class="report-section-head">
+          <div>
+            <h2 id="inventory-heading">Consolidated inventory movements</h2>
+            <p>
+              <?= number_format((int) $invSummary['skuCount']) ?> branch SKU<?= (int) $invSummary['skuCount'] === 1 ? '' : 's' ?>
+              · <?= number_format((int) $invSummary['totalMovements']) ?> ledger <?= (int) $invSummary['totalMovements'] === 1 ? 'movement' : 'movements' ?>
+              · +<?= h($invSummary['totalIn']) ?> in / −<?= h($invSummary['totalOut']) ?> out · Opening + movements = closing
+            </p>
+          </div>
+          <a class="report-export-btn" href="<?= h(staffReportLink($period['days'], $branchId, 1, 'inventory')) ?>">Export inventory CSV</a>
+        </div>
+        <?php if ($invSummary['rows'] === []): ?>
+          <p class="report-note">No branch inventory balances exist for this branch selection.</p>
+        <?php else: ?>
+          <div class="report-table-wrap" role="region" aria-label="Inventory movement ledger" tabindex="0">
+            <table>
+              <caption class="report-sr-only">Opening balance, period receipts, issues, net change, and closing stock per branch SKU</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Branch</th>
+                  <th scope="col">SKU</th>
+                  <th scope="col">Part</th>
+                  <th scope="col">Opening</th>
+                  <th scope="col">In (+)</th>
+                  <th scope="col">Out (−)</th>
+                  <th scope="col">Net</th>
+                  <th scope="col">Closing</th>
+                  <th scope="col">On hand</th>
+                  <th scope="col">Moves</th>
+                </tr>
+              </thead>
+              <tbody>
+                <?php foreach ($inventoryPage['rows'] as $row): ?>
+                  <tr>
+                    <th scope="row"><?= h($row['branch_code']) ?></th>
+                    <td><?= h($row['sku']) ?></td>
+                    <td><?= h($row['part_name']) ?></td>
+                    <td><?= h($row['opening_qty']) ?></td>
+                    <td><?= h($row['stock_in_qty']) ?></td>
+                    <td><?= h($row['stock_out_qty']) ?></td>
+                    <td><?= h($row['net_change_qty']) ?></td>
+                    <td><strong><?= h($row['closing_qty']) ?></strong></td>
+                    <td><?= h($row['current_on_hand']) ?></td>
+                    <td><?= number_format((int) $row['movement_count']) ?></td>
+                  </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+          <?php if ($inventoryPage['pages'] > 1): ?>
+            <nav class="report-pager" aria-label="Inventory movement pages">
+              <span>Inventory page <?= (int) $inventoryPage['number'] ?> of <?= (int) $inventoryPage['pages'] ?></span>
+              <?php if ($inventoryPage['number'] > 1): ?>
+                <a rel="prev" href="<?= h(staffReportLink($period['days'], $branchId, $page['number'], null, $inventoryPage['number'] - 1)) ?>#inventory-movements">Previous SKUs</a>
+              <?php endif; ?>
+              <?php if ($inventoryPage['number'] < $inventoryPage['pages']): ?>
+                <a rel="next" href="<?= h(staffReportLink($period['days'], $branchId, $page['number'], null, $inventoryPage['number'] + 1)) ?>#inventory-movements">Next SKUs</a>
+              <?php endif; ?>
+            </nav>
+          <?php endif; ?>
+        <?php endif; ?>
+      </section>
+    <?php endif; ?>
   <?php endif; ?>
 </main>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const btn = document.querySelector('[data-report-print]');
+  if (!btn) return;
+  btn.hidden = false;
+  btn.addEventListener('click', () => window.print());
+});
+</script>
 </body>
 </html>

@@ -18,10 +18,18 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 $role = $user['role'];
 $definition = staffReportDefinition($role);
 $period = staffReportPeriod($_GET);
+$export = trim(requestText($_GET, 'export'));
+if ($export !== '' && !in_array($export, ['daily', 'inventory'], true)) {
+    unavailablePage('Unsupported report export format.', 400);
+}
+if ($export === 'inventory' && !staffReportCanViewInventory($user)) {
+    unavailablePage('Your role does not have access to inventory movement exports.', 403);
+}
 $branchId = null;
 $branches = [];
 $report = null;
 $problem = null;
+$shopName = 'RepairTrack';
 
 try {
     $pdo = getPDO();
@@ -30,6 +38,7 @@ try {
     $pdo->beginTransaction();
     $branches = intakeBranches($pdo, (int) $user['user_id']);
     $branchId = staffReportBranch($_GET, $branches);
+    $shopName = shopSettingValue($pdo, 'shop_name', 'RepairTrack');
     if ($branches) {
         $report = loadStaffReport($pdo, $user, $period, $branchId);
     }
@@ -49,11 +58,42 @@ try {
     }
 }
 
+if ($report !== null && $export !== '') {
+    $branchLabel = rtCanonicalRole((string) $role) === RT_ROLE_SUPER_ADMIN
+        ? 'All active branches'
+        : 'All assigned branches';
+    if ($branchId !== null) {
+        foreach ($branches as $b) {
+            if ((int) $b['branch_id'] === $branchId) {
+                $branchLabel = $b['branch_code'] . ' — ' . $b['branch_name'];
+                break;
+            }
+        }
+    }
+    $dateStamp = $period['today']->format('Y-m-d');
+    if ($export === 'daily') {
+        $filename = 'repairtrack-daily-report-' . $dateStamp . '.csv';
+        $csv = staffReportBuildDailyCsv($definition, $report, $period, $shopName, $branchLabel);
+    } else {
+        $filename = 'repairtrack-inventory-movements-' . $dateStamp . '.csv';
+        $csv = staffReportBuildInventoryCsv($report['inventory'] ?? ['rows' => []], $period, $shopName, $branchLabel);
+    }
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="' . $filename . '"');
+    header('X-Content-Type-Options: nosniff');
+    echo $csv;
+    exit();
+}
+
+$inventoryPage = null;
 if ($report !== null) {
     $metrics = $definition['metrics'];
     $primaryMetric = array_key_first($metrics);
     $chart = staffReportChart($report['daily'], $primaryMetric);
     $peak = max(array_column($chart, 'total'));
     $page = staffReportPage($report['daily'], $_GET);
+    if (is_array($report['inventory'] ?? null)) {
+        $inventoryPage = staffReportInventoryPage($report['inventory']['rows'], $_GET);
+    }
 }
 require __DIR__ . '/../views/console/reports.php';

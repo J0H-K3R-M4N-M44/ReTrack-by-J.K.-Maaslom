@@ -175,6 +175,8 @@ try {
     checkReport($ops['totals'] === ['received' => 3, 'started' => 3, 'returned' => 2],
         'Multi-device operations totals: ' . json_encode($ops['totals'], JSON_THROW_ON_ERROR));
     checkReport($ops['averageHours'] == 72.0 && $ops['timedReturns'] === 2, 'Turnaround uses valid device returns');
+    checkReport($ops['activeRepairHours'] == 36.0 && $ops['timedRepairs'] === 2,
+        'Active repair duration averages repair_started_at to first ready/completed event (24h + 48h = 36h).');
     checkReport($ops['demand']['problems'] === ['Will not charge' => 1, 'Overheating' => 1],
         'Demand report counts only selected controlled problem categories');
     checkReport($ops['demand']['damage'] === ['Cracked screen' => 1, 'Damaged port' => 1],
@@ -209,6 +211,10 @@ try {
         'All-branch demand includes explicit customer request categories across assigned active branches');
     $tech = loadStaffReport($pdo, $staff['tech'], $period, $market);
     checkReport($tech['totals'] === ['started' => 2, 'tested' => 2, 'ready' => 1], 'Current technician scope, re-tests and notes');
+    checkReport($tech['activeRepairHours'] == 24.0 && $tech['timedRepairs'] === 1,
+        'Technician active repair duration includes only their assigned completed repair.');
+    checkReport($tech['inventory'] === null && !staffReportCanViewInventory($staff['tech']),
+        'Technician report excludes consolidated inventory movement ledger.');
     checkReport(array_sum(array_column($tech['statusCounts'], 'total')) === 2, 'Only active assigned workload');
     $pdo->prepare('UPDATE ticket_devices SET assigned_technician_id = ? WHERE ticket_device_id = ?')
         ->execute([$staff['peer']['user_id'], $first]);
@@ -248,6 +254,70 @@ try {
         'Front Desk legacy aliases receive the same branch-scoped cash report');
     checkReport($cash['totals'] === ['cash_cents' => 106020, 'payments' => 4, 'returned' => 2], 'Exact gross receipts without joining devices or currencies');
     checkReport($cash['balance'] === ['bills' => 3, 'cents' => 12000], 'Current balances include old partial payments and unpaid bills');
+    checkReport($cash['inventory'] === null && !staffReportCanViewInventory($staff['cash']),
+        'Front Desk cash report excludes consolidated inventory movement ledger.');
+    checkReport($cash['activeRepairHours'] === null && $cash['timedRepairs'] === 0,
+        'Front Desk cash report omits technician/operations repair duration.');
+
+    // Consolidated inventory movement reconciliation (opening + in - out = closing) and branch isolation.
+    $invPartId = reportFixtureInsert(
+        $pdo,
+        'INSERT INTO parts (sku, part_name) VALUES (?, ?)',
+        ['RPT-SKU-' . $run, '=FormulaSafe Thermal Paste'],
+    );
+    $pdo->prepare('INSERT INTO branch_inventory (branch_id, part_id, quantity_on_hand) VALUES (?, ?, 13.000), (?, ?, 4.000)')
+        ->execute([$branches['market'], $invPartId, $branches['outside'], $invPartId]);
+    $txInsert = $pdo->prepare(
+        'INSERT INTO inventory_transactions (branch_id, part_id, transaction_type, quantity_delta, reference_code, reason, performed_by_user_id, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    );
+    $txInsert->execute([$branches['market'], $invPartId, 'INITIAL_STOCK', '10.000', 'OPEN-' . $run, 'Opening stock', $staff['manager']['user_id'], $at('-2 days')]);
+    $txInsert->execute([$branches['market'], $invPartId, 'RECEIPT', '5.000', 'IN-' . $run, 'Restock delivery', $staff['manager']['user_id'], $at('+1 day')]);
+    $txInsert->execute([$branches['market'], $invPartId, 'TICKET_USE', '-2.000', 'OUT-' . $run, 'Repair install', $staff['tech']['user_id'], $at('+2 days')]);
+    $txInsert->execute([$branches['outside'], $invPartId, 'INITIAL_STOCK', '4.000', 'EXT-' . $run, 'External branch stock', $staff['admin']['user_id'], $at('+1 day')]);
+
+    $mgrInvReport = loadStaffReport($pdo, $staff['manager'], $period, null);
+    $mgrMarketRow = null;
+    foreach ($mgrInvReport['inventory']['rows'] as $invRow) {
+        checkReport((int) $invRow['branch_id'] !== $branches['outside'], 'Manager inventory report leaked unassigned branch.');
+        if ((int) $invRow['part_id'] === $invPartId && (int) $invRow['branch_id'] === $branches['market']) {
+            $mgrMarketRow = $invRow;
+        }
+    }
+    checkReport(
+        $mgrMarketRow !== null &&
+        $mgrMarketRow['opening_qty'] === '10.000' &&
+        $mgrMarketRow['stock_in_qty'] === '5.000' &&
+        $mgrMarketRow['stock_out_qty'] === '2.000' &&
+        $mgrMarketRow['net_change_qty'] === '3.000' &&
+        $mgrMarketRow['closing_qty'] === '13.000' &&
+        $mgrMarketRow['current_on_hand'] === '13.000' &&
+        $mgrMarketRow['movement_count'] === 2,
+        'Inventory movement ledger did not reconcile opening + in - out = closing: ' . json_encode($mgrMarketRow),
+    );
+    $adminInvReport = loadStaffReport($pdo, $staff['admin'], $period, null);
+    $adminSawOutside = false;
+    foreach ($adminInvReport['inventory']['rows'] as $invRow) {
+        if ((int) $invRow['part_id'] === $invPartId && (int) $invRow['branch_id'] === $branches['outside']) {
+            $adminSawOutside = true;
+        }
+    }
+    checkReport($adminSawOutside, 'Super Admin inventory report must aggregate all active branches.');
+
+    // CSV formula-injection neutralization and export content reconciliation.
+    checkReport(staffReportCsvCell('=CMD("calc")') === "'=CMD(\"calc\")", 'CSV formula injection (=) not neutralized.');
+    checkReport(staffReportCsvCell('+SUM(A1:A2)') === "'+SUM(A1:A2)", 'CSV formula injection (+) not neutralized.');
+    checkReport(staffReportCsvCell('-2.000', true) === '-2.000', 'Signed numeric CSV cell must remain unquoted.');
+    $dailyCsv = staffReportBuildDailyCsv(staffReportDefinition($staff['cash']['role']), $cash, $period, 'Apex Shop', 'Sogod Market');
+    checkReport(str_starts_with($dailyCsv, "\xEF\xBB\xBF") && str_contains($dailyCsv, '1060.20') && str_contains($dailyCsv, 'TOTAL'),
+        'Daily CSV export missing UTF-8 BOM, reconciled total, or TOTAL row.');
+    $invCsv = staffReportBuildInventoryCsv($mgrInvReport['inventory'], $period, 'Apex Shop', 'All assigned branches');
+    checkReport(
+        str_starts_with($invCsv, "\xEF\xBB\xBF") &&
+        str_contains($invCsv, "'=FormulaSafe Thermal Paste") &&
+        str_contains($invCsv, '10.000,5.000,2.000,3.000,13.000,13.000,2'),
+        'Inventory CSV export missing formula neutralization or reconciled opening/in/out/closing quantities.',
+    );
     $firstDay = $period['start']->format('Y-m-d');
     $nextDay = $period['start']->modify('+1 day')->format('Y-m-d');
     checkReport($cash['daily'][$firstDay]['cash_cents'] === 42005 && $cash['daily'][$nextDay]['cash_cents'] === 64005,

@@ -16,10 +16,46 @@
   margin: 0;
 }
 
+.report-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px 16px;
+}
+
 .report-header h1 {
   font-size: clamp(1.75rem, 4vw, 2.5rem);
   line-height: 1.15;
   letter-spacing: -.035em;
+}
+
+.report-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.report-export-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--rt-line);
+  border-radius: 10px;
+  background: var(--rt-panel);
+  color: var(--rt-text);
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.report-export-btn:hover {
+  border-color: var(--rt-accent);
+  color: var(--rt-accent);
 }
 
 .report-header p,
@@ -196,6 +232,7 @@
   list-style: none;
   cursor: pointer;
   text-align: center;
+  scroll-margin-block: 88px;
 }
 
 .report-point summary::-webkit-details-marker {
@@ -239,6 +276,7 @@
   border-radius: 8px;
   background: var(--rt-panel);
   font-size: .875rem;
+  pointer-events: none;
 }
 
 .report-tip strong {
@@ -308,7 +346,8 @@
   font-size: .875rem;
 }
 
-.report-daily {
+.report-daily,
+.report-inventory {
   scroll-margin-top: 80px;
 }
 
@@ -318,24 +357,33 @@
   overflow-x: auto;
 }
 
-.report-daily table {
+.report-daily table,
+.report-inventory table {
   width: 100%;
   border-collapse: collapse;
   font-size: .9375rem;
 }
 
 .report-daily th,
-.report-daily td {
+.report-daily td,
+.report-inventory th,
+.report-inventory td {
   padding: 10px 12px;
   text-align: right;
   border-bottom: 1px solid var(--rt-line);
 }
 
-.report-daily th:first-child {
+.report-daily th:first-child,
+.report-inventory th:first-child,
+.report-inventory td:nth-child(2),
+.report-inventory th:nth-child(2),
+.report-inventory td:nth-child(3),
+.report-inventory th:nth-child(3) {
   text-align: left;
 }
 
-.report-daily tbody th {
+.report-daily tbody th,
+.report-inventory tbody th {
   font-weight: 400;
 }
 
@@ -343,13 +391,16 @@
   white-space: nowrap;
 }
 
-.report-daily thead {
+.report-daily thead,
+.report-inventory thead {
   color: var(--rt-muted);
   background: var(--rt-soft);
 }
 
 .report-daily tr:hover td,
-.report-daily tr:hover th[scope="row"] {
+.report-daily tr:hover th[scope="row"],
+.report-inventory tr:hover td,
+.report-inventory tr:hover th[scope="row"] {
   background: var(--rt-soft);
 }
 
@@ -516,6 +567,7 @@
   }
   .rt-side, .rt-top, .rt-dock, .rt-skip,
   .report-filters, .report-pager, .report-table-link,
+  .report-header-actions, .report-export-btn,
   .rt-menu-body, .rt-side-appearance {
     display: none !important;
   }
@@ -560,17 +612,22 @@
   .report-tip { display: none !important; }
   .report-daily { break-before: auto; }
   .report-table-wrap { overflow: visible !important; }
-  .report-daily table {
+  .report-daily table,
+  .report-inventory table {
     width: 100% !important;
     border-collapse: collapse !important;
     font-size: 9pt !important;
   }
-  .report-daily thead { display: table-header-group; }
-  .report-daily tr { break-inside: avoid; }
-  .report-daily th, .report-daily td {
+  .report-daily thead,
+  .report-inventory thead { display: table-header-group; }
+  .report-daily tr,
+  .report-inventory tr { break-inside: avoid; }
+  .report-daily th, .report-daily td,
+  .report-inventory th, .report-inventory td {
     padding: 2mm !important;
     border-bottom: 1px solid #bbb !important;
     background: #fff !important;
+    color: #111 !important;
   }
   .report-year { display: inline !important; }
   a { color: #111 !important; text-decoration: none !important; }

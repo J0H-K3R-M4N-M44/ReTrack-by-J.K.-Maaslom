@@ -466,12 +466,12 @@ The staff-report fixture now independently sums the underlying branch-scoped PHP
 
 The fixture expects the corrected bill (PHP 80.00 latest corrected total, PHP 60.00 received, PHP 10.00 refunded) to have PHP 30.00 outstanding. The aggregate market-branch outstanding balance remains PHP 120.00. Gross counter receipts remain gross receipts; corrections and refunds do not masquerade as new counter payments.
 
-## Confirmed reporting limitations (not silently filled with estimates)
+## Confirmed reporting scope & remaining limitations (not silently filled with estimates)
 
-1. **No consolidated inventory movement report.** The inventory desk shows current shelf state and latest movement ID; transaction history is maintained in the ledger and tested, but is not presented as a filterable movement report.
-2. **No complete on-hand inventory asset valuation.** The parts catalog does not guarantee verified acquisition cost for every SKU. The existing valuation register is deliberately limited to approved transfer-loss exposure supported by supplier evidence. Quote selling price is not a purchase-cost substitute.
-3. **No net counter-cash report.** Front-desk report labels collections as gross counter receipts and separately shows current outstanding balances. Refund rows do not identify a payment method that would safely support subtracting all refunds from counter cash. Do not call gross receipts net cash.
-4. **No repair-start-to-completion duration metric.** The displayed elapsed-time metric is intake-to-handover, not active repair time. A future repair-duration metric needs explicit handling of pauses, customer approval waits, parts waits, reassignment, reopened work, and multiple repair sessions.
+1. **Consolidated inventory movement report — Implemented (`admin/reports.php`, `app/console/reports.php`).** Super Admin and Branch Manager reports include a paginated, branch-scoped inventory movement ledger reconciling `opening + stock_in - stock_out = closing` directly from `inventory_transactions` and `branch_inventory`, plus a formula-safe CSV export (`?export=inventory`, 403-denied for non-manager operational roles).
+2. **Repair-start-to-ready duration & formula-safe CSV exports — Implemented (`admin/reports.php`, `app/console/reports.php`).** Alongside the existing intake-to-return average, completed repairs with `repair_started_at` report average duration from `repair_started_at` to the earliest `READY_FOR_PICKUP`/`COMPLETED` transition (falling back to `return_handover_at`), and every report-authorized role can download UTF-8 BOM formula-safe daily CSV exports (`?export=daily`).
+3. **No complete on-hand inventory asset valuation (still open).** The parts catalog does not guarantee verified acquisition cost for every SKU. The existing valuation register is deliberately limited to approved transfer-loss exposure supported by supplier evidence. Quote selling price is not a purchase-cost substitute.
+4. **No net counter-cash report (still open).** Front-desk report labels collections as gross counter receipts and separately shows current outstanding balances. Refund rows do not identify a payment method that would safely support subtracting all refunds from counter cash. Do not call gross receipts net cash.
 
 These are report-scope gaps, not proof of incorrect source ledgers. Any new metrics should be added only with a defined business meaning and a source-of-truth reconciliation fixture.
 
