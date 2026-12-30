@@ -126,7 +126,7 @@ $managerInvitation = $_SESSION['branch_manager_invitation'] ?? null;
 unset($_SESSION['branch_manager_invitation']);
 $managerActivationLink = '';
 if ($managerInvitation) {
-    $config = require __DIR__ . '/../config/config.php';
+    $config = databaseConfig();
     $baseUrl = rtrim((string) ($config['app_url'] ?? ''), '/');
     $managerActivationLink = ($baseUrl && filter_var($baseUrl, FILTER_VALIDATE_URL) &&
         in_array(parse_url($baseUrl, PHP_URL_SCHEME), ['http', 'https'], true)

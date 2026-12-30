@@ -1,10 +1,12 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/../db.php';
+
 // Keep customer evidence outside both the project folder and web document root.
 function intakePrivateDirectory(): string
 {
-    $config = require __DIR__ . '/../../config/config.php';
+    $config = databaseConfig();
     $configured = $config['intake_storage_path'] ?? '';
     if (!is_string($configured) || $configured === '' || !is_dir($configured)) {
         throw new RuntimeException(

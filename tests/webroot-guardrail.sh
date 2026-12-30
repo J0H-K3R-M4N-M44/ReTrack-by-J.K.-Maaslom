@@ -14,7 +14,7 @@ cp .htaccess "$web/.htaccess"
 for file in index.html css/base.css admin/login.php .well-known/acme-challenge/example; do
     printf 'synthetic public marker\n' > "$web/$file"
 done
-for file in config/config.php app/auth.php tools/seed.php database/schema.sql docs/readme.md tests/example.php views/sample.php storage/test.dat .git/config .github/workflows.yml backup.sql .env README.md; do
+for file in config/config.php app/auth.php tools/seed.php database/schema.sql docs/readme.md tests/example.php views/sample.php storage/test.dat .git/config .github/workflows.yml backup.sql .env README.md Dockerfile; do
     printf 'synthetic private marker\n' > "$web/$file"
 done
 cat > "$root/httpd.conf" <<CONFIG
@@ -54,7 +54,7 @@ assert_code() {
     if [[ "$received" != "$expected" ]]; then echo "Expected HTTP $expected for $relative, got $received" >&2; exit 1; fi
 }
 for path in index.html css/base.css admin/login.php .well-known/acme-challenge/example; do assert_code 200 "$path"; done
-for path in config/config.php app/auth.php tools/seed.php database/schema.sql docs/readme.md tests/example.php views/sample.php storage/test.dat .git/config .github/workflows.yml backup.sql .env README.md; do assert_code 403 "$path"; done
+for path in config/config.php app/auth.php tools/seed.php database/schema.sql docs/readme.md tests/example.php views/sample.php storage/test.dat .git/config .github/workflows.yml backup.sql .env README.md Dockerfile; do assert_code 403 "$path"; done
 directory_code=$(curl --silent --show-error --max-time 6 --output /dev/null --write-out '%{http_code}' "http://127.0.0.1:$port/assets/images/")
 printf '%s assets/images/ (directory listing blocked)\n' "$directory_code"
 [[ "$directory_code" == 403 || "$directory_code" == 404 ]] || { echo 'Directory listing was not blocked' >&2; exit 1; }

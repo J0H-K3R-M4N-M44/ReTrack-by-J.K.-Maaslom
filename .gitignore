@@ -1,4 +1,7 @@
 /config/config.php
+/.env
+/.env.*
+!/.env.example
 /storage/*
 !/storage/.gitkeep
 

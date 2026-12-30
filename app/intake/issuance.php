@@ -136,7 +136,7 @@ function intakeValidateIssueEntries(PDO $pdo, array $draft, array $values, int $
 
 function intakeDuplicateFingerprint(array $draft, array $values, string $date): string
 {
-    $config = require __DIR__ . '/../../config/config.php';
+    $config = databaseConfig();
     $key = $config['intake_hmac_key'] ?? '';
     if (!is_string($key) || !preg_match('/^[a-f0-9]{64}$/i', $key)) {
         throw new RuntimeException('Configure a stable random intake_hmac_key.');

@@ -1,0 +1,17 @@
+.git
+.github
+.env
+.env.*
+!.env.example
+config/config.php
+config/config.offline.php
+tests
+docs
+public
+vendor
+node_modules
+storage/*
+!storage/.gitkeep
+*.png
+*.log
+*.bak

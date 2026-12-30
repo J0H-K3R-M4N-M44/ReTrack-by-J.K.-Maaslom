@@ -9,7 +9,7 @@ require_once __DIR__ . '/recoveries.php';
  */
 function stockEvidenceDirectory(): string
 {
-    $config = require __DIR__ . '/../../config/config.php';
+    $config = databaseConfig();
     $configured = $config['inventory_evidence_path'] ?? null;
     if (!is_string($configured) || $configured === '' || !is_dir($configured)) {
         throw new RuntimeException('Configure inventory_evidence_path outside public folders.');
@@ -96,7 +96,7 @@ function stockEvidenceScanPdf(string $path, ?string $scannerBinary = null): void
         if (is_string($configured) && trim($configured) !== '') {
             $scannerBinary = trim($configured);
         } else {
-            $config = require __DIR__ . '/../../config/config.php';
+            $config = databaseConfig();
             $scannerBinary = is_string($config['clamav_binary'] ?? null)
                 ? trim($config['clamav_binary'])
                 : '';

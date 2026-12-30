@@ -1,5 +1,7 @@
 <?php
-// Copy this file to config.php and enter your local MySQL settings.
+// Copy this file to config.php for local/XAMPP setups, OR omit config.php in
+// container/cloud deployments and supply REPAIRTRACK_* environment variables
+// (see .env.example and docs/DEPLOYMENT_GUIDE.md).
 // config.php is ignored by Git so local passwords are not committed.
 return [
     // Open assigned devices across all branches, excluding finished/cancelled work.
@@ -8,6 +10,9 @@ return [
     'host' => 'localhost',
     'port' => 3306,
     'database' => 'repairtrack',
+    // Optional TLS CA bundle for managed cloud MySQL (e.g. /etc/ssl/certs/ca-certificates.crt).
+    'db_ssl_ca' => '',
+    'db_ssl_verify' => true,
     // Web application account: table-level DML only; audit_events must be SELECT/INSERT only.
     'username' => 'repairtrack_app',
     'password' => '', // Set a unique password; never use root for web requests.

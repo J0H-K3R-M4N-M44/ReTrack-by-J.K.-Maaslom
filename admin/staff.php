@@ -142,7 +142,7 @@ try {
     if ($invitation) {
         // Recheck management scope before revealing a previously generated link.
         staffLoad($pdo, $invitation['user_id'], $adminId);
-        $config = require __DIR__ . '/../config/config.php';
+        $config = databaseConfig();
         $baseUrl = rtrim((string) ($config['app_url'] ?? ''), '/');
         $activationLink =
             ($baseUrl &&

@@ -1,14 +1,18 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/../db.php';
 require_once __DIR__ . '/../format.php';
 require_once __DIR__ . '/../authorization/policy.php';
 require_once __DIR__ . '/evidence.php';
 
 function technicianActiveLimit(): int
 {
-    $file = __DIR__ . '/../../config/config.php';
-    $config = is_file($file) ? require $file : [];
+    try {
+        $config = databaseConfig();
+    } catch (Throwable) {
+        $config = [];
+    }
     return max(1, min(50, (int) ($config['technician_active_limit'] ?? 5)));
 }
 function consoleActiveSql(): string

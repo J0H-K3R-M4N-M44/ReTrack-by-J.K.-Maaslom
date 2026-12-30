@@ -16,12 +16,11 @@ function requestAdminPasswordReset(string $email): void
         return;
     }
 
-    $configFile = __DIR__ . '/../config/config.php';
-    if (!is_file($configFile)) {
-        throw new RuntimeException('Recovery configuration is missing.');
+    try {
+        $config = databaseConfig();
+    } catch (Throwable $error) {
+        throw new RuntimeException('Recovery configuration is missing.', 0, $error);
     }
-
-    $config = require $configFile;
     $appUrl = rtrim((string) ($config['app_url'] ?? ''), '/');
     $mailFrom = (string) ($config['mail_from'] ?? '');
 
