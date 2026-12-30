@@ -20,6 +20,7 @@ if (rtRoleHasCapability($rtWorkspaceRole, 'platform.staff.oversee')) {
         'reports' => ['Reports', 'reports.php', 'chart'],
         'staff' => ['Staff accounts', 'staff.php', 'people'],
         'branches' => ['Branches', 'branches.php', 'locations'],
+        'settings' => ['Shop settings', 'settings.php', 'settings'],
         'audit-history' => ['Audit history', 'audit-history.php', 'history'],
     ];
 }
@@ -126,6 +127,7 @@ $rtSymbols = [
     'costs' => 'M3 5h18v14H3z M7 9h10 M7 13h5 M7 16h7',
     'learning' => 'M3 5h8a3 3 0 0 1 3 3v13a3 3 0 0 0-3-3H3z M21 5h-4a3 3 0 0 0-3 3v13a3 3 0 0 1 3-3h4z',
     'evidence' => 'M14 3H6v18h12V7l-4-4z M14 3v4h4 M9 13h6 M9 17h4',
+    'settings' => 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z',
 ];
 $rtShowLink = static function ($rtKey) use ($rtNavigation, $currentSection, $rtSymbols) {
     [$rtLabel, $rtUrl, $rtIcon] = $rtNavigation[$rtKey];

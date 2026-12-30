@@ -33,7 +33,7 @@ try {
     'cash-exceptions.php','cash.php','customer-interactions.php','dashboard.php',
     'deliveries.php','device.php','intake_create.php','intake_evidence.php?ticket=1&kind=photo',
     'intake_issue.php','inventory.php','learning.php','locations.php','mail_outbox.php',
-    'part_requests.php','parts_transfers.php','quote.php','reports.php','staff.php',
+    'part_requests.php','parts_transfers.php','quote.php','reports.php','settings.php','staff.php',
     'staff_home.php','stock_evidence.php?id=1','stocktaking.php','ticket.php?id=1','transfers.php',
   ];
   for (const route of protectedAdminRoutes) {
@@ -47,7 +47,7 @@ try {
     'acquisition_costs.php','activity.php','branches.php','cash-exceptions.php','cash.php',
     'customer-interactions.php','deliveries.php','device.php','intake_create.php','intake_issue.php',
     'inventory.php','locations.php','part_requests.php','parts_transfers.php','quote.php',
-    'staff.php','stocktaking.php','ticket.php','transfers.php',
+    'settings.php','staff.php','stocktaking.php','ticket.php','transfers.php',
   ];
   for (const route of protectedMutationRoutes) {
     const response = await anonymous.request.post(url + '/admin/' + route, { form: {}, maxRedirects: 0 });
@@ -197,7 +197,7 @@ try {
     'acquisition_costs.php','audit-history.php','branches.php','cash-exceptions.php','cash.php',
     'dashboard.php','deliveries.php','intake_create.php',
     'intake_evidence.php?ticket=1&kind=photo','intake_issue.php','inventory.php','locations.php',
-    'mail_outbox.php','parts_transfers.php','stock_evidence.php?id=1','stocktaking.php',
+    'mail_outbox.php','parts_transfers.php','settings.php','stock_evidence.php?id=1','stocktaking.php',
     'staff.php','ticket.php?id=1','transfers.php',
   ];
   for (const route of technicianDeniedRoutes) {
@@ -209,20 +209,20 @@ try {
   // the isolated synthetic demo identities, not navigation visibility.
   const roleDeniedRoutes = {
     'demo.user2@example.test': [
-      'dashboard.php', 'branches.php', 'mail_outbox.php',
+      'dashboard.php', 'branches.php', 'mail_outbox.php', 'settings.php',
     ],
     'demo.user3@example.test': [
-      'dashboard.php', 'branches.php', 'mail_outbox.php', 'cash-exceptions.php',
+      'dashboard.php', 'branches.php', 'mail_outbox.php', 'settings.php', 'cash-exceptions.php',
       'inventory.php', 'stocktaking.php', 'parts_transfers.php',
       'acquisition_costs.php', 'staff.php',
     ],
     'demo.user5@example.test': [
-      'dashboard.php', 'branches.php', 'mail_outbox.php', 'cash-exceptions.php',
+      'dashboard.php', 'branches.php', 'mail_outbox.php', 'settings.php', 'cash-exceptions.php',
       'cash.php', 'inventory.php', 'stocktaking.php', 'parts_transfers.php',
       'acquisition_costs.php', 'staff.php', 'quote.php', 'intake_create.php',
     ],
     'demo.user6@example.test': [
-      'dashboard.php', 'branches.php', 'mail_outbox.php', 'cash-exceptions.php',
+      'dashboard.php', 'branches.php', 'mail_outbox.php', 'settings.php', 'cash-exceptions.php',
       'cash.php', 'inventory.php', 'stocktaking.php', 'parts_transfers.php',
       'acquisition_costs.php', 'staff.php', 'quote.php', 'intake_create.php',
       'device.php?id=1', 'ticket.php?id=1', 'reports.php',

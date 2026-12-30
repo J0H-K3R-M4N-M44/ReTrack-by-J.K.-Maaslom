@@ -326,6 +326,34 @@ require __DIR__ . '/../workspace/navigation.php';
                             <fieldset class="intake-step" data-intake-step>
                                 <h2 tabindex="-1">What device needs service?</h2>
                                 <p>Enter what you can identify. The serial number is optional; never guess or make one up.</p>
+                                <?php if ($values['customer_id'] !== '' && $knownCustomerDevices !== []): ?>
+                                    <section class="intake-known-devices form-wide" aria-labelledby="known-devices-title">
+                                        <h3 id="known-devices-title">Previously serviced devices for this customer</h3>
+                                        <p class="form-help">Pick a known device to pre-fill Device 1, or enter a different device below.</p>
+                                        <ul class="intake-known-device-list">
+                                            <?php foreach ($knownCustomerDevices as $known): ?>
+                                                <li>
+                                                    <div>
+                                                        <strong><?= h(trim(($known['device_type'] ?? '') . ' ' . ($known['make'] ?? '') . ' ' . ($known['model'] ?? ''))) ?></strong>
+                                                        <span class="form-help">
+                                                            <?= h(($known['serial_number'] ?: 'No serial on file') . ' · ' . (int) $known['repair_count'] . ' prior repair(s)') ?>
+                                                        </span>
+                                                    </div>
+                                                    <button class="secondary-btn" type="submit" name="intent"
+                                                        value="prefill-device-<?= (int) $known['customer_device_id'] ?>"
+                                                        data-prefill-device
+                                                        data-prefill-type="<?= h((string) ($known['device_type'] ?? '')) ?>"
+                                                        data-prefill-make="<?= h((string) ($known['make'] ?? '')) ?>"
+                                                        data-prefill-model="<?= h((string) ($known['model'] ?? '')) ?>"
+                                                        data-prefill-serial="<?= h((string) ($known['serial_number'] ?? '')) ?>">
+                                                        Use for Device 1
+                                                    </button>
+                                                </li>
+                                            <?php endforeach; ?>
+                                        </ul>
+                                        <p class="form-help" data-prefill-status role="status" aria-live="polite" hidden></p>
+                                    </section>
+                                <?php endif; ?>
                                 <?php $devices = [intakeDeviceFields($values), ...$values['extra_devices']]; ?>
                                 <?php foreach ($devices as $index => $device): ?>
                                     <?php require __DIR__ . '/device-fields.php'; ?>

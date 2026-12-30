@@ -129,6 +129,40 @@ window.initIntakeWizard = (root = document) => {
     device.querySelector('[data-device-type]')?.addEventListener('change', () => updateDeviceOther(device));
   });
 
+  form.querySelectorAll('[data-prefill-device]').forEach((button) => {
+    button.addEventListener('click', (event) => {
+      const firstDevice = form.querySelector('[data-intake-device]');
+      if (!firstDevice) return;
+      event.preventDefault();
+      const typeSelect = firstDevice.querySelector('[data-device-type]');
+      const otherInput = firstDevice.querySelector('[data-device-other]');
+      const makeInput = firstDevice.querySelector('[data-device-field="make"]');
+      const modelInput = firstDevice.querySelector('[data-device-field="model"]');
+      const serialInput = firstDevice.querySelector('[data-device-field="serial_number"]');
+      const targetType = button.dataset.prefillType || '';
+      if (typeSelect) {
+        const hasOption = [...typeSelect.options].some((opt) => opt.value === targetType && targetType !== '');
+        if (hasOption) {
+          typeSelect.value = targetType;
+          if (otherInput) otherInput.value = '';
+        } else if (targetType !== '') {
+          typeSelect.value = 'Other';
+          if (otherInput) otherInput.value = targetType;
+        }
+        updateDeviceOther(firstDevice);
+      }
+      if (makeInput) makeInput.value = button.dataset.prefillMake || '';
+      if (modelInput) modelInput.value = button.dataset.prefillModel || '';
+      if (serialInput) serialInput.value = button.dataset.prefillSerial || '';
+      const status = form.querySelector('[data-prefill-status]');
+      if (status) {
+        status.hidden = false;
+        status.textContent = 'Device 1 filled from customer history.';
+      }
+      makeInput?.focus();
+    });
+  });
+
   // The server repeats all checks. This only helps staff correct mistakes sooner.
   const validateStep = (index) => {
     for (const device of steps[index].querySelectorAll('[data-intake-device]')) {
@@ -178,7 +212,7 @@ window.initIntakeWizard = (root = document) => {
   form.addEventListener('submit', (event) => {
     const intent = event.submitter?.value;
     if (intent === 'search-customer' || intent === 'select-customer') return;
-    if (currentStep === 1 && (intent === 'add-device' || intent?.startsWith('remove-device-'))) return;
+    if (currentStep === 1 && (intent === 'add-device' || intent?.startsWith('remove-device-') || intent?.startsWith('prefill-device-'))) return;
     updateCustomerFields();
     if (currentStep === 0) {
       event.preventDefault();

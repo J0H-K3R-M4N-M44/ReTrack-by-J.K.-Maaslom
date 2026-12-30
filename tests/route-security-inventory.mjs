@@ -8,7 +8,7 @@ const adminRoutes = [
   'device.php','forgot_password.php','intake_create.php','intake_evidence.php','intake_issue.php','intake_suggestions.php',
   'inventory.php','learning.php','locations.php','login.php','logout.php','mail_outbox.php',
   'part_requests.php','parts_transfers.php','quote.php','reports.php','reset_password.php',
-  'staff.php','staff_home.php','stock_evidence.php','stocktaking.php','ticket.php','transfers.php',
+  'settings.php','staff.php','staff_home.php','stock_evidence.php','stocktaking.php','ticket.php','transfers.php',
 ];
 const apiRoutes = [
   'all_courier_locations.php','cache_viewport_tiles.php','courier_location.php','get_location.php','tiles.php',
@@ -18,7 +18,7 @@ const mutationRoutes = [
   'acquisition_costs.php','activate.php','activity.php','branches.php','cash-exceptions.php','cash.php',
   'customer-interactions.php','deliveries.php','device.php','forgot_password.php','intake_create.php',
   'intake_issue.php','inventory.php','locations.php','login.php','logout.php','mail_outbox.php','part_requests.php',
-  'parts_transfers.php','quote.php','reset_password.php','staff.php','stocktaking.php','ticket.php','transfers.php',
+  'parts_transfers.php','quote.php','reset_password.php','settings.php','staff.php','stocktaking.php','ticket.php','transfers.php',
 ];
 const publicAdminRoutes = new Set([
   'activate.php','forgot_password.php','login.php','reset_password.php',
@@ -113,5 +113,5 @@ assert(source('admin/intake_evidence.php').includes('user_branch_assignments') &
 assert(source('admin/stock_evidence.php').includes('stockEvidenceRead'),
   'Stock evidence must be loaded through its scoped evidence service.');
 
-console.log('PASS: route inventory matches 34 admin, 5 API and 3 public PHP entry points; '+
+console.log('PASS: route inventory matches ' + adminRoutes.length + ' admin, ' + apiRoutes.length + ' API and ' + rootRoutes.length + ' public PHP entry points; '+
   mutationRoutes.length + ' state-changing admin routes, both mutating APIs and the public tracking POST route are inventoried.');

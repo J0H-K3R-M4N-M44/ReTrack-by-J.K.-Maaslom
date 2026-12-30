@@ -22,7 +22,7 @@ $customType = $deviceType !== '' && !in_array($deviceType, intakeDeviceTypes(), 
         <input name="<?= h($fieldName('device_other')) ?>" data-device-other maxlength="80"
             value="<?= h($customType ? $deviceType : '') ?>" placeholder="Only needed for Other">
     </label>
-    <p class="form-help form-wide">Start typing to see suggestions from previously issued devices in your assigned branches. You can still enter any make or model.</p>
+    <p class="form-help form-wide">Start typing to see suggestions from the shop device catalog and previously issued devices in your assigned branches. You can still enter any make or model.</p>
     <?php foreach (['make' => ['Brand / make', 100], 'model' => ['Model', 160], 'serial_number' => ['Serial number (optional)', 190]] as $key => [$label, $length]): ?>
         <label><?= h($label) ?>
             <input name="<?= h($fieldName($key)) ?>" maxlength="<?= $length ?>" value="<?= h($device[$key]) ?>"

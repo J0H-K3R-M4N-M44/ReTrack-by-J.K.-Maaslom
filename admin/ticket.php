@@ -4,6 +4,7 @@ require_once __DIR__ . '/../app/auth.php';
 require_once __DIR__ . '/../app/public/tracking.php';
 require_once __DIR__ . '/../app/intake/evidence.php';
 require_once __DIR__ . '/../app/status_labels.php';
+require_once __DIR__ . '/../app/settings/repository.php';
 startAppSession();
 $admin = requireAccount();
 if (!rtRoleHasCapability((string) $admin['role'], 'customer.tracking.manage')) {
@@ -97,6 +98,7 @@ try {
     );
     $accessoryQuery->execute([(int) $id]);
     $accessories = $accessoryQuery->fetchAll();
+    $shopSettings = shopSettingsLoad(getPDO());
 } catch (Throwable $error) {
     error_log('RepairTrack ticket: ' . $error->getMessage());
     unavailablePage('The ticket could not be loaded. Please try again later.');
@@ -107,11 +109,19 @@ try {
     $ticket['ticket_code'],
 ) ?> | RepairTrack</title><link rel="stylesheet" href="../css/base.css"><link rel="stylesheet" href="../css/dashboard.css"><link rel="stylesheet" href="../css/issuance.css"></head>
 <body class="dashboard-body"><main class="issuance-page">
-<header class="issuance-heading"><div><div class="eyebrow">Issued repair intake</div><h1><?= h(
+<header class="issuance-heading"><div><div class="eyebrow"><?= h(
+    ($shopSettings['shop_name'] ?: 'RepairTrack') . ' · Issued repair intake',
+) ?></div><h1><?= h(
     $ticket['ticket_code'],
 ) ?></h1><p><?= h($ticket['full_name']) ?> · <?= h($ticket['branch_name']) ?> · <?= h(
      $ticket['intake_date'],
- ) ?></p></div><a class="secondary-btn no-print" href="<?= h(
+ ) ?></p><?php
+$shopMeta = array_filter([
+    $shopSettings['shop_tagline'] ?? '',
+    $shopSettings['support_phone'] ?? '',
+    $shopSettings['support_email'] ?? '',
+]);
+if ($shopMeta !== []): ?><p class="receipt-shop-meta"><?= h(implode(' · ', $shopMeta)) ?></p><?php endif; ?></div><a class="secondary-btn no-print" href="<?= h(
     workbenchHome(),
 ) ?>">Back to workbench</a></header>
 <p>This reference identifies the repair intake. It is not a payment receipt. Use your browser's Print command for a copy. Share a private tracking code below so the customer can view repair updates.<?php if (count($devices) > 1): ?> All <?= count($devices) ?> devices on this ticket share one final bill and are handed over together as one bundle.<?php endif; ?></p>
@@ -242,7 +252,7 @@ try {
 <p role="status">A signed intake form is recorded, but its private file is unavailable. Check the evidence storage and record before relying on the intake reference.</p>
 <?php endif; ?>
 <?php endif; ?>
-</div></section>
+</div><?php if (!empty($shopSettings['receipt_footer'])): ?><p class="receipt-footer-note"><?= h($shopSettings['receipt_footer']) ?></p><?php endif; ?></section>
 </main>
 <?php if ($trackingCode && $trackingUrl): ?>
 <script src="../js/vendor/qrcode.js"></script>

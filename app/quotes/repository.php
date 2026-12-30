@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../format.php';
 require_once __DIR__ . '/../console/repository.php';
+require_once __DIR__ . '/../settings/repository.php';
 require_once __DIR__ . '/../authorization/policy.php';
 
 require_once __DIR__ . '/../inventory/reservations.php';
@@ -198,8 +199,9 @@ function quoteSave(
                 );
             }
             $quoteId = (int) $latest['quote_id'];
+            $expiryDays = max(1, min(90, shopQuoteExpiryDays($pdo)));
             $pdo->prepare(
-                "UPDATE repair_quotes SET quote_status = 'AWAITING_CUSTOMER', sent_at = UTC_TIMESTAMP(), expires_at = DATE_ADD(UTC_TIMESTAMP(), INTERVAL 7 DAY) WHERE quote_id = ?",
+                "UPDATE repair_quotes SET quote_status = 'AWAITING_CUSTOMER', sent_at = UTC_TIMESTAMP(), expires_at = DATE_ADD(UTC_TIMESTAMP(), INTERVAL " . $expiryDays . " DAY) WHERE quote_id = ?",
             )->execute([$quoteId]);
             $pdo->prepare(
                 "UPDATE ticket_devices SET repair_status = 'AWAITING_CUSTOMER_APPROVAL' WHERE ticket_device_id = ?",

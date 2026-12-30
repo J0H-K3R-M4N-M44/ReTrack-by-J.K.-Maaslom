@@ -344,3 +344,130 @@
     overflow-wrap: anywhere;
   }
 }
+
+/* Commercial Foundations (Shop Settings, Intake Terms, Device Catalog) */
+.settings-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.settings-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--rt-line, #cbd5e1);
+  background: var(--rt-panel, #ffffff);
+  color: var(--rt-ink, #0f172a);
+  font-weight: 600;
+  text-decoration: none !important;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+.settings-tab:hover {
+  border-color: var(--rt-accent, #2563eb);
+}
+.settings-tab[aria-current="page"] {
+  background: var(--rt-accent-soft, rgba(37, 99, 235, 0.12));
+  border-color: var(--rt-accent, #2563eb);
+  color: var(--rt-accent, #1d4ed8);
+}
+.settings-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: var(--rt-surface-alt, rgba(15, 23, 42, 0.08));
+  color: inherit;
+}
+.settings-preview-box {
+  padding: 16px 18px;
+  border: 1px solid var(--rt-line, #cbd5e1);
+  border-radius: 12px;
+  background: var(--rt-surface-alt, rgba(15, 23, 42, 0.02));
+}
+.settings-preview-box strong {
+  display: block;
+  font-size: 1.05rem;
+}
+.settings-preview-box p {
+  margin: 6px 0 0;
+}
+.settings-muted {
+  color: var(--rt-muted, #475569);
+  font-size: 0.9rem;
+}
+.settings-divider {
+  border: 0;
+  border-top: 1px solid var(--rt-line, #cbd5e1);
+  margin: 12px 0;
+}
+.settings-footer-preview {
+  white-space: pre-wrap;
+  font-size: 0.92rem;
+}
+.settings-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  color: var(--rt-muted, #475569);
+}
+.settings-status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.settings-status-dot.is-active {
+  background: #16a34a;
+}
+.settings-status-dot.is-inactive {
+  background: #94a3b8;
+}
+.settings-check-row {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 10px;
+}
+.settings-check-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  margin: 0;
+  flex-shrink: 0;
+}
+.settings-terms-disclosure {
+  margin-top: 6px;
+}
+.settings-terms-disclosure summary {
+  cursor: pointer;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--rt-accent, #1d4ed8);
+}
+.settings-terms-body {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--rt-line, #cbd5e1);
+  white-space: pre-wrap;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.settings-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}

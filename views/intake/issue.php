@@ -191,7 +191,14 @@ require __DIR__ . '/../workspace/navigation.php';
                     <?php endforeach; ?>
                     <fieldset class="customer-signature" data-signature-capture>
                         <legend>Customer acknowledgement and signature</legend>
-                        <p>Show the customer the approved shop intake-terms document and review the saved customer, device, reported-problem, visible-condition and accessory details above. Record the exact terms version from that document. This screen captures the acknowledgement but does not display or archive the full terms text.</p>
+                        <p>Show the customer the approved shop intake-terms document and review the saved customer, device, reported-problem, visible-condition and accessory details above. Record the exact terms version from that document.</p>
+                        <?php if (!empty($activeTerms)): ?>
+                            <details class="rt-active-terms">
+                                <summary>View active shop terms: <?= h($activeTerms['title']) ?> (<?= h($activeTerms['version_code']) ?>)</summary>
+                                <p class="form-help">SHA-256: <code><?= h(substr((string) $activeTerms['body_sha256'], 0, 12)) ?></code> · Published <?= h($activeTerms['published_at']) ?> UTC</p>
+                                <p style="white-space:pre-wrap; margin-top:8px;"><?= h($activeTerms['body_text']) ?></p>
+                            </details>
+                        <?php endif; ?>
                         <label>Customer / authorized signer's full name<input name="signer_name" maxlength="160" required autocomplete="name" value="<?= h($values['signer_name'] ?? $draft['customer_name']) ?>"></label>
                         <label>Terms version shown to the customer<input name="terms_version" maxlength="40" value="<?= h($values['terms_version']) ?>" required placeholder="For example: Intake terms v1"></label>
                         <div class="signature-pad-wrap">

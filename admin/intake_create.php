@@ -65,6 +65,21 @@ try {
             // Redisplay the posted intake without validating or saving an unfinished device.
             $showDeviceStep = false;
             unset($_SESSION['intake_forms'][$formKey]['review_hash']);
+        } elseif (preg_match('/^prefill-device-([1-9][0-9]*)$/D', $intent, $matches)) {
+            $requestedDeviceId = (int) $matches[1];
+            if (ctype_digit($values['customer_id'])) {
+                foreach (intakeCustomerKnownDevices($pdo, (int) $values['customer_id']) as $known) {
+                    if ((int) $known['customer_device_id'] === $requestedDeviceId) {
+                        $values['device_type'] = (string) ($known['device_type'] ?? '');
+                        $values['make'] = (string) ($known['make'] ?? '');
+                        $values['model'] = (string) ($known['model'] ?? '');
+                        $values['serial_number'] = (string) ($known['serial_number'] ?? '');
+                        break;
+                    }
+                }
+            }
+            $showDeviceStep = true;
+            unset($_SESSION['intake_forms'][$formKey]['review_hash']);
         } elseif ($intent === 'add-device') {
             if (count($values['extra_devices']) + 1 < $limit) {
                 $values['extra_devices'][] = intakeDeviceFields();
@@ -143,6 +158,9 @@ try {
     $matchCount = count($customerResults);
 $activeCustomerDevices = ctype_digit($values['customer_id'])
     ? intakeActiveCustomerDevices($pdo, $userId, (int) $values['customer_id'])
+    : [];
+$knownCustomerDevices = ctype_digit($values['customer_id'])
+    ? intakeCustomerKnownDevices($pdo, (int) $values['customer_id'])
     : [];
     if (
         ctype_digit($values['customer_id']) &&

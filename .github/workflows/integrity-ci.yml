@@ -161,6 +161,7 @@ jobs:
         run: |
           set -euo pipefail
           php tests/admin-intake.php
+          php tests/commercial-settings.php
           php tests/login-throttle-storage.php
           php tests/session-cookie-security.php
           php tests/tracking-security.php

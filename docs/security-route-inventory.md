@@ -44,6 +44,7 @@ The route handlers below were inspected for their direct service calls and visib
 | `admin/parts_transfers.php` | Dispatch/receive parts; report/decide loss and recovery; evidence upload; propose/approve valuation | `requireAccount()`; CSRF | `app/inventory/evidence.php`, `app/inventory/valuation.php`, inventory services | Pending action-level origin/recipient/capability and evidence tests |
 | `admin/quote.php` | Save quote; stock hold/release/consume/return actions | `requireAccount()`; quote capability gate; CSRF; form key | `app/quotes/repository.php`, stock workflow | Pending per-action role, quote version, device and branch denial tests |
 | `admin/reset_password.php` | Complete password reset | Public reset token; CSRF | `app/password_reset.php::completeAdminPasswordReset` | Pending invalid/expired/replayed token and session invalidation tests |
+| `admin/settings.php` | Update shop branding/defaults; publish/activate intake terms; add/toggle device catalog entries | `requireAdmin()`; `platform.settings.manage`; CSRF | `app/settings/repository.php` | Covered by `tests/commercial-settings.php` and `tests/staff-browser.mjs` |
 | `admin/staff.php` | Create/update staff; issue activation link; account/assignment lifecycle actions | `requireAccount()`; platform/branch staff capability selection; CSRF; form key | `app/staff/repository.php` | Pending cross-branch/shared-account, role escalation and revoked-assignment tests |
 | `admin/stocktaking.php` | Start/count/submit/review/cancel stocktake | `requireAccount()`; CSRF | `app/inventory/stocktaking.php` | Pending per-action branch, maker/checker, stale-cycle and no-side-effect tests |
 | `admin/ticket.php` | Issue/replace/revoke customer tracking credentials | `requireAccount()`; tracking capability gate; CSRF; confirmation/version | `app/public/tracking.php` | Pending direct POST role, assignment, inactive branch and replacement-revocation tests |
@@ -69,7 +70,7 @@ The route inventory also contains `api/all_courier_locations.php`, `api/get_loca
 
 ## Evidence status and next actions
 
-- The static route inventory currently expects 34 admin PHP files, 5 API PHP files, and 3 root PHP entry points. It identifies 25 state-changing admin routes, 2 mutating API routes, and the public tracking POST route.
+- The static route inventory currently expects 35 admin PHP files, 5 API PHP files, and 3 root PHP entry points. It identifies 26 state-changing admin routes, 2 mutating API routes, and the public tracking POST route.
 - The static POST-form check establishes token presence in rendered forms or recognized helpers; it does not prove every handler rejects invalid CSRF before side effects.
 - The role-policy unit test establishes the declared role/capability table and branch helper behavior; it does not prove route or service adoption.
 - CI on PR head `24f10263a8ce683254a4d4371a0405130b92c1a8` currently has two successful push-triggered workflows visible: required integrity CI and MVP dashboard usability regression. The PHP shop workflow result listed in the PR description belongs to an earlier checkpoint until an exact-head run is confirmed.

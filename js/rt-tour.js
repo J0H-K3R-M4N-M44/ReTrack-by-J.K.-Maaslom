@@ -144,6 +144,10 @@
     'admin/branches.php': [
       { selector: 'main h1', title: 'Branch directory', text: 'Create a branch with its initial Branch Manager, review the branch profile, and share the one-time manager activation link privately.' },
     ],
+    'admin/settings.php': [
+      { selector: 'main h1', title: 'Shop settings', text: 'Configure shop branding, default estimate validity, immutable intake terms versions, and the device autocomplete catalog.' },
+      { selector: '.settings-tabs', title: 'Commercial sections', text: 'Switch between Branding & defaults, Intake terms, and Device catalog without leaving the settings console.' },
+    ],
     'admin/staff.php': [
       { selector: 'main h1', title: 'Staff accounts', text: 'Create staff accounts, assign branch roles, and issue one-use activation links.' },
     ],

@@ -139,6 +139,10 @@ try {
         ];
     }
     $locations = intakeLocations($pdo, (int) $draft['intake_branch_id']);
+    $activeTerms = intakeActiveTermsVersion($pdo);
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST' && $values['terms_version'] === '' && $activeTerms !== null) {
+        $values['terms_version'] = (string) $activeTerms['version_code'];
+    }
 } catch (DomainException $error) {
     if (isset($formKey, $_SESSION['issue_forms'][$formKey])) {
         intakeDiscardEvidence($_SESSION['issue_forms'][$formKey]['evidence'] ?? []);
